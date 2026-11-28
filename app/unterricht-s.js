@@ -311,9 +311,10 @@ async function openPapp(o) {
   const data = clone(mode === 'copy' ? o.p.data || {} : o.data) || {}, m = doc.app?.m || {};
   bar(mode === 'copy' ? o.p.title : u.title || m.name || 'App', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   const A = $('#app'); A.classList.add('u-split'); const left = document.createElement('div'); left.className = 'u-papp'; A.prepend(left);
-  const push = sink(o), ah = PP.createAppHost({ events: m.events || [], name: m.name || 'App' });
-  PP.mountApp(left, { html: doc.app?.html || '', state: data.app?.state ?? null, readonly: mode === 'ro',
-    onState: (state, summary) => { data.app = { state, summary }; push(clone(data)); }, onEvent: n => ah.event(n), onError: msg => console.warn('App:', msg) });
+  const push = sink(o), ah = PP.createAppHost({ events: m.events || [], name: m.name || 'App', vorlagen: m.vorlagen || '' });
+  const app = PP.mountApp(left, { html: doc.app?.html || '', state: data.app?.state ?? null, readonly: mode === 'ro',
+    onState: (state, summary) => { data.app = { state, summary }; push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
+  ah.link(app); // App-Aufgaben mit Vorlage: „In der App öffnen“ lädt sie in die App
   if (doc.lernpfad) {
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),

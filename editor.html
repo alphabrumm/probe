@@ -52,8 +52,9 @@ window.probeEdit = opts => startPathFinder({ appName: 'Probe', logo: 'app/icon.s
 /* Modul Unterricht: JPad- und App-Aufgaben kennen; beim Bauen neben einer Probe-App (opts.papp) meldet die App ihre Ereignisse hierher (window.pappEvent) */
 function withApps(opts) {
   if (!opts.jpad && !opts.kiApps && !opts.papp) return {};
-  const ah = createAppHost({ events: opts.papp?.events || [], name: opts.papp?.name || 'App' });
-  window.pappEvent = n => ah.event(n);
+  const ah = createAppHost({ events: opts.papp?.events || [], name: opts.papp?.name || 'App', vorlagen: opts.papp?.vorlagen || '' });
+  window.pappEvent = n => ah.event(n); window.pappSolved = id => ah.solved(id);
+  if (opts.papp) ah.link(t => parent.pappTask?.(t)); // App-Aufgabe „In der App öffnen“: die App links (im Probe-Fenster) lädt die Vorlage
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
 window.dispatchEvent(new Event('probe-editor-ready'));

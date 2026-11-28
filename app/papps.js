@@ -1,7 +1,7 @@
 // Probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit Probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFitsFach, appFitsJg } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg } from '../vendor/pathfinder/core/pfpapp.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
@@ -86,11 +86,13 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
   const flush = () => { clearTimeout(timer); if (!pending) return saving; mat.lernpfad = pending; mat.title = plain(pending.title) || mat.title; if (pending.meta) mat.meta = pending.meta; pending = null;
     const snap = JSON.parse(JSON.stringify(mat)); saving = saving.then(async () => { id = await save(id, snap); const s = $('#paSaved', w); if (s) s.textContent = '✓ gespeichert'; }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
-  const app = mountApp($('#paApp', w), { html: mat.app.html, onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
-  const close = async () => { await flush(); app.destroy(); w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
+  const app = mountApp($('#paApp', w), { html: mat.app.html, onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } },
+    onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
+  window.pappTask = t => app.task(t); // „In der App öffnen“ im Editor bzw. in der Vorschau
+  const close = async () => { await flush(); app.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
-    fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name },
+    fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: mat.app.m ? appPromptRules(mat.app.m) : '' }, // jeder KI-Prompt im Editor kennt die App
       host: { saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu Probe', doneTitle: 'Speichern und zurück' } });
@@ -138,8 +140,10 @@ export function ownAppDialog(H, { faecher = [], save, onDone }) {
     html = $('#ah', d.el).value.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
     $('#ares', d.el).innerHTML = '<p class="help">prüft …</p>'; $('#go', d.el).disabled = true;
     res = await checkApp(html);
-    $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ Probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den Probe-Check noch nicht. Gib der KI diese Liste und bitte sie, genau diese Punkte zu korrigieren:</p>'}
-      ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+    $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ Probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den Probe-Check noch nicht.</p>'}
+      ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
+    const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };
     $('#go', d.el).disabled = !res.ok;
   };
   $('#acheck', d.el).onclick = run;
