@@ -31,8 +31,8 @@
   .u-join .btn { margin-top: 14px; }
   /* flache Kopfleisten: mehr Arbeitsfläche für die Schüler */
   .sbar { min-height: 26px; padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left)); padding-top: max(2px, env(safe-area-inset-top)); font-size: 13px; gap: 6px; }
-  /* iPadOS 26 mit „Fenster-Apps“: über dem Fenster liegen die Fenster-Knöpfe mit einem Unschärfe-Streifen –
-     dann (html.pf-win, per Skript erkannt) beginnt die Leiste erst darunter; der Streifen liegt über einfarbiger Fläche */
+  /* iPadOS 26 auf großen iPads (13″): unter der Statusleiste liegt ein Unschärfe-Streifen – dann (html.pf-win, per Skript erkannt)
+     beginnt die Leiste erst darunter; der Streifen liegt über einfarbiger Fläche. Auf 10–11″-iPads tritt er nicht auf. */
   html.pf-win .sbar { padding-top: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win body.pf-player::before { height: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win .u-home, html.pf-win .screen { padding-top: calc(48px + env(safe-area-inset-top)); }
@@ -113,14 +113,10 @@
 </head>
 <body class="pf-player">
 <script>
-  // Als Symbol gestartet, aber kleiner als der Bildschirm (iOS meldet screen.* immer im Hochformat) → Fenster-App
+  // Als Symbol vom Home-Bildschirm gestartet und großes iPad (13″: 1024×1366 bzw. 1032×1376 Punkte; 10–11″: höchstens 1210) → Abstand
   (function () {
-    var win = function () {
-      var sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-      var s = [screen.width, screen.height].sort(function (a, b) { return a - b; }), v = [innerWidth, innerHeight].sort(function (a, b) { return a - b; });
-      document.documentElement.classList.toggle('pf-win', !!sa && (s[0] - v[0] > 4 || s[1] - v[1] > 4));
-    };
-    win(); addEventListener('resize', win);
+    var sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    document.documentElement.classList.toggle('pf-win', !!sa && Math.max(screen.width, screen.height) >= 1300);
   })();
 </script>
 <div class="sbar" id="sbar" hidden>
