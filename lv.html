@@ -20,9 +20,12 @@ window.lvStart = o => {
   if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); ah.onStation = i => parent.pappStation?.(i) || false; }
   ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false,
     plugins: [pappPlugin], host: ah });
-  if (o.follow && o.progress?.here) ctx.goStation(o.progress.here);
+  here = o.progress?.here || null;
+  if (o.follow && here) ctx.goStation(here); // nur einmal beim Öffnen der Beobachtung
 };
-window.lvSet = (p, follow) => ctx?.setProgress(p, follow);
+let here = null;
+window.lvSet = (p, follow) => { if (p?.here) here = p.here; ctx?.setProgress(p, follow); };
+window.lvGo = () => { if (here) ctx?.goStation(here, true); }; // „📍 Zur Station“ auf Knopfdruck
 parent.postMessage({ probeLv: 'ready' }, location.origin);
 </script>
 </body></html>

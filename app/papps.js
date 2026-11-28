@@ -308,22 +308,23 @@ export { appFitsFach, appFitsJg };
 export function watchLive(H, { title, live, app, lernpfad, get, comments, onComment, onClose }) {
   const { esc, dialog, toast } = H, w = document.createElement('div'); w.className = 'papp-author';
   w.innerHTML = `<div class="pa-bar"><b>${esc(title)}</b><span class="help" id="paSum"></span><span class="sp"></span>
-      ${live && lernpfad ? '<label class="help" title="Immer zur Station springen, in der die Person gerade ist"><input type="checkbox" id="paFol" checked> 📍 mitgehen</label>' : ''}
+      ${live && lernpfad ? '<button class="btn sm" data-go title="Zur Station springen, in der die Person gerade arbeitet (beim Öffnen geschieht das einmal von selbst)">📍 Zur Station</button>' : ''}
       ${onComment ? '<button class="btn sm" data-cm>💬 Kommentar</button>' : ''}<button class="btn sm" data-x>Schließen</button></div>
     <div class="pa-split">${app ? '<div class="pa-app" id="paApp"></div>' : ''}${lernpfad ? `<div class="pa-lp"${app ? '' : ' style="flex:1"'}><iframe src="lv.html" title="Lernpfad (Live-Ansicht)"></iframe></div>` : ''}</div>`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
-  const x0 = get(), fr = $('iframe', w), fol = () => !!$('#paFol', w)?.checked; let last = x0?.updated || 0, ready = false;
+  const x0 = get(), fr = $('iframe', w); let last = x0?.updated || 0, ready = false; // gesprungen wird nur beim Öffnen (und auf „📍 Zur Station“)
   const A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null;
   const sp = app && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app.m?.name || 'App' }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
-    const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, follow: fol() }); };
+    const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, follow: true }); };
   addEventListener('message', onMsg);
   const stName = id => plain(lernpfad?.stations?.find(s => s.id === id)?.title) || '';
   const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text, x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
   line();
-  const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, fol()); } catch (e) { } } line(); }, 1500);
+  const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, false); } catch (e) { } } line(); }, 1500);
   w.onclick = async ev => {
     if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); sp?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
+    if (ev.target.closest('[data-go]')) { try { fr.contentWindow.lvGo(); } catch (e) { } return; }
     if (!ev.target.closest('[data-cm]')) return;
     const here = get()?.prog?.here, L = (await comments?.()) || [];
     const d = dialog('💬 Kommentar', `${L.length ? `<div class="pa-cms">${L.map(c => `<div>💬 ${esc(c.t)}${c.stt ? ` <span class="help">· ${esc(c.stt)}</span>` : ''} <span class="help">${new Date(c.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${c.seen ? ' · gelesen' : ''}</span></div>`).join('')}</div>` : ''}
