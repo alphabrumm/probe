@@ -36,6 +36,9 @@
   html.pf-win .sbar { padding-top: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win body.pf-player::before { height: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win .u-home, html.pf-win .screen { padding-top: calc(48px + env(safe-area-inset-top)); }
+  /* Fenster-App (iPadOS 26) auf 10–11″: die Fenster-Knöpfe (Schließen, Minimieren, Vergrößern) liegen oben links über der Leiste –
+     „‹ Übersicht“ rückt nach rechts (auf 13″ liegt die Leiste ohnehin unter den Knöpfen) */
+  html.pf-fenster:not(.pf-win) .sbar { padding-left: calc(max(8px, env(safe-area-inset-left)) + 64px); }
   .sbar button { min-height: 22px; min-width: 28px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; }
   .sbar .sb-save { font-size: 11.5px; }
   .pfapp-bar .u-watch { font-size: 11.5px; font-weight: 600; color: #8a5a00; background: #fff3cd; border-radius: 6px; padding: 1px 6px; white-space: nowrap; animation: uw 2s ease-in-out infinite; }
@@ -114,9 +117,13 @@
 <body class="pf-player">
 <script>
   // Als Symbol vom Home-Bildschirm gestartet und großes iPad (13″: 1024×1366 bzw. 1032×1376 Punkte; 10–11″: höchstens 1210) → Abstand
+  // Fenster statt Vollbild: Seite kleiner als der Bildschirm (iOS meldet screen.* immer im Hochformat)
   (function () {
-    var sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    document.documentElement.classList.toggle('pf-win', !!sa && Math.max(screen.width, screen.height) >= 1300);
+    var sa = !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone), H = document.documentElement;
+    H.classList.toggle('pf-win', sa && Math.max(screen.width, screen.height) >= 1300);
+    var f = function () { var s = [screen.width, screen.height].sort(function (a, b) { return a - b; }), v = [innerWidth, innerHeight].sort(function (a, b) { return a - b; });
+      H.classList.toggle('pf-fenster', sa && (s[0] - v[0] > 4 || s[1] - v[1] > 4)); };
+    f(); addEventListener('resize', f);
   })();
 </script>
 <div class="sbar" id="sbar" hidden>
