@@ -62,7 +62,7 @@ async function takeMove() {
     try { const r = await api('ut_take', { class: +x.c, secret: x.s }); await putK({ c: +x.c, token: r.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now() }); ok++; }
     catch (er) { err = er.message; }
   }
-  if (ok) return `<div class="u-hint">✓ Übernommen – ${ok === 1 ? 'deine Klasse ist' : 'deine Klassen sind'} jetzt hier im Player.</div>`;
+  if (ok) return `<div class="u-hint">✓ Übernommen – dein Unterricht ist jetzt hier im Player.</div>`;
   return err && !(await allK()).length ? `<div class="u-hint u-err">${esc(err)}</div>` : '';
 }
 
@@ -90,7 +90,7 @@ async function joinFromHash() {
   const m = location.hash.match(/^#t=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/); if (!m) return false;
   history.replaceState(null, '', location.pathname);
   const [, c, s, k] = m, have = (await allK()).find(x => x.c === +c);
-  if (have) return `<div class="u-hint">Dieses iPad ist mit dieser Klasse schon gekoppelt${have.v ? ` (${esc(have.v)} ${esc(have.n)})` : ''}.</div>`;
+  if (have) return `<div class="u-hint">Dieses iPad ist mit diesem Unterricht schon gekoppelt${have.v ? ` (${esc(have.v)} ${esc(have.n)})` : ''}.</div>`;
   let I; try { I = await api('ut_tafel_info', { class: +c, secret: s }); } catch (er) { return `<div class="u-hint u-err">${esc(er.message)}</div>`; }
   home.innerHTML = `${TITLE}
     <form class="u-cl u-join" id="join" autocomplete="off"><h2>${esc(I.class.name)}${I.class.fach ? ' · ' + esc(I.class.fach) : ''}</h2><div class="help">Lehrkraft ${esc(I.teacher)}</div>
@@ -127,24 +127,24 @@ async function drawHome(msg = '') {
     ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${MOVE ? INSTALL : ''}
     <div class="u-tiles">${KL.map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
-      return `<button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Klasse'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
+      return `<button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>`; }).join('')}</div>
-    ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Weitere Klasse: QR-Code scannen</button>' : ''}
+    ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkraft sieht nur, wie weit du in den gestarteten Einheiten bist – verschlüsselt, nur für sie lesbar.</p>`;
 }
 const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>Play</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
   const apps = [...APPD.entries()].filter(([key]) => key.startsWith(k.c + ':')).map(([, a]) => a);
-  home.innerHTML = `<button class="u-back" data-home>‹ Klassen</button>${msg}${MOVE ? INSTALL : ''}
-    <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Klasse'}</h1>
+  home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${msg}${MOVE ? INSTALL : ''}
+    <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
       ${I.units ? (run.length ? run.map(u => `<button class="u-un" data-open="${k.c}:${u.id}:live"><span class="u-st">🟢</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
-    ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in dieser Klasse sind die Apps und deine Projekte gesperrt.</p></div>'
+    ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">Liegen nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
     ${ended.length ? `<div class="u-cl"><h2>Beendet</h2>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
@@ -260,7 +260,7 @@ function drawP() {
   const [a, b] = el.querySelectorAll('b'); a.hidden = b.hidden = !STATS;
   if (STATS) { a.style.left = STATS.avg + '%'; b.style.left = STATS.max + '%'; }
   el.querySelector('.sb-pt').innerHTML = `${MYP} %${STATS ? `<span class="x"> · <i>Ø ${STATS.avg} %</i> · <b>🏆 ${STATS.max} %</b></span>` : ''}`;
-  el.title = `Dein Fortschritt: ${MYP} %${STATS ? ` · Durchschnitt der Klasse: ${STATS.avg} % · am weitesten: ${STATS.max} % (anonym)` : ''}`;
+  el.title = `Dein Fortschritt: ${MYP} %${STATS ? ` · Durchschnitt aller: ${STATS.avg} % · am weitesten: ${STATS.max} % (anonym)` : ''}`;
 }
 function liveCheck(o) {
   if (o.mode !== 'live') return;
@@ -342,7 +342,7 @@ async function openProject(id) {
     if (p.form === 'jpad') return openJCopy(o); if (p.form === 'papp') return openPapp(o); return openLp(o);
   }
   if (I.exam) { alert('🔒 Während einer Prüfung sind die Apps gesperrt.'); return; }
-  const a = APPD.get(`${p.c}:${p.app}`); if (!a) { alert('Deine Lehrkraft hat diese App für die Klasse gerade nicht freigegeben.'); return; }
+  const a = APPD.get(`${p.c}:${p.app}`); if (!a) { alert('Deine Lehrkraft hat diese App gerade nicht freigegeben.'); return; }
   const o = { k, I, mode: 'copy', p, a };
   if (a.kind === 'jpad') return openJCopy(o);
   const PP = await import('../vendor/pathfinder/core/pfpapp.js');
@@ -359,7 +359,7 @@ async function newProject(c, appId) {
 /** an die Lehrkraft: Kopie (bitte übernehmen) bzw. eigenes Projekt (teilen) – verschlüsselt, nur für sie lesbar */
 async function sendProject(p) {
   p = (await allP()).find(x => x.id === p.id) || p;
-  const k = KL.find(x => x.c === p.c), I = INFO.get(p.c); if (!k || !I?.pub_key) { alert('Keine Verbindung zur Klasse – bitte später noch einmal.'); return; }
+  const k = KL.find(x => x.c === p.c), I = INFO.get(p.c); if (!k || !I?.pub_key) { alert('Keine Verbindung zu deinem Unterricht – bitte später noch einmal.'); return; }
   const copy = p.kind === 'copy';
   if (!confirm(copy ? `„${p.title}“ an deine Lehrkraft schicken?\n\nSie kann die Kopie übernehmen – dann zählt sie als dein Stand in der Einheit.` : `„${p.title}“ mit deiner Lehrkraft teilen? Sie sieht das Projekt so, wie es jetzt ist, und kann dir einen Kommentar schreiben.`)) return;
   const d = clone(p.data) || {};
