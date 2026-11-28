@@ -177,7 +177,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   und erscheint auf den gekoppelten Geräten (Abfrage alle 10 s). Er läuft über mehrere Stunden, bis die Lehrkraft „Beenden“ tippt
   (wieder öffnen möglich). Schüler senden ihren Stand nur bei Änderungen (gebündelt, für die Lehrkraft verschlüsselt) plus
   Lebenszeichen alle 45 s; „Abgeben“ markiert die Abgabe. PathFinder meldet den Stand über `host.onProgress` (Kurzfassung je Station).
-* **PathFinder Player** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „Play“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
+* **PathFinder Play** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „Play“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
   (Stand geht an die Lehrkraft), 🔴 beendete (nur ansehen, `opts.readonly` in PathFinder), 🟡 **private Kopien** und eigene Projekte
   (IndexedDB-Store `p`, nur auf dem iPad). „✎ Private Kopie“ einer beendeten Einheit; „📤 An Lehrkraft schicken“ (`ut_share`, für die
   Lehrkraft verschlüsselt, mit Prüfsumme). Die Lehrkraft sieht unter **📥 Anfragen** Kopien und geteilte Projekte: 👁 ansehen,

@@ -449,7 +449,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 28;
         SQL);
     }
-    if ($v < 29) { // PathFinder Player: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
+    if ($v < 29) { // PathFinder Play: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
         $pdo->exec(<<<SQL
         ALTER TABLE ucouplings ADD COLUMN move_hash TEXT;
         ALTER TABLE ucouplings ADD COLUMN move_until INTEGER;

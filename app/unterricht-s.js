@@ -1,4 +1,4 @@
-// PathFinder Player – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
+// PathFinder Play – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
 // Einmal den QR-Code der Lehrkraft scannen: play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name> → das Gerät wird mit der Klasse
 // gekoppelt (Geräteschlüssel). Der Teil hinter „#“ geht nie an den Server. Danach zeigt die Seite je Klasse eine Kachel; in der Klasse:
 //   🟢 laufende Einheiten (der Stand geht verschlüsselt an die Lehrkraft), 🔴 beendete (nur ansehen),
@@ -114,7 +114,7 @@ async function joinFromHash() {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<h1><img src="app/pf-icon.svg" alt="">PathFinder Player</h1>';
+const TITLE = '<h1><img src="app/pf-icon.svg" alt="">PathFinder Play</h1>';
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

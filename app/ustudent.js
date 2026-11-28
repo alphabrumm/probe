@@ -1,4 +1,4 @@
-// Probe – Umfrage, Seite der Teilnehmenden (ohne Anmeldung). Der Fragebogen läuft im PathFinder-Player (Stil Lumi).
+// Probe – Umfrage, Seite der Teilnehmenden (ohne Anmeldung). Der Fragebogen läuft im PathFinder Play (Stil Lumi).
 // Die Antworten verschlüsselt dieses Gerät mit dem öffentlichen Schlüssel der Lehrkraft – nur sie kann sie lesen.
 // Anonyme Umfragen schicken weder Namen noch Uhrzeit mit. Nichts bleibt dauerhaft auf dem Gerät: ein Entwurf liegt nur
 // bis zum Schließen des Tabs im sessionStorage; nach dem Abschicken wird alles entfernt. In IndexedDB steht nur, dass

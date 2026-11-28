@@ -1,4 +1,4 @@
-// QR-Codes lesen, ohne Bibliothek – für den PathFinder Player (Koppeln direkt in der App, z. B. im Web-Clip aus dem MDM).
+// QR-Codes lesen, ohne Bibliothek – für den PathFinder Play (Koppeln direkt in der App, z. B. im Web-Clip aus dem MDM).
 // Gelesen wird, was Probe selbst erzeugt (app/qr.js): Byte-Modus, Fehlerkorrektur M, Versionen 1–10.
 // Ablauf: Graustufen → Schwarz/Weiß (örtliche Schwelle) → drei Suchmuster → Perspektive (mit Ausrichtungsmuster) → Module abtasten
 // → Formatinfo → Maske → Zickzack → Blöcke → Reed-Solomon-Korrektur → Text (UTF-8).
