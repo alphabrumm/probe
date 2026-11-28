@@ -37,8 +37,8 @@
   html.pf-win body.pf-player::before { height: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win .u-home, html.pf-win .screen { padding-top: calc(48px + env(safe-area-inset-top)); }
   /* Fenster-App (iPadOS 26) auf 10–11″: die Fenster-Knöpfe (Schließen, Minimieren, Vergrößern) liegen oben links über der Leiste –
-     „‹ Übersicht“ rückt nach rechts (auf 13″ liegt die Leiste ohnehin unter den Knöpfen) */
-  html.pf-fenster:not(.pf-win) .sbar { padding-left: calc(max(8px, env(safe-area-inset-left)) + 64px); }
+     „‹ Übersicht“ rückt nach rechts – sobald das Fenster in Breite ODER Höhe kleiner ist als der Bildschirm, auf allen iPads */
+  html.pf-fenster .sbar { padding-left: calc(max(8px, env(safe-area-inset-left)) + 64px); }
   .sbar button { min-height: 22px; min-width: 28px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; }
   .sbar .sb-save { font-size: 11.5px; }
   .pfapp-bar .u-watch { font-size: 11.5px; font-weight: 600; color: #8a5a00; background: #fff3cd; border-radius: 6px; padding: 1px 6px; white-space: nowrap; animation: uw 2s ease-in-out infinite; }
@@ -121,9 +121,14 @@
   (function () {
     var sa = !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone), H = document.documentElement;
     H.classList.toggle('pf-win', sa && Math.max(screen.width, screen.height) >= 1300);
-    var f = function () { var s = [screen.width, screen.height].sort(function (a, b) { return a - b; }), v = [innerWidth, innerHeight].sort(function (a, b) { return a - b; });
-      H.classList.toggle('pf-fenster', sa && (s[0] - v[0] > 4 || s[1] - v[1] > 4)); };
-    f(); addEventListener('resize', f);
+    var f = function () {
+      var land = innerWidth > innerHeight, sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+      var W = land ? sh : sw, Hh = land ? sw : sh; // Bildschirm in der aktuellen Lage
+      var w = Math.round(window.visualViewport ? visualViewport.width * visualViewport.scale : innerWidth), h = Math.max(innerHeight, document.documentElement.clientHeight);
+      H.classList.toggle('pf-fenster', sa && (W - w > 4 || Hh - h > 4 || Math.min(w, h) < Math.min(W, Hh) - 4));
+    };
+    f(); addEventListener('resize', f); if (window.visualViewport) visualViewport.addEventListener('resize', f);
+    addEventListener('orientationchange', function () { setTimeout(f, 300); });
   })();
 </script>
 <div class="sbar" id="sbar" hidden>
