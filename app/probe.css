@@ -377,6 +377,8 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, 80vw); background: var(--card, #fff); color: inherit; border: 1px solid var(--line, #dfe3ec); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 6px 24px #0002; }
 .u-tafel-on, .u-selfs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: 12px; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
 .u-tafel-on { background: #e7f1fb; } .u-selfs { background: #fff4d6; }
+.u-tafel-on, .u-selfs { color: var(--ink); }
+@media (prefers-color-scheme: dark) { .u-tafel-on { background: #1d2c4d; } .u-selfs { background: var(--a2s); } .u-tab tr.u-slow > td, .u-tab td.u-slow { background: #3a1f24 !important; } .u-tab tr.u-fast > td, .u-tab td.u-fast { background: #173323 !important; } }
 .u-tafel-on .sp, .u-selfs .sp { flex: 1; }
 .u-board { position: fixed; inset: 0; z-index: 1000; background: #fff; color: #111; display: flex; flex-direction: column; padding: 16px 24px 24px; }
 .u-board .ub-top { display: flex; align-items: center; gap: 10px; font-size: 18px; } .u-board .ub-top .sp { flex: 1; }
