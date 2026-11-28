@@ -301,7 +301,7 @@ $('#sbC').onclick = () => {
 function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
-  PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+  PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
     host: { onProgress: (sum, prog) => sink(o)({ sum, prog }) } });
   liveCheck(o);
 }
@@ -317,7 +317,7 @@ async function openPapp(o) {
   ah.link(app); // App-Aufgaben mit Vorlage: „In der App öffnen“ lädt sie in die App
   if (doc.lernpfad) {
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
-    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
       host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); } }) });
   } else A.classList.add('u-only');
   liveCheck(o);
