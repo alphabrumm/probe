@@ -287,7 +287,7 @@ async function applyCm(k, e) {
 }
 function drawCm() {
   const b = $('#sbC'), S = seenCm(), n = CM.list.filter(c => !S.has(c.id)).length;
-  b.hidden = !CM.list.length; b.classList.toggle('blink', n > 0); b.title = n ? `${n} neue${n === 1 ? 'r' : ''} Kommentar${n === 1 ? '' : 'e'} deiner Lehrkraft` : 'Kommentare deiner Lehrkraft';
+  b.hidden = !CM.list.length; b.classList.toggle('blink', n > 0); b.dataset.n = n > 9 ? '9+' : String(n); b.title = n ? `${n} neue${n === 1 ? 'r' : ''} Kommentar${n === 1 ? '' : 'e'} deiner Lehrkraft` : 'Kommentare deiner Lehrkraft';
 }
 $('#sbC').onclick = () => {
   const box = document.createElement('div'); box.className = 'u-endbox u-cmpop'; const S = seenCm();
