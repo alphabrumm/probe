@@ -133,7 +133,7 @@ async function drawHome(msg = '') {
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Weitere Klasse: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkraft sieht nur, wie weit du in den gestarteten Einheiten bist – verschlüsselt, nur für sie lesbar.</p>`;
 }
-const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>PathFinder</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
+const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>Play</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
   const apps = [...APPD.entries()].filter(([key]) => key.startsWith(k.c + ':')).map(([, a]) => a);

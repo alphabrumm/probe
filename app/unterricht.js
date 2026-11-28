@@ -319,7 +319,7 @@ function draw(H, P) {
     ${done.length ? `<section class="card"><h2>Beendete Einheiten</h2><div class="tiles">${done.slice(0, 3).map(u => unitTile(H, P, u)).join('')}</div>
       ${done.length > 3 ? `<details class="u-old"${P.showOld ? ' open' : ''}><summary>Ältere Unterrichtseinheiten (${done.length - 3})</summary><div class="tiles">${done.slice(3).map(u => unitTile(H, P, u)).join('')}</div></details>` : ''}</section>` : ''}
     ${P.units.length ? `<section class="card"><h2>Bearbeitungsstatistik</h2><div id="uStat">${statHtml(H, P)}</div></section>` : ''}
-    <section class="card"><h2>Kopplung</h2><p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit dieser Klasse gekoppelt (App „PathFinder Player“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät hier einen neuen erzeugen.</p>
+    <section class="card"><h2>Kopplung</h2><p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit dieser Klasse gekoppelt (Symbol „Play“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät hier einen neuen erzeugen.</p>
       <div id="uCpl">${couplingHtml(H, P)}</div></section>`;
   $('#uStart').onclick = () => startDialog(H, P);
   $('#uApps').onclick = () => classApps(H, P);
@@ -773,7 +773,7 @@ function qrPdf(P, cards) {
     pdf.color('#000000');
     QM.forEach((row, yy) => { let s0 = -1; for (let xx = 0; xx <= row.length; xx++) { const on = xx < row.length && row[xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { pdf.ops.push(`${(qx + s0 * c).toFixed(2)} ${(PAGE_H - qy - (yy + 1) * c).toFixed(2)} ${((xx - s0) * c).toFixed(2)} ${c.toFixed(2)} re f`); s0 = -1; } } });
     y = qy + Q + 16;
-    for (const l of wrap('1. Mit der Kamera scannen und den Link öffnen. 2. In Safari: Teilen → „Zum Home-Bildschirm“. 3. Ab jetzt über das Symbol „PathFinder“ starten. Der Code gilt nur einmal.', 8.5, false, W - 24)) { pdf.text(l, x0 + 12, y, 8.5, { col: '#555555' }); y += 11; }
+    for (const l of wrap('1. Mit der Kamera scannen und den Link öffnen. 2. In Safari: Teilen → „Zum Home-Bildschirm“. 3. Ab jetzt über das Symbol „Play“ starten. Der Code gilt nur einmal.', 8.5, false, W - 24)) { pdf.text(l, x0 + 12, y, 8.5, { col: '#555555' }); y += 11; }
   });
   return pdf.bytes();
 }
