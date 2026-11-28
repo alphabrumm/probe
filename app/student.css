@@ -3,7 +3,7 @@
 @font-face { font-family: "Atkinson Hyperlegible"; src: url(../vendor/pathfinder/fonts/AtkinsonHyperlegible-Bold.ttf); font-weight: 700; }
 body.pf-player { display: flex; flex-direction: column; font-family: "Atkinson Hyperlegible", -apple-system, system-ui, sans-serif; }
 body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
-.sbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); background: #18203a; color: #fff; font-size: 15px; min-height: 50px; box-sizing: border-box; }
+.sbar { flex: none; position: sticky; top: 0; z-index: 85; display: flex; align-items: center; gap: 8px; padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); background: #18203a; color: #fff; font-size: 15px; min-height: 50px; box-sizing: border-box; }
 .sbar img { width: 28px; height: 28px; border-radius: 7px; }
 .sb-t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sb-sp { flex: 1; }
