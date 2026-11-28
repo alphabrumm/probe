@@ -1,7 +1,7 @@
 // Probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit Probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin } from '../vendor/pathfinder/core/pfpapp.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
@@ -120,6 +120,129 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   addEventListener('message', onMsg);
   const close = () => { removeEventListener('message', onMsg); app.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-demo')) localStorage.removeItem(k); } catch (e) { } };
   w.onclick = ev => { if (ev.target.closest('[data-x]')) return close(); const b = ev.target.closest('[data-b]'); if (b) { close(); onBuild(b.dataset.b); } };
+}
+
+/* ---------- ✎ App anpassen: mit KI (Prompt mit dem VOLLSTÄNDIGEN Code, Antwort als Änderungsblöcke), Steckbrief, Demo, Versionen ----------
+   Eigene App: load() → { id, doc }, gespeichert mit den letzten 5 Fassungen. Eingebaute App: wird als eigene Kopie gespeichert. */
+export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone }) {
+  const { dialog, esc, toast, pickFile } = H, copy = !a.own;
+  let src = null; if (!copy) { try { src = await load(); } catch (er) { toast('⚠ ' + esc(er.message)); return; } }
+  const orig = copy ? a.html : src.doc.html, oldM = readManifest(orig).m || a.m || { events: [] }, versions = copy ? [] : (src.doc.versions || []);
+  let cur = copy ? setManifest(orig, { name: `${oldM.name} (eigene)`.slice(0, 60) }) : orig; // die aktuelle Fassung (geprüft oder Ausgang)
+  let promptBase = cur, res = null, changed = copy, note = copy ? 'eigene Kopie' : '';
+  const kb = h => Math.round(new Blob([h]).size / 1024);
+  const d = dialog(`✎ ${esc(oldM.icon || '🧩')} ${esc(oldM.name)} ${copy ? '– als eigene Kopie anpassen' : 'anpassen'}`, `<div class="pa-steps">
+    ${copy ? '<p class="help">Eingebaute Apps bleiben für alle unverändert – du passt eine <b>eigene Kopie</b> an, die nur du siehst.</p>' : ''}
+    <div class="ed-tabs" role="tablist"><button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button><button class="btn sm" data-tab="st">📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length})</button>` : ''}</div>
+    <div data-p="ki">
+      <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
+      <div class="btns" style="justify-content:flex-start"><button class="btn" id="ecopy">📋 Prompt kopieren</button><span class="help" id="esize"></span></div>
+      <p class="help">Der Prompt enthält den <b>vollständigen Code</b> der App. Die KI ändert nur die nötigen Stellen und antwortet mit kurzen <b>Änderungsblöcken</b> statt mit der ganzen Datei – das geht schneller und kostet weniger. Probe setzt die Blöcke in den Code ein.</p>
+      <label class="f">Antwort der KI<textarea id="eh" rows="6" class="mono" spellcheck="false" placeholder="&lt;&lt;&lt;&lt;&lt;&lt;&lt; SUCHEN … ======= … &gt;&gt;&gt;&gt;&gt;&gt;&gt; ERSETZEN   – oder die komplette HTML-Datei"></textarea></label>
+      <div class="btns" style="justify-content:flex-start"><button class="btn" id="efile">⤒ HTML-Datei wählen</button><button class="btn" id="eapply">Übernehmen und prüfen</button></div>
+    </div>
+    <div data-p="st" hidden>
+      <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label></div>
+      <div class="row pa-row"><label class="f">Fach<select id="sf"><option value="">alle Fächer</option>${faecher.map(f => `<option>${esc(f)}</option>`).join('')}</select></label><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
+      <label class="f">Beschreibung<textarea id="sb" rows="2" maxlength="600"></textarea></label>
+      <label class="f"><span>Regeln für die KI <span class="h">(eine pro Zeile – kommen in jeden KI-Prompt für Lernpfade mit dieser App)</span></span><textarea id="sr" rows="4" maxlength="4000" placeholder="z. B. Zuerst immer die Tierzelle, dann die Pflanzenzelle."></textarea></label>
+      <div class="btns" style="justify-content:flex-start"><button class="btn" id="sapply">Übernehmen und prüfen</button></div>
+    </div>
+    <div data-p="demo" hidden><p class="help">Der Demo-Lernpfad stellt die App vor („▶ Demo ansehen“). Du bearbeitest ihn wie einen Lernpfad: links die App, rechts der Editor.</p>
+      <div class="btns" style="justify-content:flex-start"><button class="btn" id="edemo">✎ Demo-Lernpfad bearbeiten</button></div></div>
+    <div data-p="ver" hidden>${versions.map((v, i) => `<div class="pa-ver"><span>${new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}${v.v ? ` · Version ${esc(v.v)}` : ''}${v.note ? ` · ${esc(v.note)}` : ''}</span><button class="btn sm" data-ver="${i}">↶ wiederherstellen</button></div>`).join('')}
+      <p class="help">Beim Speichern bleiben die letzten 5 Fassungen erhalten.</p></div>
+    <div id="eres"></div><div class="err" id="err"></div>
+    <div class="btns"><button class="btn" id="ecmp" disabled>👁 Vorher / Nachher</button><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true });
+  const E = s => $(s, d.el);
+  const fillSt = () => { const m = readManifest(cur).m || {}; E('#sn').value = m.name || ''; E('#si').value = m.icon || ''; const sf = E('#sf'); if (m.fach && ![...sf.options].some(o => o.value === m.fach)) sf.add(new Option(m.fach, m.fach)); sf.value = m.fach || ''; /* auch „Natur und Technik, Biologie“ */ E('#sj').value = m.jg || ''; E('#sb').value = m.beschreibung || ''; E('#sr').value = m.regeln || ''; };
+  const size = () => { E('#esize').textContent = `Prompt mit dem ganzen Code (${kb(cur)} KB)`; };
+  fillSt(); size();
+  d.el.addEventListener('click', ev => { const t = ev.target.closest('[data-tab]'); if (!t) return; $$('[data-tab]', d.el).forEach(b => b.setAttribute('aria-pressed', b === t)); $$('[data-p]', d.el).forEach(p => { p.hidden = p.dataset.p !== t.dataset.tab; }); });
+  const copyText = async (p, msg) => { try { await navigator.clipboard.writeText(p); toast(msg); } catch (e) { E('#eh').value = p; toast('Kopieren ging nicht – der Prompt steht im Antwort-Feld.'); } };
+  E('#ecopy').onclick = () => { if (!E('#ew').value.trim()) { E('#ew').focus(); toast('Beschreibe zuerst, was sich ändern soll.'); return; } promptBase = cur; copyText(appEditPrompt(cur, E('#ew').value), '📋 Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); };
+  /** neue Fassung prüfen und anzeigen */
+  const take = async (html, what) => {
+    E('#eres').innerHTML = '<p class="help">prüft …</p>'; E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
+    const r = await checkApp(html); cur = html; changed = true; note = what; res = r; size();
+    const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
+    E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – Probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
+      ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${r.errors.length || r.warnings.length ? '<div class="btns" style="justify-content:flex-start"><button class="btn" id="efix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, die Antwort wieder oben einfügen</span></div>' : ''}`;
+    const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); };
+    E('#go').disabled = !r.ok; E('#ecmp').disabled = false; fillSt();
+  };
+  const answer = () => {
+    const r = readAppAnswer(E('#eh').value, promptBase);
+    if (r.errors.length) {
+      E('#eres').innerHTML = `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r.kind === 'bloecke' && r.n ? '<p class="help">Es wurde nichts übernommen.</p><div class="btns" style="justify-content:flex-start"><button class="btn" id="eblk">📋 Rückfrage an die KI kopieren</button></div>' : ''}`;
+      const b = E('#eblk'); if (b) b.onclick = () => copyText(appBlocksFixPrompt(r.errors), '📋 Rückfrage kopiert'); return;
+    }
+    E('#eh').value = ''; take(r.html, r.kind === 'bloecke' ? `${r.n} ${r.n === 1 ? 'Stelle' : 'Stellen'} geändert` : 'neue Datei');
+  };
+  E('#eapply').onclick = answer;
+  E('#efile').onclick = () => pickFile('.html,.htm,text/html', async f => { E('#eh').value = await f.text(); answer(); });
+  E('#sapply').onclick = () => {
+    const v = k => E(k).value.trim();
+    if (!v('#sn')) { E('#sn').focus(); return; }
+    try { take(setManifest(cur, { name: v('#sn'), icon: v('#si') || '🧩', fach: v('#sf') || undefined, jg: v('#sj') || undefined, beschreibung: v('#sb'), regeln: v('#sr') || undefined }), 'Steckbrief geändert'); }
+    catch (er) { E('#err').textContent = 'Der Steckbrief lässt sich nicht lesen: ' + er.message; }
+  };
+  E('#edemo').onclick = async () => {
+    const m = readManifest(cur).m; if (!m) { E('#err').textContent = 'Der Steckbrief lässt sich nicht lesen.'; return; }
+    let doc = null; try { doc = (await demoDoc(m)).doc; } catch (e) { }
+    const bd = d.el.parentElement; bd.hidden = true; let last = null;
+    authorPapp(H, { mat: material({ id: a.id, m, html: cur, name: m.name }, doc), save: async (id, mat) => { last = mat.lernpfad; return id || 1; },
+      onDone: async () => { bd.hidden = false; if (!last) return;
+        const T = await import('../vendor/pathfinder/core/pftext.js'), out = {};
+        const txt = T.docToText(last, { palettes: [{ n: 'Standard' }], plugins: [pappPlugin], figures: {} }, out);
+        const raster = Object.keys(out.attachments || {}).length; // Rasterbilder lassen sich nicht als Text speichern → dann das Dokument selbst
+        take(setManifest(cur, raster ? { lernpfad: last, demo: undefined, lernpfadText: undefined } : { demo: txt, lernpfadText: undefined, lernpfad: undefined }), 'Demo-Lernpfad geändert'); } });
+  };
+  d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (b) { const v = versions[+b.dataset.ver]; take(v.html, 'Fassung vom ' + new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })); } });
+  E('#ecmp').onclick = () => compareApps(H, orig, cur);
+  E('#go').onclick = async () => {
+    if (!res?.ok || !changed) return; E('#go').disabled = true;
+    const m = res.m, gone = oldM.events.map(e => e.name).filter(n => !m.events.some(e => e.name === n));
+    if (gone.length && !confirm(`Diese Ereignisse gibt es in der neuen Fassung nicht mehr: ${gone.join(', ')}.\nLernpfade, die sie benutzen, können diese App-Aufgaben dann nicht mehr lösen. Trotzdem speichern?`)) { E('#go').disabled = false; return; }
+    const meta = m.fach ? { fach: m.fach.split(',')[0].trim() } : {};
+    try {
+      if (copy) await save(null, { form: 'app', title: m.name, html: cur, meta });
+      else await save(src.id, { ...src.doc, form: 'app', title: m.name, html: cur, meta, versions: [{ html: orig, at: Date.now(), v: oldM.version, note: '' }, ...versions].slice(0, 5) });
+    } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; return; }
+    dropCache(); d.close(); toast(`✓ „${esc(m.name)}“ gespeichert`);
+    if (!copy && lernpfade) relink(H, { appId: a.id, html: cur, m, gone, lernpfade, saveLernpfad });
+    onDone?.();
+  };
+}
+/** nach dem Ändern: Lernpfade mit dieser App auf die neue Fassung umstellen (laufende Einheiten behalten ihre Kopie) */
+async function relink(H, { appId, html, m, gone, lernpfade, saveLernpfad }) {
+  const { dialog, esc, toast } = H; let L = [];
+  try { L = await lernpfade(appId); } catch (e) { return; }
+  if (!L.length) return;
+  const uses = x => gone.filter(n => x.doc.lernpfad?.stations?.some(s => s.blocks.some(b => b.type === 'apptask' && b.event === n)));
+  const d = dialog('Lernpfade umstellen?', `<p>Diese Lernpfade benutzen die App. Sollen sie die <b>neue Fassung</b> verwenden?</p>
+    <div class="stack" style="gap:6px">${L.map((x, i) => `<label class="pref"><input type="checkbox" data-i="${i}" checked><span>${esc(x.title)}${uses(x).length ? ` <span class="warn">– benutzt weggefallene Ereignisse: ${uses(x).map(esc).join(', ')}</span>` : ''}</span></label>`).join('')}</div>
+    <p class="help">Einheiten, die schon laufen oder beendet sind, behalten ihre Fassung.</p>
+    <div class="btns"><button class="btn" data-close>Nein</button><button class="btn pri" id="go">Umstellen</button></div>`);
+  $('#go', d.el).onclick = async () => {
+    const sel = $$('[data-i]', d.el).filter(c => c.checked).map(c => L[+c.dataset.i]); $('#go', d.el).disabled = true;
+    for (const x of sel) { x.doc.app = { ...x.doc.app, m: slim(m), html }; await saveLernpfad(x.id, x.doc); }
+    d.close(); toast(`✓ ${sel.length} Lernpfad${sel.length === 1 ? '' : 'e'} umgestellt`);
+  };
+}
+/** Vorher / Nachher nebeneinander; „Stand übernehmen“ lädt den Stand der alten Fassung in die neue (passen gespeicherte Stände noch?) */
+function compareApps(H, before, after) {
+  const { toast } = H, w = document.createElement('div'); w.className = 'papp-author papp-cmp';
+  w.innerHTML = `<div class="pa-bar"><b>👁 Vorher / Nachher</b><span class="help">links ausprobieren, dann den Stand nach rechts übernehmen – so siehst du, ob gespeicherte Stände der Schüler noch passen</span><span class="sp"></span>
+      <button class="btn sm" data-st>Stand von links übernehmen →</button><button class="btn sm pri" data-x>Schließen</button></div>
+    <div class="pa-split"><div class="pa-app"><div class="pa-lab">Vorher</div><div id="cA" class="pa-app-in"></div></div><div class="pa-app"><div class="pa-lab">Nachher</div><div id="cB" class="pa-app-in"></div></div></div>`;
+  document.body.appendChild(w);
+  const A = mountApp($('#cA', w), { html: before }), B = mountApp($('#cB', w), { html: after, onError: m => toast('⚠ Neue Fassung: ' + m, 6000) });
+  w.onclick = async ev => {
+    if (ev.target.closest('[data-x]')) { A.destroy(); B.destroy(); w.remove(); return; }
+    if (ev.target.closest('[data-st]')) { const r = await A.flush(), st = r?.state ?? A.state; if (st == null) { toast('Links gibt es noch keinen Stand – erst etwas ausprobieren.'); return; } B.load(st, false); toast('Stand übernommen – sieht rechts alles richtig aus?'); }
+  };
 }
 
 /* ---------- Live-Ansicht einer App-Einheit: App schreibgeschützt mit dem Stand der Person ---------- */

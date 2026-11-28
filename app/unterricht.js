@@ -149,7 +149,7 @@ async function drawAppList(H) {
   const A = C.apps.filter(a => PA.allowed(C, a));
   el.innerHTML = `<div class="tiles">${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.kind === 'jpad' ? 'App' : 'Probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo ansehen</button>${a.own ? `<button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}`}</span></div>`).join('')}</div>`;
+      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo ansehen</button>${a.kind === 'html' || a.own || a.file ? `<button class="btn sm ghost pa-ed" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}" aria-label="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎</button>` : ''}${a.own ? `<button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}`}</span></div>`).join('')}</div>`;
   $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: d => saveLp(H, null, d), onDone: () => drawAppList(H) });
 }
 /** „＋ Neuer Unterricht ▾“: einfacher Lernpfad bzw. Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ */
@@ -182,9 +182,20 @@ function jpadNew(H, art) {
   d.el.onclick = ev => { const j = ev.target.closest('[data-j]')?.dataset.j; if (!j) return; d.close();
     if (j === 'ki') editLp(H, null, null, { art, ki: { art, proj: 'jpad', fach: 'Informatik' } }); else jpadDialog(H, null, null); };
 }
+/** Lernpfade der Lehrkraft, die mit dieser App gebaut sind (zum Umstellen auf eine neue Fassung) */
+async function appLernpfade(H, appId) {
+  const L = await H.api('lp_list'), out = [];
+  for (const x of (L.items || []).filter(x => x.form === 'papp')) {
+    try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc); if (d.app?.id === appId) out.push({ id: x.id, title: plain(d.title) || x.title, doc: d }); } catch (e) { }
+  }
+  return out;
+}
 async function appAction(H, what, appId, art = 'lernpfad') {
   const { esc, toast } = H;
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
+  if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher,
+    load: async () => { const { item } = await H.api('lp_get', { id: a.lpid }); return { id: a.lpid, doc: await H.K.open(H.S.priv, item.doc_enc) }; },
+    save: (id, d) => saveLp(H, id, d), lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });
   if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: art2 => appAction(H, 'new', appId, art2) }); }
   if (what === 'del') { if (!confirm(`App „${a.name}“ löschen? Schon gebaute Lernpfade mit dieser App behalten ihre Kopie.`)) return; await H.api('lp_del', { id: a.lpid }); PA.dropCache(); drawAppList(H); return; }
   if (what === 'new') { // App-Lernpfad bzw. -Challenge: mit KI (Art und Fach vorgewählt) oder selbst (Gerüst aus den Ereignissen der App)

@@ -207,7 +207,11 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   (`demo`, Pflicht; der Probe-Check liest ihn und prüft die Ereignisse): „▶ Demo ansehen“ auf der App-Kachel öffnet links die App,
   rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
   Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:
-  links die App, rechts der Editor). **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
+  links die App, rechts der Editor). **✎ App anpassen** (rechts unten auf der Kachel; eingebaute Apps als eigene Kopie): Änderungswunsch →
+  Prompt mit dem **vollständigen Code** für eine andere KI, die nur mit SUCHEN/ERSETZEN-Blöcken antwortet (kein Neubau, wenig KI-Kosten) →
+  Probe setzt die Blöcke ein → Probe-Check, 👁 Vorher/Nachher (Stand der alten Fassung in die neue laden) → speichern; außerdem
+  Steckbrief-Formular, Demo-Lernpfad im Editor, die letzten 5 Fassungen zum Wiederherstellen; danach Lernpfade mit der App auf die
+  neue Fassung umstellen (laufende Einheiten behalten ihre). **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
   HTML einfügen → Probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende
   Apps je Fach und Jahrgangsstufe als „Als …-Projekt realisieren“. Dashboard: Spalte „App“ (Zusammenfassung der App) und 👁 Live-Ansicht.
 * **Apps der Klasse:** „🧩 Apps“ in der Klasse – die gewählten Apps sehen die Schüler im Player unter „Apps“ und legen damit eigene

@@ -430,3 +430,12 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-menu button:hover, .u-menu button:focus-visible { background: var(--surface-2); }
 .u-menu-h { margin: 6px 12px 2px; font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; border-top: 1px solid var(--line); padding-top: 8px; }
 .u-menu-i { margin-left: auto; opacity: .7; }
+/* ✎ App anpassen */
+.ed-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.ed-tabs [aria-pressed="true"] { background: var(--a1s); border-color: var(--a1); }
+.pa-ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.papp-cmp { z-index: 60; }
+.papp-cmp .pa-app { flex: 1 1 0; display: flex; flex-direction: column; }
+.papp-cmp .pa-lab { padding: 4px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--surface-2); }
+.papp-cmp .pa-app-in { flex: 1; min-height: 0; }
+.pa-t .s .pa-ed { margin-left: auto; }
