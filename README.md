@@ -147,7 +147,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
   Hash des Geheimnisses). Beim Scannen bekommt das Gerät einen Geräteschlüssel (IndexedDB); der Code ist danach verbraucht. Neuer
   QR-Code je Person (z. B. zweites Gerät), „Abmelden“ sperrt alle Geräte der Person. Der Server kennt nur die Kennung (sid), keine Namen.
-* **JPad-Lernumgebung bauen:** „＋ Neuer Lernpfad“ → „Mit KI erstellen“, Art Lernpfad, Fach Informatik → im Schritt „Aufgaben“
+* **JPad-Lernumgebung bauen:** „＋ Neuer Unterricht ▾“ → „JPad-Lernpfad“ → „Mit KI erstellen“ (Art und Fach Informatik vorgewählt) → im Schritt „Aufgaben“
   „Als Java-Projekt realisieren“ (SQL- und Tabellen-Projekt stehen schon da, haben aber noch keine Funktion).
   JPad öffnet sich im Modus `?pfapp=autor`: links Startcode, rechts der Lernpfad-Editor von JPad (PathFinder mit Programmier-Aufgaben).
   Code, Lernpfad (als HTML wie in JPad-Projektdateien) und Titel werden laufend verschlüsselt als Material „JPad“ gespeichert;
@@ -203,8 +203,11 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   20 % davor pastellgrün (ab Ø 10 %); Bearbeitungszeit als +/− % zum Ø, in der Bearbeitungsstatistik je Einheit und im Schnitt.
 * **Probe-Apps** (`app/papps.js`, Protokoll in PathFinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
   einem Lernpfad laufen; App-Aufgaben im Lernpfad sind gelöst, wenn die App ein Ereignis meldet. Eingebaut: **Zellaufbau**
-  (`apps/zellaufbau.html`, Natur und Technik/Biologie 5–8, mit Beispiel-Lernpfad). Unterricht → „Probe-Apps“: „＋ Lernpfad + App“
-  (links die App zum Ausprobieren, rechts der Lernpfad-Editor), **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
+  (`apps/zellaufbau.html`, Natur und Technik/Biologie 5–8). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
+  (`demo`, Pflicht; der Probe-Check liest ihn und prüft die Ereignisse): „▶ Demo ansehen“ auf der App-Kachel öffnet links die App,
+  rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
+  Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:
+  links die App, rechts der Editor). **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
   HTML einfügen → Probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende
   Apps je Fach und Jahrgangsstufe als „Als …-Projekt realisieren“. Dashboard: Spalte „App“ (Zusammenfassung der App) und 👁 Live-Ansicht.
 * **Apps der Klasse:** „🧩 Apps“ in der Klasse – die gewählten Apps sehen die Schüler im Player unter „Apps“ und legen damit eigene

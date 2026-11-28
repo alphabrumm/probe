@@ -39,18 +39,17 @@ export async function viewUnterricht(H) {
       : '<p class="help">Noch keine Klassen in diesem Schuljahr – Klassen legst du unter „Prüfungen“ an (＋ Neue Klasse); sie gelten auch hier.</p>'}
     <h2 style="margin:28px 0 8px">Meine Lernpfade</h2>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
-      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json) oder JPad-Projektdatei (.json)">⤒ Datei einlesen</button><button class="btn" id="lpJPad" title="Java-Projekt für JPad: über einen JCode, aus einer Projektdatei oder leer">☕ JPad-Projekt</button><button class="btn pri" id="lpNew">＋ Neuer Lernpfad</button></div>
+      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json) oder JPad-Projektdatei (.json)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
     ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => `<div class="tile lp-t"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
-      : '<p class="help">Noch keine Lernpfade. Erstelle einen mit „＋ Neuer Lernpfad“ (PathFinder-Editor) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
+      : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (einfach oder mit einer App) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einer Klasse (Klasse öffnen → „＋ Lernpfad starten“).</p>
     <h2 style="margin:28px 0 4px">Probe-Apps</h2>
     <p class="help" style="margin-top:0">Probe-Apps laufen im Unterricht links neben einem Lernpfad; App-Aufgaben im Lernpfad prüfen, was die Schüler in der App tun. Im KI-Dialog erscheinen sie in Schritt 2 als „Umsetzung“, wenn das Fach passt.</p>
     <div class="bar lp-filter"><span class="sp"></span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene Probe-App</button></div>
     <div id="paList"><p class="help">lädt …</p></div>`;
   drawAppList(H);
-  $('#lpNew').onclick = () => editLp(H, null, null);
-  $('#lpJPad').onclick = () => jpadDialog(H, null, null);
+  $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
@@ -150,40 +149,58 @@ async function drawAppList(H) {
   const A = C.apps.filter(a => PA.allowed(C, a));
   el.innerHTML = `<div class="tiles">${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.kind === 'jpad' ? 'App' : 'Probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : a.kind === 'jpad' ? '<button class="btn sm" data-pa="jpad">＋ JPad-Projekt</button>'
-      : `<button class="btn sm" data-pa="new" data-app="${esc(a.id)}" title="Einen Lernpfad zu dieser App bauen: links die App, rechts der Lernpfad">＋ App-Lernpfad erstellen</button>${a.own ? `<button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}`}</span></div>`).join('')}</div>`;
+      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo ansehen</button>${a.own ? `<button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}`}</span></div>`).join('')}</div>`;
   $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: d => saveLp(H, null, d), onDone: () => drawAppList(H) });
 }
-async function appAction(H, what, appId) {
+/** „＋ Neuer Unterricht ▾“: einfacher Lernpfad bzw. Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ */
+async function newMenu(H, btn) {
+  const { esc } = H; document.querySelector('.u-menu')?.remove();
+  let C = { apps: [] }; try { C = await PA.loadApps(H); } catch (e) { }
+  const A = C.apps.filter(a => a.ready !== false && a.kind !== 'pfapp' && PA.allowed(C, a));
+  const m = document.createElement('div'); m.className = 'u-menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-nu="lernpfad">＋ Einfacher Lernpfad</button><button role="menuitem" data-nu="challenge">＋ Einfache Challenge</button>
+    ${A.length ? `<div class="u-menu-h">Mit App</div>${A.map(a => `<button role="menuitem" data-nu="lernpfad" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Lernpfad <span class="u-menu-i">${esc(a.icon || '')}</span></button><button role="menuitem" data-nu="challenge" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Challenge <span class="u-menu-i">${esc(a.icon || '')}</span></button>`).join('')}` : ''}`;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + scrollY + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.right + scrollX - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
+  const off = ev => { if (!m.contains(ev.target)) { m.remove(); removeEventListener('click', off, true); } };
+  setTimeout(() => addEventListener('click', off, true), 0);
+  m.onclick = ev => {
+    const b = ev.target.closest('[data-nu]'); if (!b) return; m.remove(); removeEventListener('click', off, true);
+    const art = b.dataset.nu, app = b.dataset.app;
+    if (!app) return editLp(H, null, null, { art });
+    if (app === 'jpad') return jpadNew(H, art);
+    appAction(H, 'new', app, art);
+  };
+}
+/** JPad-Lernpfad bzw. -Challenge: mit KI (Lernpfad und Startcode) oder als JPad-Projekt (JCode, Projektdatei, leer) */
+function jpadNew(H, art) {
+  const ch = art === 'challenge', d = H.dialog(`☕ JPad-${ch ? 'Challenge' : 'Lernpfad'}`, `<p class="help">In JPad stehen ${ch ? 'die Challenge' : 'der Lernpfad'} und der Code-Editor nebeneinander; Programmier-Aufgaben prüft JPad nach dem Programmlauf selbst.</p>
+    <div class="stack" style="gap:10px">
+      <button class="btn pri" data-j="ki">✨ Mit KI erstellen</button><p class="help" style="margin:-4px 0 6px">Fach Informatik und JPad sind schon gewählt – die KI kennt die Java-Regeln von JPad.</p>
+      <button class="btn" data-j="proj">☕ Aus JCode, Projektdatei oder leer</button><p class="help" style="margin:-4px 0 0">Ein JPad-Projekt als Material – ${ch ? 'die Aufgaben schreibst du' : 'den Lernpfad baust du'} danach in JPad.</p>
+    </div>`);
+  d.el.onclick = ev => { const j = ev.target.closest('[data-j]')?.dataset.j; if (!j) return; d.close();
+    if (j === 'ki') editLp(H, null, null, { art, ki: { art, proj: 'jpad', fach: 'Informatik' } }); else jpadDialog(H, null, null); };
+}
+async function appAction(H, what, appId, art = 'lernpfad') {
   const { esc, toast } = H;
-  if (what === 'jpad') return jpadDialog(H, null, null);
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
+  if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: art2 => appAction(H, 'new', appId, art2) }); }
   if (what === 'del') { if (!confirm(`App „${a.name}“ löschen? Schon gebaute Lernpfade mit dieser App behalten ihre Kopie.`)) return; await H.api('lp_del', { id: a.lpid }); PA.dropCache(); drawAppList(H); return; }
-  if (what === 'new') { // App-Lernpfad: mit KI, mit dem Beispiel-Lernpfad der App oder mit einem Gerüst aus ihren Ereignissen
-    let ex = null; try { ex = await PA.builtinLernpfad(a); } catch (e) { }
-    const d = H.dialog(`🧩 App-Lernpfad zu „${esc(a.name)}“`, `<p class="help">Links läuft die App, rechts baust du den Lernpfad. <b>App-Aufgaben</b> im Lernpfad sind gelöst, sobald die App das passende Ereignis meldet (z. B. „Zellkern richtig beschriftet“). Wie möchtest du beginnen?</p>
+  if (what === 'new') { // App-Lernpfad bzw. -Challenge: mit KI (Art und Fach vorgewählt) oder selbst (Gerüst aus den Ereignissen der App)
+    const ch = art === 'challenge', L = String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean);
+    const fach = L.find(f => C.meine.some(m => m.toLowerCase() === f.toLowerCase())) || L[0] || '';
+    const d = H.dialog(`${esc(a.icon || '🧩')} ${esc(a.name)}-${ch ? 'Challenge' : 'Lernpfad'}`, `<p class="help">Links läuft die App, rechts ${ch ? 'die Challenge' : 'der Lernpfad'}. <b>App-Aufgaben</b> sind gelöst, sobald die App das passende Ereignis meldet oder ihre Prüfung erfüllt ist. ${ch ? 'Eine Challenge trainiert Bekanntes in drei Schwierigkeitsstufen.' : 'Ein Lernpfad führt ein neues Thema Schritt für Schritt ein.'}</p>
       <div class="stack" style="gap:10px">
-        <button class="btn pri" data-st="ki">✨ Mit KI erstellen</button><p class="help" style="margin:-4px 0 6px">Der KI-Dialog kennt die App, ihre Ereignisse und Regeln – du wählst Klasse und Thema, die KI baut passende App-Aufgaben.</p>
-        ${ex ? `<button class="btn" data-st="ex">📘 Beispiel-Lernpfad der App übernehmen</button><p class="help" style="margin:-4px 0 6px">„${esc(plain(ex.title) || a.name)}“ – fertig zum Ausprobieren und Anpassen.</p>` : ''}
-        <button class="btn" data-st="leer">＋ Selbst bauen</button><p class="help" style="margin:-4px 0 0">Ein Gerüst mit einigen App-Aufgaben; im Editor fügst du weitere über „＋ Baustein → App-Aufgabe“ hinzu.</p>
+        <button class="btn pri" data-st="ki">✨ Mit KI erstellen</button><p class="help" style="margin:-4px 0 6px">Der KI-Dialog kennt die App, ihre Ereignisse und Regeln${fach ? ` – Fach „${esc(fach)}“ ist schon gewählt` : ''}.</p>
+        <button class="btn" data-st="leer">＋ Selbst bauen</button><p class="help" style="margin:-4px 0 0">Ein Gerüst mit einigen App-Aufgaben; weitere über „＋ Baustein → App-Aufgabe“.</p>
       </div>`);
     d.el.onclick = ev => {
       const st = ev.target.closest('[data-st]')?.dataset.st; if (!st) return; d.close();
-      if (st === 'ki') return kiArt(H, C, a);
-      else authorApp(H, null, PA.material(a, st === 'ex' ? ex : skeletonDoc(a)));
+      if (st === 'ki') authorApp(H, null, PA.material(a, null), { art, ...(fach ? { fach } : {}) });
+      else { const sk = skeletonDoc(a); sk.form = ch ? 'challenge' : 'lernpfad'; authorApp(H, null, PA.material(a, sk)); }
     };
   }
-}
-/** App-Lernpfad mit KI: erst Lernpfad (neues Thema) oder Challenge (Bekanntes trainieren), dann der KI-Dialog von PathFinder – Art und Fach vorgewählt */
-function kiArt(H, C, a) {
-  const { esc } = H, L = String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean);
-  const fach = L.find(f => C.meine.some(m => m.toLowerCase() === f.toLowerCase())) || L[0] || ''; // passend zu den eigenen Fächern, sonst das erste der App
-  const d = H.dialog(`🧩 ${esc(a.name)} – mit KI`, `<p>Möchtest du ein <b>neues Thema einführen</b> oder <b>bekannten Lernstoff trainieren</b>?</p>
-    <div class="stack" style="gap:10px">
-      <button class="btn pri" data-art="lernpfad">📘 Neues Thema einführen – Lernpfad</button><p class="help" style="margin:-4px 0 6px">Erklärungen, Beispiele und Aufgaben Schritt für Schritt, mit der App zum Ausprobieren.</p>
-      <button class="btn" data-art="challenge">⚡ Bekanntes trainieren – Challenge</button><p class="help" style="margin:-4px 0 0">Aufgaben in drei Schwierigkeitsstufen mit XP – die App prüft, ob es sitzt.</p>
-    </div>`);
-  d.el.onclick = ev => { const art = ev.target.closest('[data-art]')?.dataset.art; if (!art) return; d.close(); authorApp(H, null, PA.material(a, null), { art, ...(fach ? { fach } : {}) }); };
 }
 /** Gerüst eines Lernpfads zu einer App: eine Station mit einer App-Aufgabe je Ereignis (höchstens 3) */
 function skeletonDoc(a) {
@@ -201,7 +218,7 @@ async function saveLp(H, id, d) {
 const blankDoc = d => !plain(d?.title) && !(d?.stations || []).some(s => plain(s.title) || (s.blocks || []).some(b => b.type !== 'text' || plain(b.html)));
 let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Editors geladen
 /** PathFinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
-async function editLp(H, id, doc) {
+async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
   const { esc, toast } = H, w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
@@ -210,7 +227,8 @@ async function editLp(H, id, doc) {
   const close = async () => { await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
-    fr.contentWindow.probeEdit({ doc: doc || undefined, startDialog: !doc, forms: ['lernpfad', 'challenge'],
+    fr.contentWindow.probeEdit({ doc: doc || undefined, startDialog: doc ? false : start.ki ? 'ki' : true, forms: ['lernpfad', 'challenge'],
+      ...(start.art ? { newArt: start.art } : {}), ...(start.ki ? { kiPreset: start.ki } : {}),
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
       kiApps: KIAPPS, appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (a) authorApp(H, null, PA.material(a, d)); },

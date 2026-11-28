@@ -12,11 +12,14 @@
 <div class="app" id="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
-import { pappPlugin } from './vendor/pathfinder/core/pfpapp.js';
+import { pappPlugin, createAppHost } from './vendor/pathfinder/core/pfpapp.js';
 let ctx = null;
 window.lvStart = o => {
-  ctx = startPathFinder({ player: true, readonly: true, doc: o.doc, progress: o.progress || {}, storage: 'probe-lv', appName: 'Probe', logo: 'app/icon.svg',
-    plugins: [pappPlugin], host: { appEvents: o.events || [], name: o.name || 'App' } });
+  // o.demo: „Demo ansehen“ – zum Ausprobieren (nichts wird gespeichert), App-Ereignisse kommen über lvEvent/lvSolved, Vorlagen gehen an parent.pappTask
+  const ah = createAppHost({ events: o.events || [], name: o.name || 'App', vorlagen: o.vorlagen || '' });
+  if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); }
+  ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'Probe', logo: 'app/icon.svg',
+    plugins: [pappPlugin], host: ah });
   if (o.follow && o.progress?.here) ctx.goStation(o.progress.here);
 };
 window.lvSet = (p, follow) => ctx?.setProgress(p, follow);

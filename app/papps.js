@@ -101,6 +101,27 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
   if (!id) { pending = mat.lernpfad || null; if (pending) flush(); else saving = saving.then(async () => { id = await save(null, mat); }); } // neu: gleich anlegen
 }
 
+/* ---------- „Demo ansehen“: links die App, rechts ihr kleiner Demo-Lernpfad zum Ausprobieren – nichts wird gespeichert ---------- */
+export async function demoPapp(H, a, { onBuild } = {}) {
+  const { esc, toast } = H;
+  let doc = null; try { doc = await builtinLernpfad(a); } catch (e) { }
+  const w = document.createElement('div'); w.className = 'papp-author';
+  w.innerHTML = `<div class="pa-bar"><b>${esc(a.icon || '🧩')} ${esc(a.name)} – Demo</b><span class="help">zum Ausprobieren – nichts wird gespeichert</span><span class="sp"></span>
+      ${onBuild ? '<button class="btn sm" data-b="lernpfad">＋ Lernpfad damit</button><button class="btn sm" data-b="challenge">＋ Challenge damit</button>' : ''}<button class="btn sm pri" data-x>Schließen</button></div>
+    <div class="pa-split"><div class="pa-app" id="paApp"${doc ? '' : ' style="flex:1"'}></div>${doc ? '<div class="pa-lp"><iframe src="lv.html" title="Demo-Lernpfad"></iframe></div>' : ''}</div>`;
+  document.body.appendChild(w); document.body.style.overflow = 'hidden';
+  if (!doc) toast('Diese App bringt keinen Demo-Lernpfad mit – du siehst nur die App.', 5000);
+  const fr = $('iframe', w), html = a.html || (a.src ? await fetch(a.src).then(r => r.text()).catch(() => '') : '');
+  const app = mountApp($('#paApp', w), { html, onEvent: n => { try { fr?.contentWindow.lvEvent?.(n); } catch (e) { } },
+    onSolved: id => { try { fr?.contentWindow.lvSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
+  window.pappTask = t => app.task(t);
+  const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg);
+    fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, vorlagen: a.m?.vorlagen || '' }); };
+  addEventListener('message', onMsg);
+  const close = () => { removeEventListener('message', onMsg); app.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-demo')) localStorage.removeItem(k); } catch (e) { } };
+  w.onclick = ev => { if (ev.target.closest('[data-x]')) return close(); const b = ev.target.closest('[data-b]'); if (b) { close(); onBuild(b.dataset.b); } };
+}
+
 /* ---------- Live-Ansicht einer App-Einheit: App schreibgeschützt mit dem Stand der Person ---------- */
 export function watchPapp(H, { title, html, get, onClose }) {
   const { esc } = H, w = document.createElement('div'); w.className = 'papp-author';
