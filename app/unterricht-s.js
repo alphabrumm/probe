@@ -314,12 +314,14 @@ async function openPapp(o) {
   const push = sink(o), ah = PP.createAppHost({ events: m.events || [], name: m.name || 'App', vorlagen: m.vorlagen || '' });
   const app = PP.mountApp(left, { html: doc.app?.html || '', state: data.app?.state ?? null, readonly: mode === 'ro',
     onState: (state, summary) => { data.app = { state, summary }; push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
-  ah.link(app); // App-Aufgaben mit Vorlage: „In der App öffnen“ lädt sie in die App
   if (doc.lernpfad) {
+    const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App' });
+    ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
+    ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
       host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); } }) });
-  } else A.classList.add('u-only');
+  } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
 }
 /** beendete Einheit → private Kopie (gelb) mit dem eigenen Stand; danach gleich öffnen */

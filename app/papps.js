@@ -1,6 +1,7 @@
 // Probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit Probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
+import { makeSplit } from './split.js';
 import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin } from '../vendor/pathfinder/core/pfpapp.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -88,14 +89,15 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
     const snap = JSON.parse(JSON.stringify(mat)); saving = saving.then(async () => { id = await save(id, snap); const s = $('#paSaved', w); if (s) s.textContent = '✓ gespeichert'; }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   const app = mountApp($('#paApp', w), { html: mat.app.html, onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
-  window.pappTask = t => app.task(t); // „In der App öffnen“ im Editor bzw. in der Vorschau
-  const close = async () => { await flush(); app.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
+  const sp = makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: mat.app.m?.name || 'App' });
+  window.pappTask = t => { sp.show('app'); app.task(t); }; // „In der App öffnen“ im Editor bzw. in der Vorschau
+  const close = async () => { await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: mat.app.m ? appPromptRules(mat.app.m) : '' }, // jeder KI-Prompt im Editor kennt die App
-      host: { saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu Probe', doneTitle: 'Speichern und zurück' } });
+      host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu Probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);
   if (!id) { pending = mat.lernpfad || null; if (pending) flush(); else saving = saving.then(async () => { id = await save(null, mat); }); } // neu: gleich anlegen
@@ -114,11 +116,12 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   const fr = $('iframe', w), html = a.html || (a.src ? await fetch(a.src).then(r => r.text()).catch(() => '') : '');
   const app = mountApp($('#paApp', w), { html, onEvent: n => { try { fr?.contentWindow.lvEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr?.contentWindow.lvSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
-  window.pappTask = t => app.task(t);
+  const sp = doc ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split', appName: a.name }) : null;
+  window.pappTask = t => { sp?.show('app'); app.task(t); }; window.pappStation = info => sp ? sp.station(info) : false;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, vorlagen: a.m?.vorlagen || '' }); };
   addEventListener('message', onMsg);
-  const close = () => { removeEventListener('message', onMsg); app.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-demo')) localStorage.removeItem(k); } catch (e) { } };
+  const close = () => { removeEventListener('message', onMsg); app.destroy(); sp?.destroy(); window.pappTask = window.pappStation = null; w.remove(); document.body.style.overflow = ''; try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-demo')) localStorage.removeItem(k); } catch (e) { } };
   w.onclick = ev => { if (ev.target.closest('[data-x]')) return close(); const b = ev.target.closest('[data-b]'); if (b) { close(); onBuild(b.dataset.b); } };
 }
 
@@ -311,6 +314,7 @@ export function watchLive(H, { title, live, app, lernpfad, get, comments, onComm
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const x0 = get(), fr = $('iframe', w), fol = () => !!$('#paFol', w)?.checked; let last = x0?.updated || 0, ready = false;
   const A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null;
+  const sp = app && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app.m?.name || 'App' }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
     const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, follow: fol() }); };
   addEventListener('message', onMsg);
@@ -319,7 +323,7 @@ export function watchLive(H, { title, live, app, lernpfad, get, comments, onComm
   line();
   const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, fol()); } catch (e) { } } line(); }, 1500);
   w.onclick = async ev => {
-    if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
+    if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); sp?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
     if (!ev.target.closest('[data-cm]')) return;
     const here = get()?.prog?.here, L = (await comments?.()) || [];
     const d = dialog('💬 Kommentar', `${L.length ? `<div class="pa-cms">${L.map(c => `<div>💬 ${esc(c.t)}${c.stt ? ` <span class="help">· ${esc(c.stt)}</span>` : ''} <span class="help">${new Date(c.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${c.seen ? ' · gelesen' : ''}</span></div>`).join('')}</div>` : ''}

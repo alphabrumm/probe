@@ -17,7 +17,7 @@ let ctx = null;
 window.lvStart = o => {
   // o.demo: „Demo ansehen“ – zum Ausprobieren (nichts wird gespeichert), App-Ereignisse kommen über lvEvent/lvSolved, Vorlagen gehen an parent.pappTask
   const ah = createAppHost({ events: o.events || [], name: o.name || 'App', vorlagen: o.vorlagen || '' });
-  if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); }
+  if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); ah.onStation = i => parent.pappStation?.(i) || false; }
   ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false,
     plugins: [pappPlugin], host: ah });
   if (o.follow && o.progress?.here) ctx.goStation(o.progress.here);

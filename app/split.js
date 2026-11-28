@@ -1,0 +1,87 @@
+// Probe – geteilte Ansicht „App | Lernpfad“ mit Griff: Breite ziehen, App oder Lernpfad ausblenden (schmale Lasche zum Wiederholen).
+// Genutzt im Schüler-Player, beim Bauen eines App-Lernpfads, in der Demo und in der Live-Ansicht.
+// Die Breite wird pro Gerät gemerkt (localStorage, nur eine Zahl). Ein Lernpfad kann die App je Station aus- bzw. einblenden (station()).
+
+const MIN_APP = 320, MIN_LP = 300;
+const CSS = `
+.pr-split { display: flex; }
+.pr-split > * { min-width: 0; min-height: 0; }
+.pr-div { position: relative; flex: 0 0 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #eef0f6; border-left: 1px solid #d6dbe8; border-right: 1px solid #d6dbe8; z-index: 5; }
+.pr-grip { flex: 1; width: 100%; display: grid; place-items: center; cursor: col-resize; touch-action: none; outline: none; }
+.pr-grip i { width: 4px; height: 44px; border-radius: 3px; background: #b4bbd0; }
+.pr-grip:hover i, .pr-grip.on i, .pr-grip:focus-visible i { background: #3b63c4; }
+.pr-btns { position: absolute; top: 50%; left: 50%; transform: translate(-50%, 34px); display: flex; flex-direction: column; gap: 4px; }
+.pr-btns button { width: 26px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid #d6dbe8; background: #fff; color: #3b4466; font: 700 15px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.pr-btns button:hover { border-color: #3b63c4; color: #3b63c4; }
+.pr-tab { display: none; writing-mode: vertical-rl; transform: rotate(180deg); border: 1px solid #c9d2ea; background: #fff; color: #2c3a66; border-radius: 10px; padding: 12px 6px; font: 700 14px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.pr-tab-lp { transform: none; }
+.pr-noapp > .pr-div, .pr-nolp > .pr-div { flex-basis: 40px; }
+.pr-noapp .pr-grip, .pr-noapp .pr-btns, .pr-nolp .pr-grip, .pr-nolp .pr-btns { display: none; }
+.pr-noapp .pr-tab-app, .pr-nolp .pr-tab-lp { display: block; }
+.pr-noapp > :first-child, .pr-nolp > :last-child { visibility: hidden; overflow: hidden; }
+.pr-cover { position: fixed; inset: 0; z-index: 9999; cursor: col-resize; touch-action: none; }
+.pr-cover.v { cursor: row-resize; }
+.pr-cover.snap { background: rgba(59, 99, 196, .08); }
+.pr-div.v { flex-direction: row; border: 0; border-top: 1px solid #d6dbe8; border-bottom: 1px solid #d6dbe8; }
+.pr-div.v .pr-grip { cursor: row-resize; height: 100%; } .pr-div.v .pr-grip i { width: 44px; height: 4px; }
+.pr-div.v .pr-btns { flex-direction: row; transform: translate(34px, -50%); } .pr-div.v .pr-tab { writing-mode: horizontal-tb; transform: none; padding: 6px 12px; }
+@media (prefers-color-scheme: dark) { .pr-div { background: #20263f; border-color: #2d3452; } .pr-btns button, .pr-tab { background: #181d33; color: #dfe4f7; border-color: #2d3452; } }
+`;
+let cssDone = false;
+const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+
+/** wrap: Flex-Container, left: App-Bereich, right: Lernpfad-Bereich → { show(side), hide(side), station(info), destroy() } */
+export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'App' } = {}) {
+  if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
+  const div = document.createElement('div'); div.className = 'pr-div';
+  div.innerHTML = `<button type="button" class="pr-tab pr-tab-app" data-sp="app" title="App wieder einblenden" aria-label="App einblenden">🧩 <span>${appName.replace(/[<&>"]/g, '')}</span> ›</button>
+    <div class="pr-grip" role="separator" aria-orientation="vertical" aria-label="Breite von App und Lernpfad – ziehen oder mit den Pfeiltasten" tabindex="0"><i></i></div>
+    <div class="pr-btns"><button type="button" data-sp="-app" title="App ausblenden – Lernpfad in voller Breite" aria-label="App ausblenden">‹</button><button type="button" data-sp="-lp" title="Lernpfad ausblenden – App in voller Breite" aria-label="Lernpfad ausblenden">›</button></div>
+    <button type="button" class="pr-tab pr-tab-lp" data-sp="lp" title="Lernpfad wieder einblenden" aria-label="Lernpfad einblenden">‹ <span>Lernpfad</span> 📘</button>`;
+  left.after(div); wrap.classList.add('pr-split');
+  let pct = +(get(key) || 55); if (!(pct >= 15 && pct <= 85)) pct = 55;
+  let hidden = null; // null | 'app' | 'lp'
+  let manual = 0;    // Zeitpunkt der letzten Handbedienung: dann ändert der Lernpfad eine Weile nichts von selbst
+  const vertical = () => getComputedStyle(wrap).flexDirection.startsWith('column');
+  const apply = () => {
+    div.classList.toggle('v', vertical()); wrap.classList.toggle('pr-noapp', hidden === 'app'); wrap.classList.toggle('pr-nolp', hidden === 'lp');
+    left.style.flex = hidden === 'app' ? '0 0 0' : hidden === 'lp' ? '1 1 0' : `0 0 ${pct}%`;
+    right.style.flex = hidden === 'lp' ? '0 0 0' : '1 1 0';
+    div.querySelector('.pr-grip').setAttribute('aria-valuenow', Math.round(pct));
+    window.dispatchEvent(new Event('resize'));
+  };
+  const set = (h, byHand) => { if (byHand) manual = Date.now(); if (h === hidden) return false; hidden = h; apply(); return true; };
+  apply();
+  // Ziehen: über den iFrames liegt währenddessen eine durchsichtige Fläche, sonst „schlucken“ sie die Bewegung
+  const grip = div.querySelector('.pr-grip');
+  grip.addEventListener('pointerdown', e => {
+    if (hidden) return; e.preventDefault(); const r = wrap.getBoundingClientRect(), v = vertical();
+    const cover = document.createElement('div'); cover.className = 'pr-cover' + (v ? ' v' : ''); document.body.appendChild(cover); grip.classList.add('on');
+    let snap = null;
+    const mv = ev => {
+      const pos = v ? ev.clientY - r.top : ev.clientX - r.left, size = v ? r.height : r.width;
+      snap = pos < MIN_APP * .5 ? 'app' : size - pos < MIN_LP * .5 ? 'lp' : null; // weit an den Rand gezogen → ausblenden
+      pct = Math.max(MIN_APP / size * 100, Math.min(100 - MIN_LP / size * 100, pos / size * 100)); left.style.flex = `0 0 ${pct}%`;
+      cover.classList.toggle('snap', !!snap);
+    };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); cover.remove(); grip.classList.remove('on'); put(key, pct.toFixed(1)); manual = Date.now(); if (snap) set(snap, true); else apply(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', () => { pct = 55; put(key, '55'); apply(); });
+  grip.addEventListener('keydown', e => { const d = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key]; if (!d) return; e.preventDefault(); pct = Math.max(20, Math.min(80, pct + d)); put(key, pct.toFixed(1)); manual = Date.now(); apply(); });
+  div.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; const s = b.dataset.sp; set(s === '-app' ? 'app' : s === '-lp' ? 'lp' : null, true); });
+  return {
+    show(side = 'app') { return (side === 'app' && hidden === 'app') || (side === 'lp' && hidden === 'lp') ? set(null) : false; },
+    hide(side = 'app') { return set(side); },
+    get hidden() { return hidden; },
+    /** Station des Lernpfads: { app: 'aus'|'ein'|'', hasApp } → App passend aus-/einblenden (nicht kurz nach Handbedienung) */
+    station(info) {
+      if (Date.now() - manual < 4000 || hidden === 'lp') return false;
+      if (info.app === 'aus') return set('app');
+      if (info.app === 'ein' || info.hasApp) return set(null);
+      return false;
+    },
+    destroy() { div.remove(); wrap.classList.remove('pr-split', 'pr-noapp', 'pr-nolp'); left.style.flex = right.style.flex = ''; },
+  };
+}

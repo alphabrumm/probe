@@ -211,7 +211,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Prompt mit dem **vollständigen Code** für eine andere KI, die nur mit SUCHEN/ERSETZEN-Blöcken antwortet (kein Neubau, wenig KI-Kosten) →
   Probe setzt die Blöcke ein → Probe-Check, 👁 Vorher/Nachher (Stand der alten Fassung in die neue laden) → speichern; außerdem
   Steckbrief-Formular, Demo-Lernpfad im Editor, die letzten 5 Fassungen zum Wiederherstellen; danach Lernpfade mit der App auf die
-  neue Fassung umstellen (laufende Einheiten behalten ihre). **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
+  neue Fassung umstellen (laufende Einheiten behalten ihre). **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
+  Live-Ansicht): Trennlinie mit Griff zum Ziehen, App bzw. Lernpfad ausblenden (Lasche holt sie zurück), Breite je Gerät gemerkt; der
+  Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
   HTML einfügen → Probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende
   Apps je Fach und Jahrgangsstufe als „Als …-Projekt realisieren“. Dashboard: Spalte „App“ (Zusammenfassung der App) und 👁 Live-Ansicht.
 * **Apps der Klasse:** „🧩 Apps“ in der Klasse – die gewählten Apps sehen die Schüler im Player unter „Apps“ und legen damit eigene
