@@ -211,8 +211,11 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   sieht sie unabhängig vom Fach; ✕ blendet sie fürs Konto aus, Nutzermenü „Beispiel-Apps einblenden“ holt sie zurück, `prefs.apps_aus`;
   Freigaben des Admins gelten weiter): **Zellaufbau** (`apps/zellaufbau.html`, Natur und Technik/Biologie), **Textwerkstatt** (Deutsch:
   Text auf Sepia-Blatt markieren, gliedern, zitieren, Randnotizen), **Quellen-Werkbank** (Geschichte: Karikatur mit Symbolen deuten,
-  Karteikarte zur Quellenkritik, Aussage aus Bausteinen) und **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren) – jede
-  mit eigenem Design, Deko und Demo. Dazu die großen Informatik-Apps **QPad** (SQL) und **FlowPad** (Tabellenkalkulation und
+  Karteikarte zur Quellenkritik, Aussage aus Bausteinen), **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren) und
+  **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
+  mit `node tools/build-inspector.js` → `inspector/app.html`, für ein Update einfach hierher kopieren) – jede mit eigenem Design, Deko und Demo.
+  Eingebaute Apps reisen in Lernpfaden und Prüfungen nur als Verweis auf ihre Datei (`fileAppHtml`), sonst sprengen große Apps die
+  Upload-Grenze. JPad, QPad und FlowPad sehen nur Lehrkräfte mit dem Fach Informatik (Meine Fächer) oder mit Freigabe des Admins. Dazu die großen Informatik-Apps **QPad** (SQL) und **FlowPad** (Tabellenkalkulation und
   Datenflussdiagramme) als probe-Apps **mit eigener Adresse** (Fach Informatik): probe öffnet sie mit `?probeapp=1`, der Steckbrief kommt
   von der App (`probe-app.json`, sonst `apps/qpad.json` bzw. `apps/flowpad.json`), die Adressen aus `UAPPS` in `api.php`
   (Testinstanz: GitHub Pages über `config.deploy.php`). Beide können Prüfungen (Vorlage + `Prüfung:`, Bewertung durch die App). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit

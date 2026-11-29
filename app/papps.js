@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, urlAppHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, urlAppHtml, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -20,6 +20,7 @@ export const BUILTIN = [
   { id: 'textwerkstatt', kind: 'html', file: 'apps/textwerkstatt.html', ready: true, beispiel: true },
   { id: 'quellenwerkbank', kind: 'html', file: 'apps/quellenwerkbank.html', ready: true, beispiel: true },
   { id: 'skillbox', kind: 'html', file: 'apps/skillbox.html', ready: true, beispiel: true },
+  { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true }, // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
 ];
 
 let CACHE = null;
@@ -39,7 +40,9 @@ export async function loadApps(H, force = false) {
       continue;
     }
     if (b.file) {
-      try { const html = await (await fetch(b.file, { cache: 'no-cache' })).text(), { m } = readManifest(html); if (m) a = { ...a, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html }; else continue; }
+      // in Lernpfade und Prüfungen kommt nur ein Verweis auf die Datei (mit Steckbrief) – große Apps wie Inspector Music (6 MB) sprengen sonst die Upload-Grenze
+      try { const full = await (await fetch(b.file, { cache: 'no-cache' })).text(), { m } = readManifest(full), raw = (full.match(/<script[^>]*id=["']probe-app["'][^>]*>([\s\S]*?)<\/script>/i) || [])[1];
+        if (m && raw) a = { ...a, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: fileAppHtml(b.file, raw.trim()) }; else continue; }
       catch (e) { continue; }
     }
     out.push(a);
@@ -72,6 +75,7 @@ export function allowed(C, a, fach) {
   if (r) return !!(r.alle || (r.lehrkraefte || []).includes(C.me) || (fach ? (r.faecher || []).map(lc).includes(lc(fach)) : (r.faecher || []).some(f => !C.meine.length || C.meine.map(lc).includes(lc(f)))));
   if (fach) return appFitsFach(a, fach);
   if (a.beispiel) return true; // Beispiel-Apps: für alle Lehrkräfte, unabhängig vom Fach
+  if (a.builtin) return !String(a.fach || '').trim() || C.meine.some(f => appFitsFach(a, f)); // JPad, QPad, FlowPad: nur für Lehrkräfte mit diesem Fach (oder Freigabe durch den Admin)
   return !String(a.fach || '').trim() || !C.meine.length || C.meine.some(f => appFitsFach(a, f));
 }
 /** Fächer, für die die App gilt (für den KI-Dialog: „fach“ als Liste) */
@@ -158,6 +162,7 @@ export async function demoPapp(H, a, { onBuild } = {}) {
 export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone, draft = null, drafts = null }) {
   const { dialog, esc, toast, pickFile } = H, copy = !a.own;
   let src = null; if (!copy) { try { src = await load(); } catch (er) { toast('⚠ ' + esc(er.message)); return; } }
+  if (copy) try { a = { ...a, html: await appFullHtml(a.html) }; } catch (er) { toast('⚠ ' + esc(er.message)); return; } // eingebaute App: ganze Datei holen
   const orig = copy ? a.html : src.doc.html, oldM = readManifest(orig).m || a.m || { events: [] }, versions = copy ? [] : (src.doc.versions || []);
   let cur = copy ? setManifest(orig, { name: `${oldM.name} (eigene)`.slice(0, 60) }) : orig; // die aktuelle Fassung (geprüft oder Ausgang)
   let promptBase = cur, res = null, changed = copy, note = copy ? 'eigene Kopie' : '';

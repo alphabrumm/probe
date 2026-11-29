@@ -344,7 +344,7 @@ async function myFaecher() {
     <div class="row" style="gap:0 12px">${C.alle_faecher.map(f => `<label class="ck"><input type="checkbox" data-f="${f.id}"${mine.has(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('')}</div>
     <div class="err" id="err"></div><button class="btn pri" id="go">Speichern</button>`, { wide: true });
   $('#go', d.el).onclick = async () => {
-    try { const r = await api('my_faecher', { faecher: $$('[data-f]', d.el).filter(x => x.checked).map(x => +x.dataset.f) }); S.user = r.user; S.catalog = null; d.close(); toast('✓ Fächer gespeichert'); route(); }
+    try { const r = await api('my_faecher', { faecher: $$('[data-f]', d.el).filter(x => x.checked).map(x => +x.dataset.f) }); S.user = r.user; S.catalog = null; try { (await import('./papps.js')).dropCache(); } catch (e) { } /* Apps hängen an den Fächern */ d.close(); toast('✓ Fächer gespeichert'); route(); }
     catch (er) { $('#err', d.el).textContent = er.message; }
   };
 }

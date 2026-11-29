@@ -30,6 +30,12 @@ function load() { sweep(); try { return JSON.parse(localStorage.getItem(SK)) || 
 function keep() { st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
   try { localStorage.setItem(SK, JSON.stringify(st.doc?.papps ? { ...st, doc: { ...st.doc, papps: undefined } } : st)); } catch (e) { } } // Apps der Prüfung (bis 12 MB) nicht im localStorage, sondern in IndexedDB
 /** probe-Apps einer Prüfung auf dem Gerät (IndexedDB – zu groß für localStorage), damit die Prüfung auch offline weiterläuft */
+/** Apps der Prüfung mit Dateiverweis (große eingebaute Apps) vollständig holen – damit die Prüfung auch offline weiterläuft */
+async function inlinePapps(P) {
+  const M = await import('../vendor/pathfinder/core/pfpapp.js');
+  for (const k of Object.keys(P || {})) { const x = P[k]; if (x?.html && M.appFileOf(x.html)) try { x.html = await M.appFullHtml(x.html); } catch (e) { } }
+  return P;
+}
 const papps = {
   db: () => new Promise((ok, no) => { const r = indexedDB.open('probe-s', 1); r.onupgradeneeded = () => r.result.createObjectStore('papps'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
   async put(v) { try { const db = await this.db(); await new Promise(ok => { const t = db.transaction('papps', 'readwrite'); t.objectStore('papps').put(v, SK); t.oncomplete = t.onerror = ok; }); } catch (e) { } },
@@ -117,7 +123,7 @@ function joinForm() {
 
 /* ---------- Prüfung ---------- */
 function run(r, offline = false) {
-  st.doc = r.doc; st.pub = r.pub_key; keep(); if (r.doc?.papps && !offline) papps.put(r.doc.papps);
+  st.doc = r.doc; st.pub = r.pub_key; keep(); if (r.doc?.papps && !offline) inlinePapps(r.doc.papps).then(p => papps.put(p)); // eingebaute Apps (Verweis) für offline vollständig ablegen
   skew = (r.now || Date.now() / 1000) - Date.now() / 1000;
   setDeadline(r.deadline, r.auto);
   screen.hidden = true; $('#app').hidden = false; $('#sbar').hidden = false;
