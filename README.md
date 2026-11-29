@@ -212,7 +212,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Freigaben des Admins gelten weiter): **Zellaufbau** (`apps/zellaufbau.html`, Natur und Technik/Biologie), **Textwerkstatt** (Deutsch:
   Text auf Sepia-Blatt markieren, gliedern, zitieren, Randnotizen), **Quellen-Werkbank** (Geschichte: Karikatur mit Symbolen deuten,
   Karteikarte zur Quellenkritik, Aussage aus Bausteinen) und **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren) – jede
-  mit eigenem Design, Deko und Demo. Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
+  mit eigenem Design, Deko und Demo. Dazu die großen Informatik-Apps **QPad** (SQL) und **FlowPad** (Tabellenkalkulation und
+  Datenflussdiagramme) als probe-Apps **mit eigener Adresse** (Fach Informatik): probe öffnet sie mit `?probeapp=1`, der Steckbrief kommt
+  von der App (`probe-app.json`, sonst `apps/qpad.json` bzw. `apps/flowpad.json`), die Adressen aus `UAPPS` in `api.php`
+  (Testinstanz: GitHub Pages über `config.deploy.php`). Beide können Prüfungen (Vorlage + `Prüfung:`, Bewertung durch die App). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
   (`demo`, Pflicht; der probe-Check liest ihn und prüft die Ereignisse): „▶ Demo“ auf der App-Kachel öffnet links die App,
   rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
   Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:

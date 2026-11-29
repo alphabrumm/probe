@@ -481,3 +481,10 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .row.kl-name { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } .kl-ob { white-space: nowrap; margin: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .nm-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 4px; } .nm-tools select { width: auto; max-width: 100%; }
 .nm-help { margin: 0 0 12px; }
+/* Wartehinweis beim Einlesen großer App-Dateien */
+.pa-busy { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pa-busy .pa-hg { display: inline-block; animation: pa-hg 1.4s ease-in-out infinite; }
+.pa-busy .pa-dots::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: pa-dots 1.2s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; }
+@keyframes pa-hg { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes pa-dots { from { width: 0; } to { width: 1.2em; } }
+@media (prefers-reduced-motion: reduce) { .pa-busy .pa-hg, .pa-busy .pa-dots::after { animation: none; } }

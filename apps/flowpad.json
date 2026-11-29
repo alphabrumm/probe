@@ -1,0 +1,90 @@
+{
+ "name": "FlowPad",
+ "icon": "🔀",
+ "version": "1",
+ "beschreibung": "Tabellenkalkulation und Datenflussdiagramme fürs iPad: Formeln in Zellen schreiben (Bezüge, $, Funktionen wie SUMME, MITTELWERT, WENN, RUNDEN), zu jeder Zelle das Datenflussdiagramm in Schulnotation zeichnen lassen (fx → DFD) oder selbst bauen und daraus die Formel machen (DFD → Zelle), Werte im Ablauf durch das Diagramm fließen lassen.",
+ "fach": "Informatik",
+ "jg": "7-10",
+ "summary": "grobe Aktivität: 10 % je Formel bzw. Diagramm in den Tabellen (höchstens 100 %)",
+ "layout": "geteilt",
+ "events": [
+  {
+   "name": "formel",
+   "text": "eine Formel in eine Zelle geschrieben"
+  },
+  {
+   "name": "funktion",
+   "text": "eine Formel mit einer Funktion (z. B. SUMME, MITTELWERT) geschrieben"
+  },
+  {
+   "name": "wenn",
+   "text": "eine Formel mit WENN geschrieben"
+  },
+  {
+   "name": "absolut",
+   "text": "einen absoluten Bezug mit $ verwendet"
+  },
+  {
+   "name": "fx-dfd",
+   "text": "das Diagramm zu einer Formel gezeichnet (fx → DFD)"
+  },
+  {
+   "name": "dfd-zelle",
+   "text": "aus einem Diagramm die Formel gemacht (DFD → Zelle)"
+  },
+  {
+   "name": "diagramm-ok",
+   "text": "ein Diagramm geprüft, das alle Regeln der Schulnotation einhält"
+  },
+  {
+   "name": "ablauf",
+   "text": "den Ablauf eines Diagramms abgespielt"
+  }
+ ],
+ "regeln": "FlowPad zeigt links oben die Tabelle, darunter das Datenflussdiagramm (DFD) der gewählten Zelle. Formeln wie in Excel mit deutschen Funktionsnamen und Strichpunkt (=WENN(B2>=100;B2*0,9;B2), Kommazahlen mit Komma). Schulnotation im Diagramm: Eingaben und Ausgabe in Rechtecken, Funktionen und Rechenzeichen in Ellipsen, Konstanten als reine Zahl, Verteiler als gefüllter Punkt; aus jedem Baustein geht nur ein Pfeil, mehrfach gebrauchte Daten gehen über einen Verteiler.\nJede App-Aufgabe bringt ihre Tabelle in der Vorlage mit; dieselbe Tabelle (gleiche Zeilen, Format, Stil) öffnet denselben Reiter, der Stand der Schüler bleibt – aufeinander aufbauende Aufgaben verwenden genau dieselbe Tabelle und ändern nur „Zelle:“, „Modus:“ und „Diagramm:“.\nFormel-Aufgaben: Modus formel (Formel in die Zelle schreiben). Diagramm-Aufgaben: Modus diagramm und „Diagramm: leer“. Diagramm-lesen-Aufgaben: „Diagramm: =Formel“ zeigt ein fertiges Diagramm (die Formel ist dann ausgeblendet), Modus formel.\nIn der Vorlage nie die Lösung in die Aufgabenzelle schreiben; die Musterformel steht in der Prüfung. FlowPad vergleicht mit vielen Testwerten – jede gleichwertige Formel gilt.",
+ "vorlagen": "Zeilen „Tabelle: Name“ (Reiter), die Tabelle ab A1 als Zeilen „| Kopf | Kopf |“ bzw. „| Wert | 0,9 | |“ (leere Zellen leer lassen) und/oder einzelne Zellen „B6: 10%“, dazu optional „Format: B2:B4 eur; B6 pct“ (eur, pct, d1, d2, int), „Stil: A1:E1 kopf; B6 eingabe“ (kopf, eingabe, ausgabe), „Breite: A 110“, „Bearbeitbar: D2:E4“; für die Aufgabe „Zelle: D2“, „Modus: formel | diagramm“, „Diagramm: leer“ (Diagramm-Aufgabe) oder „Diagramm: =Formel“ (fertiges Diagramm zum Lesen), „Ansichten: tabelle, diagramm“.",
+ "vorlageBeispiel": "Tabelle: Pausenverkauf\n| Artikel | Preis | Anzahl | Gesamt |\n| Brezel | 0,9 | 14 | |\n| Apfel | 0,5 | 20 | |\nFormat: B2:B3 eur; D2:D3 eur\nStil: A1:D1 kopf\nZelle: D2\nModus: formel",
+ "pruefung": "Eine oder mehrere Bedingungen, verbunden mit „ && “ (Teilpunkte = Anteil erfüllter Bedingungen): „D2: =B2*C2“ – Zelle D2 rechnet wie die Musterformel (Formel in der Zelle oder Diagramm; verglichen mit den Werten der Tabelle und vielen Testwerten, jede gleichwertige Formel zählt); mit Zusatz „(formel)“ zählt nur die Formel in der Zelle, mit „(diagramm)“ nur ein Diagramm, das die Regeln der Schulnotation einhält.",
+ "pruefungBeispiel": "D2: =B2*C2 (formel) && E2: =D2-D2*B6 (diagramm)",
+ "pruefungsmodus": true,
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#eef3f9",
+    "flaeche": "#ffffff",
+    "schrift": "#142235",
+    "linien": "#c9d6e6",
+    "akzent1": "#2a6fd6",
+    "akzent2": "#1f8a45",
+    "knoepfe": "#2a6fd6",
+    "kopf": [
+     "#dfeaff",
+     "#fff1c9"
+    ],
+    "kopfschrift": "#142235"
+   },
+   "dunkel": {
+    "hintergrund": "#0d1626",
+    "flaeche": "#142036",
+    "schrift": "#e8f0fa",
+    "linien": "#2a3d5c",
+    "akzent1": "#7fb0ff",
+    "akzent2": "#6fd08b",
+    "knoepfe": "#2a6fd6",
+    "kopf": [
+     "#1b2f52",
+     "#3d331a"
+    ],
+    "kopfschrift": "#e8f0fa"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "leicht rund, dünn, Fläche",
+  "knoepfe": "rund, gefüllt",
+  "schrift": "pixel",
+  "trenner": "Punkte",
+  "muster": "Raster",
+  "deko": "kleine Ellipsen und Rechtecke eines Datenflussdiagramms, mit Pfeilen verbunden"
+ },
+ "demo": "# Demo: FlowPad\nUntertitel: Tabellen und Datenflüsse am Pausenverkauf\nArt: Lernpfad\nKopfzeile: probe-App · Informatik\n\n## Station: Formeln in der Tabelle | Zellen · Formeln · fx → DFD\nLinks läuft **FlowPad**: oben die **Tabelle**, darunter das **Datenflussdiagramm** der gewählten Zelle. Zelle antippen, oben in die Eingabezeile schreiben und mit ✓ übernehmen. Eine Formel beginnt mit `=`; tippst du beim Schreiben eine Zelle an, kommt ihre Adresse in die Formel.\n\n### App-Aufgabe: Gesamtpreis\nÖffne die Aufgabe und schreibe in **D2** die Formel für den Gesamtpreis der Brezeln: Preis mal Anzahl.\n```vorlage\nTabelle: Pausenverkauf\n| Artikel | Preis | Anzahl | Gesamt | Endpreis |\n| Brezel | 0,9 | 14 | | |\n| Apfel | 0,5 | 20 | | |\n| Wasser | 1,2 | 9 | | |\nA6: Rabatt\nB6: 10%\nFormat: B2:B4 eur; D2:E4 eur; B6 pct\nStil: A1:E1 kopf; B6 eingabe\nBreite: A 110; D 100; E 110\nZelle: D2\nModus: formel\n```\nPrüfung: D2: =B2*C2 (formel)\nTipp: Tippe =, dann die Zelle B2, dann *, dann C2 – und ✓.\nXP: 20\n\n### App-Aufgabe: Von der Formel zum Diagramm\nTippe in der Tabelle auf **D2** und dann im Diagramm auf **fx → DFD**: FlowPad zeichnet das Datenflussdiagramm deiner Formel. Lies es von oben (Eingaben) nach unten (Ausgabe).\nEreignis: fx-dfd\nXP: 10\n\n## Station: Diagramme bauen und lesen | Eingabe · Verteiler · DFD → Zelle\nEin Diagramm baust du aus Bausteinen: **Eingabe** (danach die Zelle antippen), **Funktion** (Ellipse, auch für Rechenzeichen), **Konstante**, **Verteiler** und **Ausgabe**. Verbinden: Baustein antippen, am orangen Pfeil zum Ziel ziehen.\n\n### App-Aufgabe: Endpreis als Diagramm\nBaue das Diagramm für den Endpreis in **E2**: Gesamt minus Gesamt mal Rabatt. Der Gesamtpreis wird zweimal gebraucht – führe ihn in einen **Verteiler**. Dann **Prüfen** und **DFD → Zelle**.\n```vorlage\nTabelle: Pausenverkauf\n| Artikel | Preis | Anzahl | Gesamt | Endpreis |\n| Brezel | 0,9 | 14 | | |\n| Apfel | 0,5 | 20 | | |\n| Wasser | 1,2 | 9 | | |\nA6: Rabatt\nB6: 10%\nFormat: B2:B4 eur; D2:E4 eur; B6 pct\nStil: A1:E1 kopf; B6 eingabe\nBreite: A 110; D 100; E 110\nZelle: E2\nModus: diagramm\nDiagramm: leer\n```\nPrüfung: E2: =D2-D2*B6 (diagramm)\nTipp: Eingaben: Gesamt (D2) und Rabatt (B6). D2 geht in einen Verteiler, von dort in * und in −.\nXP: 30\n\n### App-Aufgabe: Die Werte fließen lassen\nTippe im Diagramm auf **▶ Ablauf**: Die Werte aus der Tabelle fließen Schritt für Schritt durch das Diagramm.\nEreignis: ablauf\nXP: 10\n\n### App-Aufgabe: Ein Diagramm lesen\nIn **B8** steht schon ein Diagramm. Lies es und schreibe die passende Formel in **B8**.\n```vorlage\nTabelle: Klassenkasse\n| Name | Beitrag |\n| Lena | 4,5 |\n| Paul | 5 |\n| Mia | 3,5 |\n| Tim | 5 |\n| Ali | 4 |\nA8: Durchschnitt\nFormat: B2:B8 eur\nStil: A1:B1 kopf\nZelle: B8\nModus: formel\nDiagramm: =RUNDEN(MITTELWERT(B2:B6);2)\n```\nPrüfung: B8: =RUNDEN(MITTELWERT(B2:B6);2) (formel)\nTipp: Innen steht MITTELWERT über B2:B6, außen RUNDEN mit 2 Stellen.\nXP: 20\n"
+}

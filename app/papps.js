@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, urlAppHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -12,9 +12,9 @@ const lc = s => String(s || '').trim().toLowerCase();
 /** eingebaute Apps; html-Apps bringen ihren Steckbrief in der Datei mit */
 export const BUILTIN = [
   { id: 'jpad', kind: 'jpad', name: 'JPad', icon: '☕', fach: 'Informatik', label: 'Als Java-Projekt realisieren', hint: 'Lernpfad und Code nebeneinander in JPad, mit Programmier-Aufgaben', beschreibung: 'Java programmieren am iPad (Online-IDE)', ready: true },
-  { id: 'qpad', kind: 'pfapp', name: 'QPad', icon: '🗄', fach: 'Informatik', label: 'Als SQL-Projekt realisieren', beschreibung: 'Datenbanken und SQL', ready: false },
-  { id: 'flowpad', kind: 'pfapp', name: 'FlowPad', icon: '🔀', fach: 'Informatik', label: 'Als Flussdiagramm-Projekt realisieren', beschreibung: 'Algorithmen als Flussdiagramm', ready: false },
-  { id: 'tabelle', kind: 'pfapp', name: 'Tabellen', icon: '📊', fach: 'Informatik', label: 'Als Tabellen-Projekt realisieren', beschreibung: 'Tabellenkalkulation', ready: false },
+  // große Apps mit eigener Adresse (probe-App-Protokoll, ?probeapp=1): Steckbrief kommt von der App (probe-app.json), sonst aus apps/<id>.json
+  { id: 'qpad', kind: 'url', label: 'Als SQL-Projekt realisieren', ready: true },
+  { id: 'flowpad', kind: 'url', label: 'Als FlowPad-Projekt realisieren', ready: true },
   // Beispiel-Apps: jede Lehrkraft sieht sie (unabhängig vom Fach), bis sie sie ausblendet (✕; Nutzermenü „Beispiel-Apps einblenden“)
   { id: 'zellaufbau', kind: 'html', file: 'apps/zellaufbau.html', ready: true, beispiel: true },
   { id: 'textwerkstatt', kind: 'html', file: 'apps/textwerkstatt.html', ready: true, beispiel: true },
@@ -30,6 +30,14 @@ export async function loadApps(H, force = false) {
   const out = [], drafts = [];
   for (const b of BUILTIN) {
     let a = { ...b, builtin: true };
+    if (b.kind === 'url') { // Adresse von probe (Test- bzw. Live-Fassung der App), Steckbrief möglichst frisch von der App
+      const url = L.apps?.[b.id]; if (!url) continue;
+      let raw = null;
+      try { const r = await fetch(url + 'probe-app.json', { cache: 'no-cache' }); if (r.ok) raw = await r.json(); } catch (e) { }
+      if (!raw) try { raw = await (await fetch(`apps/${b.id}.json`, { cache: 'no-cache' })).json(); } catch (e) { continue; }
+      try { const html = urlAppHtml(url, raw), { m } = readManifest(html); if (!m) continue; out.push({ ...a, kind: 'html', url, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html }); } catch (e) { }
+      continue;
+    }
     if (b.file) {
       try { const html = await (await fetch(b.file, { cache: 'no-cache' })).text(), { m } = readManifest(html); if (m) a = { ...a, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html }; else continue; }
       catch (e) { continue; }
@@ -203,9 +211,10 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   const bgCheck = () => { const h = cur; checkApp(h).then(r => { if (cur === h) curRes = r; }).catch(() => { }); };
   E('#echeck').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, curRes), '📋 Prüf-Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); dsave(); };
   /** neue Fassung prüfen und anzeigen */
-  const take = async (html, what) => {
-    E('#eres').innerHTML = '<p class="help">prüft …</p>'; E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
-    const r = await checkApp(html); cur = html; changed = true; note = what; res = curRes = r; size(); if (drafts && !restoring) dsave(); // auch eine geprüfte, noch nicht gespeicherte Fassung bleibt im Entwurf
+  const take = async (html, what, file = '') => {
+    E('#eres').innerHTML = busyHtml(`${file ? file + ' · ' : ''}prüfe die App (probe-Check)`); E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
+    E('#eapply').disabled = E('#efile').disabled = true; await paint();
+    let r; try { r = await checkApp(html); } finally { E('#eapply').disabled = E('#efile').disabled = false; } cur = html; changed = true; note = what; res = curRes = r; size(); if (drafts && !restoring) dsave(); // auch eine geprüfte, noch nicht gespeicherte Fassung bleibt im Entwurf
     const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
     E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -213,16 +222,23 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); dsave(); };
     E('#go').disabled = !r.ok; E('#ecmp').disabled = false; fillSt();
   };
-  const answer = () => {
-    const r = readAppAnswer(E('#eh').value, promptBase);
+  const answer = (text, file = '') => {
+    const r = readAppAnswer(text ?? E('#eh').value, promptBase);
     if (r.errors.length) {
       E('#eres').innerHTML = `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r.kind === 'bloecke' && r.n ? '<p class="help">Es wurde nichts übernommen.</p><div class="btns" style="justify-content:flex-start"><button class="btn" id="eblk">📋 Rückfrage an die KI kopieren</button></div>' : ''}`;
       const b = E('#eblk'); if (b) b.onclick = () => copyText(appBlocksFixPrompt(r.errors), '📋 Rückfrage kopiert'); return;
     }
-    E('#eh').value = ''; take(r.html, r.kind === 'bloecke' ? `${r.n} ${r.n === 1 ? 'Stelle' : 'Stellen'} geändert` : 'neue Datei');
+    E('#eh').value = ''; take(r.html, r.kind === 'bloecke' ? `${r.n} ${r.n === 1 ? 'Stelle' : 'Stellen'} geändert` : 'neue Datei', file);
   };
-  E('#eapply').onclick = answer;
-  E('#efile').onclick = () => pickFile('.html,.htm,text/html', async f => { E('#eh').value = await f.text(); answer(); });
+  E('#eapply').onclick = async () => { const n = E('#eh').value.length; if (n > BIG) { E('#eres').innerHTML = busyHtml(`verarbeite die Antwort (${mbs(n)})`); await paint(); } answer(); };
+  // große Datei direkt verarbeiten (nicht erst ins Textfeld – das macht Safari bei mehreren MB sehr langsam)
+  E('#efile').onclick = () => pickFile('.html,.htm,text/html', async f => {
+    const what = `verarbeite „${esc(f.name)}“ (${mbs(f.size)})`;
+    E('#efile').disabled = E('#eapply').disabled = true; E('#eres').innerHTML = busyHtml(`${what} · lese Datei`); await paint();
+    let text; try { text = await f.text(); } catch (er) { E('#eres').innerHTML = `<p class="bad">Die Datei ließ sich nicht lesen: ${esc(er.message)}</p>`; E('#efile').disabled = E('#eapply').disabled = false; return; }
+    finally { E('#efile').disabled = E('#eapply').disabled = false; }
+    answer(text, what);
+  });
   E('#sapply').onclick = () => {
     const v = k => E(k).value.trim();
     if (!v('#sn')) { E('#sn').focus(); return; }
@@ -257,7 +273,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     E('#eold').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, r), '📋 Korrektur-Prompt kopiert – in der KI einfügen, die Antwort dann oben einfügen'); dsave(); };
   }).catch(() => { }); }
   E('#go').onclick = async () => {
-    if (!res?.ok || !changed) return; E('#go').disabled = true;
+    if (!res?.ok || !changed) return; E('#go').disabled = true; E('#eres').insertAdjacentHTML('beforeend', busyHtml('speichere')); await paint();
     const m = res.m, gone = oldM.events.map(e => e.name).filter(n => !m.events.some(e => e.name === n));
     if (gone.length && !confirm(`Diese Ereignisse gibt es in der neuen Fassung nicht mehr: ${gone.join(', ')}.\nLernpfade, die sie benutzen, können diese App-Aufgaben dann nicht mehr lösen. Trotzdem speichern?`)) { E('#go').disabled = false; return; }
     const meta = m.fach ? { fach: m.fach.split(',')[0].trim() } : {};
@@ -268,7 +284,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
         V = V.filter(v => (sum += v.html.length) <= 24e6);
         await save(src.id, { ...src.doc, form: 'app', title: m.name, html: cur, meta, versions: V });
       }
-    } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; return; }
+    } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; E('.pa-busy')?.remove(); return; }
     clearTimeout(dTimer); fin = true; if (draftId) try { await drafts.del(draftId); } catch (e) { }
     dropCache(); d.close(); toast(`✓ „${esc(m.name)}“ gespeichert`);
     if (!copy && lernpfade) relink(H, { appId: a.id, html: cur, m, gone, lernpfade, saveLernpfad });
@@ -319,8 +335,12 @@ export function watchPapp(H, { title, html, get, onClose }) {
 }
 
 /* ---------- Eigene probe-App ergänzen: beschreiben → Prompt für eine andere KI → HTML einfügen → probe-Check → speichern ---------- */
+/* Wartehinweis beim Einlesen großer App-Dateien (mehrere MB): Sanduhr und Schritt; paint() lässt den Browser ihn zeichnen, bevor die Arbeit beginnt */
+const busyHtml = t => `<p class="help pa-busy" role="status"><span class="pa-hg" aria-hidden="true">⏳</span> ${t}<span class="pa-dots" aria-hidden="true"></span></p>`;
+const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+const mbs = n => (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB', BIG = 1048576;
 export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, drafts = null }) {
-  const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false;
+  const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false, big = null; // big: große Datei (über 1 MB) – steht nicht im Textfeld
   const d = dialog('＋ Eigene probe-App', `<div class="pa-steps">
     <p class="help">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
     <h3>1 · Beschreibe deine App</h3>
@@ -344,21 +364,34 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
   const v = s => $(s, d.el).value;
   const dsave = async () => {
     if (!drafts || fin) return; clearTimeout(dTimer); dTimer = null;
-    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: v('#af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: v('#ah') };
+    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: v('#af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: big ? big.html : v('#ah') };
     try { draftId = await drafts.save(draftId, doc); dropCache(); $('#adraft', d.el).textContent = '💾 Entwurf gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); $('#adel', d.el).hidden = false; }
     catch (er) { $('#adraft', d.el).textContent = '⚠ Entwurf nicht gespeichert: ' + er.message; }
   };
-  d.el.addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
-  if (draft) { const I = draft.doc.info || {}, sf = $('#af', d.el); $('#an', d.el).value = I.name || ''; if (I.fach && ![...sf.options].some(o => o.value === I.fach)) sf.add(new Option(I.fach, I.fach)); sf.value = I.fach || ''; $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; $('#ah', d.el).value = draft.doc.answer || '';
+  d.el.addEventListener('input', ev => { if (ev.target.id === 'ah' && big) big = null; /* etwas anderes eingefügt: das gilt */ if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
+  /** große Dateien nicht ins Textfeld (Safari wird mit mehreren MB darin sehr langsam) – nur ein Hinweis, geprüft und gespeichert wird der ganze Code */
+  const setAnswer = (text, name = '') => {
+    const ta = $('#ah', d.el);
+    if (text.length > BIG) { big = { html: text }; ta.value = `– ${name ? `Datei „${name}“` : 'App'} (${mbs(text.length)}) eingelesen: Der ganze Code wird geprüft und gespeichert. Zum Ersetzen hier die neue Antwort einfügen oder eine andere Datei wählen. –`; }
+    else { big = null; ta.value = text; }
+  };
+  $('#ah', d.el).addEventListener('focus', ev => { if (big) ev.target.select(); }); // Hinweis markieren: Einfügen ersetzt ihn
+  if (draft) { const I = draft.doc.info || {}, sf = $('#af', d.el); $('#an', d.el).value = I.name || ''; if (I.fach && ![...sf.options].some(o => o.value === I.fach)) sf.add(new Option(I.fach, I.fach)); sf.value = I.fach || ''; $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; setAnswer(draft.doc.answer || '');
     $('#adraft', d.el).textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
   $('#adel', d.el).hidden = !draftId;
   $('#adel', d.el).onclick = async () => { if (!confirm('Entwurf verwerfen? Die Angaben und die eingefügte Antwort sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
   $('#acopy', d.el).onclick = async () => { if (!v('#ab').trim()) { $('#ab', d.el).focus(); toast('Beschreibe zuerst, was die Schüler in der App tun sollen.'); return; } const p = prompt(); dsave(); try { await navigator.clipboard.writeText(p); toast('📋 Prompt kopiert – jetzt in der KI einfügen'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld unten.'); } };
-  $('#afile', d.el).onclick = () => pickFile('.html,.htm,text/html', async f => { $('#ah', d.el).value = await f.text(); run(); });
-  const run = async () => {
-    html = $('#ah', d.el).value.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
-    $('#ares', d.el).innerHTML = '<p class="help">prüft …</p>'; $('#go', d.el).disabled = true;
-    res = await checkApp(html);
+  const lock = on => { $('#go', d.el).disabled = true; $('#acheck', d.el).disabled = $('#afile', d.el).disabled = on; };
+  $('#afile', d.el).onclick = () => pickFile('.html,.htm,text/html', async f => {
+    const what = `verarbeite „${esc(f.name)}“ (${mbs(f.size)})`;
+    lock(true); $('#ares', d.el).innerHTML = busyHtml(`${what} · lese Datei`); await paint();
+    try { setAnswer(await f.text(), f.name); } catch (er) { lock(false); $('#ares', d.el).innerHTML = `<p class="bad">Die Datei ließ sich nicht lesen: ${esc(er.message)}</p>`; return; }
+    run(what);
+  });
+  const run = async (what = '') => {
+    html = (big ? big.html : $('#ah', d.el).value).replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
+    lock(true); $('#ares', d.el).innerHTML = busyHtml(`${what ? what + ' · ' : ''}prüfe die App (probe-Check)`); await paint();
+    try { res = await checkApp(html); } finally { lock(false); }
     $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
       ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
@@ -366,13 +399,13 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };
     $('#go', d.el).disabled = !res.ok;
   };
-  $('#acheck', d.el).onclick = run;
+  $('#acheck', d.el).onclick = () => run();
   if (draft?.doc.answer?.trim()) run(); // Entwurf mit eingefügter Antwort: gleich wieder prüfen
   $('#go', d.el).onclick = async () => {
-    if (!res?.ok) return; $('#go', d.el).disabled = true;
-    clearTimeout(dTimer); fin = true;
+    if (!res?.ok) return; lock(true);
+    clearTimeout(dTimer); fin = true; $('#ares', d.el).insertAdjacentHTML('beforeend', busyHtml('speichere')); await paint();
     try { await save({ form: 'app', title: res.m.name, html, meta: res.m.fach ? { fach: res.m.fach.split(',')[0].trim() } : {} }, draftId); dropCache(); /* aus dem Entwurf wird die App (dieselbe Ablage) */ d.close(); toast(`✓ „${esc(res.m.name)}“ gespeichert – jetzt einen Lernpfad dazu bauen`); onDone?.(); }
-    catch (er) { fin = false; $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
+    catch (er) { fin = false; $('#err', d.el).textContent = er.message; lock(false); $('#go', d.el).disabled = false; $('.pa-busy', d.el)?.remove(); }
   };
 }
 export { appFitsFach, appFitsJg };
