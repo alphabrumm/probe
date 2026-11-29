@@ -453,3 +453,28 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .sh-row:first-of-type { border-top: 0; }
 .sh-in { margin: 0 0 12px; }
 .pa-draft { border-style: dashed; }
+
+/* ---------- Modul „Klassen“ (app/kmodul.js) ---------- */
+.kl-row { margin: 0 0 14px; padding: 14px 16px; }
+.kl-head { margin: 0 0 8px; flex-wrap: wrap; gap: 8px; }
+.kl-head h3 { margin: 0; font-size: 24px; }
+.kl-fs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.kl-f { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.kl-fh { display: flex; align-items: center; gap: 8px; } .kl-fh b { font-size: 17px; } .kl-fh .sp { flex: 1; }
+.kl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kl-lab { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); min-width: 78px; }
+.kl-line a.chip { text-decoration: none; } .kl-line a.chip:hover { outline: 2px solid var(--a1s); }
+.chip.kl-co { background: #efe9ff; color: #5b3fb5; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .chip.kl-co { background: #2c2552; color: #cdbfff; } }
+.kl-kind { display: inline-flex; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.kl-kind button { border: 0; background: var(--surface); color: var(--ink); padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+.kl-kind button[aria-pressed="true"] { background: var(--a1); color: #fff; } .kl-kind button[aria-pressed="true"] .help { color: rgba(255, 255, 255, .85); }
+@media (prefers-color-scheme: dark) { .kl-kind button[aria-pressed="true"] { color: #0e1222; } .kl-kind button[aria-pressed="true"] .help { color: #18203a; } }
+.kl-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 0; }
+.kl-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0 0 12px; }
+/* Willkommen */
+.wk { display: flex; flex-direction: column; gap: 14px; }
+.wk-step { display: flex; gap: 14px; align-items: flex-start; }
+.wk-step .ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--a1s); }
+.wk-step > div > b { display: block; font-size: 17px; margin-bottom: 2px; } .wk-step p { margin: 0; color: var(--ink-2); }
+.wk-dots { display: flex; gap: 6px; justify-content: center; } .wk-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .wk-dots i.on { background: var(--a1); }

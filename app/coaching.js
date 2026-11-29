@@ -110,7 +110,7 @@ function yearEndDialog(H, old) {
 /* ---------- Anlegen und Bearbeiten ---------- */
 /** Vorlagen der Schule (freigegeben) als Auswahl; die gerade benutzte bleibt wählbar */
 async function schoolTpls(H) { try { return (await H.api('ct_list')).templates.filter(t => t.active).map(t => ({ ...tplFromSpec(t.spec, t.kind, 'x' + t.id, t.label), von: t.von })); } catch (e) { return []; } }
-async function coachingForm(H, D, preClass = null) {
+export async function coachingForm(H, D, preClass = null) {
   const { S, api, K, dialog, esc, field, toast, withBusy, parseNames } = H, c = D?.c;
   const own = await schoolTpls(H), sel = (list, kind, cur, def) => {
     const L = [...list, ...own.filter(t => t.kind === kind)]; if (cur && !L.some(v => v.id === cur)) L.push({ id: cur, label: (kind === 'reflexion' ? D.rTpl : D.gTpl)?.label || cur });
@@ -119,6 +119,9 @@ async function coachingForm(H, D, preClass = null) {
   const names = D ? D.R.map(r => `${r.n}, ${r.v}`).join('\n') : '';
   let CL = []; try { CL = (await api('cl_list')).classes; } catch (e) { }
   let classId = c?.class_id ?? preClass ?? null;
+  const cur = CL.find(x => x.id === classId); // Coaching gehört zur ganzen Klasse: Klassen und Kurse anbieten (eine alte Fachklasse bleibt wählbar)
+  CL = CL.filter(x => x.kind === 'klasse' || !x.parent_id || x.id === classId).sort((a, b) => (b.schuljahr || '').localeCompare(a.schuljahr || '') || a.name.localeCompare(b.name, 'de', { numeric: true }));
+  void cur;
   const d = dialog(c ? `Coaching ${esc(c.klasse)} bearbeiten` : 'Neues Coaching', `
     ${CL.length ? field('Aus meinen Klassen', `<select id="ccl"><option value="">– Namen selbst eintragen –</option>${CL.map(x => `<option value="${x.id}"${x.id === classId ? ' selected' : ''}>${esc(x.name)}${x.fach ? ' · ' + esc(x.fach) : ''} (${x.roster_n ? x.roster_n + ' Namen' : 'noch keine Namen'}, ${esc(x.schuljahr)})</option>`).join('')}</select>`, 'Übernimmt Klasse und Namensliste; danach kannst du noch Namen ändern.') : ''}
     <div class="row">${field('Klasse', `<input type="text" id="kl" value="${esc(c?.klasse || '')}" placeholder="z. B. 7c">`)}${field('Titel', `<input type="text" id="ti" value="${esc(c?.titel || `Lerncoaching ${new Date().getMonth() >= 1 && new Date().getMonth() < 7 ? '2' : '1'}. Halbjahr`)}">`)}</div>
@@ -143,6 +146,13 @@ async function coachingForm(H, D, preClass = null) {
     if (keep.length && !confirm(`${keep.map(fullName).join(', ')} ${keep.length === 1 ? 'steht' : 'stehen'} nicht mehr in der Liste, ${keep.length === 1 ? 'hat' : 'haben'} aber schon Fragebogen oder Gespräch – ${keep.length === 1 ? 'bleibt' : 'bleiben'} deshalb in der Liste. Weiter?`)) return;
     R.push(...keep.map(r => ({ v: r.v, n: r.n, t: r.t })));
     try {
+      if (!classId) { // neue Klasse bzw. neuer Kurs: erscheint unter „Klassen“ (eine vorhandene gleichen Namens wird nur verknüpft)
+        const nn = s => s.toLowerCase().replace(/\s+/g, ''), { isKlasse } = await import('./kmodul.js'), { keepSids } = await import('./klassen.js');
+        let sj = S.sj; if (!sj) try { sj = (await api('catalog')).schuljahr; } catch (e) { }
+        const same = CL.find(x => x.schuljahr === sj && nn(x.name) === nn(klasse) && (x.kind === 'klasse' || !x.parent_id));
+        if (same) classId = same.id;
+        else try { const KR = keepSids([], L); classId = (await api('cl_save', { kind: isKlasse(klasse) ? 'klasse' : 'fach', name: klasse, schuljahr: sj, roster_enc: await K.seal(S.keys.pub_key, KR), roster_n: KR.length })).class.id; } catch (e) { }
+      }
       const r = await withBusy('verschlüsselt …', async () => api('c_save', { id: c?.id, klasse, titel: $('#ti', d.el).value.trim(), vorlage: $('#vo', d.el).value, gbogen: $('#gb', d.el).value,
         roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))), class_id: classId || 0 }));
       d.close(); toast('✓ gespeichert'); if (location.hash === '#/c/' + r.coaching.id) viewCoaching(H, r.coaching.id); else location.hash = '#/c/' + r.coaching.id;

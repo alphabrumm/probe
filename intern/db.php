@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 30;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 31;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -470,4 +470,24 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 30;
         SQL);
     }
+    if ($v < 31) { // Klassen: Klasse (z. B. 8a, mit Namensliste) → Fachklassen (8a Physik); Kurse ohne Klasse (Q11 Physik)
+        $pdo->exec(<<<SQL
+        ALTER TABLE classes ADD COLUMN kind TEXT NOT NULL DEFAULT 'fach';           -- 'klasse' (Klasse mit Namensliste) | 'fach' (Fachklasse bzw. Kurs)
+        ALTER TABLE classes ADD COLUMN parent_id INTEGER REFERENCES classes(id) ON DELETE SET NULL; -- Fachklasse → Klasse; ohne = Kurs
+        ALTER TABLE classes ADD COLUMN roster_mode TEXT NOT NULL DEFAULT 'eigen';    -- Fachklasse: 'alle' Namen der Klasse | 'auswahl' | 'eigen' (Kurs, bisherige Liste)
+        CREATE INDEX IF NOT EXISTS classes_parent ON classes(parent_id);
+        SQL);
+        // bisherige Klassen mit Klassennamen (8a, 10 c …) bekommen eine Klasse darüber; die Namenslisten führt der Browser beim ersten Öffnen zusammen
+        $now = time(); $ins = $pdo->prepare("INSERT INTO classes (owner_id, schuljahr, name, fach, kind, created, updated) VALUES (?,?,?,'','klasse',?,?)");
+        $set = $pdo->prepare('UPDATE classes SET parent_id = ? WHERE id = ?'); $groups = [];
+        foreach ($pdo->query("SELECT id, owner_id, schuljahr, name FROM classes WHERE kind = 'fach' ORDER BY id")->fetchAll() as $c) {
+            if (!klassenname($c['name'])) continue;
+            $k = $c['owner_id'] . '|' . $c['schuljahr'] . '|' . mb_strtolower(preg_replace('/\s+/', '', $c['name']));
+            if (!isset($groups[$k])) { $ins->execute([$c['owner_id'], $c['schuljahr'], trim($c['name']), $now, $now]); $groups[$k] = (int)$pdo->lastInsertId(); }
+            $set->execute([$groups[$k], $c['id']]);
+        }
+        $pdo->exec('PRAGMA user_version = 31');
+    }
 }
+/** „8a“, „10 c“, „5ab“ – ein Klassenname (sonst ein Kurs wie „Q11 Ph1“ oder „Ethik 8“) */
+function klassenname(string $n): bool { return (bool)preg_match('/^\s*\d{1,2}\s*[a-zäöü]{1,3}\s*$/iu', $n); }

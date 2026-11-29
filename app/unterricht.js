@@ -33,10 +33,10 @@ export async function viewUnterricht(H) {
   UAPPS = L.apps || UAPPS;
   L.items = L.items.filter(x => x.form !== 'app'); // eigene probe-Apps stehen unten unter „probe-Apps“
   main.innerHTML = `<h1>Unterricht</h1><p class="sub">Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind. Schuljahr ${esc(C.schuljahr)}</p>
-    <h2>Klassen</h2>
+    <div class="bar"><h2 style="margin:0">Fachklassen &amp; Kurse</h2><span class="sp"></span><button class="btn" id="uNeuK">＋ Neue Klasse oder Kurs</button></div>
     ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
       <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
-      : '<p class="help">Noch keine Klassen in diesem Schuljahr – Klassen legst du unter „Prüfungen“ an (＋ Neue Klasse); sie gelten auch hier.</p>'}
+      : '<p class="help">Noch keine Klassen in diesem Schuljahr – lege sie hier oder unter „Klassen“ an; sie gelten in allen Bereichen.</p>'}
     <h2 style="margin:28px 0 8px">Lernpfade</h2>
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
@@ -51,6 +51,7 @@ export async function viewUnterricht(H) {
     <div id="paList"><p class="help">lädt …</p></div>`;
   drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
+  $('#uNeuK').onclick = async () => (await import('./kmodul.js')).classForm(H, null, { onSaved: () => viewUnterricht(H) });
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
@@ -238,7 +239,7 @@ async function drawAppList(H) {
     <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
       : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${(a.kind === 'html' || a.own || a.file) && !a.shared ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
-  $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
+  if ($('#paOwn')) $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
 }
 /** Entwürfe von Apps (neu oder Änderung): verschlüsselt in den eigenen Lernpfaden (form 'app', nur ohne Steckbrief-HTML) */
 const draftApi = H => ({ save: (id, d) => saveLp(H, id, d), del: id => H.api('lp_del', { id }) });

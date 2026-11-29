@@ -84,11 +84,11 @@ function drawNav() {
   const n = $('#topnav'); if (!n) return;
   if (!S.user || !S.priv) { n.innerHTML = ''; return; }
   const h = location.hash.replace(/^#/, '') || '/';
-  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/k\//.test(h) ? 'p' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
+  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
   const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`, sep = '<span class="nsep" aria-hidden="true"></span>';
   const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
   n.innerHTML = [P.pathfinder && '<a href="https://pathfinder.pandapy.de" target="_blank" rel="noopener" title="PathFinder in neuem Tab öffnen">PathFinder</a>',
-    [(P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
+    [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Klassen'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
     <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">') : ''}`;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
@@ -112,7 +112,7 @@ function drawWho() {
       </fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
-      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button>${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
+      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button><button class="btn" data-wk>👋 Einführung</button>${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'blau'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
@@ -124,6 +124,7 @@ function drawWho() {
     d.el.onclick = async e => {
       if (e.target.closest('[data-out]')) { await api('logout').catch(() => { }); S.user = null; S.priv = null; S.csrf = ''; d.close(); location.hash = '#/'; boot(); }
       if (e.target.closest('[data-pw]')) { d.close(); changePassword(); }
+      if (e.target.closest('[data-wk]')) { d.close(); welcome(true); return; }
       if (e.target.closest('[data-bspapps]')) { try { S.user.prefs = (await api('set_prefs', { prefs: { apps_aus: [] } })).prefs; (await import('./papps.js')).dropCache(); d.close(); toast('✓ Alle Beispiel-Apps sind wieder da (Modul Unterricht → probe-Apps).'); if (/^#\/unterricht/.test(location.hash)) route(); } catch (er) { toast('⚠ ' + esc(er.message)); } }
       if (e.target.closest('[data-fa]')) { d.close(); myFaecher(); }
       if (e.target.closest('[data-demo]')) { d.close(); if (!confirm('Die Beispielprüfungen 7d und 7p noch einmal anlegen? Vorhandene bleiben, bis du sie löschst.')) return; await demos(true); location.hash = '#/'; route(); }
@@ -136,11 +137,13 @@ function route() {
   const h = location.hash.replace(/^#/, '') || '/';
   let m;
   if (!S.cHint) { S.cHint = true; cleanLocal(); coachingHint(helpers()).then(() => talksHint(helpers())); } // nach der Anmeldung: Editor-Reste (Klartext mit Lösungen) entfernen, Coaching-Hinweise und -Zwischenstände // Coaching: ab 15. Juli bei jeder Anmeldung an Export/Löschen erinnern
+  if (S.user.demo || S.demoTried || (S.user.prefs || {}).pruefungen === false) welcome(); // beim ersten Login erst nach den Beispielprüfungen
   if (h === '/admin' && S.user.is_admin) return viewAdmin();
   if (h === '/coaching') { stopLive(); return viewCoachingList(helpers()); }
   if ((m = h.match(/^\/c\/(\d+)$/))) { stopLive(); return viewCoaching(helpers(), +m[1]); }
   if (h === '/berater' && (S.user.is_berater || S.user.is_demo)) { stopLive(); return viewBerater(helpers()); }
   if ((m = h.match(/^\/k\/(\d+)$/))) { stopLive(); return viewClass(helpers(), +m[1]); }
+  if (h === '/klassen') { stopLive(); return import('./kmodul.js').then(M => M.viewKlassen(helpers())); }
   if (h === '/notizen' || h === '/gespraeche') { stopLive(); return viewTalks(helpers()); }
   if (h === '/umfragen') { stopLive(); return viewSurveyList(helpers()); }
   if (h === '/unterricht') { stopLive(); return viewUnterricht(helpers()); }
@@ -155,8 +158,36 @@ function route() {
     const to = [[P.unterricht, '#/unterricht'], [P.coaching !== false, '#/coaching'], [P.notizen, '#/notizen'], [P.umfragen, '#/umfragen'], [S.user.fachleitung?.length, '#/resp'], [S.user.is_berater, '#/berater']].find(x => x[0]);
     if (to && h === '/') { location.replace(to[1]); return; }
   }
-  if (!S.user.demo && !S.demoTried && P.pruefungen !== false) return demos(false).then(viewDashboard);
+  if (!S.user.demo && !S.demoTried && P.pruefungen !== false) return demos(false).then(() => { viewDashboard(); welcome(); });
   return viewDashboard();
+}
+/** Willkommen: beim ersten Login (und über das Nutzermenü) – wie probe aufgebaut ist; noch ohne Apps */
+function welcome(force = false) {
+  if (!force && (S.wkShown || S.user.prefs?.willkommen)) return; S.wkShown = true;
+  const P = S.user.prefs || {}, seen = async () => { if (S.user.prefs?.willkommen) return; try { S.user.prefs = (await api('set_prefs', { prefs: { willkommen: true } })).prefs; } catch (e) { } };
+  const step = (ic, t, p) => `<div class="wk-step"><span class="ic">${ic}</span><div><b>${t}</b><p>${p}</p></div></div>`;
+  const PAGES = [
+    step('👋', 'Willkommen bei probe', 'probe ist deine Plattform für <b>digitale Prüfungen</b> und <b>interaktiven Unterricht</b> am iPad. Namen, Antworten und Noten werden in deinem Browser verschlüsselt – nur du kannst sie lesen.'),
+    step('🏫', 'Zuerst: deine Klassen', 'Lege unter <b>„Klassen“</b> deine Klassen an – mit Namensliste (z. B. 8a) und den Fächern, in denen du sie unterrichtest (8a Physik). Oberstufen- und gemischte Gruppen legst du als <b>Kurs</b> an. Danach planst du für diese Klassen Prüfungen und Unterricht.'),
+    step('▶️', 'Unterricht', `Starte interaktive Lerneinheiten – Lernpfade und Challenges – in einer Klasse. Du siehst jederzeit live, wie weit jede:r ist, und kannst gezielt betreuen.${P.unterricht ? '' : ' <i>Das Modul „Unterricht“ schaltest du über deinen Namen oben rechts ein.</i>'}`)
+      + step('📝', 'Prüfungen', 'Plane digitale Prüfungen für deine Klassen. Während der Prüfung gibt es keine Rückmeldung; bewertet wird nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von dir mit Erwartungshorizont.'),
+    step('📱', 'Schüler brauchen keine Logins', 'Sie koppeln ihr iPad per <b>QR-Code</b>: an eine Prüfung oder einmal an ihre Fachklasse bzw. ihren Kurs für den Unterricht.')
+      + step('🧪', 'Zum Ausprobieren', 'Beispielprüfungen sind schon angelegt – schau sie dir in Ruhe an. Diese Einführung findest du jederzeit wieder über deinen Namen oben rechts.'),
+  ];
+  let i = 0;
+  const d = dialog('Willkommen', '<div class="wk" id="wk"></div>', { onClose: seen });
+  const draw = () => {
+    const last = i === PAGES.length - 1;
+    $('#wk', d.el).innerHTML = `${PAGES[i]}<div class="wk-dots">${PAGES.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>
+      <div class="btns">${i ? '<button class="btn" data-w="-1">‹ Zurück</button>' : ''}<span class="sp" style="flex:1"></span>${last ? '<button class="btn" data-w="look">Erst umsehen</button><button class="btn pri" data-w="klasse">＋ Erste Klasse anlegen</button>' : '<button class="btn pri" data-w="1">Weiter ›</button>'}</div>`;
+  };
+  draw();
+  d.el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
+    if (w === '1' || w === '-1') { i = Math.max(0, Math.min(PAGES.length - 1, i + +w)); draw(); return; }
+    d.close();
+    if (w === 'klasse') { location.hash = '#/klassen'; (await import('./kmodul.js')).classForm(helpers(), null, {}); }
+  });
 }
 /** Hilfen für die Ansichten in run.js und resp.js */
 function helpers() { return { S, api, K, examKey, drawWho, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
@@ -343,7 +374,7 @@ const statusChip = e => e.status !== 'entwurf' ? `<span class="chip ${STATUS[e.s
 async function viewDashboard() {
   main.innerHTML = '<p class="help">lädt …</p>';
   let C, L, CL;
-  try { C = await catalog(); [L, CL] = await Promise.all([api('exam_list', { schuljahr: S.sj }).then(r => r.exams), api('cl_list', { schuljahr: S.sj }).then(r => r.classes)]); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  try { C = await catalog(); [L, CL] = await Promise.all([api('exam_list', { schuljahr: S.sj }).then(r => r.exams), api('cl_list', { schuljahr: S.sj }).then(r => r.classes.filter(c => c.kind !== 'klasse'))]); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   // Prüfungen nach Klassen: angelegte Klassen zuerst (mit Noten), dann Prüfungen ohne Klasse nach Klassenname
   const inC = new Map(CL.map(c => [c.id, []])), loose = {};
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
@@ -363,7 +394,7 @@ async function viewDashboard() {
   $('#einl').onclick = () => importExams(helpers(), () => viewDashboard());
   $('#arch') && ($('#arch').onclick = async () => { if (await archiveExams(helpers(), L.filter(archivable), { label: `aus dem Schuljahr ${S.sj}` })) viewDashboard(); });
   $('#neu').onclick = () => examForm(null);
-  $('#neuk').onclick = () => classForm(helpers(), null);
+  $('#neuk').onclick = () => classForm(helpers(), null, { onSaved: () => viewDashboard() });
   main.onclick = async ev => {
     const cx = ev.target.closest('[data-cx]');
     if (cx) { try { const D = await loadClass(helpers(), +cx.dataset.cx); examForm(null, { ...D.c, roster: D.roster }); } catch (er) { toast('⚠ ' + esc(er.message)); } return; }
@@ -372,7 +403,7 @@ async function viewDashboard() {
       const G = loose[lk[+mk.dataset.mk]] || [], src = G.filter(e => e.roster_n).sort((a, b) => b.datum.localeCompare(a.datum))[0];
       let roster = []; if (src) { try { roster = (await loadExam(src.id)).roster.map(r => ({ n: r.n, v: r.v })); } catch (er) { } }
       const fids = [...new Set(G.map(e => e.fach_id))];
-      classForm(helpers(), null, { name: G[0]?.klasse || '', fach_id: fids.length === 1 ? fids[0] : '', fach: fids.length === 1 ? G[0].fach : '', roster }); return;
+      classForm(helpers(), null, { name: G[0]?.klasse || '', fach_id: fids.length === 1 ? fids[0] : '', fach: fids.length === 1 ? G[0].fach : '', roster, onSaved: () => viewDashboard() }); return;
     }
     const b = ev.target.closest('[data-tdel]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -393,13 +424,14 @@ async function deleteExam(e) {
 /* ---------- Prüfung anlegen und Rahmenbedingungen ---------- */
 async function examForm(e, cls = null) {
   const C = await catalog();
-  const klassen = [...new Set((await api('exam_list', { schuljahr: S.sj })).exams.map(x => x.klasse))];
+  const [EL, CLL] = await Promise.all([api('exam_list', { schuljahr: S.sj }), api('cl_list', { schuljahr: S.sj }).catch(() => ({ classes: [] }))]);
+  const klassen = [...new Set([...CLL.classes.map(x => x.name), ...EL.exams.map(x => x.klasse)])].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
   const F = [...C.faecher]; if (e?.fach_id && !F.some(f => +f.id === +e.fach_id)) F.push({ id: e.fach_id, name: e.fach });
   if (cls?.fach_id && !F.some(f => +f.id === +cls.fach_id)) F.push({ id: cls.fach_id, name: cls.fach });
   const v = e || { klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, skala: 'noten' };
   const d = dialog(e ? 'Rahmenbedingungen' : cls ? `Neue Prüfung · ${esc(cls.name)}` : 'Neue Prüfung', `
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
-    <div class="row">${field('Klasse', `<input type="text" id="kl" list="kll" value="${esc(v.klasse)}" placeholder="z. B. 8b" autocapitalize="off"><datalist id="kll">${klassen.map(k => `<option value="${esc(k)}">`).join('')}</datalist>`)}
+    <div class="row">${field('Klasse oder Kurs', `<input type="text" id="kl" list="kll" value="${esc(v.klasse)}" placeholder="z. B. 8b" autocapitalize="off"><datalist id="kll">${klassen.map(k => `<option value="${esc(k)}">`).join('')}</datalist>`, e || cls ? '' : 'Neu? Einfach eintragen – sie erscheint unter „Klassen“.')}
     ${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</div>
     <div class="row">${field('Datum', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
     <div class="row">${field('Bearbeitungszeit (Minuten)', `<input type="number" id="du" min="0" max="600" inputmode="numeric" value="${v.dauer || ''}" placeholder="20">`, 'Leer = ohne Countdown.')}

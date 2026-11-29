@@ -2,6 +2,7 @@
 // Die Namensliste ist mit dem Schlüssel der Lehrkraft verschlüsselt (wie die Klassenliste einer Prüfung); jede:r bekommt
 // eine feste Kennung (sid), damit Noten auch nach Umbenennungen zusammenfinden. Prüfungen und Coachings übernehmen die Liste.
 // Noten: Jede Auswertung legt eine verschlüsselte Notenübersicht ab (exams.notes_enc); Durchschnitte rechnet der Browser.
+import { classForm } from './kmodul.js';
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
 const newSid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 10);
@@ -83,36 +84,15 @@ export async function loadClass(H, id) {
   return { c: r.class, roster, exams: r.exams, marks, rev: r.marks_rev || 0, drop: r.drop, pp };
 }
 
-/* ---------- Anlegen und Bearbeiten ---------- */
-export async function classForm(H, D, preset = {}) {
-  const { S, api, K, dialog, esc, field, toast, withBusy, parseNames, pickFile } = H, c = D?.c;
-  const C = await api('catalog'), F = [...(C.faecher || [])];
-  const names = (D?.roster || preset.roster || []).map(r => `${r.n}, ${r.v}`).join('\n'), fid = c?.fach_id ?? preset.fach_id ?? '';
-  const fname = c?.fach || preset.fach; if (fid && fname && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: fname }); // Fach, das nicht (mehr) unter „Meine Fächer“ steht
-  const d = dialog(c ? 'Klasse bearbeiten' : 'Neue Klasse', `
-    <div class="row">${field('Klasse', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8b" maxlength="20" autocapitalize="off">`)}
-    ${field('Fach (optional)', `<select id="cf"><option value="">– alle Fächer –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, 'Unterrichtest du die Klasse in zwei Fächern, lege sie zweimal an.')}</div>
-    ${field('Schüler:innen', `<textarea id="cl" rows="8" placeholder="Nachname, Vorname – je Zeile, oder CSV einfügen">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Neue Prüfungen und Coachings dieser Klasse übernehmen die Liste.')}
-    <div class="btns" style="margin:-4px 0 10px"><button class="btn sm" id="csv">⤒ Klassenliste einlesen</button><span class="help">CSV oder Text aus der Schulverwaltung (z. B. ASV) oder aus Moodle</span></div>
-    ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine Leistungsnachweise = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben. Klein: Kurzarbeiten und AKL. Übungsprüfungen zählen nicht.')}
-    <div class="err" id="err"></div><button class="btn pri" id="go">${c ? 'Speichern' : 'Klasse anlegen'}</button>`, { wide: true });
-  $('#csv', d.el).onclick = () => pickFile('.csv,.txt,text/csv,text/plain', async f => { const L = parseNames(await f.text()); if (!L.length) { $('#err', d.el).textContent = 'In der Datei wurden keine Namen erkannt.'; return; } $('#cl', d.el).value = L.map(r => `${r.n}, ${r.v}`).join('\n'); toast(`✓ ${L.length} Namen eingelesen`); });
-  $('#go', d.el).onclick = async () => {
-    const name = $('#cn', d.el).value.trim(); if (!name) { $('#err', d.el).textContent = 'Bitte den Namen der Klasse eintragen.'; return; }
-    const R = keepSids(D?.roster || [], parseNames($('#cl', d.el).value));
-    try {
-      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length }));
-      d.close(); toast(c ? '✓ gespeichert' : `✓ Klasse ${esc(name)} angelegt${r.class.n_exams ? ` – ${r.class.n_exams} vorhandene Prüfung${r.class.n_exams === 1 ? '' : 'en'} zugeordnet` : ''}`, 5000);
-      location.hash = '#/k/' + r.class.id; if (c) viewClass(H, c.id);
-    } catch (er) { $('#err', d.el).textContent = er.message; }
-  };
-}
+/* ---------- Anlegen und Bearbeiten: app/kmodul.js (Klasse, Fachklasse, Kurs) ---------- */
+export { classForm };
 
 /* ---------- Eine Klasse: Notenübersicht und Prüfungen ---------- */
 export async function viewClass(H, id, keep) {
   const { main, esc } = H;
   if (!keep) main.innerHTML = '<p class="help">entschlüsselt …</p>';
-  let D; try { D = keep || await loadClass(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a><p class="err">${esc(er.message)}</p>`; return; }
+  let D; try { D = keep || await loadClass(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a><p class="err">${esc(er.message)}</p>`; return; }
+  if (D.c.kind === 'klasse') { location.replace('#/klassen'); return; } // Klasse (8a): Noten gibt es je Fachklasse
   drawClass(H, D);
 }
 function gradeModel(D) {
@@ -145,9 +125,9 @@ function drawClass(H, D) {
   const val = (e, x) => !e.notes ? (['beendet', 'veroeffentlicht'].includes(e.status) ? '<span class="help" title="Auswertung öffnen, dann erscheinen die Noten">?</span>' : '<span class="help">·</span>') : x ? `${e.art === UEB ? `<span class="k-ueb" title="Übungsprüfung – zählt nicht">(${x.note})</span>` : `<b>${x.note}</b>`}${x.pending ? '<sup title="noch nicht alles bewertet">*</sup>' : ''}` : '<span class="help">–</span>';
   const mk = m => `<span class="k-mk${m.w === 'g' ? ' g' : m.w === '0' ? ' o' : ''}${m.src ? ' pp' : ''}" title="${esc(`${m.art} ${fmtDate(m.d)}${m.t ? ' – ' + m.t : ''}${m.w === 'g' ? ' (groß)' : m.w === '0' ? ' (zählt nicht)' : ''}${m.src ? ' · aus PlanPad' : ''}`)}">${esc(m.n)}</span>`;
   const pend = cols.filter(e => !e.notes && ['beendet', 'veroeffentlicht'].includes(e.status));
-  main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
+  main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a>
     <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${roster.length} Schüler:innen · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
-    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ Klasse bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
+    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ ${c.parent_id ? 'Fachklasse' : 'Kurs'} bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
     <section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
       ${!roster.length ? '<p class="help">Noch keine Namen – über „Klasse bearbeiten“ eintragen oder die Klassenliste einlesen.</p>'
         : `<div class="scroll-x"><table class="k-tab"><tr><th>Name</th>${G.order.map(o => o.e ? head(o.e) : ihead(o.c)).join('')}${arts.map(a => `<th class="k-man" title="${esc(a)} (eigene Noten)">${esc(MKURZ[a])}</th>`).join('')}<th class="k-avg">Ø groß</th><th class="k-avg">Ø klein</th><th class="k-avg">Gesamt</th></tr>
@@ -166,7 +146,7 @@ function drawClass(H, D) {
     <h2>Prüfungen</h2>
     ${exams.length ? `<div class="tiles">${exams.slice().reverse().map(e => `<a class="tile" href="#/p/${e.id}"><span class="k">${esc(e.fach)} · ${esc(e.art)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}</span><span class="s">${H.statusChip(e)}</span></a>`).join('')}</div>` : '<p class="help">Noch keine Prüfung in dieser Klasse.</p>'}`;
   $('#kx').onclick = () => H.examForm(null, { ...c, roster });
-  $('#ked').onclick = () => classForm(H, D);
+  $('#ked').onclick = () => classForm(H, D, { onSaved: () => viewClass(H, c.id) });
   if ($('#kmk')) $('#kmk').onclick = () => massDialog(H, D, G);
   if ($('#kimp')) $('#kimp').onclick = () => importDialog(H, D, G);
   main.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => colDialog(H, D, G, D.marks.cols.find(c => c.id === b.dataset.ic)));
@@ -177,7 +157,7 @@ function drawClass(H, D) {
   $('#kdel').onclick = async () => {
     if (exams.length) return toast(`Die Klasse enthält noch ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'}. Lösche sie zuerst oder ordne sie einer anderen Klasse zu.`, 6000);
     if (!confirm(`Klasse ${c.name} löschen? Die Namensliste und die eigenen Noten werden gelöscht.`)) return;
-    try { await api('cl_delete', { id: c.id }); toast('🗑 Klasse gelöscht'); location.hash = '#/'; } catch (er) { toast('⚠ ' + esc(er.message)); }
+    try { await api('cl_delete', { id: c.id }); toast('🗑 Klasse gelöscht'); location.hash = '#/klassen'; } catch (er) { toast('⚠ ' + esc(er.message)); }
   };
 }
 const artSel = (v = 'Abfrage') => `<select class="m-art">${MART.map(([a]) => `<option${a === v ? ' selected' : ''}>${a}</option>`).join('')}</select>`;

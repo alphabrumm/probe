@@ -112,7 +112,7 @@ function ufields(array $u): array {
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
-const PREFS = ['pathfinder', 'pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad']; // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS = ['pathfinder', 'pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
 const THEMES = ['blau', 'nacht', 'weiss', 'gold', 'gelb', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: blau
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'blau'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
@@ -179,7 +179,7 @@ function exam_meta(array $e): array {
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
 function class_for(array $u, string $sj, string $klasse, int $fid): ?array {
-    $st = db()->prepare('SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? AND name = ? COLLATE NOCASE AND (fach_id = ? OR fach_id IS NULL) ORDER BY (fach_id IS NULL), id LIMIT 1');
+    $st = db()->prepare("SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? AND name = ? COLLATE NOCASE AND kind = 'fach' AND (fach_id = ? OR fach_id IS NULL) ORDER BY (fach_id IS NULL), id LIMIT 1");
     $st->execute([$u['id'], $sj, trim($klasse), $fid]); return $st->fetch() ?: null;
 }
 /** Jede Prüfung gehört zu einer Klasse (Name + Fach im Schuljahr): fehlt sie, wird sie angelegt – mit der Namensliste der Prüfung, falls die Klasse noch keine hat */
@@ -192,9 +192,11 @@ function ensure_classes(array $u, int $examId = 0): void {
     $st->execute($examId ? [$u['id'], $examId] : [$u['id']]);
     foreach ($st->fetchAll() as $e) {
         $fid = (int)$e['fach_id']; $c = class_for($u, $e['schuljahr'], $e['klasse'], $fid);
-        if (!$c) {
-            $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, created, updated) VALUES (?,?,?,?,?,?,?,2,?,?)')
-                ->execute([$u['id'], $e['schuljahr'], trim($e['klasse']), $fid ?: null, (string)$e['fach'], $e['roster_enc'], $e['roster_enc'] ? (int)$e['roster_n'] : 0, $now, $now]);
+        if (!$c) { // neue Fachklasse; bei einem Klassennamen (8a) unter der Klasse – fehlt sie, wird sie mit angelegt
+            $p = klassenname($e['klasse']) ? parent_class($u, $e['schuljahr'], $e['klasse'], $e['roster_enc'] ? [$e['roster_enc'], (int)$e['roster_n']] : null) : null;
+            $ren = $e['roster_enc'] ?: ($p['roster_enc'] ?? null); $rn = $e['roster_enc'] ? (int)$e['roster_n'] : (int)($p['roster_n'] ?? 0);
+            $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, kind, parent_id, roster_mode, created, updated) VALUES (?,?,?,?,?,?,?,2,?,?,?,?,?)')
+                ->execute([$u['id'], $e['schuljahr'], trim($e['klasse']), $fid ?: null, (string)$e['fach'], $ren, $ren ? $rn : 0, 'fach', $p['id'] ?? null, $p ? ($e['roster_enc'] && $p['roster_enc'] !== $e['roster_enc'] ? 'auswahl' : 'alle') : 'eigen', $now, $now]);
             $cid = (int)$pdo->lastInsertId();
         } else {
             $cid = (int)$c['id'];
@@ -204,9 +206,18 @@ function ensure_classes(array $u, int $examId = 0): void {
     }
     if ($tx) $pdo->exec('COMMIT');
 }
+/** Klasse (8a) im Schuljahr suchen oder anlegen – neu angelegt mit der mitgegebenen Namensliste [roster_enc, n] */
+function parent_class(array $u, string $sj, string $name, ?array $roster = null): array {
+    $st = db()->prepare("SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? AND kind = 'klasse' AND replace(lower(name), ' ', '') = ? LIMIT 1");
+    $st->execute([$u['id'], $sj, mb_strtolower(preg_replace('/\s+/', '', $name))]); if ($p = $st->fetch()) return $p;
+    db()->prepare("INSERT INTO classes (owner_id, schuljahr, name, fach, kind, roster_enc, roster_n, created, updated) VALUES (?,?,?,'','klasse',?,?,?,?)")
+        ->execute([$u['id'], $sj, trim($name), $roster[0] ?? null, $roster ? $roster[1] : 0, time(), time()]);
+    return own_class($u, (int)db()->lastInsertId());
+}
 function class_meta(array $c): array {
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]);
     return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'name' => $c['name'], 'fach_id' => $c['fach_id'] ? (int)$c['fach_id'] : null, 'fach' => $c['fach'],
+        'kind' => $c['kind'] ?? 'fach', 'parent_id' => !empty($c['parent_id']) ? (int)$c['parent_id'] : null, 'roster_mode' => $c['roster_mode'] ?? 'eigen', 'has_roster' => !empty($c['roster_enc']),
         'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
 }
 const STATES = ['entwurf', 'offen', 'geschlossen', 'beendet', 'veroeffentlicht'];
@@ -758,25 +769,63 @@ case 'cl_get': { // Klasse mit Namensliste und ihren Prüfungen (mit verschlüss
     out(['class' => class_meta($c), 'roster_enc' => $c['roster_enc'], 'marks_enc' => $c['marks_enc'], 'marks_rev' => (int)$c['marks_rev'],
         'drop' => $d ? ['data_enc' => $d['data_enc'], 'n' => (int)$d['n'], 'created' => (int)$d['created'], 'updated' => $d['updated'] ? (int)$d['updated'] : null] : null, 'exams' => array_map(fn($e) => exam_meta($e) + ['notes_enc' => $e['notes_enc']], $st->fetchAll())]);
 }
-case 'cl_save': {
+case 'cl_save': { // Klasse (kind 'klasse'), Fachklasse (kind 'fach' mit parent_id) oder Kurs (kind 'fach' ohne parent_id)
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0);
     $name = str($in, 'name', 20, true); $fid = (int)($in['fach_id'] ?? 0); $fach = '';
     if ($fid) { $st = $pdo->prepare('SELECT name FROM faecher WHERE id = ?'); $st->execute([$fid]); $fach = (string)$st->fetchColumn(); if ($fach === '') $fid = 0; }
     $roster = blob($in, 'roster_enc', 600_000); $n = max(0, min(200, (int)($in['roster_n'] ?? 0))); $gw = max(1, min(4, (int)($in['gewicht'] ?? 2))); $now = time();
+    $mode = in_array($in['roster_mode'] ?? '', ['alle', 'auswahl', 'eigen'], true) ? $in['roster_mode'] : null;
+    $tx = !$pdo->inTransaction(); if ($tx) $pdo->exec('BEGIN IMMEDIATE');
     if ($id) {
-        $c = own_class($u, $id);
-        $pdo->prepare('UPDATE classes SET name = ?, fach_id = ?, fach = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, gewicht = ?, updated = ? WHERE id = ?')
-            ->execute([$name, $fid ?: null, $fach, $roster, $roster !== null ? $n : (int)$c['roster_n'], $gw, $now, $id]);
+        $c = own_class($u, $id); if ($c['kind'] === 'klasse') { $fid = 0; $fach = ''; }
+        $pid = array_key_exists('parent_id', $in) && $c['kind'] !== 'klasse' ? ((int)$in['parent_id'] ?: null) : $c['parent_id'];
+        if ($pid) { $p = own_class($u, (int)$pid); if ($p['kind'] !== 'klasse') fail('Ungültige Klasse'); }
+        $pdo->prepare('UPDATE classes SET name = ?, fach_id = ?, fach = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, gewicht = ?, parent_id = ?, roster_mode = ?, updated = ? WHERE id = ?')
+            ->execute([$name, $fid ?: null, $fach, $roster, $roster !== null ? $n : (int)$c['roster_n'], $gw, $pid, $pid ? ($mode ?? $c['roster_mode']) : 'eigen', $now, $id]);
+        if ($c['kind'] === 'klasse' && $name !== $c['name']) $pdo->prepare('UPDATE classes SET name = ?, updated = ? WHERE parent_id = ?')->execute([$name, $now, $id]); // Fachklassen heißen wie ihre Klasse
     } else {
-        $sj = str($in, 'schuljahr', 9) ?: schuljahr();
-        $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$u['id'], $sj, $name, $fid ?: null, $fach, $roster, $n, $gw, $now, $now]);
-        $id = (int)$pdo->lastInsertId();
+        $sj = str($in, 'schuljahr', 9) ?: schuljahr(); $kind = ($in['kind'] ?? '') === 'klasse' ? 'klasse' : 'fach';
+        $pid = $kind === 'fach' ? ((int)($in['parent_id'] ?? 0) ?: null) : null;
+        if ($pid) { $p = own_class($u, $pid); if ($p['kind'] !== 'klasse') fail('Ungültige Klasse'); $name = $p['name']; }
+        if ($kind === 'klasse') { // gibt es die Klasse schon (gleicher Name), kommen nur neue Fächer dazu
+            $st = $pdo->prepare("SELECT id FROM classes WHERE owner_id = ? AND schuljahr = ? AND kind = 'klasse' AND replace(lower(name), ' ', '') = ?"); $st->execute([$u['id'], $sj, mb_strtolower(preg_replace('/\s+/', '', $name))]);
+            $id = (int)$st->fetchColumn();
+            if ($id && $roster !== null && !own_class($u, $id)['roster_enc']) $pdo->prepare('UPDATE classes SET roster_enc = ?, roster_n = ?, updated = ? WHERE id = ?')->execute([$roster, $n, $now, $id]);
+        }
+        if (!$id) {
+            $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, kind, parent_id, roster_mode, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$u['id'], $sj, $name, $kind === 'klasse' ? null : ($fid ?: null), $kind === 'klasse' ? '' : $fach, $roster, $n, $gw, $kind, $pid, $pid ? ($mode ?? 'alle') : 'eigen', $now, $now]);
+            $id = (int)$pdo->lastInsertId();
+        }
+        $kids = [];
+        if ($kind === 'fach') $kids[] = [$id, $fid];
+        else foreach (array_unique(array_map('intval', (array)($in['faecher'] ?? []))) as $f) { // Fächer, in denen die Lehrkraft die Klasse unterrichtet → Fachklassen mit allen Namen
+            $st = $pdo->prepare('SELECT name FROM faecher WHERE id = ?'); $st->execute([$f]); $fn = (string)$st->fetchColumn(); if ($fn === '') continue;
+            $st = $pdo->prepare("SELECT id FROM classes WHERE parent_id = ? AND fach_id = ?"); $st->execute([$id, $f]); if ($st->fetchColumn()) continue;
+            $k = own_class($u, $id);
+            $pdo->prepare("INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, kind, parent_id, roster_mode, created, updated) VALUES (?,?,?,?,?,?,?,?,'fach',?,'alle',?,?)")
+                ->execute([$u['id'], $sj, $k['name'], $f, $fn, $k['roster_enc'], (int)$k['roster_n'], $gw, $id, $now, $now]);
+            $kids[] = [(int)$pdo->lastInsertId(), $f];
+        }
         // vorhandene Prüfungen dieser Klasse (gleicher Name, gleiches Schuljahr, gleiches Fach falls angegeben) gehören dazu
-        $pdo->prepare('UPDATE exams SET class_id = ? WHERE owner_id = ? AND class_id IS NULL AND schuljahr = ? AND klasse = ? COLLATE NOCASE' . ($fid ? ' AND fach_id = ?' : ''))
-            ->execute($fid ? [$id, $u['id'], $sj, $name, $fid] : [$id, $u['id'], $sj, $name]);
+        foreach ($kids as [$kid, $kf]) $pdo->prepare('UPDATE exams SET class_id = ? WHERE owner_id = ? AND class_id IS NULL AND schuljahr = ? AND klasse = ? COLLATE NOCASE' . ($kf ? ' AND fach_id = ?' : ''))
+            ->execute($kf ? [$kid, $u['id'], $sj, $name, $kf] : [$kid, $u['id'], $sj, $name]);
     }
+    if ($tx) $pdo->exec('COMMIT');
     out(['class' => class_meta(own_class($u, $id))]);
+}
+case 'cl_overview': { // Modul „Klassen“: alle Klassen, Fachklassen und Kurse des Schuljahres mit Prüfungen, Unterrichtseinheiten und Coachings
+    $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); ensure_classes($u); $pdo = db();
+    $st = $pdo->prepare('SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? ORDER BY name COLLATE NOCASE, fach'); $st->execute([$u['id'], $sj]); $C = $st->fetchAll();
+    $ids = array_map(fn($c) => (int)$c['id'], $C) ?: [0]; $in_ = implode(',', $ids);
+    $E = $pdo->query("SELECT id, class_id, art, datum, titel, status, fach FROM exams WHERE owner_id = " . (int)$u['id'] . " AND class_id IN ($in_) ORDER BY datum, id")->fetchAll();
+    $N = $pdo->query("SELECT id, class_id, title, form, status, started FROM units WHERE class_id IN ($in_) ORDER BY started DESC")->fetchAll();
+    $P = $pdo->query("SELECT class_id, COUNT(DISTINCT sid) AS n FROM ucouplings WHERE class_id IN ($in_) AND token_hash IS NOT NULL AND revoked = 0 GROUP BY class_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $st = $pdo->prepare('SELECT * FROM coachings WHERE owner_id = ? AND schuljahr = ? ORDER BY klasse, created'); $st->execute([$u['id'], $sj]);
+    out(['schuljahr' => $sj, 'classes' => array_map(fn($c) => class_meta($c) + ['paired' => (int)($P[$c['id']] ?? 0)], $C),
+        'exams' => array_map(fn($e) => ['id' => (int)$e['id'], 'class_id' => (int)$e['class_id'], 'art' => $e['art'], 'datum' => $e['datum'], 'titel' => $e['titel'], 'status' => $e['status'], 'fach' => $e['fach']], $E),
+        'units' => array_map(fn($n) => ['id' => (int)$n['id'], 'class_id' => (int)$n['class_id'], 'title' => $n['title'], 'form' => $n['form'], 'status' => $n['status'], 'started' => (int)$n['started']], $N),
+        'coachings' => array_map(fn($c) => ['id' => (int)$c['id'], 'klasse' => $c['klasse'], 'titel' => $c['titel'], 'class_id' => !empty($c['class_id']) ? (int)$c['class_id'] : null, 'roster_n' => (int)$c['roster_n'], 'open' => (bool)$c['open']], $st->fetchAll())]);
 }
 case 'cl_marks': { // eigene Noten der Klasse speichern; hat ein anderes Gerät inzwischen gespeichert, holt der Browser den neuen Stand und wendet seine Änderung erneut an
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $m = blob($in, 'marks_enc', 2_000_000); if ($m === null) fail('Noten fehlen');
@@ -792,8 +841,10 @@ case 'cl_drop_new': { // PlanPad verbinden: neuer Token (nur einmal sichtbar); e
     out(['token' => $t]);
 }
 case 'cl_drop_del': { $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); db()->prepare('DELETE FROM drops WHERE class_id = ?')->execute([$c['id']]); out([]); }
-case 'cl_delete': { // nur leere Klassen: solange es Prüfungen gibt, gehört die Klasse dazu
+case 'cl_delete': { // nur leere Klassen: solange es Prüfungen (bzw. bei einer Klasse: Fachklassen) gibt, gehört die Klasse dazu
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0));
+    if ($c['kind'] === 'klasse') { $k = db()->prepare('SELECT COUNT(*) FROM classes WHERE parent_id = ?'); $k->execute([$c['id']]); $k = (int)$k->fetchColumn();
+        if ($k) fail("Zur Klasse gehören noch $k Fachklasse" . ($k === 1 ? '' : 'n') . ' – lösche sie zuerst.', 409); }
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]); $n = (int)$n->fetchColumn();
     if ($n) fail("Die Klasse enthält noch $n Prüfung" . ($n === 1 ? '' : 'en') . ' – lösche sie zuerst oder ordne sie einer anderen Klasse zu.', 409);
     db()->prepare('DELETE FROM classes WHERE id = ?')->execute([$c['id']]); out([]);
@@ -1327,7 +1378,7 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr();
     $st = db()->prepare("SELECT c.id, c.name, c.fach, c.roster_n, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired,
         (SELECT COUNT(*) FROM units n WHERE n.class_id = c.id AND n.status = 'laeuft') AS running, (SELECT COUNT(*) FROM units n WHERE n.class_id = c.id) AS units
-        FROM classes c WHERE c.owner_id = ? AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
+        FROM classes c WHERE c.owner_id = ? AND c.schuljahr = ? AND c.kind = 'fach' ORDER BY c.name COLLATE NOCASE, c.fach");
     $st->execute([$u['id'], $sj]); out(['schuljahr' => $sj, 'items' => $st->fetchAll()]);
 }
 case 'ut_class': {
