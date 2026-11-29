@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks } from '../vendor/pathfinder/core/pfpapp.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
@@ -69,7 +69,7 @@ export async function kiApps(H) {
 
 /* ---------- Material „Lernpfad + App“ ---------- */
 /** Steckbrief ohne eingebauten Lernpfad (der steckt im Material) */
-const slim = m => { const { lernpfad, lernpfadText, ...rest } = m || {}; return rest; };
+const slim = m => { const { lernpfad, lernpfadText, ...rest } = m || {}; return m ? { ...rest, demoTasks: m.demoTasks ?? appDemoTasks(m) } : rest; }; // Demo-Beispiele bleiben für die KI
 export function material(a, lernpfad) {
   return { form: 'papp', title: plain(lernpfad?.title) || a.name, app: { id: a.id, m: slim(a.m), html: a.html }, lernpfad: lernpfad || null, meta: lernpfad?.meta || (a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {}) };
 }
@@ -105,7 +105,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
-      kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: mat.app.m ? appPromptRules(mat.app.m) : '' }, // jeder KI-Prompt im Editor kennt die App
+      kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return m ? appPromptRules(m) : ''; })() }, // jeder KI-Prompt im Editor kennt die App
       host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);
