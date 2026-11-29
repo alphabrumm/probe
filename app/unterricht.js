@@ -99,7 +99,8 @@ async function shareLp(H, id, { app = false } = {}) {
     if (!rec.length) { E('#err').textContent = 'Niemand zum Teilen gefunden.'; return; }
     E('#go').disabled = true; E('#err').textContent = '';
     try {
-      const k = K.newExamKey(), doc_enc = await K.sealExamDoc(k, d);
+      const dd = { ...d }; delete dd.versions; if (dd.lernpfad) { dd.lernpfad = { ...dd.lernpfad }; delete dd.lernpfad.versions; } // geteilt wird nur die aktuelle Fassung
+      const k = K.newExamKey(), doc_enc = await K.sealExamDoc(k, dd);
       const keys = await Promise.all(rec.map(async u => ({ user_id: +u.id, key_enc: await K.seal(u.pub_key, { k }) })));
       let meta; try { meta = item.meta ? JSON.parse(item.meta) : undefined; } catch (e) { }
       const r = await api('lps_save', { lp_id: id, scope: sc, target, title: item.title, form: item.form, meta, doc_enc, owner_key: await K.seal(S.keys.pub_key, { k }), keys });
@@ -811,6 +812,7 @@ async function startDialog(H, P) {
       await withBusy('Lernpfad wird gestartet …', async () => {
         const { item } = await api('lp_get', { id: +$('#lp', d.el).value }), doc = await K.open(S.priv, item.doc_enc);
         doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
+        delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
         await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}) });
       });
       d.close(); toast('▶ Gestartet'); reload(H, P);
