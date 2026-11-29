@@ -1,4 +1,4 @@
-// Probe – Respizienz: Die Lehrkraft reicht eine korrigierte Prüfung mit Klarnamen bei der Fachleitung ein.
+// probe – Respizienz: Die Lehrkraft reicht eine korrigierte Prüfung mit Klarnamen bei der Fachleitung ein.
 // Ablauf: eingereicht → (gesehen) → Rückfrage an die Lehrkraft ⇄ erneut eingereicht → abgezeichnet.
 // Das Paket (Prüfung mit Lösungen, Antworten, Bewertung) wird im Browser der Lehrkraft für jede Fachleitung einzeln verschlüsselt,
 // ebenso jede Notiz für ihre Empfänger. Der Server sieht nur Klasse, Fach, Datum und Status.
@@ -212,10 +212,10 @@ async function exportDialog(L, sjs) {
   let admins = [], school = null; try { admins = (await X.api('archive_recipients')).admins; } catch (er) { }
   try { school = (await X.api('school_key')).key; } catch (er) { }
   const others = admins.filter(a => a.pub_key !== X.S.keys.pub_key);
-  const d = X.dialog('Respizienz-Archiv exportieren', `<p>Das Archiv ist eine Datei mit allen ausgewählten Prüfungen – mit Lösungen, Antworten, Noten, Namen und Notizen. Es ist verschlüsselt und lässt sich in Probe wieder öffnen (📂 Archiv öffnen).</p>
+  const d = X.dialog('Respizienz-Archiv exportieren', `<p>Das Archiv ist eine Datei mit allen ausgewählten Prüfungen – mit Lösungen, Antworten, Noten, Namen und Notizen. Es ist verschlüsselt und lässt sich in probe wieder öffnen (📂 Archiv öffnen).</p>
     <div class="row">${sjs.length ? `<label class="f">Schuljahr<select id="asj"><option value="">alle</option>${sjs.map(s => `<option${s === sjs[0] ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>` : ''}
     <label class="f">Prüfungen<select id="aw"><option value="alle">alle eingereichten</option><option value="ab">nur abgezeichnete</option></select></label></div>
-    <label class="f">Archiv-Passphrase (optional)<input type="password" id="ap" autocomplete="new-password" placeholder="mindestens 10 Zeichen"><span class="h">Damit kann auch eine spätere Fachleitung das Archiv öffnen. Gut aufbewahren – Probe speichert sie nicht.</span></label>
+    <label class="f">Archiv-Passphrase (optional)<input type="password" id="ap" autocomplete="new-password" placeholder="mindestens 10 Zeichen"><span class="h">Damit kann auch eine spätere Fachleitung das Archiv öffnen. Gut aufbewahren – probe speichert sie nicht.</span></label>
     <label class="f">Passphrase wiederholen<input type="password" id="ap2" autocomplete="new-password"></label>
     <p class="help">Öffnen können das Archiv: <b>du</b> (mit deinem Passwort bzw. Wiederherstellungscode)${others.length ? `, die <b>Admins</b> ${others.map(a => esc(a.name || a.kuerzel)).join(', ')} (Rückfallweg, falls du Passwort und Passphrase verlierst)` : admins.length ? ' – du bist selbst Admin' : ' – <b>kein Admin hat ein eingerichtetes Konto</b>, es gibt also keinen Rückfallweg über den Admin'}${school ? `, im Notfall die Schulleitung mit der <b>Schul-Passphrase</b> aus dem Tresor (Schulschlüssel ${esc(school.kid)})` : ''}, und jeder, der die Passphrase kennt.</p>
     <p class="help">Bewahre die Datei sicher auf (z. B. im Schulnetz oder im verschlüsselten Speicher der Schule) – auch verschlüsselt enthält sie personenbezogene Daten.</p>
@@ -254,8 +254,8 @@ async function exportDialog(L, sjs) {
 export function importArchive(H) {
   X = H; const { esc } = X;
   X.pickFile('.json,application/json', async f => {
-    let A; try { A = JSON.parse(await f.text()); } catch (er) { X.toast('⚠ Die Datei ist kein Probe-Archiv.'); return; }
-    if (A?.probe !== 'archiv') { X.toast('⚠ Die Datei ist kein Probe-Archiv.'); return; }
+    let A; try { A = JSON.parse(await f.text()); } catch (er) { X.toast('⚠ Die Datei ist kein probe-Archiv.'); return; }
+    if (A?.probe !== 'archiv') { X.toast('⚠ Die Datei ist kein probe-Archiv.'); return; }
     let data = null;
     try { data = await X.withBusy('Archiv wird geöffnet …', () => X.K.archiveOpen(A, { priv: X.S.priv, pub: X.S.keys.pub_key })); } catch (er) { X.toast('⚠ ' + esc(er.message)); return; }
     const keys = A.rec.filter(r => r.t === 'key').map(r => `${esc(r.name || r.kuerzel)} (${r.role === 'admin' ? 'Admin' : 'Fachleitung'})`).join(', ');

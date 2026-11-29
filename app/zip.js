@@ -1,4 +1,4 @@
-// Probe – kleines ZIP ohne Bibliothek: schreiben ohne Kompression (die Archive sind ohnehin verschlüsselt, also nicht komprimierbar),
+// probe – kleines ZIP ohne Bibliothek: schreiben ohne Kompression (die Archive sind ohnehin verschlüsselt, also nicht komprimierbar),
 // lesen ohne Kompression und mit „deflate“ (über DecompressionStream, falls die Datei mit einem anderen Programm neu gepackt wurde).
 
 const te = new TextEncoder(), td = new TextDecoder();

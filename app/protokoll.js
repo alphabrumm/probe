@@ -1,4 +1,4 @@
-// Probe – Prüfungsprotokoll als PDF: Übersicht (Notenschlüssel, Verteilung, Ergebnisse, Aufgaben) und je Prüfling eine Seite.
+// probe – Prüfungsprotokoll als PDF: Übersicht (Notenschlüssel, Verteilung, Ergebnisse, Aufgaben) und je Prüfling eine Seite.
 // Entsteht im Browser der Lehrkraft aus der entschlüsselten Auswertung.
 import { Pdf, Flow, PAGE_H, PAGE_W, fit, toJpeg } from './pdf.js';
 
@@ -116,7 +116,7 @@ export async function protokollPdf(S2, RS, X) {
 
   // Fußzeile „Seite i von n“ (die Prüfung selbst steht nach der Übersicht, vor den Prüflingen)
   const N = pdf.pages.length;
-  for (let i = 0; i < N; i++) { pdf.page(i); pdf.text(`Seite ${i + 1} von ${N}`, PAGE_W - F.M, PAGE_H - 30, 8.5, { col: GREY, align: 'right' }); pdf.text('Erstellt mit Probe – vertraulich, enthält Schülerdaten', F.M, PAGE_H - 30, 8.5, { col: GREY }); }
+  for (let i = 0; i < N; i++) { pdf.page(i); pdf.text(`Seite ${i + 1} von ${N}`, PAGE_W - F.M, PAGE_H - 30, 8.5, { col: GREY, align: 'right' }); pdf.text('Erstellt mit probe – vertraulich, enthält Schülerdaten', F.M, PAGE_H - 30, 8.5, { col: GREY }); }
   return pdf.bytes();
 }
 

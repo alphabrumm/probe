@@ -1,4 +1,4 @@
-// Probe – Ergebnisseite für Schüler: e.html#ERGEBNISCODE
+// probe – Ergebnisseite für Schüler: e.html#ERGEBNISCODE
 // Aus dem Code entstehen Bericht-ID und Schlüssel; der Server kennt weder Namen noch Noten. Kommentare gehen verschlüsselt an die Lehrkraft.
 import './icons.js';
 import * as K from './crypto.js';

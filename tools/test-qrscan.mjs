@@ -1,5 +1,5 @@
 // QR-Leser des Players (app/qrscan.js) testen: node tools/test-qrscan.mjs – erzeugt Codes mit app/qr.js, auch als verzerrte, verrauschte Bilder.
-// Erwartet: alle Matrizen; Bilder ab Version 5 (die Links von Probe) auch schräg; Version 1 und sehr starke Perspektive dürfen fehlschlagen.
+// Erwartet: alle Matrizen; Bilder ab Version 5 (die Links von probe) auch schräg; Version 1 und sehr starke Perspektive dürfen fehlschlagen.
 import { qrMatrix } from '../app/qr.js';
 import { decodeMatrix, decodeGray, rsDecode } from '../app/qrscan.js';
 const texts = ['https://coach.pandapy.de/play.html#u=12.AbCdEfGhIjKlMnOpQrStUv.ZyXwVuTsRqPoNmLkJiHgFe.Anna%7CAlm',

@@ -1,4 +1,4 @@
-// Probe – Korrekturdialog für handschriftliche Aufgaben: Foto groß, grün anmerken (frei zeichnen oder stempeln),
+// probe – Korrekturdialog für handschriftliche Aufgaben: Foto groß, grün anmerken (frei zeichnen oder stempeln),
 // Punktespalte rechts, Punkte additiv oder subtraktiv aus den Stempeln, ‹ › zum vorherigen/nächsten Schüler (gleiche Aufgabe).
 // Gespeichert in der (verschlüsselten) Bewertung: g.hk[pid][taskId] = Anmerkung, g.hkMode[taskId] = 'add' | 'sub',
 // die Punkte wie sonst in g.manual[pid][taskId]. Nie an eine KI.

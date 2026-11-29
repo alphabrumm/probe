@@ -1,11 +1,11 @@
-// Probe – persönliche QR-Codes: Jede:r Schüler:in meldet sich mit einem eigenen, ausgedruckten QR-Code an.
+// probe – persönliche QR-Codes: Jede:r Schüler:in meldet sich mit einem eigenen, ausgedruckten QR-Code an.
 //
 // Inhalt des QR-Codes: s.html?c=<Prüfungscode>#p=<base64url({v, n, t, r, k})>
 //   k: Prüfungsschlüssel (entschlüsselt die Aufgaben; kennt der Server nicht)
 //   v/n: Name aus der Klassenliste, t: zufälliger persönlicher Schlüssel, r: Zugangscode zur Auswertung (Ergebniscode) –
 //   beides in der Klassenliste gespeichert (verschlüsselt) und auf dem Blatt gedruckt; das iPad übernimmt r bei der Anmeldung.
 //   Alles nach „#“ bleibt im Browser – es geht nie an den Server, steht also auch nicht im Server-Protokoll.
-// Bei der Anmeldung steht t in der (für die Lehrkraft verschlüsselten) Identität; Probe ordnet darüber sicher zu.
+// Bei der Anmeldung steht t in der (für die Lehrkraft verschlüsselten) Identität; probe ordnet darüber sicher zu.
 
 import { qrMatrix } from './qr.js';
 import { Pdf, PAGE_W, PAGE_H, wrap, fit, textW } from './pdf.js';

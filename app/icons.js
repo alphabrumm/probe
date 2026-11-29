@@ -1,4 +1,4 @@
-// Probe – Icons (Stil „Linie“: 2 px, abgerundet, Farbe = Textfarbe, passt dadurch zu jedem Farbschema, hell und dunkel).
+// probe – Icons (Stil „Linie“: 2 px, abgerundet, Farbe = Textfarbe, passt dadurch zu jedem Farbschema, hell und dunkel).
 // ic(name) liefert das SVG als Text. Außerdem ersetzt dieses Modul Emojis in der Oberfläche (Knöpfe, Chips, Überschriften, Hinweise)
 // automatisch durch die passenden Icons – auch in später eingefügtem Inhalt. Nicht angefasst werden Lernpfad-Inhalte (.lp), Eingabefelder,
 // Auswahllisten (<option> kann kein SVG), Code und alles mit class="no-ic"; Texte in alert()/confirm() bleiben ohnehin Text.

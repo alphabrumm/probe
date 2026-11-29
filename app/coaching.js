@@ -1,10 +1,10 @@
-// Probe – Coaching (Lerncoaching der Klassleitung): Fragebogen per persönlichem QR-Code, Klassen-Dashboard,
+// probe – Coaching (Lerncoaching der Klassleitung): Fragebogen per persönlichem QR-Code, Klassen-Dashboard,
 // Coachinggespräch (links Notizen, rechts der Fragebogen), Druck für den Safe, verschlüsselter Export, Übergabe an die
 // nächste Klassleitung (nur mit Einwilligung, nur Ziele/Hilfen/Ergebnisse), anonymisierte Zahlen für die Schulberatung.
 //
 // Schutz: Klassenliste, Fragebögen und Notizen sind mit dem Schlüssel der Lehrkraft verschlüsselt (ECDH P-256 + AES-256-GCM),
 // der Server sieht nur Klasse, Titel, Vorlagen und Zähler. Admins können Coaching-Daten löschen, aber nicht lesen.
-// Probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
+// probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
 import { VORLAGEN, REFLEXION, GESPRAECH, formHtml, readForm, viewHtml, printHtml, stats, statsHtml, anon, addStats, questions, answered, tplOf, tplFromSpec, vorlageDoc } from './cvorlagen.js';
 import { surveySpec } from '../vendor/pathfinder/core/pfsurvey.js';
 import { befragungEditor } from './umfragen.js';
@@ -75,7 +75,7 @@ export async function viewCoachingList(H) {
   const old = L.filter(c => Date.now() >= sjEnd(c.schuljahr));
   const bySj = {}; for (const c of L) (bySj[c.schuljahr] = bySj[c.schuljahr] || []).push(c);
   main.innerHTML = `${tabsHtml('c', S)}<h1>Lerncoaching</h1><p class="sub">Selbstreflexion vor dem Gespräch, Gesprächsnotizen und Klassenüberblick – nur du kannst sie lesen.</p>
-    ${old.length ? `<div class="c-hint"><b>⏰ Schuljahr vorbei:</b> ${old.length} Coaching${old.length === 1 ? '' : 's'} aus ${[...new Set(old.map(c => c.schuljahr))].join(', ')}. Bitte verschlüsselt exportieren oder löschen – Probe löscht nichts von selbst. <button class="btn sm" data-hint>Jetzt erledigen</button></div>` : ''}
+    ${old.length ? `<div class="c-hint"><b>⏰ Schuljahr vorbei:</b> ${old.length} Coaching${old.length === 1 ? '' : 's'} aus ${[...new Set(old.map(c => c.schuljahr))].join(', ')}. Bitte verschlüsselt exportieren oder löschen – probe löscht nichts von selbst. <button class="btn sm" data-hint>Jetzt erledigen</button></div>` : ''}
     <div class="bar"><button class="btn pri" id="neu">＋ Neues Coaching</button><button class="btn" id="open">📂 Datei öffnen</button><span class="sp"></span><button class="btn sm ghost" id="demo" title="Erfundene Klasse mit Beispielantworten zum Ausprobieren">Demo-Coaching anlegen</button></div>
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(c => `<a class="tile" href="#/c/${c.id}">
       <span class="k">Klasse ${esc(c.klasse)}</span><span class="t">${esc(c.titel || 'Lerncoaching')}</span><span class="m">${esc(tplOf(c, 'r')?.label || c.vorlage)}</span>
@@ -94,7 +94,7 @@ export async function coachingHint(H) {
 }
 function yearEndDialog(H, old) {
   const { dialog, esc, api, toast } = H;
-  const d = dialog('⏰ Coaching-Notizen: Schuljahr vorbei', `<p>Gesprächsnotizen und Fragebögen werden nur ein Schuljahr aufbewahrt. Bitte <b>verschlüsselt exportieren</b> (Datei mit Passphrase, z. B. für den Schul-Safe) und danach <b>löschen</b>. Probe löscht nichts von selbst und erinnert dich bei jeder Anmeldung.</p>
+  const d = dialog('⏰ Coaching-Notizen: Schuljahr vorbei', `<p>Gesprächsnotizen und Fragebögen werden nur ein Schuljahr aufbewahrt. Bitte <b>verschlüsselt exportieren</b> (Datei mit Passphrase, z. B. für den Schul-Safe) und danach <b>löschen</b>. probe löscht nichts von selbst und erinnert dich bei jeder Anmeldung.</p>
     <table class="c-table">${old.map(c => `<tr><td><b>${esc(c.klasse)}</b> · ${esc(c.titel)}<br><span class="help">${esc(c.schuljahr)} · ${c.n_done} Gespräche</span></td><td>${c.exported ? `<span class="chip good">⇩ exportiert ${esc(deDate(new Date(c.exported * 1000)))}</span>` : '<span class="chip warn">nicht exportiert</span>'}</td><td><button class="btn sm danger" data-del="${c.id}">Löschen</button></td></tr>`).join('')}</table>
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-exp>⇩ Alle verschlüsselt exportieren</button><button class="btn" data-close>Später erinnern</button></div>`, { wide: true });
   d.el.onclick = async e => {
@@ -274,7 +274,7 @@ function talk(H, D, x) {
   if (!x.note) { dirty = true; save(); } // Gespräch begonnen
   $('#tpr', el).onclick = async () => { await save(); printPeople(H, D, [x]); };
   $('#tok', el).onclick = async () => {
-    await save(); await localQ; if (dirty && !confirm('Die letzten Änderungen sind noch nicht beim Server, aber verschlüsselt auf diesem Gerät gesichert. Probe lädt sie nach, sobald wieder Verbindung besteht. Schließen?')) return;
+    await save(); await localQ; if (dirty && !confirm('Die letzten Änderungen sind noch nicht beim Server, aber verschlüsselt auf diesem Gerät gesichert. probe lädt sie nach, sobald wieder Verbindung besteht. Schließen?')) return;
     el.remove(); document.body.style.overflow = ''; viewCoaching(H, c.id);
   };
 }
@@ -316,7 +316,7 @@ function qrPdf(c, R, coach) {
 /* ---------- Export (eigenes Archiv, Jahresende) ---------- */
 async function exportDialog(H, ids) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
-  const d = dialog('⇩ Coaching verschlüsselt exportieren', `<p>Die Datei enthält Klassenliste, Fragebögen und Gesprächsnotizen – verschlüsselt (AES-256-GCM). Öffnen kann sie nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem Probe-Konto (📂 Datei öffnen).</p>
+  const d = dialog('⇩ Coaching verschlüsselt exportieren', `<p>Die Datei enthält Klassenliste, Fragebögen und Gesprächsnotizen – verschlüsselt (AES-256-GCM). Öffnen kann sie nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem probe-Konto (📂 Datei öffnen).</p>
     ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe. Ohne sie lässt sich die Datei nach dem Löschen deines Kontos nicht mehr öffnen.')}
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
@@ -344,8 +344,8 @@ async function handoverDialog(H, D) {
   const fields = questions(gTpl).filter(q => q.w);
   let users = []; try { users = (await api('c_colleagues')).users; } catch (e) { }
   const d = dialog('↪ Übergabe an die nächste Klassleitung', `<p>Mit Einwilligung (<b>${ok.length}</b> von ${people(D).length} Schüler:innen): nur <b>${fields.map(q => esc(q.q.replace(/:$/, ''))).join(', ')}</b> – keine persönlichen Gesprächsnotizen, kein Fragebogen.</p>
-    ${ok.length ? `${H.field('Für die Kollegin / den Kollegen', `<select id="to"><option value="">– nur mit Passphrase –</option>${users.map(u => `<option value="${u.id}">${esc(u.kuerzel)}${u.name ? ' · ' + esc(u.name) : ''}</option>`).join('')}</select>`, 'Die Datei wird für das Probe-Konto dieser Person verschlüsselt – niemand sonst kann sie öffnen.')}
-    ${H.field('Zusätzlich mit Passphrase (optional, mind. 12 Zeichen)', '<input type="password" id="pp" autocomplete="new-password">', 'Falls die neue Klassleitung (noch) kein Probe-Konto hat.')}
+    ${ok.length ? `${H.field('Für die Kollegin / den Kollegen', `<select id="to"><option value="">– nur mit Passphrase –</option>${users.map(u => `<option value="${u.id}">${esc(u.kuerzel)}${u.name ? ' · ' + esc(u.name) : ''}</option>`).join('')}</select>`, 'Die Datei wird für das probe-Konto dieser Person verschlüsselt – niemand sonst kann sie öffnen.')}
+    ${H.field('Zusätzlich mit Passphrase (optional, mind. 12 Zeichen)', '<input type="password" id="pp" autocomplete="new-password">', 'Falls die neue Klassleitung (noch) kein probe-Konto hat.')}
     <div class="err" id="err"></div><button class="btn pri" id="go">Übergabe-Datei erstellen</button>` : '<p class="help">Noch niemand hat der Weitergabe zugestimmt (Gesprächsbogen → Einwilligung „Ja“).</p>'}`);
   if (!ok.length) return;
   $('#go', d.el).onclick = async () => {
@@ -482,7 +482,7 @@ const DEMO = [
   { v: 'David', n: 'Engel', a: { wohl: 6, klasse: 'teils / teils', gut_belastet: 'Mein Hund. Belastet: Streit mit meinem Bruder.', zuversicht: 'manchmal', schwer: ['Lernstoff verstehen'], faecher: 'Mathe, Physik', gut: 'Geschichte', thema: 'In Mathe verstehe ich die Textaufgaben nicht.', wunsch: ['Hilfe in einem Fach'], schritt: 'Im Unterricht nachfragen, wenn ich etwas nicht verstehe' },
     g: { wohl: 6, staerke: 'merkt sich Daten gut', thema: ['Verstehen'], schwierig: 'Textaufgaben: weiß nicht, was gerechnet werden soll.', hilfen: ['Fünf-Schritte-Lesemethode', 'Fachlehrkraft / Lernpartner'], vereinbarung: 'Textaufgaben mit der Fünf-Schritte-Methode lesen, Wichtiges markieren.', wann: 'bei jeder Textaufgabe, Rückblick in 4 Wochen', weitergabe: 'Nein, das möchte ich nicht.' } },
   { v: 'Ella', n: 'Fuchs', a: { wohl: 7, klasse: 'wohl / zugehörig', gut_belastet: 'Musik machen.', zuversicht: 'meistens', schwer: ['Prüfungsdruck'], gut: 'Mathe, Musik', thema: 'Ich bin vor Schulaufgaben sehr nervös.', wunsch: ['Einfach reden', 'Tipps zum Lernen'], schritt: 'Am Vorabend nicht mehr lernen, sondern etwas Schönes machen' },
-    g: { wohl: 7, staerke: 'sehr gute Vorbereitung', thema: ['Wohlbefinden / Miteinander'], schwierig: 'Blackout in der Physik-Schulaufgabe.', hilfen: ['Wiederholen / Selbstabfrage', 'Vertrauensperson / weitere Beratung'], vereinbarung: 'Probe-Schulaufgabe zu Hause unter Zeitdruck; Atemübung vor dem Start.', wann: 'vor der nächsten Schulaufgabe', weitergabe: 'Ja, das ist okay.' } },
+    g: { wohl: 7, staerke: 'sehr gute Vorbereitung', thema: ['Wohlbefinden / Miteinander'], schwierig: 'Blackout in der Physik-Schulaufgabe.', hilfen: ['Wiederholen / Selbstabfrage', 'Vertrauensperson / weitere Beratung'], vereinbarung: 'probe-Schulaufgabe zu Hause unter Zeitdruck; Atemübung vor dem Start.', wann: 'vor der nächsten Schulaufgabe', weitergabe: 'Ja, das ist okay.' } },
   { v: 'Finn', n: 'Gruber', a: { wohl: 4, klasse: 'eher allein', gut_belastet: 'Zocken. Ich habe in der Klasse noch nicht so viele Freunde.', zuversicht: 'eher selten', schwer: ['Motivation / Anfangen', 'Lernplanung', 'Konzentration'], faecher: 'Englisch, Deutsch', gut: 'Informatik', thema: 'Ich weiß nicht, wie ich anfangen soll.', wunsch: ['Einfach reden'], schritt: 'Einmal in der Woche zur Hausaufgabenbetreuung gehen' },
     g: { wohl: 4, staerke: 'sehr gut am Computer', thema: ['Wohlbefinden / Miteinander', 'Planen'], schwierig: 'Fühlt sich in der Klasse noch fremd, wenig Motivation.', hilfen: ['Vertrauensperson / weitere Beratung', 'Lernplan / Lernslots'], vereinbarung: 'Informatik-AG ausprobieren; Hausaufgabenbetreuung am Dienstag.', wann: 'ab nächster Woche, Folgegespräch in 3 Wochen', weitergabe: 'Ja, das ist okay.' } },
   { v: 'Greta', n: 'Huber', a: { wohl: 8, klasse: 'wohl / zugehörig', gut_belastet: 'Reiten. Belastet nichts Besonderes.', zuversicht: 'meistens', schwer: ['Konzentration'], faecher: '', gut: 'Kunst, Bio', thema: 'Am Nachmittag kann ich mich schlecht konzentrieren.', wunsch: ['Tipps zum Lernen'], schritt: 'Nach 25 Minuten Lernen eine kurze Pause machen' },

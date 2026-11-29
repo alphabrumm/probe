@@ -1,4 +1,4 @@
-// Probe – Syntax-Highlighting für Code in Antworten und Musterlösungen (ohne Fremdbibliothek).
+// probe – Syntax-Highlighting für Code in Antworten und Musterlösungen (ohne Fremdbibliothek).
 // Sprache je Prüfungs-App: JPad → Java, QPad → SQL. Weitere Sprachen: Eintrag in LANGS + Zuordnung in APP_LANG.
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -48,7 +48,7 @@ export function highlight(code, lang) {
 
 /**
  * Antwort einer Programmier-Aufgabe (Text aus pfsplit appText): Code mit Highlighting, Programmlauf als eigener Kasten.
- * cls: Klassen des Code-Kastens (Probe: „ans code“)
+ * cls: Klassen des Code-Kastens (probe: „ans code“)
  */
 export function codeAnswerHtml(text, app, cls = 'ans code') {
   const s = String(text ?? ''), i = s.indexOf('\n\n▶ ');

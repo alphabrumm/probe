@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Probe · Prüfung bearbeiten</title>
+<title>probe · Prüfung bearbeiten</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
 <style>
-  /* „Fertig – zurück zu Probe“: zart grün und leicht pulsierend, damit man ihn findet */
+  /* „Fertig – zurück zu probe“: zart grün und leicht pulsierend, damit man ihn findet */
   html:not(.pf-ro) #bDone { background: #dcf3e4; border-color: #8fd1a8; color: #1d6b3d; animation: probe-puls 2.4s ease-in-out infinite; }
   html:not(.pf-ro) #bDone:hover { background: #c9ecd6; }
   @keyframes probe-puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 160, 95, .45); } 50% { box-shadow: 0 0 0 7px rgba(47, 160, 95, 0); } }
@@ -14,11 +14,11 @@
 </style>
 </head>
 <body>
-<!-- PathFinder, eingebettet in Probe: wird von der Probe-Seite gestartet (window.probeEdit) -->
+<!-- PathFinder, eingebettet in probe: wird von der probe-Seite gestartet (window.probeEdit) -->
 <div class="app" id="app">
   <section class="lpwrap" aria-label="Prüfung">
     <div class="ed-bar" id="edBar">
-      <span class="pf-brand"><img src="app/icon.svg" alt="" title="Probe"></span>
+      <span class="pf-brand"><img src="app/icon.svg" alt="" title="probe"></span>
       <button class="ed-btn ed-ki" id="bKI" title="KI-Tools"><svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9l5.3 1.7-5.3 1.7a3 3 0 0 0-1.9 1.9L10 20.3l-1.7-5.3a3 3 0 0 0-1.9-1.9L1.1 11.4l5.3-1.7a3 3 0 0 0 1.9-1.9zM19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg><span class="t"> KI-Tools</span></button>
       <span class="ed-sep"></span>
       <span class="ed-seg" id="modeSeg"><button data-mode="edit" aria-pressed="true">✎ Bearbeiten</button><button data-mode="preview">▶ Vorschau</button></span>
@@ -38,23 +38,23 @@
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
-import { pappPlugin, createAppHost } from './vendor/pathfinder/core/pfpapp.js'; // „App-Aufgabe“ für Lernpfade neben einer Probe-App
-// Vorgaben aus Probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
+import { pappPlugin, createAppHost } from './vendor/pathfinder/core/pfpapp.js'; // „App-Aufgabe“ für Lernpfade neben einer probe-App
+// Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
-if (SV) document.title = 'Probe · Fragebogen gestalten';
+if (SV) document.title = 'probe · Fragebogen gestalten';
 if (q.get('fach')) ki.fach = q.get('fach');
 const jg = q.get('jg') || (q.get('klasse') || '').match(/\d{1,2}/)?.[0]; if (jg) ki.jg = +jg;
 if (+q.get('min') > 0 && !SV) ki.min = +q.get('min');
 if (q.get('kopf')) ki.kopf = q.get('kopf');
 // Adressen der Apps (JPad …) für Programmier-Aufgaben – kommen nachträglich, das Objekt wird erst beim Öffnen gelesen
 const apps = {}; fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"a":"cfg"}' }).then(r => r.json()).then(j => Object.assign(apps, j.apps || {})).catch(() => { });
-window.probeEdit = opts => startPathFinder({ appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, storage: 'probe', forms: [SV ? 'befragung' : 'pruefung'], lernpfadStorage: 'pathfinder', examFromLernpfad: false, ki, apps, ...opts, ...withApps(opts) })
-/* Modul Unterricht: JPad- und App-Aufgaben kennen; beim Bauen neben einer Probe-App (opts.papp) meldet die App ihre Ereignisse hierher (window.pappEvent) */
+window.probeEdit = opts => startPathFinder({ appName: 'probe', logo: 'app/icon.svg', heroLogo: false, storage: 'probe', forms: [SV ? 'befragung' : 'pruefung'], lernpfadStorage: 'pathfinder', examFromLernpfad: false, ki, apps, ...opts, ...withApps(opts) })
+/* Modul Unterricht: JPad- und App-Aufgaben kennen; beim Bauen neben einer probe-App (opts.papp) meldet die App ihre Ereignisse hierher (window.pappEvent) */
 function withApps(opts) {
   if (!opts.jpad && !opts.kiApps && !opts.papp) return {};
   const ah = createAppHost({ events: opts.papp?.events || [], name: opts.papp?.name || 'App', vorlagen: opts.papp?.vorlagen || '' });
   window.pappEvent = n => ah.event(n); window.pappSolved = id => ah.solved(id);
-  if (opts.papp) ah.link(t => parent.pappTask?.(t)); // App-Aufgabe „In der App öffnen“: die App links (im Probe-Fenster) lädt die Vorlage
+  if (opts.papp) ah.link(t => parent.pappTask?.(t)); // App-Aufgabe „In der App öffnen“: die App links (im probe-Fenster) lädt die Vorlage
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
 window.dispatchEvent(new Event('probe-editor-ready'));

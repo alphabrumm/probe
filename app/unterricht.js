@@ -1,4 +1,4 @@
-// Probe – Modul Unterricht (Variante Lernpfad/Challenge), Seite der Lehrkraft.
+// probe – Modul Unterricht (Variante Lernpfad/Challenge), Seite der Lehrkraft.
 // Ebenen: Lernpfad (Material, „Meine Lernpfade“) → Klasse (dieselbe wie bei Prüfungen; trägt die QR-Kopplung) → Unterrichtseinheit
 // (ein Lernpfad, in der Klasse gestartet; läuft über mehrere Stunden, bis die Lehrkraft sie beendet).
 // Verschlüsselung: Lernpfade für die Lehrkraft; gestartete Einheiten mit dem Klassenschlüssel, den die Schüler-Geräte nur aus dem
@@ -31,24 +31,25 @@ export async function viewUnterricht(H) {
   main.innerHTML = '<p class="help">lädt …</p>';
   let C, L; try { [C, L] = await Promise.all([api('ut_classes', { schuljahr: S.sj }), api('lp_list')]); } catch (er) { main.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
   UAPPS = L.apps || UAPPS;
-  L.items = L.items.filter(x => x.form !== 'app'); // eigene Probe-Apps stehen unten unter „Probe-Apps“
+  L.items = L.items.filter(x => x.form !== 'app'); // eigene probe-Apps stehen unten unter „probe-Apps“
   main.innerHTML = `<h1>Unterricht</h1><p class="sub">Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind. Schuljahr ${esc(C.schuljahr)}</p>
     <h2>Klassen</h2>
     ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
       <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
       : '<p class="help">Noch keine Klassen in diesem Schuljahr – Klassen legst du unter „Prüfungen“ an (＋ Neue Klasse); sie gelten auch hier.</p>'}
-    <h2 style="margin:28px 0 8px">Meine Lernpfade</h2>
+    <h2 style="margin:28px 0 8px">Lernpfade</h2>
+    <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json) oder JPad-Projektdatei (.json)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
     ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => `<div class="tile lp-t"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
+      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (einfach oder mit einer App) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einer Klasse (Klasse öffnen → „＋ Lernpfad starten“).</p>
-    <h2 style="margin:28px 0 4px">Probe-Apps</h2>
-    <p class="help" style="margin-top:0">Probe-Apps laufen im Unterricht links neben einem Lernpfad; App-Aufgaben im Lernpfad prüfen, was die Schüler in der App tun. Im KI-Dialog erscheinen sie in Schritt 2 als „Umsetzung“, wenn das Fach passt.</p>
-    <div class="bar lp-filter"><span class="sp"></span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene Probe-App</button></div>
+    <h2 style="margin:28px 0 4px">probe-Apps</h2>
+    <p class="help" style="margin-top:0">probe-Apps laufen im Unterricht links neben einem Lernpfad; App-Aufgaben im Lernpfad prüfen, was die Schüler in der App tun. Im KI-Dialog erscheinen sie in Schritt 2 als „Umsetzung“, wenn das Fach passt.</p>
+    <div class="bar lp-filter"><span class="sp"></span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
     <div id="paList"><p class="help">lädt …</p></div>`;
-  drawAppList(H);
+  drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
@@ -58,8 +59,91 @@ export async function viewUnterricht(H) {
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]');
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
     const pa = ev.target.closest('[data-pa]'); if (pa) return appAction(H, pa.dataset.pa, pa.dataset.app);
+    const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);
+    const tk = ev.target.closest('[data-take]'), hd = ev.target.closest('[data-hide]'); if (tk) return takeShare(H, +tk.dataset.take); if (hd) { await api('lps_state', { id: +hd.dataset.hide, state: 'ausgeblendet' }); return drawInbox(H); }
     if (del && confirm('Diesen Lernpfad löschen? Schon gestartete Einheiten bleiben erhalten.')) { await api('lp_del', { id: +del.dataset.del }); viewUnterricht(H); }
   };
+}
+/* ---------- Lernpfade teilen: eine Kopie, mit eigenem Schlüssel verschlüsselt; der Schlüssel je Empfänger mit dessen öffentlichem Schlüssel.
+   Der Server sieht nur Titel, Art und wer mit wem teilt. Lehrkräfte sehen voneinander nur Kürzel und Namen. ---------- */
+const shWho = x => x.scope === 'lk' ? `mit ${x.to_kuerzel || '?'}${x.to_name ? ` (${x.to_name})` : ''}` : x.scope === 'fs' ? `mit der Fachschaft ${x.fs_name || ''}` : 'mit allen Lehrkräften';
+async function shareLp(H, id, { app = false } = {}) {
+  const { api, esc, toast, dialog, S, K } = H;
+  let T, M, item, d;
+  try { [T, M, { item }] = await Promise.all([api('lps_targets'), api('lps_mine'), api('lp_get', { id })]); d = await K.open(S.priv, item.doc_enc); } catch (er) { toast('⚠ ' + esc(er.message), 6000); return; }
+  const mine = M.items.filter(x => +x.lp_id === id), F = T.fachschaften, U = T.users;
+  const dl = dialog(`📤 „${esc(item.title || 'ohne Titel')}“ teilen`, (app ? `<p class="help">Die anderen können die App <b>nutzen</b> – Lernpfade und Challenges damit bauen, die Demo ansehen –, aber <b>nicht bearbeiten</b>.
+      Speicherst du eine neue Fassung, bekommen sie sie automatisch. Verschlüsselt – nur die Empfänger können die App öffnen.</p>` : `<p class="help">Geteilt wird eine <b>Kopie</b>: Die anderen übernehmen sie in ihre Lernpfade und können sie dort ändern, ohne dass sich deiner ändert.
+      Verschlüsselt – nur die Empfänger können den Lernpfad öffnen. Änderst du ihn später, teilst du ihn einfach noch einmal (die Kopie wird ersetzt).</p>`) + `
+    <div class="sh-opts">
+      <label class="sh-o"><input type="radio" name="sc" value="lk"${U.length ? ' checked' : ' disabled'}><span><b>👤 Mit Lehrkraft teilen</b>
+        ${U.length ? `<select id="shU" aria-label="Lehrkraft">${U.map(u => `<option value="${u.id}">${esc(u.kuerzel)}${u.name ? ' – ' + esc(u.name) : ''}</option>`).join('')}</select>` : '<span class="help">Es gibt noch keine weiteren Lehrkräfte mit eingerichtetem Konto.</span>'}</span></label>
+      <label class="sh-o"><input type="radio" name="sc" value="fs"${F.length ? (U.length ? '' : ' checked') : ' disabled'}><span><b>👥 Mit Fachschaft teilen</b>
+        ${F.length ? `<select id="shF" aria-label="Fachschaft">${F.map(f => `<option value="${f.id}">${esc(f.name)} · ${f.members.length} Lehrkr${f.members.length === 1 ? 'aft' : 'äfte'}</option>`).join('')}</select>` : '<span class="help">Du gehörst noch keiner Fachschaft an – das richtet die Schulleitung bzw. der Admin über deine Fächer ein.</span>'}</span></label>
+      <label class="sh-o"><input type="radio" name="sc" value="alle"${U.length ? '' : ' disabled'}><span><b>🏫 Für alle teilen</b><span class="help">${U.length === 1 ? 'die eine weitere Lehrkraft' : `alle ${U.length} Lehrkräfte`} mit Konto – wer später dazukommt, bekommt ${app ? 'sie' : 'ihn'} auch</span></span></label>
+    </div>
+    ${mine.length ? `<h3 style="margin:16px 0 6px">Schon geteilt</h3>${mine.map(x => `<div class="sh-row"><span>${esc(shWho(x))} · ${app ? `${+x.n} Lehrkr${+x.n === 1 ? 'aft' : 'äfte'}` : `${+x.taken} von ${+x.n} übernommen`} · ${esc(new Date(x.updated * 1000).toLocaleDateString('de-DE'))}</span><button class="btn sm ghost danger" data-unshare="${x.id}">zurückziehen</button></div>`).join('')}` : ''}
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go"${U.length ? '' : ' disabled'}>Teilen</button></div>`);
+  const E = s => $(s, dl.el);
+  dl.el.addEventListener('change', ev => { if (ev.target.id === 'shU') E('[value=lk]').checked = true; if (ev.target.id === 'shF') E('[value=fs]').checked = true; });
+  dl.el.addEventListener('click', async ev => {
+    const un = ev.target.closest('[data-unshare]'); if (!un) return;
+    if (!confirm(app ? 'Diese Freigabe zurückziehen? Die App verschwindet bei den anderen; Lernpfade, die sie damit gebaut haben, funktionieren weiter.' : 'Diese Freigabe zurückziehen? Wer den Lernpfad schon übernommen hat, behält seine Kopie.')) return;
+    await api('lps_delete', { id: +un.dataset.unshare }); dl.close(); shareLp(H, id);
+  });
+  E('#go').onclick = async () => {
+    const sc = E('[name=sc]:checked')?.value; let rec = [], target = null, f = null;
+    if (sc === 'lk') { target = +E('#shU').value; rec = U.filter(u => +u.id === target); }
+    else if (sc === 'fs') { f = F.find(x => +x.id === +E('#shF').value); target = f?.id; rec = f?.members || []; }
+    else if (sc === 'alle') rec = U;
+    if (!rec.length) { E('#err').textContent = 'Niemand zum Teilen gefunden.'; return; }
+    E('#go').disabled = true; E('#err').textContent = '';
+    try {
+      const k = K.newExamKey(), doc_enc = await K.sealExamDoc(k, d);
+      const keys = await Promise.all(rec.map(async u => ({ user_id: +u.id, key_enc: await K.seal(u.pub_key, { k }) })));
+      let meta; try { meta = item.meta ? JSON.parse(item.meta) : undefined; } catch (e) { }
+      const r = await api('lps_save', { lp_id: id, scope: sc, target, title: item.title, form: item.form, meta, doc_enc, owner_key: await K.seal(S.keys.pub_key, { k }), keys });
+      dl.close(); toast(`✓ Geteilt ${esc(sc === 'lk' ? 'mit ' + rec[0].kuerzel : sc === 'fs' ? 'mit der Fachschaft ' + f.name : 'mit allen')} (${r.n} Lehrkr${r.n === 1 ? 'aft' : 'äfte'})`);
+    } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
+  };
+}
+/** „Mit dir geteilt“ über den eigenen Lernpfaden */
+async function drawInbox(H) {
+  const { api, esc } = H, el = $('#lpIn'); if (!el) return;
+  let L; try { L = await api('lps_inbox'); } catch (e) { return; }
+  L.items = L.items.filter(x => x.form !== 'app'); // geteilte Apps stehen direkt unten bei den Apps
+  if (!L.items.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="card sh-in"><h3 style="margin:0 0 6px">📥 Mit dir geteilt</h3>${L.items.map(x => `<div class="sh-row"><span><span class="chip">${esc(FORM[x.form] || 'Lernpfad')}</span> <b>${esc(x.title || 'ohne Titel')}</b>
+      <span class="help">von ${esc(x.kuerzel)}${x.name ? ` (${esc(x.name)})` : ''}${x.scope === 'fs' ? ` · an die Fachschaft ${esc(x.fs_name || '')}` : x.scope === 'alle' ? ' · an alle' : ''} · ${esc(new Date(x.updated * 1000).toLocaleDateString('de-DE'))}</span>${x.state === 'neu' ? ' <span class="chip good">neu</span>' : ' <span class="chip">übernommen</span>'}</span>
+      <span><button class="btn sm${x.state === 'neu' ? ' pri' : ''}" data-take="${x.id}">⤓ ${x.state === 'neu' ? 'Übernehmen' : 'Noch einmal übernehmen'}</button><button class="btn sm ghost" data-hide="${x.id}" title="Ausblenden">✕</button></span></div>`).join('')}
+    <p class="help" style="margin:6px 0 0">„Übernehmen“ legt eine eigene Kopie unter deinen Lernpfaden an.</p></div>`;
+}
+async function takeShare(H, sid) {
+  const { api, esc, toast, S, K } = H;
+  try {
+    const { item } = await api('lps_get', { id: sid }), { k } = await K.open(S.priv, item.key_enc), d = await K.openExamDoc(k, item.doc_enc);
+    await saveLp(H, null, d); await api('lps_state', { id: sid, state: 'uebernommen' });
+    toast(`✓ „${esc(item.title || 'Lernpfad')}“ liegt jetzt unter deinen Lernpfaden`); viewUnterricht(H);
+  } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
+}
+/** eigene App neu gespeichert: Freigaben bekommen die neue Fassung (Apps werden nur zum Nutzen geteilt, nicht als Kopie) */
+async function updateAppShares(H, lpid, d) {
+  try {
+    const M = await H.api('lps_mine');
+    for (const x of M.items.filter(x => +x.lp_id === +lpid)) { const { k } = await H.K.open(H.S.priv, x.owner_key); await H.api('lps_update', { id: x.id, title: plain(d.title), doc_enc: await H.K.sealExamDoc(k, d) }); }
+  } catch (e) { H.toast('⚠ Die Freigaben konnten nicht aktualisiert werden: ' + H.esc(e.message), 6000); }
+}
+/** Freigaben an Fachschaft bzw. alle: neu hinzugekommenen Lehrkräften den Schlüssel nachreichen (einmal je Sitzung) */
+let SHSYNC = 0;
+async function syncShares(H) {
+  if (SHSYNC === H.S.user?.id) return; SHSYNC = H.S.user?.id;
+  try {
+    const M = await H.api('lps_mine');
+    for (const x of M.items.filter(x => x.missing?.length)) {
+      const { k } = await H.K.open(H.S.priv, x.owner_key);
+      await H.api('lps_addkeys', { id: x.id, keys: await Promise.all(x.missing.map(async u => ({ user_id: u.id, key_enc: await H.K.seal(u.pub_key, { k }) }))) });
+    }
+  } catch (e) { }
 }
 /** Lernpfad aus einer Datei: PathFinder-JSON, aus PathFinder exportierte HTML-Datei (auch im Originaldesign) oder SCORM-/ZIP-Paket.
     Aus HTML wird nur das eingebettete PathFinder-Dokument übernommen – der Player bleibt draußen. */
@@ -104,7 +188,7 @@ async function authorJPad(H, id, m, lernpfadDoc = null) {
   const save = () => { clearTimeout(t); if (!dirty) return saving; dirty = false; const snap = JSON.parse(JSON.stringify(m)); saving = saving.then(async () => { id = await saveLp(H, id, snap); }).catch(er => { dirty = true; toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000); }); return saving; };
   if (!id) save();
   const files = (m.project?.modules || []).map(x => ({ name: String(x.name).replace(/\.java$/, ''), text: x.text || '' }));
-  A.openApp({ app: 'jpad', url: UAPPS.jpad, mode: 'autor', task: 'a' + (id || 'neu'), title: m.title || 'JPad-Lernumgebung', files, closeLabel: '✓ Fertig – zurück zu Probe', flushMs: 5000,
+  A.openApp({ app: 'jpad', url: UAPPS.jpad, mode: 'autor', task: 'a' + (id || 'neu'), title: m.title || 'JPad-Lernumgebung', files, closeLabel: '✓ Fertig – zurück zu probe', flushMs: 5000,
     extra: { project: m.project, projectKey: 'a' + Date.now(), ...(lernpfadDoc ? { lernpfadDoc } : {}) },
     onState: st => {
       m.project = { ...(m.project || {}), modules: st.files.map(f => ({ name: f.name + '.java', text: f.text })) };
@@ -142,14 +226,14 @@ function jpadDialog(H, id, doc) {
     try { await withBusy('wird verschlüsselt …', () => saveLp(H, id, m)); d.close(); toast('✓ Gespeichert'); viewUnterricht(H); } catch (er) { $('#err', d.el).textContent = er.message; }
   };
 }
-/* ---------- Probe-Apps (Liste, Lernpfad + App bauen, eigene App) ---------- */
+/* ---------- probe-Apps (Liste, Lernpfad + App bauen, eigene App) ---------- */
 async function drawAppList(H) {
   const { esc } = H, el = $('#paList'); if (!el) return;
   let C; try { C = await PA.loadApps(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
   const A = C.apps.filter(a => PA.allowed(C, a));
-  el.innerHTML = `<div class="tiles">${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.kind === 'jpad' ? 'App' : 'Probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
+  el.innerHTML = `<div class="tiles">${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo ansehen</button>${a.kind === 'html' || a.own || a.file ? `<button class="btn sm ghost pa-ed" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}" aria-label="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎</button>` : ''}${a.own ? `<button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}`}</span></div>`).join('')}</div>`;
+      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${(a.kind === 'html' || a.own || a.file) && !a.shared ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
   $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: d => saveLp(H, null, d), onDone: () => drawAppList(H) });
 }
 /** „＋ Neuer Unterricht ▾“: einfacher Lernpfad bzw. Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ */
@@ -193,9 +277,11 @@ async function appLernpfade(H, appId) {
 async function appAction(H, what, appId, art = 'lernpfad') {
   const { esc, toast } = H;
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
+  if (what === 'share') return shareLp(H, a.lpid, { app: true });
+  if (what === 'hide') { if (!confirm(`„${a.name}“ ausblenden? Lernpfade, die du damit gebaut hast, funktionieren weiter.`)) return; await H.api('lps_state', { id: a.sid, state: 'ausgeblendet' }); PA.dropCache(); return drawAppList(H); }
   if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher,
     load: async () => { const { item } = await H.api('lp_get', { id: a.lpid }); return { id: a.lpid, doc: await H.K.open(H.S.priv, item.doc_enc) }; },
-    save: (id, d) => saveLp(H, id, d), lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });
+    save: async (id, d) => { const r = await saveLp(H, id, d); if (id) await updateAppShares(H, id, d); return r; }, lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });
   if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: art2 => appAction(H, 'new', appId, art2) }); }
   if (what === 'del') { if (!confirm(`App „${a.name}“ löschen? Schon gebaute Lernpfade mit dieser App behalten ihre Kopie.`)) return; await H.api('lp_del', { id: a.lpid }); PA.dropCache(); drawAppList(H); return; }
   if (what === 'new') { // App-Lernpfad bzw. -Challenge: mit KI (Art und Fach vorgewählt) oder selbst (Gerüst aus den Ereignissen der App)
@@ -245,7 +331,7 @@ async function editLp(H, id, doc, start = {}) {
         const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (a) authorApp(H, null, PA.material(a, d)); },
       jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
-      host: { saved: d => { if (!id && blankDoc(d)) return; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */ done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu Probe', doneTitle: 'Lernpfad speichern und zurück' } });
+      host: { saved: d => { if (!id && blankDoc(d)) return; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */ done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Lernpfad speichern und zurück' } });
   };
   addEventListener('message', onMsg); addEventListener('pagehide', flush, { once: true });
 }
@@ -271,7 +357,7 @@ export async function viewUClass(H, cid) {
     } catch (er) { }
   }, 5000);
 }
-/** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet Probe von selbst zu */
+/** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet probe von selbst zu */
 async function loadSelfs(H, P, R, auto = true) {
   const S = [], seen = new Set();
   for (const k of R.couplings) {

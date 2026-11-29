@@ -1,6 +1,6 @@
-name: Probe – Notfall-Reset (Passwort verloren)
+name: probe – Notfall-Reset (Passwort verloren)
 # Setzt ein Konto auf ein Startpasswort zurück und macht es zum Admin – z. B. wenn das einzige Admin-Passwort verloren ist.
-# Legt per FTP data/notfall.txt ab; Probe verarbeitet die Datei beim nächsten Aufruf und löscht sie.
+# Legt per FTP data/notfall.txt ab; probe verarbeitet die Datei beim nächsten Aufruf und löscht sie.
 # Danach mit Nutzername + Startpasswort anmelden, neues Passwort festlegen und den Wiederherstellungscode eingeben,
 # dann bleiben alle Prüfungen lesbar. Ohne Code: „neu beginnen“ (die eigenen Prüfungen gehen verloren).
 on:
@@ -9,7 +9,7 @@ on:
       startpasswort: { description: 'Startpasswort (mind. 10 Zeichen, gilt nur bis zum ersten Anmelden)', required: true }
       kuerzel: { description: 'Nutzername des Kontos – * = erstes Admin-Konto', required: true, default: '*' }
       ziel: { description: 'live oder test', required: true, default: 'live' }
-      adresse: { description: 'Adresse von Probe (zum Auslösen), z. B. https://probe.pandapy.de', required: false, default: 'https://probe.pandapy.de' }
+      adresse: { description: 'Adresse von probe (zum Auslösen), z. B. https://probe.pandapy.de', required: false, default: 'https://probe.pandapy.de' }
 permissions:
   contents: read
 jobs:
@@ -43,8 +43,8 @@ jobs:
           ftp() { lftp -u "$U","$P" "$HOST" -e "set net:timeout 30; set net:max-retries 3; set ftp:passive-mode true; $SSL set cache:enable false; cd \"$D\"; $1; bye"; }
           ftp "put notfall.txt -o data/notfall.txt"
           rm notfall.txt
-          if [ -n "$URL" ]; then curl -s -o /dev/null -w "Probe aufgerufen: %{http_code}\n" "${URL%/}/api.php" || true; sleep 3; fi
+          if [ -n "$URL" ]; then curl -s -o /dev/null -w "probe aufgerufen: %{http_code}\n" "${URL%/}/api.php" || true; sleep 3; fi
           echo "== Protokoll (data/notfall.log):"
           ftp "cat data/notfall.log" | tail -5 || true
-          echo "== Liegt die Datei noch da? (dann wurde Probe noch nicht aufgerufen – einfach Probe öffnen)"
+          echo "== Liegt die Datei noch da? (dann wurde probe noch nicht aufgerufen – einfach probe öffnen)"
           ftp "cls data/notfall.txt" || echo "nein – erledigt"

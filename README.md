@@ -1,10 +1,10 @@
-# Probe – digitale Prüfungen
+# probe – digitale Prüfungen
 
-Probe ist eine leichtgewichtige Prüfungsplattform für das iPad im Klassenzimmer. Prüfungen entstehen mit
+probe ist eine leichtgewichtige Prüfungsplattform für das iPad im Klassenzimmer. Prüfungen entstehen mit
 [PathFinder](https://github.com/alphabrumm/pathfinder) (als Untermodul in `vendor/pathfinder` eingebunden), Schüler brauchen
 kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
 
-> Der Name: Eine *probe* ist eine Raumsonde – und in Bayern heißt der Leistungsnachweis „Probe“.
+> Der Name: Eine *probe* ist eine Raumsonde – und in Bayern heißt der Leistungsnachweis „probe“.
 
 ## Stand: Phase 1–5
 
@@ -19,7 +19,7 @@ kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
   automatische Abgabe abschaltbar, Schließen/Beenden, Notfall-Abgabe per Datei.
 * **Auswertung:** Notenschlüssel per Regler, Freitext bewerten, Antworten akzeptieren, Aufgaben streichen, Ergebnisseiten
   mit Ergebniscode veröffentlichen, Kommentare der Schüler.
-  * **⇩ Prüfung laden:** Dialog „nur die Prüfungsvorlage, keine Schülerergebnisse“, dann die Prüfung mit Lösungen als .json (wie „Prüfungsdatei für Probe“ in PathFinder) – z. B. als
+  * **⇩ Prüfung laden:** Dialog „nur die Prüfungsvorlage, keine Schülerergebnisse“, dann die Prüfung mit Lösungen als .json (wie „Prüfungsdatei für probe“ in PathFinder) – z. B. als
     Nachschrift über „Prüfungsdatei laden“ in einer neuen Prüfung.
   * **Prüfungsprotokoll (PDF):** Übersicht, dann die **Prüfung mit Musterlösung** (Text, Bilder als JPEG, Lösungen grün), dann je Prüfling
     eine Seite. Bilder bettet `pdf.js` ein (`toJpeg`, `image()`); das Protokoll entsteht deshalb asynchron.
@@ -92,10 +92,10 @@ Lerncoaching der Klassleitung (`app/coaching.js`, `app/cvorlagen.js`, Schülerse
 * **Coachinggespräch:** links Gesprächsbogen (speichert automatisch, verschlüsselt), rechts die Selbstreflexion.
 * **Drucken** für den Schul-Safe (A4 im Layout der Vorlagen, mit Unterschriftsfeldern für die Einwilligung).
 * **Export** (Datei mit Passphrase und eigenem Schlüssel), **Übergabe** an die nächste Klassleitung: nur bei „Ja“ und nur die
-  Weitergabe-Felder (Ziele, Hilfen, Vereinbarung, Ergebnis) – für deren Probe-Konto oder mit Passphrase verschlüsselt.
+  Weitergabe-Felder (Ziele, Hilfen, Vereinbarung, Ergebnis) – für deren probe-Konto oder mit Passphrase verschlüsselt.
 * **Schulberatung** (Rolle im Admin): bekommt nur Zahlen (Häufigkeiten 1–2 als „1–2“, Mittelwerte ab 3 Antworten), für sie
   verschlüsselt; Ansicht nach Jahrgangsstufen.
-* **Aufbewahrung:** Probe löscht nie selbst. Ab dem 15. Juli nach Schuljahresende erinnert es bei jeder Anmeldung an Export oder
+* **Aufbewahrung:** probe löscht nie selbst. Ab dem 15. Juli nach Schuljahresende erinnert es bei jeder Anmeldung an Export oder
   Löschen. Admin → Schuljahresende: Coaching-Daten aller Lehrkräfte löschen (dreimal nachfragen); lesen kann der Admin sie nicht.
 * KI-Funktionen haben keinen Zugriff auf Coaching-Daten. „Beispiel anlegen“ erzeugt eine erfundene Klasse zum Ausprobieren.
 
@@ -170,7 +170,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
 * **Tafel-QR-Code** (Knopf in der Klasse, mit „Was ist das?“): gemeinsamer Code `play.html#t=<Klasse>.<Geheimnis>.<Klassenschlüssel>`
   plus 4-stellige PIN im Vollbild für Beamer/Tafel, 15 Minuten gültig (Server kennt Geheimnis und PIN nur als Hash; nach 25 falschen PINs
   verfällt der Code). Schüler ohne persönlichen Code tragen PIN, Vor- und Nachnamen ein und sind sofort gekoppelt (sid `T…`); der Name geht
-  nur für die Lehrkraft verschlüsselt an den Server (`ucouplings.name_enc`). Genaue Namenstreffer ordnet Probe beim Öffnen der Klasse selbst
+  nur für die Lehrkraft verschlüsselt an den Server (`ucouplings.name_enc`). Genaue Namenstreffer ordnet probe beim Öffnen der Klasse selbst
   zu, sonst „⇄ Namen zuordnen“ (Vorschläge wie bei Prüfungen, `names.js`) oder „in die Namensliste aufnehmen“; Kopplungen, Bearbeitungsstände
   und Empfängerlisten wandern mit (`ut_merge`). Datenbank v24.
 * **Unterrichtseinheit:** „＋ Lernpfad starten“ (ganze Klasse oder Auswahl) – der Lernpfad wird mit dem Klassenschlüssel verschlüsselt
@@ -186,7 +186,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Ist nur eine Klasse gekoppelt, öffnet der Player gleich diese Klasse. Datenbank v27 (`ushare`).
 * **QR-Code im Player scannen** („▦ QR-Code scannen“, z. B. im Web-Clip aus dem MDM): Kamera im Player, eigener QR-Leser ohne Bibliothek
   (`app/qrscan.js`, liest die Codes von `app/qr.js`: Byte-Modus, Fehlerkorrektur M, Versionen 1–10; Test: `node tools/test-qrscan.mjs`).
-  Codes einer anderen Probe-Adresse werden abgelehnt.
+  Codes einer anderen probe-Adresse werden abgelehnt.
 * **Safari → Home-Bildschirm:** iOS gibt dem Symbol einen eigenen, leeren Speicher (IndexedDB wird nicht übernommen – am iPhone
   getestet). Deshalb schreibt der Player in Safari je Kopplung ein Übergabe-Geheimnis hinter „#“ in die Adresse (`ut_move`, eine Stunde
   gültig, bei jedem Laden neu; der Teil hinter „#“ geht nie an den Server). Das Symbol übernimmt beim ersten Start die Kopplung
@@ -201,20 +201,24 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Ständen und legt nur die Zahlen (Ø, Bester, Anzahl) an der Einheit ab (`ut_stats`, `units.stats`, Datenbank v28) – sie aktualisieren sich,
   solange das Dashboard offen ist. Im Dashboard dieselbe Leiste je Zeile; Zeilen mehr als 20 % (relativ) hinter dem Ø pastellrot, mehr als
   20 % davor pastellgrün (ab Ø 10 %); Bearbeitungszeit als +/− % zum Ø, in der Bearbeitungsstatistik je Einheit und im Schnitt.
-* **Probe-Apps** (`app/papps.js`, Protokoll in PathFinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
+* **probe-Apps** (`app/papps.js`, Protokoll in PathFinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
   einem Lernpfad laufen; App-Aufgaben im Lernpfad sind gelöst, wenn die App ein Ereignis meldet. Eingebaut: **Zellaufbau**
   (`apps/zellaufbau.html`, Natur und Technik/Biologie 5–8). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
-  (`demo`, Pflicht; der Probe-Check liest ihn und prüft die Ereignisse): „▶ Demo ansehen“ auf der App-Kachel öffnet links die App,
+  (`demo`, Pflicht; der probe-Check liest ihn und prüft die Ereignisse): „▶ Demo“ auf der App-Kachel öffnet links die App,
   rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
   Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:
   links die App, rechts der Editor). **✎ App anpassen** (rechts unten auf der Kachel; eingebaute Apps als eigene Kopie): Änderungswunsch →
   Prompt mit dem **vollständigen Code** für eine andere KI, die nur mit SUCHEN/ERSETZEN-Blöcken antwortet (kein Neubau, wenig KI-Kosten) →
-  Probe setzt die Blöcke ein → Probe-Check, 👁 Vorher/Nachher (Stand der alten Fassung in die neue laden) → speichern; außerdem
+  probe setzt die Blöcke ein → probe-Check, 👁 Vorher/Nachher (Stand der alten Fassung in die neue laden) → speichern; außerdem
   Steckbrief-Formular, Demo-Lernpfad im Editor, die letzten 5 Fassungen zum Wiederherstellen; danach Lernpfade mit der App auf die
   neue Fassung umstellen (laufende Einheiten behalten ihre). **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
   Live-Ansicht): Trennlinie mit Griff zum Ziehen, App bzw. Lernpfad ausblenden (Lasche holt sie zurück), Breite je Gerät gemerkt; der
-  Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **＋ Eigene Probe-App** (beschreiben → Prompt für eine andere KI →
-  HTML einfügen → Probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende
+  Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **📤 Teilen** (Lernpfade und eigene Apps; mit einer Lehrkraft, der eigenen Fachschaft oder allen): Lernpfade als **Kopie**
+  (Empfänger übernehmen sie unter „📥 Mit dir geteilt“), Apps nur **zum Nutzen** (erscheinen bei den Apps „geteilt von …“, nicht bearbeitbar; neue
+  Fassungen kommen automatisch). Verschlüsselt: Kopie mit eigenem Schlüssel, dieser je Empfänger mit dessen öffentlichem Schlüssel
+  (`lpshares`, `lpshare_keys`, DB v30); der Server sieht nur Titel, Art und wer mit wem teilt. Später hinzukommende Lehrkräfte einer Fachschaft
+  bzw. „alle“ ergänzt der Browser der teilenden Lehrkraft beim nächsten Öffnen von „Unterricht“. **＋ Eigene probe-App** (beschreiben → Prompt für eine andere KI →
+  HTML einfügen → probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende
   Apps je Fach und Jahrgangsstufe als „Als …-Projekt realisieren“. Dashboard: Spalte „App“ (Zusammenfassung der App) und 👁 Live-Ansicht.
 * **Apps der Klasse:** „🧩 Apps“ in der Klasse – die gewählten Apps sehen die Schüler im Player unter „Apps“ und legen damit eigene
   Projekte an („📤 Mit Lehrkraft teilen“). Inhalt mit dem Klassenschlüssel verschlüsselt (`capps`); gesperrt, solange in der Klasse eine
@@ -228,7 +232,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
 Die Einträge im oberen Menü sind **Module**: PathFinder, Prüfungen, Notizen, Umfragen und Coaching. Jede Lehrkraft schaltet
 sie im Konto-Menü (Kürzel ▾ oben rechts) unter „Module“ ein oder aus (`users.prefs`, Aktion `set_prefs`). Ohne eigene Wahl
 sind Prüfungen und Coaching an, der Rest aus (`PREFS_ON`). Ausschalten blendet nur aus – Daten bleiben. Ist „Prüfungen“ aus,
-startet Probe im ersten eingeschalteten Modul. **Respizienz** (Fachleitung) und **Schulberatung** gehören zur Rolle und sind
+startet probe im ersten eingeschalteten Modul. **Respizienz** (Fachleitung) und **Schulberatung** gehören zur Rolle und sind
 nicht abwählbar. Die PlanPad-Kopplung steht darunter unter „Kopplung“; eine schon verbundene Klasse zeigt PlanPad weiter an.
 Geplant: Module, die der Admin Fächern (oder allen Fächern) und einzelnen Lehrkräften freigibt, z. B. ein JPad-Modul.
 
@@ -253,10 +257,10 @@ auf den neuen Stand an).
 `{v, u: …/drop.php, t: Token, k: öffentlicher Schlüssel, c: Klasse}`), der nur einmal angezeigt wird; der Server speichert nur
 den Hash des Tokens. PlanPad schickt damit den ganzen Stand seiner Noten der Klasse (Datum, Note, Art, Unterrichtsnotiz,
 Vor-/Nachname), verschlüsselt mit dem Schlüssel der Lehrkraft (`K.seal`-Format), per CORS ohne Cookies; jede Sendung
-ersetzt die vorige. Der Token erlaubt nur Schreiben in diese eine Klasse. Probe ordnet von selbst nur bei gleichem Vor- und
+ersetzt die vorige. Der Token erlaubt nur Schreiben in diese eine Klasse. probe ordnet von selbst nur bei gleichem Vor- und
 Nachnamen zu; ein eindeutiger Vorname (oder abgekürzter Nachname) ist nur ein Vorschlag und zählt erst nach Bestätigung in
 „Zuordnung prüfen“ (`marks.map`, `'-'` = bewusst nicht zuordnen; dort auch jede Zuordnung änderbar). Angezeigt wird die
-PlanPad-Klasse, aus der die Noten kommen; passt nicht einmal die Hälfte der Namen, warnt Probe „Ist das die richtige Klasse?“; PlanPad-Noten sind in Probe nur lesbar, „zählt als“ lässt sich
+PlanPad-Klasse, aus der die Noten kommen; passt nicht einmal die Hälfte der Namen, warnt probe „Ist das die richtige Klasse?“; PlanPad-Noten sind in probe nur lesbar, „zählt als“ lässt sich
 ändern (`marks.ov`). „Verbindung trennen“ löscht die Ablage.
 
 ## Notizen
@@ -291,7 +295,7 @@ Vermerk „schon teilgenommen“ (IndexedDB, ohne Inhalt) bei anonymen Umfragen.
 Prüfungen sind Texte im PathFinder-Textformat mit `Art: Prüfung`. Format, Aufgabenarten und Bewertung stehen in
 [PRUEFUNGSFORMAT.md](https://github.com/alphabrumm/pathfinder/blob/main/docs/PRUEFUNGSFORMAT.md) (im Untermodul:
 `vendor/pathfinder/docs/PRUEFUNGSFORMAT.md`). Der Claude-Skill **probe-pruefung**
-(`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) erstellt damit in jedem Claude-Chat Prüfungen, die Probe unter
+(`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) erstellt damit in jedem Claude-Chat Prüfungen, die probe unter
 „Fertige Prüfung laden“ direkt einliest. Beides wird in PathFinder mit `node tools/doku.mjs` aus dem Code erzeugt.
 **Ändert sich das Prüfungsformat, muss der Skill aktualisiert werden.**
 
@@ -309,7 +313,7 @@ Alles wird im Browser verschlüsselt (WebCrypto), der Server speichert nur Chiff
   Den Schlüssel hat die Lehrkraft für sich verschlüsselt (`exams.skey_enc`); die Schüler bekommen ihn nur über den QR-Code bzw.
   Link (`s.html?c=<Code>#k=<Schlüssel>`, persönlicher QR-Code: Feld `k` in `#p=…`) – der Teil hinter „#“ geht nie an den Server.
   Ohne passenden Schlüssel zeigt die Schülerseite „Bitte den QR-Code neu scannen“, noch vor der Anmeldung. Beim Beenden der Prüfung
-  löscht der Server die Schülerfassung. Ältere, noch unverschlüsselte Entwürfe stellt Probe beim nächsten Öffnen verschlüsselt neu
+  löscht der Server die Schülerfassung. Ältere, noch unverschlüsselte Entwürfe stellt probe beim nächsten Öffnen verschlüsselt neu
   fertig (persönliche QR-Codes dann neu drucken); starten lässt sich eine Prüfung nur noch verschlüsselt (DB v18).
 * **Schul-Wiederherstellungsschlüssel** (Admin → Schulschlüssel, DB v19 `school_keys`): Notfallweg für Prüfungsarchive, wenn eine
   Lehrkraft ihre Archive nicht mehr öffnen kann. Schlüsselpaar wie bei den Lehrkräften; der private Teil ist mit der **Schul-Passphrase**
@@ -321,8 +325,8 @@ Alles wird im Browser verschlüsselt (WebCrypto), der Server speichert nur Chiff
   Gilt nur für Prüfungsarchive (bisher: Respizienz-Archive) – nie für Coaching, Gesprächsnotizen oder Fragebögen.
 * Startpasswort vom Admin: rechnet ebenfalls der Browser um. Nach einem neuen Startpasswort öffnet nur der
   Wiederherstellungscode die alten Prüfungen wieder.
-* **Admin-Passwort verloren** (und kein zweiter Admin): GitHub → Actions → „Probe – Notfall-Reset“ mit einem Startpasswort starten.
-  Der Workflow legt per FTP `data/notfall.txt` ab (erzeugt mit `node tools/notfall.mjs [Nutzername|*] [Startpasswort]`); Probe setzt das
+* **Admin-Passwort verloren** (und kein zweiter Admin): GitHub → Actions → „probe – Notfall-Reset“ mit einem Startpasswort starten.
+  Der Workflow legt per FTP `data/notfall.txt` ab (erzeugt mit `node tools/notfall.mjs [Nutzername|*] [Startpasswort]`); probe setzt das
   Konto beim nächsten Aufruf darauf zurück, macht es zum Admin und löscht die Datei (Protokoll in `data/notfall.log`).
   Wer FTP-Zugang hat, hat ohnehin die Kontrolle über den Server – über das Web lässt sich die Datei nicht anlegen.
 
@@ -332,7 +336,7 @@ Alles wird im Browser verschlüsselt (WebCrypto), der Server speichert nur Chiff
 2. Aufrufen, Admin-Konto anlegen.
 3. Admin → **Sicherheit** prüfen: Die Datenbank darf von außen nicht abrufbar sein. Besser liegt der Datenordner außerhalb
    des Web-Verzeichnisses: `config.local.php` neben `api.php` mit `<?php return ['data' => '/pfad/ausserhalb/probe-daten'];`
-4. PathFinder und Probe am besten unter derselben Domain betreiben – dann findet Probe beim Anlegen die Lernpfade,
+4. PathFinder und probe am besten unter derselben Domain betreiben – dann findet probe beim Anlegen die Lernpfade,
    die im selben Browser in PathFinder gespeichert sind.
 
 ## Veröffentlichen
@@ -349,13 +353,13 @@ Repository-Secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR`, `FT
 
 ### Testinstanz
 
-Die Testinstanz ist eine zweite, komplett getrennte Probe auf demselben Webspace: eigener Ordner (Secret `FTP_DIR_TEST`,
+Die Testinstanz ist eine zweite, komplett getrennte probe auf demselben Webspace: eigener Ordner (Secret `FTP_DIR_TEST`,
 z. B. `/probe-test/`), am besten mit eigener Subdomain (z. B. `test-probe.pandapy.de` → dieser Ordner). Sie hat ihre eigene
-Datenbank (`data/` im Test-Ordner) – also eigene Konten und Prüfungen, nichts geht in die echte Probe.
+Datenbank (`data/` im Test-Ordner) – also eigene Konten und Prüfungen, nichts geht in die echte probe.
 
 * `git push origin <zweig>:test` überträgt einen beliebigen Stand (auch einen Feature-Zweig) in den Test-Ordner.
 * Der Test-Deploy schreibt zusätzlich `config.deploy.php`: Programmier-Aufgaben öffnen dort die **Test-Fassung von JPad**
-  (`https://alphabrumm.github.io/jpad/`, änderbar mit der Repository-Variable `TEST_APP_JPAD`). Die echte Probe nutzt `https://jpad.pandapy.de/`.
+  (`https://alphabrumm.github.io/jpad/`, änderbar mit der Repository-Variable `TEST_APP_JPAD`). Die echte probe nutzt `https://jpad.pandapy.de/`.
 * Eigene Einstellungen der Testinstanz gehen weiter in `config.local.php` im Test-Ordner (hat Vorrang).
 
 ## Programmier-Aufgaben (JPad, später QPad und FlowPad)

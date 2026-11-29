@@ -69,9 +69,9 @@ async function takeMove() {
 /* ---------- QR-Code im Player scannen (Web-Clip aus dem MDM: Koppeln ohne Umweg über Safari) ---------- */
 function scan() {
   openScanner({ title: 'QR-Code scannen', hint: 'Halte den QR-Code deiner Lehrkraft (oder den Tafel-QR-Code) in den Rahmen.', onText: t => {
-    let u; try { u = new URL(t); } catch (e) { alert('Das ist kein QR-Code von Probe.'); return true; }
+    let u; try { u = new URL(t); } catch (e) { alert('Das ist kein QR-Code von probe.'); return true; }
     if (!/^#[ut]=/.test(u.hash) || !/\/(play|l)\.html$/.test(u.pathname)) { alert('Das ist kein QR-Code zum Koppeln.'); return true; }
-    if (u.origin !== location.origin) { alert(`Dieser QR-Code gehört zu einer anderen Probe (${u.host}). Öffne ihn bitte dort.`); return true; }
+    if (u.origin !== location.origin) { alert(`Dieser QR-Code gehört zu einer anderen probe (${u.host}). Öffne ihn bitte dort.`); return true; }
     history.replaceState(null, '', location.pathname + u.hash); location.reload(); return true;
   } });
 }
@@ -301,7 +301,7 @@ $('#sbC').onclick = () => {
 function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
-  PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+  PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
     host: { onProgress: (sum, prog) => sink(o)({ sum, prog }) } });
   liveCheck(o);
 }
@@ -319,7 +319,7 @@ async function openPapp(o) {
     ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
-    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
       host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); } }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
@@ -430,7 +430,7 @@ async function applyEdit(e) {
 /* ---------- Beendete JPad-Einheit: ansehen (schreibgeschützt), private Kopie, in JPad weiterarbeiten oder als Datei sichern ---------- */
 /** eigener Stand als JPad-Projekt: Code, dazu Lernpfad und Sprites aus dem Material bzw. der JCode (JPad lädt ihn selbst) */
 function projectOf(title, files, doc) {
-  return { name: title || 'Projekt aus Probe', files: files || [], ...(doc?.jcode ? { jcode: doc.jcode } : {}),
+  return { name: title || 'Projekt aus probe', files: files || [], ...(doc?.jcode ? { jcode: doc.jcode } : {}),
     ...(doc?.project?.lernpfadHtml ? { lernpfadHtml: doc.project.lernpfadHtml } : {}), ...(doc?.project?.spritesheetBase64 ? { spritesheetBase64: doc.project.spritesheetBase64 } : {}) };
 }
 /** „In JPad weiterarbeiten“: JPad im neuen Tab (?von=probe) holt das Projekt per Nachricht ab und legt es als eigenes Projekt an */

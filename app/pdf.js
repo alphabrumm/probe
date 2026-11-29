@@ -1,4 +1,4 @@
-// Probe – kleiner PDF-Schreiber (A4, Helvetica, mehrseitig, mit Zeilenumbruch). Alles im Browser, keine Bibliothek.
+// probe – kleiner PDF-Schreiber (A4, Helvetica, mehrseitig, mit Zeilenumbruch). Alles im Browser, keine Bibliothek.
 // Koordinaten in Punkt (1/72 Zoll), y von oben gemessen.
 
 const WIN = { '€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153 };
@@ -76,7 +76,7 @@ export class Pdf {
       objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xo} >> /Contents ${6 + 2 * i} 0 R >>`);
       const cs = ops.join('\n'); objs.push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
     });
-    objs.push(`<< /Title ${pdfStr(this.title)} /Producer (Probe) >>`); const info = objs.length;
+    objs.push(`<< /Title ${pdfStr(this.title)} /Producer (probe) >>`); const info = objs.length;
     for (const im of I) objs.push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`);
     let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
     objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });

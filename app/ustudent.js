@@ -1,4 +1,4 @@
-// Probe – Umfrage, Seite der Teilnehmenden (ohne Anmeldung). Der Fragebogen läuft im PathFinder Play (Stil Lumi).
+// probe – Umfrage, Seite der Teilnehmenden (ohne Anmeldung). Der Fragebogen läuft im PathFinder Play (Stil Lumi).
 // Die Antworten verschlüsselt dieses Gerät mit dem öffentlichen Schlüssel der Lehrkraft – nur sie kann sie lesen.
 // Anonyme Umfragen schicken weder Namen noch Uhrzeit mit. Nichts bleibt dauerhaft auf dem Gerät: ein Entwurf liegt nur
 // bis zum Schließen des Tabs im sessionStorage; nach dem Abschicken wird alles entfernt. In IndexedDB steht nur, dass
@@ -69,7 +69,7 @@ async function boot() {
     screen.hidden = true; screen.innerHTML = ''; $('#app').hidden = false;
     const doc = info.doc; docId = String(doc.id || '');
     startPathFinder({
-      player: true, doc, storage: 'probe-u', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, answers: draft,
+      player: true, doc, storage: 'probe-u', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, answers: draft,
       host: {
         onAnswer: (id, v, all) => { try { sessionStorage.setItem(DK, JSON.stringify(all)); } catch (e) { } },
         submitNote: info.mode === 'name' ? `Verschlüsselt an ${info.lehrkraft} – mit deinem Namen.` : `Verschlüsselt und anonym an ${info.lehrkraft}.`,

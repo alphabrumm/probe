@@ -1,4 +1,4 @@
-// Probe – Vorlagen für Umfragen (PathFinder-Textformat, Art „Befragung“). Beim Anlegen unter „Aus einer Vorlage“ wählbar;
+// probe – Vorlagen für Umfragen (PathFinder-Textformat, Art „Befragung“). Beim Anlegen unter „Aus einer Vorlage“ wählbar;
 // danach lässt sich jede Frage im Editor ändern.
 export const VORLAGEN_U = [
   { title: 'Feedback zum Unterricht', sub: 'Verständlichkeit, Tempo, Klima – kurz, mit zwei offenen Fragen', text: `# Feedback zum Unterricht

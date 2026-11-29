@@ -1,4 +1,4 @@
-// Probe – geteilte Ansicht „App | Lernpfad“ mit Griff: Breite ziehen, App oder Lernpfad ausblenden (schmale Lasche zum Wiederholen).
+// probe – geteilte Ansicht „App | Lernpfad“ mit Griff: Breite ziehen, App oder Lernpfad ausblenden (schmale Lasche zum Wiederholen).
 // Genutzt im Schüler-Player, beim Bauen eines App-Lernpfads, in der Demo und in der Live-Ansicht.
 // Die Breite wird pro Gerät gemerkt (localStorage, nur eine Zahl). Ein Lernpfad kann die App je Station aus- bzw. einblenden (station()).
 

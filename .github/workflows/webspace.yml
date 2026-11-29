@@ -1,4 +1,4 @@
-name: Probe auf den Webspace (FTP)
+name: probe auf den Webspace (FTP)
 # Push auf den Zweig „test“ → Test-Ordner (FTP_DIR_TEST), Push auf „live“ oder Tag „live-…“ → echter Ordner (FTP_DIR).
 # Ablauf: git push origin main:test → auf dem Webspace testen → git push origin main:live
 # Benötigt die Repository-Secrets FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_DIR, FTP_DIR_TEST (optional Variable FTP_PROTOCOL, Standard ftps).

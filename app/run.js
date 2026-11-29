@@ -1,4 +1,4 @@
-// Probe – Durchführung (Live-Ansicht mit QR-Code) und Auswertung (Notenschlüssel, Korrektur, Veröffentlichen).
+// probe – Durchführung (Live-Ansicht mit QR-Code) und Auswertung (Notenschlüssel, Korrektur, Veröffentlichen).
 // Namen, Antworten, Lösungsschlüssel und Bewertung werden hier im Browser der Lehrkraft entschlüsselt.
 import { qrSvg } from './qr.js';
 import { respState, respHtml, respSubmit } from './resp.js';
@@ -315,11 +315,11 @@ function drawEval() {
   $('#resp') && ($('#resp').onclick = async () => { try { if (await respSubmit(S2, S2.resp)) { S2.resp = await respState(S2.e, X); drawEval(); } } catch (er) { X.toast('⚠ ' + X.esc(er.message), 5000); } });
   $('#ansehen').onclick = () => X.view(e);
   $('#archx').onclick = async () => { const r = await archiveExams(X, [S2.e]); if (r?.[0]) { S2.e = { ...S2.e, ...r[0] }; drawEval(); } };
-  $('#pfjson').onclick = () => { // Prüfungsvorlage als PathFinder-Projekt (wie „Prüfungsdatei für Probe“ in PathFinder) – ohne Schülerdaten
+  $('#pfjson').onclick = () => { // Prüfungsvorlage als PathFinder-Projekt (wie „Prüfungsdatei für probe“ in PathFinder) – ohne Schülerdaten
     if (!e.draft) { X.toast('⚠ Kein Inhalt gespeichert'); return; }
     const d = X.dialog('⇩ Prüfung laden', `<p>Heruntergeladen wird nur die <b>Prüfungsvorlage</b>: die Aufgaben mit Lösungen, Punkten und Erwartungshorizont.</p>
       <p><b>Nicht enthalten</b> sind die Ergebnisse der Schüler – keine Namen, Antworten, Fotos, Korrekturen oder Noten.</p>
-      <p class="help">Die Datei (.json) lässt sich in Probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder in PathFinder bearbeiten.</p>
+      <p class="help">Die Datei (.json) lässt sich in probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder in PathFinder bearbeiten.</p>
       <div class="btns"><button class="btn pri" id="go">⇩ Herunterladen</button></div>`);
     $('#go', d.el).onclick = () => { d.close(); dl(); };
   };
@@ -587,7 +587,7 @@ function kiWizard(start = 1) {
   const row = ({ t, i }) => {
     const its = RS.map(x => x.R.items[i]), open = its.filter(x => x.pts == null).length, notFull = its.filter(x => x.pts != null && x.pts < t.pts).length;
     const fix = kiKind(t) === 'fix', why = fix ? ' · eindeutig automatisch bewertet' : kiKind(t) === 'opt' ? ' · falls es weitere richtige Reihenfolgen gibt' : '';
-    return `<label class="ck ki-pick${fix ? ' off' : ''}"${fix ? ' title="Hier wird nur ausgewählt oder gezogen – Probe bewertet eindeutig, die KI bringt nichts dazu."' : ''}><input type="checkbox" data-kisel="${esc(t.id)}"${pre.has(t.id) ? ' checked' : ''}${fix ? ' disabled' : ''}><span><b>${i + 1}. ${esc(t.title)}</b> <span class="help">${esc(typ(t))}${t.type === 'gap' ? (t.bank ? ' mit Wortbank' : ' zum Eintippen') : ''} · ${fmtPts(t.pts)} P.${open ? ` · ${open} noch nicht bewertet` : ''}${notFull ? ` · ${notFull}× nicht volle Punkte` : ''}${why}</span></span></label>`;
+    return `<label class="ck ki-pick${fix ? ' off' : ''}"${fix ? ' title="Hier wird nur ausgewählt oder gezogen – probe bewertet eindeutig, die KI bringt nichts dazu."' : ''}><input type="checkbox" data-kisel="${esc(t.id)}"${pre.has(t.id) ? ' checked' : ''}${fix ? ' disabled' : ''}><span><b>${i + 1}. ${esc(t.title)}</b> <span class="help">${esc(typ(t))}${t.type === 'gap' ? (t.bank ? ' mit Wortbank' : ' zum Eintippen') : ''} · ${fmtPts(t.pts)} P.${open ? ` · ${open} noch nicht bewertet` : ''}${notFull ? ` · ${notFull}× nicht volle Punkte` : ''}${why}</span></span></label>`;
   };
   let step = start, txt = '', pasted = '';
   const d = X.dialog(`${KI} KI-Korrektur`, '<div data-kisteps></div><div data-kibody></div>', { wide: true });
@@ -596,7 +596,7 @@ function kiWizard(start = 1) {
     $('[data-kisteps]', d.el).innerHTML = `<div class="ki-steps">${STEPS.map((n, k) => `<button class="ki-step${step === k + 1 ? ' on' : ''}${k + 1 < step ? ' done' : ''}" data-kistep="${k + 1}"${k === 1 && !txt ? ' disabled' : ''}><b>${k + 1}</b>${n}</button>`).join('')}</div>`;
     const B = $('[data-kibody]', d.el);
     if (step === 1) {
-      B.innerHTML = `<p class="help">Welche Aufgaben soll die KI korrigieren? Sinnvoll ist das überall, wo Schüler:innen etwas selbst schreiben oder tippen – reine Auswahlaufgaben bewertet Probe eindeutig, sie sind deshalb ausgegraut. In den Export kommen nur die gewählten Aufgaben (mit Musterlösung, Erwartungshorizont und dem Material davor) und die Antworten aller Schüler dazu – <b>ohne Namen</b>.</p>
+      B.innerHTML = `<p class="help">Welche Aufgaben soll die KI korrigieren? Sinnvoll ist das überall, wo Schüler:innen etwas selbst schreiben oder tippen – reine Auswahlaufgaben bewertet probe eindeutig, sie sind deshalb ausgegraut. In den Export kommen nur die gewählten Aufgaben (mit Musterlösung, Erwartungshorizont und dem Material davor) und die Antworten aller Schüler dazu – <b>ohne Namen</b>.</p>
         <div class="btns" style="margin:0 0 6px"><button class="btn sm" data-kiq="free">empfohlene</button><button class="btn sm" data-kiq="all">alle wählbaren</button><button class="btn sm" data-kiq="none">keine</button></div>
         <div class="ki-list">${tasks.map(row).join('')}</div>
         <div class="btns"><button class="btn pri ki" data-kigo>${KI} Export erstellen</button><span class="help" data-kicount></span><span class="sp"></span><button class="linkbtn" data-kistep="3">Antwort der KI schon da? Direkt zu Schritt 3 ›</button></div>`;
@@ -609,7 +609,7 @@ function kiWizard(start = 1) {
         <div class="btns"><button class="btn" data-kistep="1">‹ Zurück</button><span class="sp"></span><button class="btn pri ki" data-kistep="3">Weiter: Antwort einfügen ›</button></div>`;
     } else {
       const has = g.ki && Object.keys(g.ki).length;
-      B.innerHTML = `<p class="help">Füge hier die <b>ganze Antwort der KI</b> ein – auch wenn sie aus vielen einzelnen Schnipseln mit Text dazwischen besteht; Probe sammelt alle Bewertungen heraus. Teil-Antworten kannst du nacheinander einlesen. Die Vorschläge erscheinen danach pink mit ${KI} bei jedem Schüler – an deiner Bewertung ändert sich erst etwas, wenn du einen Vorschlag übernimmst.</p>
+      B.innerHTML = `<p class="help">Füge hier die <b>ganze Antwort der KI</b> ein – auch wenn sie aus vielen einzelnen Schnipseln mit Text dazwischen besteht; probe sammelt alle Bewertungen heraus. Teil-Antworten kannst du nacheinander einlesen. Die Vorschläge erscheinen danach pink mit ${KI} bei jedem Schüler – an deiner Bewertung ändert sich erst etwas, wenn du einen Vorschlag übernimmst.</p>
         <textarea id="kiT" rows="10" placeholder="Antwort der KI hier einfügen …"></textarea><div class="err" id="kiErr"></div>
         <div class="btns"><button class="btn" data-kistep="${txt ? 2 : 1}">‹ Zurück</button><button class="btn" data-file>Datei wählen</button><span class="sp"></span>${has ? '<button class="btn danger sm" data-clear>Alle KI-Vorschläge entfernen</button>' : ''}<button class="btn pri ki" data-go>${KI} Einlesen</button></div>`;
       $('#kiT', d.el).value = pasted; $('#kiT', d.el).oninput = ev => { pasted = ev.target.value; };

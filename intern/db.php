@@ -1,5 +1,5 @@
 <?php
-// Probe – Datenbank (eine SQLite-Datei) und Grundeinstellungen.
+// probe – Datenbank (eine SQLite-Datei) und Grundeinstellungen.
 // Der Datenordner liegt standardmäßig in data/ (per .htaccess gesperrt). Besser außerhalb des Web-Verzeichnisses:
 // dazu config.local.php anlegen mit  <?php return ['data' => '/pfad/ausserhalb/probe-daten'];
 
@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 29;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 30;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -319,7 +319,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 15;
         SQL);
     }
-    if ($v < 16) { // PlanPad → Probe: Ablage je Klasse (nur schreiben mit Token; Inhalt mit dem Schlüssel der Lehrkraft verschlüsselt)
+    if ($v < 16) { // PlanPad → probe: Ablage je Klasse (nur schreiben mit Token; Inhalt mit dem Schlüssel der Lehrkraft verschlüsselt)
         $pdo->exec(<<<SQL
         CREATE TABLE drops (
             id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -428,7 +428,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 26;
         SQL);
     }
-    if ($v < 27) { // Probe-Apps: Freigaben (Admin), Apps je Klasse (für die Schüler, mit dem Klassenschlüssel verschlüsselt), Anfragen und Geteiltes der Schüler
+    if ($v < 27) { // probe-Apps: Freigaben (Admin), Apps je Klasse (für die Schüler, mit dem Klassenschlüssel verschlüsselt), Anfragen und Geteiltes der Schüler
         $pdo->exec(<<<SQL
         CREATE TABLE IF NOT EXISTS papp_rules (app_id TEXT PRIMARY KEY, rule TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT 0);
         ALTER TABLE classes ADD COLUMN apps TEXT;
@@ -455,6 +455,19 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE ucouplings ADD COLUMN move_until INTEGER;
         ALTER TABLE ucouplings ADD COLUMN moved_hash TEXT;
         PRAGMA user_version = 29;
+        SQL);
+    }
+    if ($v < 30) { // Lernpfade teilen (mit einer Lehrkraft, der Fachschaft oder allen): Kopie mit eigenem Schlüssel, je Empfänger verschlüsselt
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS lpshares (
+          id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, lp_id INTEGER REFERENCES lpaths(id) ON DELETE SET NULL,
+          scope TEXT NOT NULL, target INTEGER, title TEXT NOT NULL DEFAULT '', form TEXT NOT NULL DEFAULT 'lernpfad', meta TEXT,
+          doc_enc TEXT NOT NULL, owner_key TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS lpshares_owner ON lpshares(owner_id);
+        CREATE TABLE IF NOT EXISTS lpshare_keys (share_id INTEGER NOT NULL REFERENCES lpshares(id) ON DELETE CASCADE,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key_enc TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'neu', PRIMARY KEY (share_id, user_id));
+        CREATE INDEX IF NOT EXISTS lpshare_keys_user ON lpshare_keys(user_id, state);
+        PRAGMA user_version = 30;
         SQL);
     }
 }

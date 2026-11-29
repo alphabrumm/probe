@@ -1,5 +1,5 @@
-// Probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
-// der Lernpfad-Editor), eigene App per KI ergänzen (mit Probe-Check), Live-Ansicht einer App-Einheit.
+// probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
+// der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
 import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin } from '../vendor/pathfinder/core/pfpapp.js';
@@ -35,6 +35,15 @@ export async function loadApps(H, force = false) {
     try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc), { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true }); }
     catch (e) { }
   }
+  // mit mir geteilte Apps: nur nutzbar (Lernpfade damit bauen, Demo), nicht bearbeitbar; Änderungen der Besitzerin kommen automatisch
+  try {
+    const I = await H.api('lps_inbox');
+    for (const x of (I.items || []).filter(x => x.form === 'app')) {
+      try { const { item } = await H.api('lps_get', { id: x.id }), { k } = await H.K.open(H.S.priv, item.key_enc), d = await H.K.openExamDoc(k, item.doc_enc), { m } = readManifest(d.html);
+        if (m) out.push({ id: 'sh' + x.id, sid: x.id, kind: 'html', shared: true, from: x.kuerzel + (x.name ? ` (${x.name})` : ''), name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html }); }
+      catch (e) { }
+    }
+  } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
   CACHE = { apps: out, faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
@@ -42,7 +51,7 @@ export async function loadApps(H, force = false) {
 export function dropCache() { CACHE = null; }
 /** darf die Lehrkraft die App für dieses Fach nutzen? (Freigabe durch den Admin, sonst Fach im Steckbrief; eigene immer) */
 export function allowed(C, a, fach) {
-  if (a.own) return true;
+  if (a.own || a.shared) return true;
   const r = a.rule;
   if (r) return !!(r.alle || (r.lehrkraefte || []).includes(C.me) || (fach ? (r.faecher || []).map(lc).includes(lc(fach)) : (r.faecher || []).some(f => !C.meine.length || C.meine.map(lc).includes(lc(f)))));
   if (fach) return appFitsFach(a, fach);
@@ -72,7 +81,7 @@ export async function builtinLernpfad(a) {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
-  const r = T.parseText(a.m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'Probe', attachments: {}, files: {} });
+  const r = T.parseText(a.m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'probe', attachments: {}, files: {} });
   return r.errors?.length ? null : r.doc;
 }
 
@@ -97,13 +106,13 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
     fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: mat.app.m ? appPromptRules(mat.app.m) : '' }, // jeder KI-Prompt im Editor kennt die App
-      host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu Probe', doneTitle: 'Speichern und zurück' } });
+      host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);
   if (!id) { pending = mat.lernpfad || null; if (pending) flush(); else saving = saving.then(async () => { id = await save(null, mat); }); } // neu: gleich anlegen
 }
 
-/* ---------- „Demo ansehen“: links die App, rechts ihr kleiner Demo-Lernpfad zum Ausprobieren – nichts wird gespeichert ---------- */
+/* ---------- „Demo“: links die App, rechts ihr kleiner Demo-Lernpfad zum Ausprobieren – nichts wird gespeichert ---------- */
 export async function demoPapp(H, a, { onBuild } = {}) {
   const { esc, toast } = H;
   let doc = null; try { doc = await builtinLernpfad(a); } catch (e) { }
@@ -140,7 +149,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     <div data-p="ki">
       <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="ecopy">📋 Prompt kopieren</button><span class="help" id="esize"></span></div>
-      <p class="help">Der Prompt enthält den <b>vollständigen Code</b> der App. Die KI ändert nur die nötigen Stellen und antwortet mit kurzen <b>Änderungsblöcken</b> statt mit der ganzen Datei – das geht schneller und kostet weniger. Probe setzt die Blöcke in den Code ein.</p>
+      <p class="help">Der Prompt enthält den <b>vollständigen Code</b> der App. Die KI ändert nur die nötigen Stellen und antwortet mit kurzen <b>Änderungsblöcken</b> statt mit der ganzen Datei – das geht schneller und kostet weniger. probe setzt die Blöcke in den Code ein.</p>
       <label class="f">Antwort der KI<textarea id="eh" rows="6" class="mono" spellcheck="false" placeholder="&lt;&lt;&lt;&lt;&lt;&lt;&lt; SUCHEN … ======= … &gt;&gt;&gt;&gt;&gt;&gt;&gt; ERSETZEN   – oder die komplette HTML-Datei"></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="efile">⤒ HTML-Datei wählen</button><button class="btn" id="eapply">Übernehmen und prüfen</button></div>
     </div>
@@ -151,7 +160,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
       <label class="f"><span>Regeln für die KI <span class="h">(eine pro Zeile – kommen in jeden KI-Prompt für Lernpfade mit dieser App)</span></span><textarea id="sr" rows="4" maxlength="4000" placeholder="z. B. Zuerst immer die Tierzelle, dann die Pflanzenzelle."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="sapply">Übernehmen und prüfen</button></div>
     </div>
-    <div data-p="demo" hidden><p class="help">Der Demo-Lernpfad stellt die App vor („▶ Demo ansehen“). Du bearbeitest ihn wie einen Lernpfad: links die App, rechts der Editor.</p>
+    <div data-p="demo" hidden><p class="help">Der Demo-Lernpfad stellt die App vor („▶ Demo“). Du bearbeitest ihn wie einen Lernpfad: links die App, rechts der Editor.</p>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="edemo">✎ Demo-Lernpfad bearbeiten</button></div></div>
     <div data-p="ver" hidden>${versions.map((v, i) => `<div class="pa-ver"><span>${new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}${v.v ? ` · Version ${esc(v.v)}` : ''}${v.note ? ` · ${esc(v.note)}` : ''}</span><button class="btn sm" data-ver="${i}">↶ wiederherstellen</button></div>`).join('')}
       <p class="help">Beim Speichern bleiben die letzten 5 Fassungen erhalten.</p></div>
@@ -169,7 +178,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     E('#eres').innerHTML = '<p class="help">prüft …</p>'; E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
     const r = await checkApp(html); cur = html; changed = true; note = what; res = r; size();
     const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
-    E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – Probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
+    E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.errors.length || r.warnings.length ? '<div class="btns" style="justify-content:flex-start"><button class="btn" id="efix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, die Antwort wieder oben einfügen</span></div>' : ''}`;
     const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); };
@@ -261,11 +270,11 @@ export function watchPapp(H, { title, html, get, onClose }) {
   $('[data-x]', w).onclick = () => { clearInterval(iv); app.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); };
 }
 
-/* ---------- Eigene Probe-App ergänzen: beschreiben → Prompt für eine andere KI → HTML einfügen → Probe-Check → speichern ---------- */
+/* ---------- Eigene probe-App ergänzen: beschreiben → Prompt für eine andere KI → HTML einfügen → probe-Check → speichern ---------- */
 export function ownAppDialog(H, { faecher = [], save, onDone }) {
   const { dialog, esc, toast, pickFile } = H; let html = '', res = null;
-  const d = dialog('＋ Eigene Probe-App', `<div class="pa-steps">
-    <p class="help">Eine <b>Probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
+  const d = dialog('＋ Eigene probe-App', `<div class="pa-steps">
+    <p class="help">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
     <h3>1 · Beschreibe deine App</h3>
     <div class="row pa-row"><label class="f">Name<input type="text" id="an" maxlength="60" placeholder="z. B. Zellaufbau"><span class="h">so heißt die App im Unterricht</span></label>
       <label class="f">Fach<select id="af"><option value="">alle Fächer</option>${faecher.map(f => `<option>${esc(f)}</option>`).join('')}</select><span class="h">für welches Fach die App gedacht ist</span></label>
@@ -277,7 +286,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone }) {
     <div class="btns" style="justify-content:flex-start"><button class="btn" id="acopy">📋 Prompt kopieren</button></div>
     <h3>3 · Antwort der KI einfügen und prüfen</h3>
     <textarea id="ah" rows="6" class="mono" placeholder="&lt;!doctype html&gt; … (die ganze Antwort der KI)" spellcheck="false"></textarea>
-    <div class="btns" style="justify-content:flex-start"><button class="btn" id="afile">⤒ HTML-Datei wählen</button><button class="btn" id="acheck">🔎 Probe-Check</button></div>
+    <div class="btns" style="justify-content:flex-start"><button class="btn" id="afile">⤒ HTML-Datei wählen</button><button class="btn" id="acheck">🔎 probe-Check</button></div>
     <div id="ares"></div>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true });
   const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: $('#af', d.el).value, jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim() });
@@ -287,7 +296,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone }) {
     html = $('#ah', d.el).value.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
     $('#ares', d.el).innerHTML = '<p class="help">prüft …</p>'; $('#go', d.el).disabled = true;
     res = await checkApp(html);
-    $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ Probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den Probe-Check noch nicht.</p>'}
+    $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
       ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
     const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };

@@ -1,4 +1,4 @@
-// Probe – Verschlüsselung im Browser (WebCrypto, keine Bibliothek).
+// probe – Verschlüsselung im Browser (WebCrypto, keine Bibliothek).
 // Jede Lehrkraft hat ein Schlüsselpaar (ECDH P-256). Der private Schlüssel liegt auf dem Server nur verschlüsselt:
 // einmal mit einem Schlüssel aus dem Passwort, einmal mit einem aus dem Wiederherstellungscode.
 // Aus dem Passwort entstehen zwei getrennte Werte: der Login-Wert (geht an den Server) und der Passwort-Schlüssel (bleibt hier).
@@ -126,7 +126,7 @@ export async function newSchoolKey(pass) {
 export async function openSchoolKey(sk, pass) { return unwrapPriv(sk.priv_enc || sk.priv, await aesKey(await pbkdf2(normCode(pass), sk.salt, sk.rounds || PBKDF2_ROUNDS, 256))); }
 /** öffnet ein Archiv mit dem eigenen Schlüssel (priv + pub) oder der Passphrase; null, wenn keins passt */
 export async function archiveOpen(A, { priv, pub, passphrase } = {}) {
-  if (A?.probe !== 'archiv' || !Array.isArray(A.rec)) throw new Error('Das ist kein Probe-Archiv.');
+  if (A?.probe !== 'archiv' || !Array.isArray(A.rec)) throw new Error('Das ist kein probe-Archiv.');
   let raw = null;
   if (priv && pub) for (const r of A.rec.filter(r => r.t === 'key' && r.pub === pub)) { try { raw = unb64((await open(priv, r.k)).k); break; } catch (e) { } }
   if (!raw && passphrase) for (const r of A.rec.filter(r => r.t === 'pass')) { try { raw = await aesOpen(await aesKey(await pbkdf2(passphrase, r.salt, r.rounds, 256)), r.k); break; } catch (e) { } }

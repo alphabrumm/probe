@@ -1,4 +1,4 @@
-// Probe – Umfragen: Fragebogen in PathFinder gestalten (Art „Befragung“, Stil Lumi), Teilnahme per QR-Code, Auswertung.
+// probe – Umfragen: Fragebogen in PathFinder gestalten (Art „Befragung“, Stil Lumi), Teilnahme per QR-Code, Auswertung.
 //
 // Drei Arten der Teilnahme:
 //   tafel   anonym – ein QR-Code für alle (Tafel, Beamer, Moodle). Ergebnisse ab U_MIN Antworten.
@@ -129,7 +129,7 @@ export function befragungEditor(H, o) {
       host: {
         saved: d => { pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); },
         done: async d => { clearTimeout(timer); pending = null; await saving; try { if (await o.done(d) !== false) close(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); } },
-        doneLabel: o.doneLabel || 'Fertig – zurück zu Probe', doneTitle: o.doneTitle || 'Speichern und zurück',
+        doneLabel: o.doneLabel || 'Fertig – zurück zu probe', doneTitle: o.doneTitle || 'Speichern und zurück',
       }
     });
   };

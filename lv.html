@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Probe · Live-Ansicht</title>
+<title>probe · Live-Ansicht</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
 <style> html, body { height: 100%; margin: 0; } </style>
 </head>
 <body class="pf-player">
 <!-- Live-Ansicht der Lehrkraft (Modul Unterricht): Lernpfad schreibgeschützt mit dem Stand einer Schülerin, eines Schülers.
-     Die Probe-Seite startet sie (window.lvStart) und schiebt neue Stände nach (window.lvSet). -->
+     Die probe-Seite startet sie (window.lvStart) und schiebt neue Stände nach (window.lvSet). -->
 <div class="app" id="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
@@ -18,7 +18,7 @@ window.lvStart = o => {
   // o.demo: „Demo ansehen“ – zum Ausprobieren (nichts wird gespeichert), App-Ereignisse kommen über lvEvent/lvSolved, Vorlagen gehen an parent.pappTask
   const ah = createAppHost({ events: o.events || [], name: o.name || 'App', vorlagen: o.vorlagen || '' });
   if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); ah.onStation = i => parent.pappStation?.(i) || false; }
-  ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false,
+  ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'probe', logo: 'app/icon.svg', heroLogo: false,
     plugins: [pappPlugin], host: ah });
   here = o.progress?.here || null;
   if (o.follow && here) ctx.goStation(here); // nur einmal beim Öffnen der Beobachtung

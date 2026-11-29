@@ -1,7 +1,7 @@
-// Probe – KI-gestützte Korrektur mit einer externen KI.
+// probe – KI-gestützte Korrektur mit einer externen KI.
 // Export: Prüfung im PathFinder-Textformat (mit Lösungen und Erwartungshorizont) + Antworten aller Schüler, OHNE Namen.
 //   Jeder Schüler bekommt eine Korrektur-Kennung (S-XXXXXX), aus dem Ergebniscode abgeleitet, aber nicht umkehrbar –
-//   der Ergebniscode selbst öffnet die Ergebnisseite (mit Namen) und bleibt deshalb in Probe.
+//   der Ergebniscode selbst öffnet die Ergebnisseite (mit Namen) und bleibt deshalb in probe.
 // Import: JSON der KI → Vorschläge in der (verschlüsselten) Bewertung: g.ki = { pid: { taskId: { pts, why, st } } }
 //   st: 'neu' (offen) · 'ok' (übernommen) · 'nein' (abgelehnt)
 
@@ -79,14 +79,14 @@ export async function buildExport(S2, RS, selIds = null) {
   const nrs = tasks.map(x => x.nr).join(', ');
   const L = [];
   L.push(`# KI-Korrektur · ${e.fach} · ${e.klasse} · ${e.art}`, '',
-    'Du hilfst einer Lehrkraft beim Korrigieren einer digitalen Prüfung (Plattform Probe). Unten stehen die Prüfung mit Musterlösungen und Erwartungshorizont und die Antworten aller Schüler. Die Schüler sind nur über eine Kennung (S-XXXXXX) angegeben.', '',
+    'Du hilfst einer Lehrkraft beim Korrigieren einer digitalen Prüfung (Plattform probe). Unten stehen die Prüfung mit Musterlösungen und Erwartungshorizont und die Antworten aller Schüler. Die Schüler sind nur über eine Kennung (S-XXXXXX) angegeben.', '',
     '## Deine Aufgabe', '',
     `- Bewerte bei JEDEM Schüler ${tasks.length === 1 ? `die Aufgabe ${nrs}` : `die Aufgaben ${nrs}`} (Nummern wie in der Prüfung; nur ${tasks.length === 1 ? 'diese Aufgabe ist' : 'diese Aufgaben sind'} hier enthalten): Punkte von 0 bis zur Höchstpunktzahl der Aufgabe, in halben Punkten.`,
     '- Maßstab sind Arbeitsauftrag, Musterlösung und Erwartungshorizont („Erwartung: … (Punkte)“). Bei mehreren Teilaspekten vergib die Punkte je erfülltem Aspekt.',
     '- Bewerte sinngemäß: Tipp- und Rechtschreibfehler, Groß-/Kleinschreibung, fehlende oder zusätzliche Leerzeichen und Satzzeichen kosten keine Punkte, wenn die Antwort inhaltlich stimmt. Beispiel: Erwartete Programmausgabe „Apollo hat 50 Liter Treibstoff.“, Ausgabe des Schülers „Apollo hat50 Liter Treibstoff“ → volle Punkte.',
     '- Programmieraufgaben (Java in JPad: println() ohne System.out, Wrapper-Typen wie Integer statt int sind richtig): Beurteile den Code und die Ausgabe des letzten Programmlaufs. Wurde das Programm nie ausgeführt oder danach noch geändert, beurteile den Code selbst und schreibe das in die Begründung. Werte Pflicht-Code („Muss:“) und erwartete Ausgabe („Ausgabe:“) sinngemäß, nicht zeichengenau.',
-    '- „Probe: … P.“ ist die automatische Bewertung von Probe (zeichengenau bzw. nach festen Regeln), „bisher … P. (Lehrkraft)“ eine Bewertung der Lehrkraft. Übernimm sie, wenn sie stimmt; weiche ab, wenn sie dem Schüler nicht gerecht wird – in beide Richtungen. „noch nicht bewertet“: bewerte selbst.',
-    '- Begründe jede Bewertung kurz und sachlich auf Deutsch (ein bis zwei Sätze). Übernimmt die Lehrkraft deine Bewertung, sieht der Schüler die Begründung als Rückmeldung: Sprich ihn deshalb direkt an („du“), nenne bei Punktabzug konkret, was fehlt oder falsch ist, und erwähne weder Probe noch die Lehrkraft noch die automatische Bewertung.',
+    '- „probe: … P.“ ist die automatische Bewertung von probe (zeichengenau bzw. nach festen Regeln), „bisher … P. (Lehrkraft)“ eine Bewertung der Lehrkraft. Übernimm sie, wenn sie stimmt; weiche ab, wenn sie dem Schüler nicht gerecht wird – in beide Richtungen. „noch nicht bewertet“: bewerte selbst.',
+    '- Begründe jede Bewertung kurz und sachlich auf Deutsch (ein bis zwei Sätze). Übernimmt die Lehrkraft deine Bewertung, sieht der Schüler die Begründung als Rückmeldung: Sprich ihn deshalb direkt an („du“), nenne bei Punktabzug konkret, was fehlt oder falsch ist, und erwähne weder probe noch die Lehrkraft noch die automatische Bewertung.',
     '- Schreibe die Kennungen genau ab. Stelle keine Vermutungen über die Identität der Schüler an.', '',
     '## Antwortformat', '',
     'Antworte mit GENAU EINEM einzigen JSON-Codeblock – kein Text davor oder danach, keine einzelnen Blöcke je Schüler oder je Aufgabe. Alle Bewertungen aller Schüler stehen zusammen in der Liste "bewertungen", eine Zeile je Schüler und Aufgabe:', '',
@@ -116,15 +116,15 @@ export async function buildExport(S2, RS, selIds = null) {
     L.push(`### ${ids.get(x.p.id)}`, '');
     for (const { t, nr } of tasks) {
       const it = x.R.items[nr - 1];
-      const pr = it.pts == null ? 'noch nicht bewertet' : !it.auto ? `bisher ${fmt(it.pts)} P. (Lehrkraft)` : `Probe: ${fmt(it.pts)} P.${it.overridden ? ' (von der Lehrkraft geändert)' : ''}`;
+      const pr = it.pts == null ? 'noch nicht bewertet' : !it.auto ? `bisher ${fmt(it.pts)} P. (Lehrkraft)` : `probe: ${fmt(it.pts)} P.${it.overridden ? ' (von der Lehrkraft geändert)' : ''}`;
       L.push(`#### Aufgabe ${nr} · ${typName(t)} · höchstens ${fmt(t.pts)} P. · ${pr}`);
       if (t.type === 'app') {
         L.push(block(scrub(x.p.id, it.text || '(keine Abgabe)')));
-        for (const p of it.parts) L.push(`- Probe-Prüfung „${p.label}“: ${p.ok ? 'erfüllt' : 'nicht erfüllt'}${p.ok ? '' : ` (erwartet: ${p.expected})`}`);
+        for (const p of it.parts) L.push(`- probe-Prüfung „${p.label}“: ${p.ok ? 'erfüllt' : 'nicht erfüllt'}${p.ok ? '' : ` (erwartet: ${p.expected})`}`);
       } else if (it.text != null && !it.parts.length) L.push(block(scrub(x.p.id, it.text || '(keine Antwort)')));
       else {
         if (it.answer) L.push(`Antwort: ${scrub(x.p.id, it.answer)}`);
-        for (const p of it.parts) L.push(`- ${p.label} → „${scrub(x.p.id, p.given || '')}“ (Probe: ${p.ok ? 'richtig' : `falsch, erwartet: ${p.expected}`})`);
+        for (const p of it.parts) L.push(`- ${p.label} → „${scrub(x.p.id, p.given || '')}“ (probe: ${p.ok ? 'richtig' : `falsch, erwartet: ${p.expected}`})`);
         if (it.text) L.push(block(scrub(x.p.id, it.text)));
       }
       L.push('');

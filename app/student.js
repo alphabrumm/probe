@@ -1,4 +1,4 @@
-// Probe – Schüler-Seite: Einlass mit Namen (und PIN), Prüfung im PathFinder-Abspieler, Zwischenstände, Abgabe, Ergebniscode.
+// probe – Schüler-Seite: Einlass mit Namen (und PIN), Prüfung im PathFinder-Abspieler, Zwischenstände, Abgabe, Ergebniscode.
 // Antworten und Name gehen nur verschlüsselt an den Server (mit dem öffentlichen Schlüssel der Lehrkraft).
 import './icons.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
@@ -116,7 +116,7 @@ function run(r, offline = false) {
   const D = r.doc; $('#sbT').textContent = [D.kicker, D.title].filter(Boolean).map(s => s.replace(/<[^>]*>/g, '')).join(' · ') || 'Prüfung';
   if (r.apps) { st.apps = r.apps; keep(); }
   ctx = startPathFinder({
-    player: true, doc: D, storage: 'probe-s', appName: 'Probe', logo: 'app/icon.svg', heroLogo: false, answers: st.answers || {}, apps: st.apps || undefined,
+    player: true, doc: D, storage: 'probe-s', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, answers: st.answers || {}, apps: st.apps || undefined,
     host: {
       onAnswer: (id, v, all) => { st.answers = all; keep(); dirty = true; clearTimeout(timer); timer = setTimeout(() => send(false), 3000); saveLabel(); },
       submit: async () => { await send(true); },

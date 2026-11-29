@@ -1,4 +1,4 @@
-// Probe – gewähltes Farbschema sofort anwenden (vor dem ersten Bild, ohne Aufflackern). Die Auswahl selbst liegt am Konto
+// probe – gewähltes Farbschema sofort anwenden (vor dem ersten Bild, ohne Aufflackern). Die Auswahl selbst liegt am Konto
 // (prefs.theme); hier nur der zuletzt benutzte Name auf diesem Gerät, kein Inhalt.
 (function () {
   var t = null; try { t = localStorage.getItem('probe.theme'); } catch (e) { }

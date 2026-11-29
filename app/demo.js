@@ -1,4 +1,4 @@
-// Probe – Beispielprüfungen für jede Lehrkraft: Physik „7d“ schon geschrieben (liegt zur Korrektur bereit), Physik „7p“ und
+// probe – Beispielprüfungen für jede Lehrkraft: Physik „7d“ schon geschrieben (liegt zur Korrektur bereit), Physik „7p“ und
 // Englisch „6a“ (für Sprachlehrkräfte) fertig vorbereitet.
 // Alles wird hier im Browser mit dem öffentlichen Schlüssel der Lehrkraft verschlüsselt – wie bei echten Prüfungen.
 import { splitExam, ensureKeys, GRADE_KEY } from '../vendor/pathfinder/core/pfsplit.js';

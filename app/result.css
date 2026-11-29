@@ -1,4 +1,4 @@
-/* Probe – Ergebnisseite für Schüler */
+/* probe – Ergebnisseite für Schüler */
 .res-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .res-note { text-align: center; padding: 12px 22px; border-radius: 16px; background: var(--a1s); }
 .res-note b { display: block; font-size: 40px; line-height: 1.1; }

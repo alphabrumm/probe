@@ -1,10 +1,10 @@
-// Probe – Gespräche: einzelne Gesprächsnotizen mit Schüler:innen, Eltern, Kolleg:innen oder frei – wann, wo, mit wem,
+// probe – Gespräche: einzelne Gesprächsnotizen mit Schüler:innen, Eltern, Kolleg:innen oder frei – wann, wo, mit wem,
 // Anlass und Thema, Ziele, Notizen, Vereinbarungen, Wiedervorlage. Keine Anhänge (Speicherplatz).
 //
 // Schutz wie bei den Coaching-Notizen: Alles wird im Browser mit dem Schlüssel der Lehrkraft verschlüsselt (ECDH P-256 +
 // AES-256-GCM); der Server sieht nur Schuljahr und Zeitpunkte. Während des Schreibens liegt jeder Stand sofort verschlüsselt
 // in IndexedDB (übersteht Stromausfall und WLAN-Ausfall) und wird gelöscht, sobald der Server ihn hat. Nie an eine KI.
-// Probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
+// probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
 import { idbPut, idbDel, idbAll } from './idb.js';
 import { tabsHtml } from './coaching.js';
 
@@ -67,7 +67,7 @@ export async function viewTalks(H) {
     $('#cnt', main).textContent = `${R.length} von ${L.length}`;
   };
   main.innerHTML = `${tabsHtml('g', S)}<h1>Notizen</h1><p class="sub">Gesprächsnotizen mit Schüler:innen, Eltern und Kolleg:innen – wann, wo, Thema, Ziele, Vereinbarungen. <span class="c-lock">🔒 nur für dich lesbar</span></p>
-    ${old.length ? `<div class="c-hint"><b>⏰ Schuljahr vorbei:</b> ${old.length} Gesprächsnotiz${old.length === 1 ? '' : 'en'} aus ${[...new Set(old.map(t => t.schuljahr))].join(', ')}. Bitte verschlüsselt exportieren oder löschen – Probe löscht nichts von selbst. <button class="btn sm" data-old>Jetzt erledigen</button></div>` : ''}
+    ${old.length ? `<div class="c-hint"><b>⏰ Schuljahr vorbei:</b> ${old.length} Gesprächsnotiz${old.length === 1 ? '' : 'en'} aus ${[...new Set(old.map(t => t.schuljahr))].join(', ')}. Bitte verschlüsselt exportieren oder löschen – probe löscht nichts von selbst. <button class="btn sm" data-old>Jetzt erledigen</button></div>` : ''}
     <div class="bar"><button class="btn pri" id="neu">＋ Neue Notiz</button><span class="sp"></span><button class="btn" id="pr">🖨 Drucken</button><button class="btn" id="ex">⇩ Export</button><button class="btn" id="op">📂 Datei öffnen</button></div>
     <div class="bar"><span class="seg">${[['', 'Alle'], ...Object.entries(ARTEN).map(([k, [i, t]]) => [k, `${i} ${t}`])].map(([k, t]) => `<button data-art="${k}" aria-pressed="${F.art === k}">${t}</button>`).join('')}</span>
       <input type="search" id="q" placeholder="Suchen: Name, Klasse, Thema, Text" value="${esc(F.q)}" style="max-width:280px">${sjs.length > 1 ? `<select id="sj" style="width:auto"><option value="">alle Schuljahre</option>${sjs.map(s => `<option${F.sj === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}<span class="help" id="cnt"></span></div>
@@ -141,7 +141,7 @@ function editor(H, t) {
   const close = () => { el.remove(); document.body.style.overflow = ''; viewTalks(H); };
   $('#tok', el).onclick = async () => {
     if (!id && !dirty) { close(); return; } // nichts geschrieben
-    await save(); await localQ; if (dirty && !confirm('Die letzten Änderungen sind noch nicht beim Server, aber verschlüsselt auf diesem Gerät gesichert. Probe lädt sie nach, sobald wieder Verbindung besteht. Schließen?')) return;
+    await save(); await localQ; if (dirty && !confirm('Die letzten Änderungen sind noch nicht beim Server, aber verschlüsselt auf diesem Gerät gesichert. probe lädt sie nach, sobald wieder Verbindung besteht. Schließen?')) return;
     close();
   };
   $('#tpr', el).onclick = async () => { await save(); collect(); printTalks(H, [{ n }]); };
@@ -174,7 +174,7 @@ function printTalks(H, list) {
 function exportDialog(H, list) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
   if (!list.length) { toast('Nichts zu exportieren.'); return; }
-  const d = dialog('⇩ Notizen verschlüsselt exportieren', `<p>${list.length} Gesprächsnotiz${list.length === 1 ? '' : 'en'} (der aktuelle Filter) – verschlüsselt (AES-256-GCM). Öffnen kann die Datei nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem Probe-Konto (📂 Datei öffnen).</p>
+  const d = dialog('⇩ Notizen verschlüsselt exportieren', `<p>${list.length} Gesprächsnotiz${list.length === 1 ? '' : 'en'} (der aktuelle Filter) – verschlüsselt (AES-256-GCM). Öffnen kann die Datei nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem probe-Konto (📂 Datei öffnen).</p>
     ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
@@ -210,7 +210,7 @@ export async function talksHint(H) {
 }
 function yearEnd(H, old) {
   const { dialog, api, toast, esc } = H, ex = old.filter(t => t.exported).length;
-  const d = dialog('⏰ Notizen: Schuljahr vorbei', `<p>${old.length} Gesprächsnotiz${old.length === 1 ? '' : 'en'} aus ${esc([...new Set(old.map(t => t.schuljahr))].join(', '))} (${ex} davon exportiert). Bitte <b>verschlüsselt exportieren</b> und danach <b>löschen</b>. Probe löscht nichts von selbst und erinnert dich bei jeder Anmeldung.</p>
+  const d = dialog('⏰ Notizen: Schuljahr vorbei', `<p>${old.length} Gesprächsnotiz${old.length === 1 ? '' : 'en'} aus ${esc([...new Set(old.map(t => t.schuljahr))].join(', '))} (${ex} davon exportiert). Bitte <b>verschlüsselt exportieren</b> und danach <b>löschen</b>. probe löscht nichts von selbst und erinnert dich bei jeder Anmeldung.</p>
     <div class="btns"><button class="btn pri" data-exp>⇩ Verschlüsselt exportieren</button><button class="btn danger" data-del>Löschen</button><button class="btn" data-close>Später erinnern</button></div>`);
   d.el.onclick = async e => {
     if (e.target.closest('[data-exp]')) { d.close(); exportDialog(H, old); return; }

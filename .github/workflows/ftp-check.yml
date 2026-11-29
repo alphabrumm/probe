@@ -1,5 +1,5 @@
 name: FTP-Ordner prüfen (nur lesen)
-# Zeigt nur an, was im Probe-Ordner auf dem Webspace liegt (ändert nichts, liest keine Daten).
+# Zeigt nur an, was im probe-Ordner auf dem Webspace liegt (ändert nichts, liest keine Daten).
 on:
   workflow_dispatch:
 permissions:

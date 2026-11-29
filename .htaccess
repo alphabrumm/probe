@@ -1,4 +1,4 @@
-# Probe – Schutz für Apache. Datenordner, Bibliotheken und Einstellungen sind nicht abrufbar.
+# probe – Schutz für Apache. Datenordner, Bibliotheken und Einstellungen sind nicht abrufbar.
 Options -Indexes
 <FilesMatch "^(config\.local\.php|config\.deploy\.php|\.git.*|README\.md)$">
   Require all denied

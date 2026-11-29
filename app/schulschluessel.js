@@ -1,4 +1,4 @@
-// Probe – Schul-Wiederherstellungsschlüssel (Admin → Schulschlüssel).
+// probe – Schul-Wiederherstellungsschlüssel (Admin → Schulschlüssel).
 // Notfallweg für Prüfungsarchive: Verlässt eine Lehrkraft die Schule oder verliert sie ihren Schlüssel, öffnet die Schul-Passphrase
 // vom ausgedruckten Blatt (Tresor der Schulleitung) ihre Archive. Der Admin allein kann nichts lesen: Die Passphrase steht nie auf
 // dem Server, dort liegt nur der öffentliche Schlüssel und der private – mit der Passphrase verschlüsselt.
@@ -10,10 +10,10 @@ const when = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric
 
 /** Druckblatt für den Tresor */
 export function sheetPdf({ kid, pass, url, von, created = Date.now() }) {
-  const pdf = new Pdf('Probe – Schul-Wiederherstellungsschlüssel'), M = 56, W = PAGE_W - 2 * M;
+  const pdf = new Pdf('probe – Schul-Wiederherstellungsschlüssel'), M = 56, W = PAGE_W - 2 * M;
   let y = M + 10;
   pdf.text('VERTRAULICH – IM TRESOR AUFBEWAHREN', M, y, 10, { bold: true, col: RED }); y += 30;
-  pdf.text('Probe – Schul-Wiederherstellungsschlüssel', M, y, 20, { bold: true, col: INK }); y += 34;
+  pdf.text('probe – Schul-Wiederherstellungsschlüssel', M, y, 20, { bold: true, col: INK }); y += 34;
   const row = (k, v, size = 11, bold = false) => { pdf.text(k, M, y, 9.5, { col: GREY }); pdf.text(fit(v, size, bold, W - 130), M + 130, y, size, { bold, col: INK }); y += size + 12; };
   row('Adresse', url.replace(/^https?:\/\//, '').replace(/\/$/, ''));
   row('Kennung', kid, 12, true);
@@ -24,9 +24,9 @@ export function sheetPdf({ kid, pass, url, von, created = Date.now() }) {
   pdf.text(pass, M + W / 2, y + 40, 21, { bold: true, col: INK, align: 'center' }); y += 92;
   const para = (t, size = 10, col = INK, bold = false) => { for (const l of wrap(t, size, bold, W)) { pdf.text(l, M, y, size, { col, bold }); y += size + 4.5; } y += 7; };
   para('Wozu dient dieses Blatt?', 11, INK, true);
-  para('Mit dieser Passphrase lassen sich Prüfungsarchive aus Probe öffnen, wenn die Lehrkraft es selbst nicht mehr kann – etwa weil sie die Schule verlassen oder ihr Passwort und ihren Wiederherstellungscode verloren hat. Sie gilt nur für Prüfungen, nie für Coaching, Gesprächsnotizen oder Fragebögen.');
+  para('Mit dieser Passphrase lassen sich Prüfungsarchive aus probe öffnen, wenn die Lehrkraft es selbst nicht mehr kann – etwa weil sie die Schule verlassen oder ihr Passwort und ihren Wiederherstellungscode verloren hat. Sie gilt nur für Prüfungen, nie für Coaching, Gesprächsnotizen oder Fragebögen.');
   para('Wie wird sie verwendet?', 11, INK, true);
-  para('In Probe das Archiv öffnen („Archiv öffnen“) und, wenn danach gefragt wird, diese Passphrase eingeben. Groß- und Kleinschreibung sowie Bindestriche spielen keine Rolle. Das Archiv wird nur im Browser entschlüsselt.');
+  para('In probe das Archiv öffnen („Archiv öffnen“) und, wenn danach gefragt wird, diese Passphrase eingeben. Groß- und Kleinschreibung sowie Bindestriche spielen keine Rolle. Das Archiv wird nur im Browser entschlüsselt.');
   para('Sicherheit', 11, INK, true);
   para('Die Passphrase steht nur auf diesem Blatt – nicht auf dem Server und nicht beim Admin. Wer Archiv und Blatt zusammen hat, kann die Prüfungen lesen. Darum: nur im Tresor der Schulleitung aufbewahren, nicht kopieren oder abfotografieren, Entnahme nach dem Vier-Augen-Prinzip dokumentieren.');
   para('Wird ein neuer Schulschlüssel erzeugt, bleibt dieses Blatt für alle bis dahin erstellten Archive nötig (Kennung siehe oben). Nicht vernichten, solange es solche Archive gibt.', 9.5, GREY);
@@ -42,7 +42,7 @@ export async function schoolKeyTab(box, H) {
   const act = L.find(k => +k.active);
   box.innerHTML = `<p>Der <b>Schul-Wiederherstellungsschlüssel</b> ist der Notfallweg für Prüfungsarchive: Kann eine Lehrkraft ihre Archive nicht mehr
       öffnen (z. B. weil sie die Schule verlassen hat), öffnet sie die Schul-Passphrase. Die Passphrase wird nur einmal angezeigt und gehört
-      <b>ausgedruckt in den Tresor der Schulleitung</b>. Probe speichert sie nicht – auch der Admin kann damit allein nichts entschlüsseln.
+      <b>ausgedruckt in den Tresor der Schulleitung</b>. probe speichert sie nicht – auch der Admin kann damit allein nichts entschlüsseln.
       Coaching, Gesprächsnotizen und Fragebögen sind davon nie betroffen.</p>
     ${act ? `<p><span class="chip good">aktiv</span> Kennung <b>${esc(act.kid)}</b> · erstellt am ${esc(when(act.created))}${act.von ? ` von ${esc(act.von)}` : ''}</p>`
       : '<p><span class="chip warn">noch keiner</span> Archive lassen sich bisher nur mit dem Schlüssel der Lehrkraft (und der Fachleitung bzw. der Admins bei Respizienz-Archiven) öffnen.</p>'}
@@ -63,7 +63,7 @@ export async function schoolKeyTab(box, H) {
       <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go" disabled>Schulschlüssel aktivieren</button></div>`);
     const $ = s => d.el.querySelector(s);
     const prep = withBusy('Schlüssel wird erzeugt …', async () => { made = await K.newSchoolKey(pass); });
-    $('#pdf').onclick = async () => { await prep; showPdf(sheetPdf({ kid: made.kid, pass, url, von: S.user.kuerzel }), `Probe-Schulschluessel_${made.kid}.pdf`); $('#ok').disabled = false; };
+    $('#pdf').onclick = async () => { await prep; showPdf(sheetPdf({ kid: made.kid, pass, url, von: S.user.kuerzel }), `probe-Schulschluessel_${made.kid}.pdf`); $('#ok').disabled = false; };
     $('#ok').onchange = () => { $('#go').disabled = !$('#ok').checked; };
     $('#go').onclick = async () => {
       $('#go').disabled = true;

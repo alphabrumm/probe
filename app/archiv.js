@@ -1,4 +1,4 @@
-// Probe – Archivierung von Prüfungen.
+// probe – Archivierung von Prüfungen.
 // Lehrkraft: einzelne Prüfung oder alle beendeten Prüfungen des Schuljahres als Archiv exportieren – verschlüsselt für ihren eigenen
 // Schlüssel und (falls eingerichtet) den Schul-Wiederherstellungsschlüssel. Eine Kopie geht verschlüsselt an den Server, damit der Admin
 // sie ins Jahresarchiv übernehmen kann (lesen kann er sie nicht). Archive lassen sich über „Prüfung einlesen“ wieder öffnen.
@@ -63,9 +63,9 @@ export async function archiveExams(H, exams, { label = '' } = {}) {
   const school = await schoolKey();
   return new Promise(resolve => {
     const d = X.dialog('📦 Prüfung archivieren', `<p>${L.length === 1 ? `Die Prüfung <b>${esc(L[0].klasse)} · ${esc(L[0].fach)} · ${esc(L[0].art)}</b> vom ${esc(X.fmtDate(L[0].datum))}` : `<b>${L.length} Prüfungen</b>${label ? ' ' + esc(label) : ''}`}
-        wird als Archiv-Datei heruntergeladen – mit Aufgaben, Lösungen, Namen, Antworten, Fotos, Korrekturen und Noten. So lässt sie sich später über „Prüfung einlesen“ wieder in Probe öffnen.</p>
-      <p class="warnbox">🔐 Das Archiv wird <b>verschlüsselt</b>. Lesbar ist es nur mit <b>deinem Schlüssel</b>, also mit deinem Probe-Passwort bzw. deinem Wiederherstellungscode${school ? ` – im Notfall außerdem mit der Schul-Passphrase aus dem Tresor der Schulleitung` : ''}. Ohne sie kann niemand die Datei öffnen, auch du nicht.</p>
-      <p class="help">${L.length > 1 ? 'Du bekommst eine ZIP-Datei mit einer Archiv-Datei je Prüfung. ' : ''}Bewahre sie im Speicher der Schule auf (z. B. ByCS-Drive). Eine verschlüsselte Kopie geht an Probe – daraus erstellt der Admin am Schuljahresende das Jahresarchiv (lesen kann er sie nicht).</p>
+        wird als Archiv-Datei heruntergeladen – mit Aufgaben, Lösungen, Namen, Antworten, Fotos, Korrekturen und Noten. So lässt sie sich später über „Prüfung einlesen“ wieder in probe öffnen.</p>
+      <p class="warnbox">🔐 Das Archiv wird <b>verschlüsselt</b>. Lesbar ist es nur mit <b>deinem Schlüssel</b>, also mit deinem probe-Passwort bzw. deinem Wiederherstellungscode${school ? ` – im Notfall außerdem mit der Schul-Passphrase aus dem Tresor der Schulleitung` : ''}. Ohne sie kann niemand die Datei öffnen, auch du nicht.</p>
+      <p class="help">${L.length > 1 ? 'Du bekommst eine ZIP-Datei mit einer Archiv-Datei je Prüfung. ' : ''}Bewahre sie im Speicher der Schule auf (z. B. ByCS-Drive). Eine verschlüsselte Kopie geht an probe – daraus erstellt der Admin am Schuljahresende das Jahresarchiv (lesen kann er sie nicht).</p>
       <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">📦 Archiv erstellen</button></div>`);
     let done = null; onGone(d, () => resolve(done));
     $('#go', d.el).onclick = async () => {
@@ -126,7 +126,7 @@ export function importExams(H, onDone) {
       else texts = [{ name: f.name, text: await f.text() }];
     } catch (er) { X.toast('⚠ ' + esc(er.message), 5000); return; }
     const files = []; for (const t of texts) { try { files.push({ name: t.name, A: JSON.parse(t.text) }); } catch (er) { } }
-    if (!files.some(x => ['archiv', 'roh'].includes(x.A?.probe))) { X.toast('⚠ Darin ist kein Probe-Archiv.', 5000); return; }
+    if (!files.some(x => ['archiv', 'roh'].includes(x.A?.probe))) { X.toast('⚠ Darin ist kein probe-Archiv.', 5000); return; }
     let pass = '';
     const openAll = async () => {
       const recs = [], errs = [];
@@ -203,7 +203,7 @@ export async function yearArchive(H, sj) {
         }
         return out;
       });
-      download(zipBlob(files), `Probe-Jahresarchiv_${safe(sj)}_${new Date().toISOString().slice(0, 10)}.zip`);
+      download(zipBlob(files), `probe-Jahresarchiv_${safe(sj)}_${new Date().toISOString().slice(0, 10)}.zip`);
       X.api('adm_archive_log', { schuljahr: sj, n: files.length }).catch(() => { });
       d.close(); X.toast(`✓ Jahresarchiv mit ${files.length} Prüfungen erstellt`, 4000);
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }

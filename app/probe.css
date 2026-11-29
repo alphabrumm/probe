@@ -1,4 +1,4 @@
-/* Probe – Oberfläche. Für das iPad gebaut: große Tippflächen, hell und dunkel. */
+/* probe – Oberfläche. Für das iPad gebaut: große Tippflächen, hell und dunkel. */
 @font-face { font-family: "Atkinson Hyperlegible"; src: url(../vendor/pathfinder/fonts/AtkinsonHyperlegible-Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Atkinson Hyperlegible"; src: url(../vendor/pathfinder/fonts/AtkinsonHyperlegible-Bold.ttf); font-weight: 700; font-display: swap; }
 :root {
@@ -398,7 +398,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .pfapp-ov .u-cin label { display: block; margin-top: 10px; } .pfapp-ov .u-cin textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #ccd); }
 .pfapp-ov .u-cin code { font-size: 13px; background: #f1f3f8; padding: 1px 5px; border-radius: 5px; }
 .pfapp-ov .u-cin .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-/* Probe-Apps: Bauen (links App, rechts Lernpfad-Editor) und Live-Ansicht */
+/* probe-Apps: Bauen (links App, rechts Lernpfad-Editor) und Live-Ansicht */
 .papp-author { position: fixed; inset: 0; z-index: 40; background: var(--bg, #f4f6fb); display: flex; flex-direction: column; }
 .papp-author .pa-bar { display: flex; align-items: center; gap: 10px; padding: 4px 12px; min-height: 30px; font-size: 14px; border-bottom: 1px solid var(--line, #dfe3ec); background: var(--card, #fff); }
 .papp-author .pa-bar .sp { flex: 1; }
@@ -441,3 +441,14 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .papp-cmp .pa-lab { padding: 4px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--surface-2); }
 .papp-cmp .pa-app-in { flex: 1; min-height: 0; }
 .pa-t .s .pa-ed { margin-left: auto; }
+/* Lernpfade teilen */
+.sh-opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.sh-o { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.sh-o:has(input:checked) { border-color: var(--a1); background: var(--a1s); }
+.sh-o:has(input:disabled) { opacity: .6; cursor: default; }
+.sh-o input { margin-top: 3px; }
+.sh-o > span { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.sh-o select { max-width: 100%; }
+.sh-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); }
+.sh-row:first-of-type { border-top: 0; }
+.sh-in { margin: 0 0 12px; }

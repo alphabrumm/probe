@@ -1,4 +1,4 @@
-// Probe – Startpasswörter für mehrere Lehrkräfte: Textliste zum Kopieren und PDF mit einem Zettel je Lehrkraft (4 je Seite, zum Ausschneiden).
+// probe – Startpasswörter für mehrere Lehrkräfte: Textliste zum Kopieren und PDF mit einem Zettel je Lehrkraft (4 je Seite, zum Ausschneiden).
 import { Pdf, PAGE_W, PAGE_H, fit } from './pdf.js';
 import { qrMatrix } from './qr.js';
 
@@ -7,7 +7,7 @@ const INK = '#1F2340', GREY = '#6B7085', ACC = '#3B4FC4';
 /** list: [{ kuerzel, name, pw, had }] – had = Konto war schon eingerichtet (dann Wiederherstellungscode eingeben) */
 export function zugangText(list, url) {
   const w1 = Math.max(10, ...list.map(x => x.kuerzel.length)), w2 = Math.max(4, ...list.map(x => (x.name || '').length));
-  return [`Probe – Startpasswörter (${new Date().toLocaleDateString('de-DE')})`, `Anmeldung: ${url}`, 'Jedes Startpasswort gilt nur bis zur ersten Anmeldung.', '',
+  return [`probe – Startpasswörter (${new Date().toLocaleDateString('de-DE')})`, `Anmeldung: ${url}`, 'Jedes Startpasswort gilt nur bis zur ersten Anmeldung.', '',
     `${'Nutzername'.padEnd(w1)}  ${'Name'.padEnd(w2)}  Startpasswort`, ...list.map(x => `${x.kuerzel.padEnd(w1)}  ${(x.name || '').padEnd(w2)}  ${x.pw}`)].join('\n');
 }
 
@@ -19,13 +19,13 @@ function qr(pdf, text, x, y, size) {
 }
 
 export function zugangPdf(list, url) {
-  const pdf = new Pdf('Probe – Startpasswörter'), M = 40, per = 4, H = (PAGE_H - 2 * M) / per, W = PAGE_W - 2 * M;
+  const pdf = new Pdf('probe – Startpasswörter'), M = 40, per = 4, H = (PAGE_H - 2 * M) / per, W = PAGE_W - 2 * M;
   list.forEach((x, i) => {
     if (i && i % per === 0) pdf.addPage();
     const top = M + (i % per) * H, q = 96;
     if (i % per) { pdf.ops.push('[5 4] 0 d'); pdf.line(M - 20, top, PAGE_W - M + 20, top, '#B8BCC8', 0.6); pdf.ops.push('[] 0 d'); }
     let y = top + 26;
-    pdf.text('Probe – dein Zugang', M + 6, y, 9, { bold: true, col: ACC }); y += 20;
+    pdf.text('probe – dein Zugang', M + 6, y, 9, { bold: true, col: ACC }); y += 20;
     pdf.text(fit(x.name ? `${x.name} (${x.kuerzel})` : x.kuerzel, 15, true, W - q - 30), M + 6, y, 15, { bold: true, col: INK }); y += 22;
     const row = (k, v, size = 11, bold = false) => { pdf.text(k, M + 6, y, 9, { col: GREY }); pdf.text(fit(v, size, bold, W - q - 120), M + 100, y, size, { bold, col: INK }); y += size + 8; };
     row('Adresse', url); row('Nutzername', x.kuerzel, 12, true); row('Startpasswort', x.pw, 15, true);

@@ -1,4 +1,4 @@
-// Probe – handschriftliche Aufgaben: Korrektur-Anmerkungen (grün) über dem Foto anzeigen, Stempelwerte, Musterlösung.
+// probe – handschriftliche Aufgaben: Korrektur-Anmerkungen (grün) über dem Foto anzeigen, Stempelwerte, Musterlösung.
 // Gemeinsam für Auswertung (run.js), Korrekturdialog (handkorr.js), Respizienz (resp.js) und Ergebnisseite (result.js).
 // Anmerkung ann = { w, h, s: [[x,y,x,y,…], …] (freie Striche), st: [{ id, k, x, y, adj }] (Stempel), man?: Punkte von Hand }
 // Koordinaten in Bildpixeln (w × h). Werte der Stempel hängen vom Modus der Aufgabe ab (additiv/subtraktiv).

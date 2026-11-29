@@ -1,5 +1,5 @@
 <?php
-// Probe – Schnittstelle für die Oberfläche. Aufruf: POST api.php mit JSON { "a": "aktion", … }.
+// probe – Schnittstelle für die Oberfläche. Aufruf: POST api.php mit JSON { "a": "aktion", … }.
 // Der Server sieht nie Passwörter, Schülernamen, Antworten oder Lösungen im Klartext: Diese verschlüsselt der Browser.
 
 declare(strict_types=1);
@@ -19,8 +19,8 @@ session_set_cookie_params(['lifetime' => 0, 'path' => rtrim(dirname($_SERVER['SC
 session_start();
 
 /* Notfall-Reset (z. B. Admin-Passwort verloren): Die Datei data/notfall.txt lässt sich nur per FTP anlegen
-   (Workflow „Probe: Notfall-Reset“). Inhalt: „Nutzername Salz Login-Wert“ – „*“ statt Nutzername = erstes Admin-Konto.
-   Probe setzt das Konto beim nächsten Aufruf auf dieses Startpasswort zurück, macht es zum Admin und löscht die Datei.
+   (Workflow „probe: Notfall-Reset“). Inhalt: „Nutzername Salz Login-Wert“ – „*“ statt Nutzername = erstes Admin-Konto.
+   probe setzt das Konto beim nächsten Aufruf auf dieses Startpasswort zurück, macht es zum Admin und löscht die Datei.
    Schlüssel und Prüfungen bleiben; mit dem Wiederherstellungscode bleiben sie lesbar. */
 (function (): void {
     $d = data_dir(); $f = "$d/notfall.txt"; if (!is_file($f)) return;
@@ -71,6 +71,19 @@ function csrf(): void {
     if (!hash_equals((string)($_SESSION['csrf'] ?? ''), (string)($_SERVER['HTTP_X_PROBE_CSRF'] ?? ''))) fail('Sitzung abgelaufen – bitte neu laden', 403);
 }
 function need_keys(array $u): void { if ($u['must_setup']) fail('Bitte zuerst ein eigenes Passwort festlegen', 403); }
+/** Fachschaften einer Lehrkraft: über ihre Fächer oder als Fachleitung */
+function lps_my_fs(int $uid): array {
+    $st = db()->prepare('SELECT DISTINCT fs.id, fs.name FROM fachschaften fs WHERE fs.id IN (SELECT f.fachschaft_id FROM user_faecher uf JOIN faecher f ON f.id = uf.fach_id WHERE uf.user_id = ?)
+      OR fs.id IN (SELECT fachschaft_id FROM fachleitungen WHERE user_id = ?) ORDER BY fs.name'); $st->execute([$uid, $uid]); return $st->fetchAll();
+}
+/** mögliche Empfänger einer Freigabe (mit eingerichtetem Konto, ohne mich): eine Lehrkraft, eine Fachschaft oder alle */
+function lps_members(string $scope, ?int $target, int $me): array {
+    $base = 'SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ?';
+    if ($scope === 'lk') { $st = db()->prepare($base . ' AND id = ?'); $st->execute([$me, (int)$target]); }
+    elseif ($scope === 'fs') { $st = db()->prepare($base . ' AND (id IN (SELECT uf.user_id FROM user_faecher uf JOIN faecher f ON f.id = uf.fach_id WHERE f.fachschaft_id = ?) OR id IN (SELECT user_id FROM fachleitungen WHERE fachschaft_id = ?)) ORDER BY kuerzel'); $st->execute([$me, (int)$target, (int)$target]); }
+    else { $st = db()->prepare($base . ' ORDER BY kuerzel'); $st->execute([$me]); }
+    return $st->fetchAll();
+}
 function admin(): array { $u = me(); csrf(); need_keys($u); if (!$u['is_admin']) fail('Nur für Admins', 403); return $u; }
 function teacher(): array { $u = me(); csrf(); need_keys($u); return $u; }
 function fake_salt(string $k): string { return base64_encode(substr(hash_hmac('sha256', mb_strtolower($k), server_secret(), true), 0, 16)); }
@@ -321,7 +334,7 @@ case 'status': {
 }
 case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigenem Passwort und Schlüsseln
     $pdo = db(); $pdo->beginTransaction();
-    if ((int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn() > 0) fail('Probe ist schon eingerichtet', 409);
+    if ((int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn() > 0) fail('probe ist schon eingerichtet', 409);
     $k = str($in, 'kuerzel', 20, true); if (!preg_match('~^[\p{L}0-9._-]{2,20}$~u', $k)) fail('Nutzername: 2–20 Buchstaben, Ziffern oder . _ -');
     $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
     foreach (['pub_key', 'priv_pw', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
@@ -786,7 +799,7 @@ case 'exam_draft': { // Inhalt aus PathFinder: Entwurf (verschlüsselt), beim Fe
     $v = [$draft, str($in, 'titel', 200), max(0, (int)($in['aufgaben'] ?? 0)), max(0, (float)($in['punkte'] ?? 0)), time()];
     if (!empty($in['fertig'])) {
         $key = blob($in, 'key_enc'); $stud = blob($in, 'student_enc', 3_000_000);
-        if (!$key || !$stud) fail(isset($in['student_doc']) ? 'Probe wurde aktualisiert – bitte die Seite neu laden.' : 'Lösungsschlüssel oder Schülerfassung fehlt');
+        if (!$key || !$stud) fail(isset($in['student_doc']) ? 'probe wurde aktualisiert – bitte die Seite neu laden.' : 'Lösungsschlüssel oder Schülerfassung fehlt');
         if (!$e['skey_enc']) fail('Prüfungsschlüssel fehlt – bitte die Seite neu laden.');
         array_push($f, 'key_enc = ?', 'student_enc = ?', 'student_doc = NULL', 'fertig = 1'); array_push($v, $key, $stud);
     } else { $f[] = 'fertig = 0'; }
@@ -913,7 +926,7 @@ case 'c_purge_all': { // Admin: Coaching-Daten ALLER Lehrkräfte löschen (Frage
 }
 /* ---------- Gespräche: einzelne Gesprächsnotizen ----------
    Der Server sieht nur Schuljahr und Zeitpunkte; mit wem, wann, wo, Thema und Inhalt verschlüsselt der Browser der Lehrkraft
-   für sie selbst (wie die Coaching-Notizen). Probe löscht nie von selbst. */
+   für sie selbst (wie die Coaching-Notizen). probe löscht nie von selbst. */
 case 't_list': {
     $u = teacher(); $st = db()->prepare('SELECT id, schuljahr, enc, exported, created, updated FROM talks WHERE owner_id = ? ORDER BY id'); $st->execute([$u['id']]);
     out(['talks' => array_map(fn($t) => ['id' => (int)$t['id'], 'schuljahr' => $t['schuljahr'], 'enc' => $t['enc'], 'exported' => $t['exported'] ? (int)$t['exported'] : null, 'created' => (int)$t['created'], 'updated' => (int)$t['updated']], $st->fetchAll())]);
@@ -1236,7 +1249,73 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     else { $pdo->prepare('INSERT INTO lpaths (owner_id, title, form, meta, doc_enc, created, updated) VALUES (?,?,?,?,?,?,?)')->execute([$u['id'], $title, $form, $meta, $doc, time(), time()]); $id = (int)$pdo->lastInsertId(); }
     out(['id' => $id]);
 }
-case 'lp_del': { $u = teacher(); db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
+/* ---------- Lernpfade teilen: Kopie (doc_enc mit eigenem Schlüssel k), k je Empfänger mit dessen öffentlichem Schlüssel verschlüsselt ----------
+   Der Server sieht nur Titel, Art und wer mit wem teilt. Fachschaft/alle: später hinzukommende Lehrkräfte ergänzt der Browser der teilenden Lehrkraft (lps_mine → missing). */
+case 'lps_targets': { // Kolleg:innen (Kürzel, Name, öffentlicher Schlüssel) und die eigenen Fachschaften mit ihren Mitgliedern
+    $u = teacher(); if ($u['is_demo']) out(['users' => [], 'fachschaften' => []]);
+    $users = db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll();
+    $fs = lps_my_fs((int)$u['id']); $out = [];
+    foreach ($fs as $f) $out[] = ['id' => (int)$f['id'], 'name' => $f['name'], 'members' => lps_members('fs', (int)$f['id'], (int)$u['id'])];
+    out(['users' => $users, 'fachschaften' => $out]);
+}
+case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empfängergruppe → Inhalt wird ersetzt)
+    $u = teacher(); if ($u['is_demo']) fail('Im Demo-Konto kann nicht geteilt werden.');
+    $pdo = db(); $scope = in_array($in['scope'] ?? '', ['lk', 'fs', 'alle'], true) ? $in['scope'] : fail('Empfänger fehlt');
+    $target = $scope === 'alle' ? null : (int)($in['target'] ?? 0); $lp = (int)($in['lp_id'] ?? 0) ?: null;
+    if ($scope === 'fs' && !in_array($target, array_map(fn($f) => (int)$f['id'], lps_my_fs((int)$u['id'])), true)) fail('Diese Fachschaft gehört nicht zu dir.');
+    $doc = str($in, 'doc_enc', 20_000_000, true); $ok = str($in, 'owner_key', 4000, true);
+    $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null]), JSON_UNESCAPED_UNICODE) : null;
+    $allowed = array_map(fn($x) => (int)$x['id'], lps_members($scope, $target, (int)$u['id']));
+    $keys = array_values(array_filter((array)($in['keys'] ?? []), fn($k) => is_array($k) && in_array((int)($k['user_id'] ?? 0), $allowed, true) && is_string($k['key_enc'] ?? null) && $k['key_enc'] !== '' && strlen($k['key_enc']) < 4000));
+    if (!$keys) fail('Niemand zum Teilen gefunden (Empfänger brauchen ein eingerichtetes Konto).');
+    $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT id FROM lpshares WHERE owner_id = ? AND lp_id IS ? AND scope = ? AND target IS ?'); $st->execute([$u['id'], $lp, $scope, $target]); $sid = (int)$st->fetchColumn();
+    if ($sid) { $pdo->prepare('UPDATE lpshares SET title = ?, form = ?, meta = ?, doc_enc = ?, owner_key = ?, updated = ? WHERE id = ?')->execute([$title, $form, $meta, $doc, $ok, time(), $sid]); $pdo->prepare('DELETE FROM lpshare_keys WHERE share_id = ?')->execute([$sid]); }
+    else { $pdo->prepare('INSERT INTO lpshares (owner_id, lp_id, scope, target, title, form, meta, doc_enc, owner_key, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute([$u['id'], $lp, $scope, $target, $title, $form, $meta, $doc, $ok, time(), time()]); $sid = (int)$pdo->lastInsertId(); }
+    $ins = $pdo->prepare('INSERT OR REPLACE INTO lpshare_keys (share_id, user_id, key_enc, state) VALUES (?,?,?,\'neu\')');
+    foreach ($keys as $k) $ins->execute([$sid, (int)$k['user_id'], (string)$k['key_enc']]);
+    $pdo->commit(); out(['id' => $sid, 'n' => count($keys)]);
+}
+case 'lps_mine': { // eigene geteilte Lernpfade; je Fachschaft/alle die Empfänger, denen der Schlüssel noch fehlt (neu hinzugekommen)
+    $u = teacher(); $st = db()->prepare('SELECT s.id, s.lp_id, s.scope, s.target, s.title, s.form, s.owner_key, s.created, s.updated, (SELECT COUNT(*) FROM lpshare_keys k WHERE k.share_id = s.id) AS n,
+      (SELECT COUNT(*) FROM lpshare_keys k WHERE k.share_id = s.id AND k.state = \'uebernommen\') AS taken, u2.kuerzel AS to_kuerzel, u2.name AS to_name, f.name AS fs_name
+      FROM lpshares s LEFT JOIN users u2 ON s.scope = \'lk\' AND u2.id = s.target LEFT JOIN fachschaften f ON s.scope = \'fs\' AND f.id = s.target WHERE s.owner_id = ? ORDER BY s.updated DESC');
+    $st->execute([$u['id']]); $items = $st->fetchAll();
+    foreach ($items as &$x) {
+      $x['missing'] = [];
+      if ($x['scope'] !== 'lk') { $have = db()->prepare('SELECT user_id FROM lpshare_keys WHERE share_id = ?'); $have->execute([$x['id']]); $h = array_map('intval', $have->fetchAll(PDO::FETCH_COLUMN));
+        foreach (lps_members($x['scope'], $x['target'] === null ? null : (int)$x['target'], (int)$u['id']) as $m) if (!in_array((int)$m['id'], $h, true)) $x['missing'][] = ['id' => (int)$m['id'], 'pub_key' => $m['pub_key']]; }
+    }
+    out(['items' => $items]);
+}
+case 'lps_addkeys': { // neu hinzugekommene Empfänger (nur aus der Gruppe der Freigabe)
+    $u = teacher(); $sid = (int)($in['id'] ?? 0); $st = db()->prepare('SELECT * FROM lpshares WHERE id = ? AND owner_id = ?'); $st->execute([$sid, $u['id']]); $s = $st->fetch() ?: fail('nicht gefunden', 404);
+    $allowed = array_map(fn($x) => (int)$x['id'], lps_members($s['scope'], $s['target'] === null ? null : (int)$s['target'], (int)$u['id']));
+    $ins = db()->prepare('INSERT OR IGNORE INTO lpshare_keys (share_id, user_id, key_enc) VALUES (?,?,?)'); $n = 0;
+    foreach ((array)($in['keys'] ?? []) as $k) if (in_array((int)($k['user_id'] ?? 0), $allowed, true) && is_string($k['key_enc'] ?? null) && strlen($k['key_enc']) < 4000) { $ins->execute([$sid, (int)$k['user_id'], $k['key_enc']]); $n++; }
+    out(['n' => $n]);
+}
+case 'lps_update': { // neue Fassung für alle Empfänger (geteilte Apps: Nutzung, nicht Kopie) – Schlüssel und Status bleiben
+    $u = teacher(); $doc = str($in, 'doc_enc', 20_000_000, true);
+    $st = db()->prepare('UPDATE lpshares SET doc_enc = ?, title = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$doc, str($in, 'title', 200), time(), (int)($in['id'] ?? 0), $u['id']]);
+    if (!$st->rowCount()) fail('nicht gefunden', 404); out([]);
+}
+case 'lps_delete': { $u = teacher(); db()->prepare('DELETE FROM lpshares WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
+case 'lps_inbox': { // mit mir geteilt (ohne Inhalt)
+    $u = teacher(); $st = db()->prepare('SELECT s.id, s.scope, s.title, s.form, s.meta, s.updated, k.state, o.kuerzel, o.name, f.name AS fs_name FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id
+      JOIN users o ON o.id = s.owner_id LEFT JOIN fachschaften f ON s.scope = \'fs\' AND f.id = s.target WHERE k.user_id = ? AND k.state <> \'ausgeblendet\' ORDER BY s.updated DESC');
+    $st->execute([$u['id']]); out(['items' => $st->fetchAll()]);
+}
+case 'lps_get': { // Inhalt und mein Schlüssel
+    $u = teacher(); $st = db()->prepare('SELECT s.doc_enc, s.title, s.form, s.meta, k.key_enc FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id WHERE k.share_id = ? AND k.user_id = ?');
+    $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('nicht gefunden', 404)]);
+}
+case 'lps_state': { // übernommen bzw. ausgeblendet
+    $u = teacher(); $s = in_array($in['state'] ?? '', ['uebernommen', 'ausgeblendet', 'neu'], true) ? $in['state'] : fail('state');
+    db()->prepare('UPDATE lpshare_keys SET state = ? WHERE share_id = ? AND user_id = ?')->execute([$s, (int)($in['id'] ?? 0), $u['id']]); out([]);
+}
+case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
 case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler und laufender Einheiten
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr();
     $st = db()->prepare("SELECT c.id, c.name, c.fach, c.roster_n, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired,
@@ -1312,7 +1391,7 @@ case 'ut_edit': { // JPad: Lehrkraft übernimmt den Code einer Person (lock → 
     elseif ($op !== 'state') fail('Unbekannt');
     $e = $g(); out(['lock' => (int)$e['lock'], 'v' => (int)$e['v'], 'ack' => (int)$e['ack'], 'cupd' => (int)$e['cupd']] + ($op === 'state' ? ['files_enc' => $e['files_enc'], 'comments_enc' => $e['comments_enc']] : []));
 }
-/* ---------- Probe-Apps: Freigaben, Apps je Klasse, Anfragen und Geteiltes ---------- */
+/* ---------- probe-Apps: Freigaben, Apps je Klasse, Anfragen und Geteiltes ---------- */
 case 'papp_rules': { // Freigaben der Apps (Admin): je App { alle, faecher: [Namen], lehrkraefte: [ids] }; ohne Eintrag gilt das Fach aus dem Steckbrief
     $u = teacher(); $R = [];
     foreach (db()->query('SELECT app_id, rule FROM papp_rules') as $x) $R[$x['app_id']] = json_decode($x['rule'], true);

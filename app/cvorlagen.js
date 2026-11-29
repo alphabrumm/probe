@@ -1,4 +1,4 @@
-// Probe – Coaching: Vorlagen (Reflexionsbögen der Schüler, Gesprächsbögen der Lehrkraft) und alles, was sie darstellt:
+// probe – Coaching: Vorlagen (Reflexionsbögen der Schüler, Gesprächsbögen der Lehrkraft) und alles, was sie darstellt:
 // Formular zum Ausfüllen, Leseansicht, Druckfassung (A4, wie die Papiervorlagen), Klassenstatistik und anonymisierte Zahlen.
 // Vorlagen nach den Arbeitsentwürfen „Lerncoaching“ des Gymnasiums Herrsching (2026/27).
 //

@@ -3,7 +3,7 @@
 - **Prüfungsformat** (Aufgabenarten, Textformat, Bewertung) gehört PathFinder: `vendor/pathfinder/core/pftext.js`, `core/pfsplit.js`.
   Ändert sich daran etwas Relevantes, in PathFinder `node tools/doku.mjs` ausführen und dem Nutzer den aktualisierten
   Claude-Skill „probe-pruefung“ (`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) zum Speichern vorschlagen.
-- Neue Datenbank-Migration (`intern/db.php`, `migrate_steps`): `DB_VERSION` erhöhen. Vor jedem Umbau sichert Probe die Datenbank
+- Neue Datenbank-Migration (`intern/db.php`, `migrate_steps`): `DB_VERSION` erhöhen. Vor jedem Umbau sichert probe die Datenbank
   automatisch nach `data/sicherungen/`; Migrationen laufen in einer Transaktion.
 - Untermodul aktualisieren: `git -C vendor/pathfinder fetch && git -C vendor/pathfinder checkout <commit>`, dann hier committen.
 - FTP-Deploy = Push `main:live`, nur auf „Go FTP“. `data/` und `config.local.php` nie ins Paket oder überschreiben.

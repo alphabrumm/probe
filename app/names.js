@@ -1,4 +1,4 @@
-// Probe – Namen der Anmeldungen der Klassenliste zuordnen.
+// probe – Namen der Anmeldungen der Klassenliste zuordnen.
 // Schüler tippen ihren Namen selbst ein: Rufname statt aller Vornamen („Max“ statt „Maximilian Antony“),
 // nur ein Teil eines Doppelnamens, Kurzformen („Basti“), Tippfehler, Vor- und Nachname vertauscht.
 

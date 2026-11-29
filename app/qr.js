@@ -1,4 +1,4 @@
-// Probe – QR-Code ohne Bibliothek: Byte-Modus (UTF-8), Fehlerkorrektur M, Versionen 1–10 (bis 213 Zeichen).
+// probe – QR-Code ohne Bibliothek: Byte-Modus (UTF-8), Fehlerkorrektur M, Versionen 1–10 (bis 213 Zeichen).
 // Aufbau nach ISO/IEC 18004 (Vorgehen wie bei Nayukis „QR Code generator“). Ergebnis: Matrix oder SVG.
 
 export const EC_M = { // Version: [Fehlerkorrektur-Bytes je Block, [[Anzahl Blöcke, Datenbytes je Block], …]]

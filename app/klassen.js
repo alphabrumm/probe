@@ -1,4 +1,4 @@
-// Probe – Klassen: Lerngruppe der Lehrkraft (Name, Fach, Namensliste) mit Notenübersicht.
+// probe – Klassen: Lerngruppe der Lehrkraft (Name, Fach, Namensliste) mit Notenübersicht.
 // Die Namensliste ist mit dem Schlüssel der Lehrkraft verschlüsselt (wie die Klassenliste einer Prüfung); jede:r bekommt
 // eine feste Kennung (sid), damit Noten auch nach Umbenennungen zusammenfinden. Prüfungen und Coachings übernehmen die Liste.
 // Noten: Jede Auswertung legt eine verschlüsselte Notenübersicht ab (exams.notes_enc); Durchschnitte rechnet der Browser.
@@ -33,7 +33,7 @@ async function openMarks(H, enc) {
 /* ---------- PlanPad: Noten mit Notiz, Art und Datum kommen verschlüsselt über die Ablage (drop.php) ---------- */
 const PP_ART = { beitrag: 'Unterrichtsbeitrag', beobachtung: 'Beobachtung', 'präsentation': 'Referat', referat: 'Referat', abfrage: 'Abfrage', projekt: 'Projekt' };
 const ppKey = x => `${x.v || ''}|${x.n || ''}`.toLowerCase().replace(/\s+/g, ' ').trim();
-/** PlanPad-Einträge als eigene Noten (nur lesen; „zählt als“ lässt sich in Probe ändern), mit Zuordnung zu den Namen der Klasse */
+/** PlanPad-Einträge als eigene Noten (nur lesen; „zählt als“ lässt sich in probe ändern), mit Zuordnung zu den Namen der Klasse */
 function ppMarks(D) {
   const L = D.pp?.items || [], out = [], M = D.marks, has = sid => D.roster.some(r => r.sid === sid);
   const byKey = new Map(D.roster.map(r => [nkey(r), r.sid])), low = s => String(s || '').toLowerCase().trim();
@@ -255,7 +255,7 @@ function ppDialog(H, D) {
   const d = dialog('PlanPad verbinden', '<div id="ppd"></div>', { wide: true });
   const show = code => {
     $('#ppd', d.el).innerHTML = `
-      ${code ? `<p><b>Verbindungscode für ${esc(name)}</b> – in PlanPad in der Klasse unter ☰ Klasse → „Mit Probe verbinden“ einfügen:</p>
+      ${code ? `<p><b>Verbindungscode für ${esc(name)}</b> – in PlanPad in der Klasse unter ☰ Klasse → „Mit probe verbinden“ einfügen:</p>
         <textarea id="ppc" rows="4" readonly class="mono" style="width:100%;font-size:12px">${esc(code)}</textarea>
         <div class="btns"><button class="btn pri" id="ppcopy">Code kopieren</button></div>
         <p class="help">Der Code erscheint nur jetzt. Er erlaubt PlanPad nur, Noten in diese Klasse zu <b>schreiben</b> – lesen kann damit niemand etwas.</p>`
@@ -263,8 +263,8 @@ function ppDialog(H, D) {
       : `<p>PlanPad schickt die <b>Noten mit Notiz, Art und Datum</b> dieser Klasse hierher. Sie erscheinen in der Notentabelle beim passenden Namen.</p>`}
       <ul class="help" style="margin:8px 0 12px;padding-left:18px">
         <li>Nur Noten, keine anderen Notizen, Fotos, Sitzpläne oder Beobachtungen.</li>
-        <li>PlanPad verschlüsselt vor dem Senden mit deinem Probe-Schlüssel. Der Server sieht nur Zeitpunkt und Größe.</li>
-        <li>Nur in eine Richtung: Probe schickt nichts an PlanPad. Gesendet wird der jeweils aktuelle Stand (Änderungen und Löschungen in PlanPad kommen mit).</li>
+        <li>PlanPad verschlüsselt vor dem Senden mit deinem probe-Schlüssel. Der Server sieht nur Zeitpunkt und Größe.</li>
+        <li>Nur in eine Richtung: probe schickt nichts an PlanPad. Gesendet wird der jeweils aktuelle Stand (Änderungen und Löschungen in PlanPad kommen mit).</li>
       </ul>
       <div class="btns">${D.drop ? '<button class="btn" id="ppnew">Neuen Code erzeugen</button><button class="btn ghost danger" id="ppdel">Verbindung trennen</button>' : '<button class="btn pri" id="ppnew">Verbindungscode erzeugen</button>'}</div>`;
     if ($('#ppcopy', d.el)) $('#ppcopy', d.el).onclick = async () => { try { await navigator.clipboard.writeText(code); toast('✓ kopiert'); } catch (er) { $('#ppc', d.el).select(); document.execCommand('copy'); toast('✓ kopiert'); } };
