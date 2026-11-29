@@ -211,7 +211,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Prompt mit dem **vollständigen Code** für eine andere KI, die nur mit SUCHEN/ERSETZEN-Blöcken antwortet (kein Neubau, wenig KI-Kosten) →
   probe setzt die Blöcke ein → probe-Check, 👁 Vorher/Nachher (Stand der alten Fassung in die neue laden) → speichern; außerdem
   Steckbrief-Formular, Demo-Lernpfad im Editor, die letzten 5 Fassungen zum Wiederherstellen; danach Lernpfade mit der App auf die
-  neue Fassung umstellen (laufende Einheiten behalten ihre). **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
+  neue Fassung umstellen (laufende Einheiten behalten ihre). **Design der App** (`theme` im Steckbrief: Farben hell/dunkel, Stationen,
+  Bausteine, Knöpfe, Schrift – auch eine eigene WOFF2-Schrift mit freier Lizenz –, Deko-Motiv; kein freies CSS, der probe-Check prüft
+  Kontrast und Lizenz): neue Lernpfade und das Gerüst zur App starten im Design der App, im KI-Dialog ist es vorgewählt, die Demo zeigt es;
+  die Lehrkraft passt es in ⚙ an („🧩 Design der App übernehmen“ stellt es wieder her). **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
   Live-Ansicht): Trennlinie mit Griff zum Ziehen, App bzw. Lernpfad ausblenden (Lasche holt sie zurück), Breite je Gerät gemerkt; der
   Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **📤 Teilen** (Lernpfade und eigene Apps; mit einer Lehrkraft, der eigenen Fachschaft oder allen): Lernpfade als **Kopie**
   (Empfänger übernehmen sie unter „📥 Mit dir geteilt“), Apps nur **zum Nutzen** (erscheinen bei den Apps „geteilt von …“, nicht bearbeitbar; neue

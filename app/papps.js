@@ -2,7 +2,8 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign } from '../vendor/pathfinder/core/pfpapp.js';
+export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
@@ -64,7 +65,7 @@ export async function kiApps(H) {
   const C = await loadApps(H);
   return C.apps.filter(a => a.own || !a.rule || a.rule.alle || (a.rule.lehrkraefte || []).includes(C.me) || (a.rule.faecher || []).length)
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
-      hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '' }));
+      hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }
 
 /* ---------- Material „Lernpfad + App“ ---------- */
@@ -77,12 +78,7 @@ export function material(a, lernpfad) {
 export async function builtinLernpfad(a) {
   if (a.m?.lernpfad) return JSON.parse(JSON.stringify(a.m.lernpfad));
   if (!a.m?.lernpfadText) return null;
-  const T = await import('../vendor/pathfinder/core/pftext.js'), { pappPlugin } = await import('../vendor/pathfinder/core/pfpapp.js');
-  const uid = () => Math.random().toString(36).slice(2, 10);
-  const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
-    stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
-  const r = T.parseText(a.m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'probe', attachments: {}, files: {} });
-  return r.errors?.length ? null : r.doc;
+  return (await demoDoc(a.m)).doc; // Demo im PathFinder-Textformat, im Design der App
 }
 
 /* ---------- Bauen: links die App (zum Ausprobieren), rechts der Lernpfad-Editor mit „App-Aufgaben“ ---------- */
@@ -105,7 +101,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
-      kiApp: { id: mat.app.id, name: mat.app.m?.name, rules: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return m ? appPromptRules(m) : ''; })() }, // jeder KI-Prompt im Editor kennt die App
+      kiApp: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return { id: mat.app.id, name: m?.name || mat.app.m?.name, rules: m ? appPromptRules(m) : '', ...(m?.theme ? { theme: m.theme } : {}) }; })(), // jeder KI-Prompt im Editor kennt die App – und ihr Design
       host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);

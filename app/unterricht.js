@@ -303,7 +303,7 @@ async function appAction(H, what, appId, art = 'lernpfad') {
 /** Gerüst eines Lernpfads zu einer App: eine Station mit einer App-Aufgabe je Ereignis (höchstens 3) */
 function skeletonDoc(a) {
   const id = () => Math.random().toString(36).slice(2, 10), ev = (a.m?.events || []).slice(0, 3);
-  return { v: 2, id: id(), form: 'lernpfad', design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: a.fach ? String(a.fach).split(',')[0] : '', title: a.name, subtitle: a.beschreibung || '', goals: [], rank: '', anim: {}, typeLines: [],
+  return { v: 2, id: id(), form: 'lernpfad', design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '', ...(PA.themeDesign(a.m?.theme) || {}) }, kicker: a.fach ? String(a.fach).split(',')[0] : '', title: a.name, subtitle: a.beschreibung || '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: id(), title: 'Los geht\'s', sub: a.name, check: false, blocks: [{ id: id(), type: 'text', html: `Links siehst du die App <b>${a.name}</b>.` }, ...ev.map(e => ({ id: id(), type: 'apptask', title: e.text || e.name, html: '', event: e.name, count: 1, xp: 10, tips: [], solution: '', solHide: true, img: '' }))] }],
     cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } };
 }
