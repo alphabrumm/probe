@@ -238,7 +238,11 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   Live-Ansicht): Trennlinie mit Griff zum Ziehen, App bzw. Lernpfad ausblenden (Lasche holt sie zurück), Breite je Gerät gemerkt; der
   Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **📤 Teilen** (Lernpfade und eigene Apps; mit einer Lehrkraft, der eigenen Fachschaft oder allen): Lernpfade als **Kopie**
   (Empfänger übernehmen sie unter „📥 Mit dir geteilt“), Apps nur **zum Nutzen** (erscheinen bei den Apps „geteilt von …“, nicht bearbeitbar; neue
-  Fassungen kommen automatisch). Verschlüsselt: Kopie mit eigenem Schlüssel, dieser je Empfänger mit dessen öffentlichem Schlüssel
+  Fassungen kommen automatisch). **🛡 App-Admins** (im Teilen-Dialog, nur die Besitzerin): weitere Kolleg:innen dürfen die geteilte App für alle
+  ändern; alle Freigaben einer App haben dafür denselben Schlüssel (beim Ernennen angeglichen), die Besitzerin übernimmt Änderungen beim nächsten
+  Öffnen in ihre Fassung (die vorige bleibt unter „Versionen“; `lpshare_admins`, DB v34). **Eingebaute Apps für alle ändern** (Admins, „✎ Bearbeiten“):
+  Datei-Apps ganz, Apps mit eigener Adresse (QPad …) nur Steckbrief und Demo; gespeichert in der Datenbank (`papp_override`, letzte 5 Fassungen,
+  „↶ Auf Original zurücksetzen“), ausgeliefert über `appfile.php?id=…`; kommt eine neue mitgelieferte Fassung, sehen Admins „🆕 neue Original-Fassung“. Verschlüsselt: Kopie mit eigenem Schlüssel, dieser je Empfänger mit dessen öffentlichem Schlüssel
   (`lpshares`, `lpshare_keys`, DB v30); der Server sieht nur Titel, Art und wer mit wem teilt. Später hinzukommende Lehrkräfte einer Fachschaft
   bzw. „alle“ ergänzt der Browser der teilenden Lehrkraft beim nächsten Öffnen von „Unterricht“. **＋ Eigene probe-App** (beschreiben → Prompt für eine andere KI →
   HTML einfügen → probe-Check: Sandbox ohne Netz, keine externen Quellen, Testlauf). Im KI-Dialog (Schritt 2) erscheinen passende

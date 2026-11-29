@@ -26,6 +26,10 @@ export const BUILTIN = [
 ];
 
 let CACHE = null;
+/** Prüfwert (20 Hex-Zeichen) – erkennt eine neue mitgelieferte Fassung einer eingebauten App */
+const sha20 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+/** Steckbrief einer App als Text (wie er in der Datei steht) */
+export const rawManifest = html => ((String(html || '').match(/<script[^>]*id=["']probe-app["'][^>]*>([\s\S]*?)<\/script>/i) || [])[1] || '').trim();
 /** alle Apps, die es für diese Lehrkraft gibt (eingebaute + eigene), mit Steckbrief, HTML und Freigabe */
 export async function loadApps(H, force = false) {
   if (CACHE && !force && CACHE.uid === H.S.user?.id) return CACHE; // nach Ab- und Anmelden ohne Neuladen nicht die Liste der vorigen Lehrkraft zeigen
@@ -38,34 +42,52 @@ export async function loadApps(H, force = false) {
       let raw = null;
       try { const r = await fetch(url + 'probe-app.json', { cache: 'no-cache' }); if (r.ok) raw = await r.json(); } catch (e) { }
       if (!raw) try { raw = await (await fetch(`apps/${b.id}.json`, { cache: 'no-cache' })).json(); } catch (e) { continue; }
-      try { const html = urlAppHtml(url, raw), { m } = readManifest(html); if (!m) continue; out.push({ ...a, kind: 'html', url, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html }); } catch (e) { }
+      const ov = R.overrides?.[b.id], origHash = await sha20(JSON.stringify(raw)); // ein Admin hat den Steckbrief für alle geändert (Demo, Design, Regeln)
+      let man = raw; if (ov?.kind === 'url') try { man = JSON.parse(ov.manifest); } catch (e) { }
+      try { const html = urlAppHtml(url, man), { m } = readManifest(html); if (!m) continue; out.push({ ...a, kind: 'html', url, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html,
+        origHash, ...(ov ? { override: ov, newBase: !!ov.base_hash && ov.base_hash !== origHash } : {}) }); } catch (e) { }
       continue;
     }
     if (b.file) {
-      // in Lernpfade und Prüfungen kommt nur ein Verweis auf die Datei (mit Steckbrief) – große Apps wie Inspector Music (6 MB) sprengen sonst die Upload-Grenze
-      try { const full = await (await fetch(b.file, { cache: 'no-cache' })).text(), { m } = readManifest(full), raw = (full.match(/<script[^>]*id=["']probe-app["'][^>]*>([\s\S]*?)<\/script>/i) || [])[1];
-        if (m && raw) a = { ...a, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: fileAppHtml(b.file, raw.trim()) }; else continue; }
+      // in Lernpfade und Prüfungen kommt nur ein Verweis auf die Datei (appfile.php: die von einem Admin geänderte Fassung, sonst die mitgelieferte) –
+      // große Apps wie Inspector Music (6 MB) sprengen sonst die Upload-Grenze
+      try { const full = await (await fetch(b.file, { cache: 'no-cache' })).text(), ov = R.overrides?.[b.id], raw = ov?.kind === 'file' ? ov.manifest : rawManifest(full), { m } = readManifest(`<script type="application/json" id="probe-app">${raw}</script>`);
+        if (m && raw) a = { ...a, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: fileAppHtml(`appfile.php?id=${b.id}`, raw), origHash: await sha20(full),
+          ...(ov ? { override: ov, newBase: !!ov.base_hash && ov.base_hash !== await sha20(full) } : {}) }; else continue; }
       catch (e) { continue; }
     }
     out.push(a);
   }
-  for (const x of (L.items || []).filter(x => x.form === 'app')) {
-    try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc);
+  const OWN = (L.items || []).filter(x => x.form === 'app');
+  let MINE = []; if (OWN.length) try { MINE = (await H.api('lps_mine')).items.filter(s => s.form === 'app'); } catch (e) { }
+  for (const x of OWN) {
+    try { const { item } = await H.api('lp_get', { id: x.id }); let d = await H.K.open(H.S.priv, item.doc_enc), by = '';
       if (d?.draft) { drafts.push({ lpid: x.id, kind: d.draft, target: d.target || '', name: d.info?.name || d.title || 'Neue App', beschreibung: d.info?.beschreibung || d.wish || '', at: d.at || 0, doc: d }); continue; } // Entwurf („In Bearbeitung“): noch keine nutzbare App
-      const { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true }); }
+      // ein App-Admin hat die geteilte App geändert → in die eigene Fassung übernehmen (die bisherige bleibt unter „Versionen“)
+      const s = MINE.filter(s => +s.lp_id === x.id && s.updated_by && +s.updated_by !== +R.me && +s.updated > +x.updated).sort((p, q) => q.updated - p.updated)[0];
+      if (s) try { const { item: si } = await H.api('lps_doc', { id: s.id }), { k } = await H.K.open(H.S.priv, si.owner_key), sd = await H.K.openExamDoc(k, si.doc_enc);
+        if (sd?.html && sd.html !== d.html) {
+          const om = readManifest(d.html).m || {}, nm = readManifest(sd.html).m || {};
+          d = { ...d, title: sd.title || nm.name || d.title, html: sd.html, versions: [{ html: d.html, at: Date.now(), v: om.version, note: 'vor der Änderung von ' + (s.by_kuerzel || 'App-Admin') }, ...(d.versions || [])].slice(0, 5) };
+          await H.api('lp_save', { id: x.id, title: plain(d.title), form: 'app', meta: x.meta || {}, doc_enc: await H.K.seal(H.S.keys.pub_key, d) }); by = s.by_kuerzel || 'App-Admin';
+        } } catch (e) { }
+      const { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true, ...(by ? { editedBy: by } : {}) }); }
     catch (e) { }
   }
-  // mit mir geteilte Apps: nur nutzbar (Lernpfade damit bauen, Demo), nicht bearbeitbar; Änderungen der Besitzerin kommen automatisch
+  // mit mir geteilte Apps: nur nutzbar (Lernpfade damit bauen, Demo) – bearbeiten nur App-Admins (von der Besitzerin ernannt); Änderungen kommen automatisch
   try {
     const I = await H.api('lps_inbox');
+    const seen = new Set(); // dieselbe App über mehrere Freigaben (z. B. persönlich und an alle) nur einmal
     for (const x of (I.items || []).filter(x => x.form === 'app')) {
+      if (x.lp_id && seen.has(+x.lp_id)) continue; if (x.lp_id) seen.add(+x.lp_id);
       try { const { item } = await H.api('lps_get', { id: x.id }), { k } = await H.K.open(H.S.priv, item.key_enc), d = await H.K.openExamDoc(k, item.doc_enc), { m } = readManifest(d.html);
-        if (m) out.push({ id: 'sh' + x.id, sid: x.id, kind: 'html', shared: true, from: x.kuerzel + (x.name ? ` (${x.name})` : ''), name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html }); }
+        if (m) out.push({ id: 'sh' + x.id, sid: x.id, kind: 'html', shared: true, from: x.kuerzel + (x.name ? ` (${x.name})` : ''), name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html,
+          ...(+x.app_admin ? { appAdmin: true, appLp: +x.lp_id, appKey: k, appDoc: d } : {}) }); }
       catch (e) { }
     }
   } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
-  CACHE = { apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
+  CACHE = { admin: !!R.admin, apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
@@ -160,20 +182,30 @@ export async function demoPapp(H, a, { onBuild } = {}) {
 }
 
 /* ---------- ✎ App anpassen: mit KI (Prompt mit dem VOLLSTÄNDIGEN Code, Antwort als Änderungsblöcke), Steckbrief, Demo, Versionen ----------
-   Eigene App: load() → { id, doc }, gespeichert mit den letzten 5 Fassungen. Eingebaute App: wird als eigene Kopie gespeichert. */
-export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone, draft = null, drafts = null }) {
-  const { dialog, esc, toast, pickFile } = H, copy = !a.own;
-  let src = null; if (!copy) { try { src = await load(); } catch (er) { toast('⚠ ' + esc(er.message)); return; } }
-  if (copy) try { a = { ...a, html: await appFullHtml(a.html) }; } catch (er) { toast('⚠ ' + esc(er.message)); return; } // eingebaute App: ganze Datei holen
-  const orig = copy ? a.html : src.doc.html, oldM = readManifest(orig).m || a.m || { events: [] }, versions = copy ? [] : (src.doc.versions || []);
+   Eigene App: load() → { id, doc }, gespeichert mit den letzten 5 Fassungen. Eingebaute App: wird als eigene Kopie gespeichert –
+   außer für Admins (global): Sie ändern die eingebaute App für alle Lehrkräfte (Datei-Apps ganz, Apps mit eigener Adresse nur Steckbrief und Demo). */
+export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone, draft = null, drafts = null, global = null }) {
+  const { dialog, esc, toast, pickFile } = H, copy = !a.own && !global && !a.appAdmin, urlApp = !!global && !!a.url;
+  let src = null; if (!copy && !global) { try { src = await load(); } catch (er) { toast('⚠ ' + esc(er.message)); return; } }
+  if (copy || (global && !urlApp)) try { a = { ...a, html: await appFullHtml(a.html) }; } catch (er) { toast('⚠ ' + esc(er.message)); return; } // eingebaute App: ganze Datei holen (die für alle geänderte Fassung)
+  let gver = []; if (global) try { gver = await global.versions(); } catch (e) { }
+  const orig = copy || global ? a.html : src.doc.html, oldM = readManifest(orig).m || a.m || { events: [] }, versions = copy || global ? [] : (src.doc.versions || []);
   let cur = copy ? setManifest(orig, { name: `${oldM.name} (eigene)`.slice(0, 60) }) : orig; // die aktuelle Fassung (geprüft oder Ausgang)
+  if (global) drafts = null; // Änderungen für alle: ohne Entwurf
   let promptBase = cur, res = null, changed = copy, note = copy ? 'eigene Kopie' : '';
   let draftId = draft?.lpid || null, dTimer = null, curRes = null, restoring = false, fin = false; // Entwurf der Änderung (siehe dsave)
   const kb = h => Math.round(new Blob([h]).size / 1024);
-  const d = dialog(`✎ ${esc(oldM.icon || '🧩')} ${esc(oldM.name)} ${copy ? '– als eigene Kopie anpassen' : 'anpassen'}`, `<div class="pa-steps">
+  const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  const d = dialog(`✎ ${esc(oldM.icon || '🧩')} ${esc(oldM.name)} ${copy ? '– als eigene Kopie anpassen' : global ? '– für alle Lehrkräfte ändern' : 'anpassen'}`, `<div class="pa-steps">
     ${copy ? '<p class="help">Eingebaute Apps bleiben für alle unverändert – du passt eine <b>eigene Kopie</b> an, die nur du siehst.</p>' : ''}
-    <div class="ed-tabs" role="tablist"><button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button><button class="btn sm" data-tab="st">📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length})</button>` : ''}</div>
-    <div data-p="ki">
+    ${a.appAdmin ? `<p class="help">🛡 Du bist <b>App-Admin</b>: Deine Änderung erreicht alle, mit denen ${esc(a.from || 'die Besitzerin')} die App geteilt hat, und ihre eigene Fassung.</p>` : ''}
+    ${global ? `<div class="pa-global"><p class="help">🛡 Als Admin änderst du die eingebaute App <b>für alle Lehrkräfte</b>${urlApp ? ' – bei dieser App mit eigener Adresse den <b>Steckbrief</b> und den <b>Demo-Lernpfad</b> (den Code ändert ihr Repository)' : ''}. Lernpfade, Einheiten und Prüfungen nutzen beim nächsten Öffnen die neue Fassung.
+      ${a.override ? `<br>Zuletzt geändert ${when(a.override.updated * 1000)}${a.override.by ? ' von ' + esc(a.override.by) : ''}.` : ''}</p>
+      ${a.newBase ? `<p class="warn" id="enew">🆕 Es gibt eine <b>neue mitgelieferte Fassung</b> der App. Du kannst sie übernehmen (deine Änderungen bleiben unter „Versionen“) oder deine Fassung behalten.
+        <span class="btns" style="justify-content:flex-start"><button class="btn sm pri" id="eneu">Neue Fassung übernehmen</button><button class="btn sm" id="ekeep">Meine Fassung behalten</button></span></p>` : ''}
+      <div class="btns" style="justify-content:flex-start">${a.override ? '<button class="btn sm ghost danger" id="ereset" title="Die geänderte Fassung verwerfen – alle nutzen wieder die mitgelieferte (deine bleibt unter „Versionen“)">↶ Auf Original zurücksetzen</button>' : ''}<button class="btn sm ghost" id="eown" title="Eine Kopie nur für dich – die App bleibt für alle unverändert">Stattdessen eigene Kopie anpassen</button></div></div>` : ''}
+    <div class="ed-tabs" role="tablist">${urlApp ? '' : '<button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button>'}<button class="btn sm" data-tab="st"${urlApp ? ' aria-pressed="true"' : ''}>📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length || gver.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length || gver.length})</button>` : ''}</div>
+    <div data-p="ki"${urlApp ? ' hidden' : ''}>
       <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="ecopy">✨ KI-Prompt generieren</button><button class="btn" id="echeck" title="Die KI gleicht die ganze App mit allen Regeln von probe ab und passt nur an, was nicht passt – z. B. für Apps, die vor neuen Regeln gebaut wurden">🔎 Prüf-Prompt</button><span class="help" id="esize"></span></div>
       <p class="help" id="edraft"></p>
@@ -181,7 +213,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
       <label class="f">Antwort der KI<textarea id="eh" rows="6" class="mono" spellcheck="false" placeholder="&lt;&lt;&lt;&lt;&lt;&lt;&lt; SUCHEN … ======= … &gt;&gt;&gt;&gt;&gt;&gt;&gt; ERSETZEN   – oder die komplette HTML-Datei"></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="efile">⤒ HTML-Datei wählen</button><button class="btn" id="eapply">Übernehmen und prüfen</button></div>
     </div>
-    <div data-p="st" hidden>
+    <div data-p="st"${urlApp ? '' : ' hidden'}>
       <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label></div>
       <div class="row pa-row"><label class="f">Fach<select id="sf"><option value="">alle Fächer</option>${faecher.map(f => `<option>${esc(f)}</option>`).join('')}</select></label><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
       <label class="f">Beschreibung<textarea id="sb" rows="2" maxlength="600"></textarea></label>
@@ -190,7 +222,8 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     </div>
     <div data-p="demo" hidden><p class="help">Der Demo-Lernpfad stellt die App vor („▶ Demo“). Du bearbeitest ihn wie einen Lernpfad: links die App, rechts der Editor.</p>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="edemo">✎ Demo-Lernpfad bearbeiten</button></div></div>
-    <div data-p="ver" hidden>${versions.map((v, i) => `<div class="pa-ver"><span>${new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}${v.v ? ` · Version ${esc(v.v)}` : ''}${v.note ? ` · ${esc(v.note)}` : ''}</span><button class="btn sm" data-ver="${i}">↶ wiederherstellen</button></div>`).join('')}
+    <div data-p="ver" hidden>${versions.map((v, i) => `<div class="pa-ver"><span>${when(v.at)}${v.v ? ` · Version ${esc(v.v)}` : ''}${v.note ? ` · ${esc(v.note)}` : ''}</span><button class="btn sm" data-ver="${i}">↶ wiederherstellen</button></div>`).join('')}
+      ${gver.map(v => `<div class="pa-ver"><span>${when(v.at * 1000)}${v.by_kuerzel ? ' · ' + esc(v.by_kuerzel) : ''}</span><button class="btn sm" data-sver="${v.id}">↶ für alle wiederherstellen</button></div>`).join('')}
       <p class="help">Beim Speichern bleiben die letzten 5 Fassungen erhalten.</p></div>
     <div id="eres"></div><div class="err" id="err"></div>
     <div class="btns"><button class="btn ghost danger" id="edel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn" id="ecmp" disabled>👁 Vorher / Nachher</button><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
@@ -221,7 +254,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   const take = async (html, what, file = '') => {
     E('#eres').innerHTML = busyHtml(`${file ? file + ' · ' : ''}prüfe die App (probe-Check)`); E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
     E('#eapply').disabled = E('#efile').disabled = true; await paint();
-    let r; try { r = await checkApp(html); } finally { E('#eapply').disabled = E('#efile').disabled = false; } cur = html; changed = true; note = what; res = curRes = r; size(); if (drafts && !restoring) dsave(); // auch eine geprüfte, noch nicht gespeicherte Fassung bleibt im Entwurf
+    let r; try { r = urlApp ? { ...readManifest(html), ok: !!readManifest(html).m && !readManifest(html).errors.length } : await checkApp(html); } finally { E('#eapply').disabled = E('#efile').disabled = false; } cur = html; changed = true; note = what; res = curRes = r; size(); if (drafts && !restoring) dsave(); // auch eine geprüfte, noch nicht gespeicherte Fassung bleibt im Entwurf
     const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
     E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -260,11 +293,21 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
       onDone: async () => { bd.hidden = false; if (!last) return;
         const T = await import('../vendor/pathfinder/core/pftext.js'), out = {};
         const txt = T.docToText(last, { palettes: [{ n: 'Standard' }], plugins: [pappPlugin], figures: {} }, out);
-        const raster = Object.keys(out.attachments || {}).length; // Rasterbilder lassen sich nicht als Text speichern → dann das Dokument selbst
-        take(setManifest(cur, raster ? { lernpfad: last, demo: undefined, lernpfadText: undefined } : { demo: txt, lernpfadText: undefined, lernpfad: undefined }), 'Demo-Lernpfad geändert'); } });
+        // gespeichert wird das Dokument selbst (mit Design, Farben, Bildern – das Textformat kennt eigene Farben nicht und die Demo bekäme sonst wieder das Design der App);
+        // der Text bleibt dazu für die KI-Prompts (Beispiel-Aufgaben der App)
+        take(setManifest(cur, { lernpfad: last, demo: txt.length <= 60000 ? txt : undefined, lernpfadText: undefined }), 'Demo-Lernpfad geändert'); } });
   };
   d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (b) { const v = versions[+b.dataset.ver]; take(v.html, 'Fassung vom ' + new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })); } });
   E('#ecmp').onclick = () => compareApps(H, orig, cur);
+  if (global) { // Admin: Original wiederherstellen, frühere Fassung für alle, neue mitgelieferte Fassung
+    const done = msg => { fin = true; dropCache(); d.close(); toast(msg); onDone?.(); };
+    const act = async (p, msg, ask) => { if (ask && !confirm(ask)) return; try { await global.act(p); done(msg); } catch (er) { E('#err').textContent = er.message; } };
+    if (E('#ereset')) E('#ereset').onclick = () => act({ reset: true }, '↶ Wieder die mitgelieferte Fassung – für alle', 'Für alle Lehrkräfte wieder die mitgelieferte Fassung verwenden? Deine Fassung bleibt unter „Versionen“.');
+    if (E('#eneu')) E('#eneu').onclick = () => act({ reset: true }, '✓ Neue mitgelieferte Fassung übernommen', 'Die neue mitgelieferte Fassung für alle übernehmen? Deine bisherigen Änderungen bleiben unter „Versionen“ und lassen sich wiederherstellen.');
+    if (E('#ekeep')) E('#ekeep').onclick = () => act({ ack: true, base_hash: a.origHash }, '✓ Deine Fassung bleibt');
+    E('#eown').onclick = () => { fin = true; d.close(); global.ownCopy(); };
+    d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-sver]'); if (b) act({ restore: +b.dataset.sver }, '↶ Frühere Fassung gilt wieder für alle', 'Diese Fassung für alle Lehrkräfte wiederherstellen?'); });
+  }
   // Entwurf wiederherstellen
   if (draft) {
     const D = draft.doc; E('#ew').value = D.wish || ''; E('#eh').value = D.answer || '';
@@ -273,7 +316,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     promptBase = D.base === '=cur' ? cur : D.base || orig;
   }
   // Beim Öffnen: probe-Check mit den aktuellen Regeln – ältere Apps kennen neue Regeln (z. B. Prüfungsmodus, hell/dunkel) noch nicht
-  if (!curRes) { const h = cur; checkApp(h).then(r => { if (cur !== h) return; curRes = r; if (!r.errors.length && !r.warnings.length) return; if (E('#eres').innerHTML.trim()) return;
+  if (!curRes && !urlApp) { const h = cur; checkApp(h).then(r => { if (cur !== h) return; curRes = r; if (!r.errors.length && !r.warnings.length) return; if (E('#eres').innerHTML.trim()) return;
     E('#eres').innerHTML = `<div class="pa-oldcheck"><p class="${r.errors.length ? 'bad' : 'warn'}">ℹ probe-Check mit den aktuellen Regeln für probe-Apps: ${r.errors.length ? `${r.errors.length} Fehler` : ''}${r.errors.length && r.warnings.length ? ', ' : ''}${r.warnings.length ? `${r.warnings.length} Hinweis${r.warnings.length === 1 ? '' : 'e'}` : ''} – vermutlich ist die App älter als die neuen Regeln.${r.m && !r.m.pruefungsmodus ? ' Ohne Prüfungsmodus lässt sie sich nicht in Prüfungen verwenden.' : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length ? `<ul class="warn">${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="eold">📋 Korrektur-Prompt kopieren</button><span class="help">mit allen Regeln und dem ganzen Code – in eine KI einfügen, die Antwort oben bei „Antwort der KI“ einfügen und „Übernehmen und prüfen“</span></div></div>`;
@@ -284,8 +327,10 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     const m = res.m, gone = oldM.events.map(e => e.name).filter(n => !m.events.some(e => e.name === n));
     if (gone.length && !confirm(`Diese Ereignisse gibt es in der neuen Fassung nicht mehr: ${gone.join(', ')}.\nLernpfade, die sie benutzen, können diese App-Aufgaben dann nicht mehr lösen. Trotzdem speichern?`)) { E('#go').disabled = false; return; }
     const meta = m.fach ? { fach: m.fach.split(',')[0].trim() } : {};
+    if (global && !confirm(`„${m.name}“ für alle Lehrkräfte ändern?`)) { E('#go').disabled = false; E('.pa-busy')?.remove(); return; }
     try {
-      if (copy) await save(null, { form: 'app', title: m.name, html: cur, meta });
+      if (global) await global.save({ html: urlApp ? undefined : cur, manifest: rawManifest(cur), base_hash: a.origHash, note });
+      else if (copy) await save(null, { form: 'app', title: m.name, html: cur, meta });
       else { // die letzten 5 Fassungen – aber zusammen höchstens etwa 24 MB, damit das Speichern auch bei großen Apps sicher klappt
         let V = [{ html: orig, at: Date.now(), v: oldM.version, note: '' }, ...versions].slice(0, 5), sum = cur.length;
         V = V.filter(v => (sum += v.html.length) <= 24e6);
@@ -293,8 +338,8 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
       }
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; E('.pa-busy')?.remove(); return; }
     clearTimeout(dTimer); fin = true; if (draftId) try { await drafts.del(draftId); } catch (e) { }
-    dropCache(); d.close(); toast(`✓ „${esc(m.name)}“ gespeichert`);
-    if (!copy && lernpfade) relink(H, { appId: a.id, html: cur, m, gone, lernpfade, saveLernpfad });
+    dropCache(); d.close(); toast(global ? `✓ „${esc(m.name)}“ für alle geändert` : `✓ „${esc(m.name)}“ gespeichert`);
+    if (!copy && !global && lernpfade) relink(H, { appId: a.id, html: cur, m, gone, lernpfade, saveLernpfad });
     onDone?.();
   };
 }

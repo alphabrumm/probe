@@ -69,11 +69,14 @@ export async function viewUnterricht(H) {
    Der Server sieht nur Titel, Art und wer mit wem teilt. Lehrkräfte sehen voneinander nur Kürzel und Namen. ---------- */
 const shWho = x => x.scope === 'lk' ? `mit ${x.to_kuerzel || '?'}${x.to_name ? ` (${x.to_name})` : ''}` : x.scope === 'fs' ? `mit der Fachschaft ${x.fs_name || ''}` : 'mit allen Lehrkräften';
 async function shareLp(H, id, { app = false } = {}) {
-  const { api, esc, toast, dialog, S, K } = H;
+  const { api, esc, toast, dialog, S, K, withBusy } = H;
   let T, M, item, d;
   try { [T, M, { item }] = await Promise.all([api('lps_targets'), api('lps_mine'), api('lp_get', { id })]); d = await K.open(S.priv, item.doc_enc); } catch (er) { toast('⚠ ' + esc(er.message), 6000); return; }
   const mine = M.items.filter(x => +x.lp_id === id), F = T.fachschaften, U = T.users;
-  const dl = dialog(`📤 „${esc(item.title || 'ohne Titel')}“ teilen`, (app ? `<p class="help">Die anderen können die App <b>nutzen</b> – Lernpfade und Challenges damit bauen, die Demo ansehen –, aber <b>nicht bearbeiten</b>.
+  // eine App hat für alle Freigaben denselben Schlüssel – so können App-Admins alle Freigaben auf einmal neu verschlüsseln
+  const appShares = app ? mine.filter(x => x.form === 'app').sort((p, q) => p.created - q.created || p.id - q.id) : [];
+  let ADM = []; if (app) try { ADM = (await api('lps_admins', { lp_id: id })).admins; } catch (e) { }
+  const dl = dialog(`📤 „${esc(item.title || 'ohne Titel')}“ teilen`, (app ? `<p class="help">Die anderen können die App <b>nutzen</b> – Lernpfade und Challenges damit bauen, die Demo ansehen –, aber <b>nicht bearbeiten</b> (außer App-Admins, siehe unten).
       Speicherst du eine neue Fassung, bekommen sie sie automatisch. Verschlüsselt – nur die Empfänger können die App öffnen.</p>` : `<p class="help">Geteilt wird eine <b>Kopie</b>: Die anderen übernehmen sie in ihre Lernpfade und können sie dort ändern, ohne dass sich deiner ändert.
       Verschlüsselt – nur die Empfänger können den Lernpfad öffnen. Änderst du ihn später, teilst du ihn einfach noch einmal (die Kopie wird ersetzt).</p>`) + `
     <div class="sh-opts">
@@ -84,6 +87,10 @@ async function shareLp(H, id, { app = false } = {}) {
       <label class="sh-o"><input type="radio" name="sc" value="alle"${U.length ? '' : ' disabled'}><span><b>🏫 Für alle teilen</b><span class="help">${U.length === 1 ? 'die eine weitere Lehrkraft' : `alle ${U.length} Lehrkräfte`} mit Konto – wer später dazukommt, bekommt ${app ? 'sie' : 'ihn'} auch</span></span></label>
     </div>
     ${mine.length ? `<h3 style="margin:16px 0 6px">Schon geteilt</h3>${mine.map(x => `<div class="sh-row"><span>${esc(shWho(x))} · ${app ? `${+x.n} Lehrkr${+x.n === 1 ? 'aft' : 'äfte'}` : `${+x.taken} von ${+x.n} übernommen`} · ${esc(new Date(x.updated * 1000).toLocaleDateString('de-DE'))}</span><button class="btn sm ghost danger" data-unshare="${x.id}">zurückziehen</button></div>`).join('')}` : ''}
+    ${app && U.length ? `<details class="sh-adm"${ADM.length ? ' open' : ''}><summary><b>🛡 App-Admins</b> (${ADM.length}) – dürfen Code, Steckbrief, Demo und Design für alle ändern</summary>
+      <p class="help">App-Admins bekommen die App geteilt (falls noch nicht) und sehen bei ihr „✎ Bearbeiten“. Ihre Änderungen erreichen alle Empfänger und kommen auch in deine Fassung (deine bisherige bleibt unter „Versionen“). Teilen und App-Admins ernennen kannst nur du.</p>
+      <div class="stack" style="gap:4px">${U.map(u => `<label class="pref"><input type="checkbox" data-adm="${u.id}"${ADM.includes(+u.id) ? ' checked' : ''}><span>${esc(u.kuerzel)}${u.name ? ' – ' + esc(u.name) : ''}</span></label>`).join('')}</div>
+      <div class="btns" style="justify-content:flex-start"><button class="btn" id="admGo">App-Admins speichern</button></div></details>` : ''}
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go"${U.length ? '' : ' disabled'}>Teilen</button></div>`);
   const E = s => $(s, dl.el);
   dl.el.addEventListener('change', ev => { if (ev.target.id === 'shU') E('[value=lk]').checked = true; if (ev.target.id === 'shF') E('[value=fs]').checked = true; });
@@ -101,13 +108,33 @@ async function shareLp(H, id, { app = false } = {}) {
     E('#go').disabled = true; E('#err').textContent = '';
     try {
       const dd = { ...d }; delete dd.versions; if (dd.lernpfad) { dd.lernpfad = { ...dd.lernpfad }; delete dd.lernpfad.versions; } // geteilt wird nur die aktuelle Fassung
-      const k = K.newExamKey(), doc_enc = await K.sealExamDoc(k, dd);
+      const k = appShares.length ? (await K.open(S.priv, appShares[0].owner_key)).k : K.newExamKey(), doc_enc = await K.sealExamDoc(k, dd);
       const keys = await Promise.all(rec.map(async u => ({ user_id: +u.id, key_enc: await K.seal(u.pub_key, { k }) })));
       let meta; try { meta = item.meta ? JSON.parse(item.meta) : undefined; } catch (e) { }
       const r = await api('lps_save', { lp_id: id, scope: sc, target, title: item.title, form: item.form, meta, doc_enc, owner_key: await K.seal(S.keys.pub_key, { k }), keys });
       dl.close(); toast(`✓ Geteilt ${esc(sc === 'lk' ? 'mit ' + rec[0].kuerzel : sc === 'fs' ? 'mit der Fachschaft ' + f.name : 'mit allen')} (${r.n} Lehrkr${r.n === 1 ? 'aft' : 'äfte'})`);
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
+  if (E('#admGo')) E('#admGo').onclick = async () => {
+    const want = [...dl.el.querySelectorAll('[data-adm]')].filter(c => c.checked).map(c => +c.dataset.adm); E('#admGo').disabled = true; E('#err').textContent = '';
+    try { await withBusy('App-Admins werden eingerichtet …', () => setAppAdmins(H, id, item, d, want, U)); dl.close(); toast(want.length ? `✓ ${want.length} App-Admin${want.length === 1 ? '' : 's'}` : '✓ Keine App-Admins mehr'); }
+    catch (er) { E('#err').textContent = er.message; E('#admGo').disabled = false; }
+  };
+}
+/** App-Admins festlegen: wer die App noch nicht hat, bekommt sie geteilt; Freigaben mit eigenem Schlüssel (von früher) werden auf den gemeinsamen umgeschlüsselt */
+async function setAppAdmins(H, lpid, item, d, want, U) {
+  const { api, S, K } = H, dd = { ...d }; delete dd.versions;
+  let L = await api('lps_admins', { lp_id: lpid });
+  const kA = L.shares.length ? (await K.open(S.priv, L.shares[0].owner_key)).k : K.newExamKey();
+  const has = new Set(L.shares.flatMap(s => s.keys.map(k => +k.user_id)));
+  let meta; try { meta = item.meta ? JSON.parse(item.meta) : undefined; } catch (e) { }
+  for (const uid of want.filter(u => !has.has(u))) { const u = U.find(x => +x.id === uid); if (!u) continue; // noch nicht geteilt → mit dieser Lehrkraft teilen
+    await api('lps_save', { lp_id: lpid, scope: 'lk', target: uid, title: item.title, form: 'app', meta, doc_enc: await K.sealExamDoc(kA, dd), owner_key: await K.seal(S.keys.pub_key, { k: kA }), keys: [{ user_id: uid, key_enc: await K.seal(u.pub_key, { k: kA }) }] }); }
+  L = await api('lps_admins', { lp_id: lpid }); const rekey = [];
+  for (const s of L.shares) { const { k } = await K.open(S.priv, s.owner_key); if (k === kA) continue;
+    rekey.push({ id: s.id, doc_enc: await K.sealExamDoc(kA, dd), owner_key: await K.seal(S.keys.pub_key, { k: kA }), keys: await Promise.all(s.keys.map(async x => ({ user_id: +x.user_id, key_enc: await K.seal(x.pub_key, { k: kA }) }))) }); }
+  await api('lps_admins_set', { lp_id: lpid, users: want, rekey });
+  PA.dropCache();
 }
 /** „Mit dir geteilt“ über den eigenen Lernpfaden */
 async function drawInbox(H) {
@@ -237,7 +264,7 @@ async function drawAppList(H) {
   el.innerHTML = `<div class="tiles">${DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target)).map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
     <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${(a.kind === 'html' || a.own || a.file) && !a.shared ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
+      : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
   if ($('#paOwn')) $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
 }
 /** Entwürfe von Apps (neu oder Änderung): verschlüsselt in den eigenen Lernpfaden (form 'app', nur ohne Steckbrief-HTML) */
@@ -297,6 +324,15 @@ async function appAction(H, what, appId, art = 'lernpfad') {
     PA.dropCache(); toast('Ausgeblendet – im Nutzermenü holst du Beispiel-Apps wieder zurück.'); return drawAppList(H);
   }
   if (what === 'hide') { if (!confirm(`„${a.name}“ ausblenden? Lernpfade, die du damit gebaut hast, funktionieren weiter.`)) return; await H.api('lps_state', { id: a.sid, state: 'ausgeblendet' }); PA.dropCache(); return drawAppList(H); }
+  if (what === 'edit' && a.builtin && C.admin && a.kind === 'html' && !a.ownCopy) // Admin: eingebaute App für alle ändern (oder doch eine eigene Kopie)
+    return PA.editAppDialog(H, a, { faecher: C.faecher, onDone: () => drawAppList(H), global: {
+      versions: async () => (await H.api('adm_papp_versions', { app: a.id })).items,
+      save: p => H.api('adm_papp_override', { app: a.id, kind: a.url ? 'url' : 'file', ...p }),
+      act: p => H.api('adm_papp_override', { app: a.id, ...p }),
+      ownCopy: () => PA.editAppDialog(H, a, { faecher: C.faecher, onDone: () => drawAppList(H), save: (id, d) => saveLp(H, id, d) }) } });
+  if (what === 'edit' && a.appAdmin) // App-Admin einer geteilten App: ändert sie für alle Empfänger (und die Besitzerin)
+    return PA.editAppDialog(H, a, { faecher: C.faecher, onDone: () => drawAppList(H), load: async () => ({ id: a.appLp, doc: a.appDoc }), lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d),
+      save: async (id, d) => { const dd = { ...d }; delete dd.versions; await H.api('lps_admin_update', { lp_id: a.appLp, title: plain(d.title), doc_enc: await H.K.sealExamDoc(a.appKey, dd) }); return id; } });
   if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher, drafts: draftApi(H), draft: (C.drafts || []).find(x => x.kind === 'aenderung' && x.target === a.id) || null,
     load: async () => { const { item } = await H.api('lp_get', { id: a.lpid }); return { id: a.lpid, doc: await H.K.open(H.S.priv, item.doc_enc) }; },
     save: async (id, d) => { const r = await saveLp(H, id, d); if (id) await updateAppShares(H, id, d); return r; }, lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });

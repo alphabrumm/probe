@@ -489,3 +489,5 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 @keyframes pa-hg { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 @keyframes pa-dots { from { width: 0; } to { width: 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .pa-busy .pa-hg, .pa-busy .pa-dots::after { animation: none; } }
+.pa-global { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--accent, #4e81ba) 6%, transparent); }
+.pa-global .btns { margin-top: 4px; }

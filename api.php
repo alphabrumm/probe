@@ -99,6 +99,9 @@ function apps_cfg(): ?array {
     return $o ?: null;
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
+/** eingebaute Apps, die ein Admin für alle ändern kann: Datei-Apps (ganz) bzw. Apps mit eigener Adresse (Steckbrief) – Dateien siehe appfile.php */
+const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'inspectormusic' => 'file',
+    'qpad' => 'url', 'flowpad' => 'url', 'hyperpad' => 'url', 'weos' => 'url'];
 const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {
     $a = probe_config()['apps_unterricht'] ?? []; $o = UAPPS;
@@ -1414,7 +1417,7 @@ case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empf
     $pdo->commit(); out(['id' => $sid, 'n' => count($keys)]);
 }
 case 'lps_mine': { // eigene geteilte Lernpfade; je Fachschaft/alle die Empfänger, denen der Schlüssel noch fehlt (neu hinzugekommen)
-    $u = teacher(); $st = db()->prepare('SELECT s.id, s.lp_id, s.scope, s.target, s.title, s.form, s.owner_key, s.created, s.updated, (SELECT COUNT(*) FROM lpshare_keys k WHERE k.share_id = s.id) AS n,
+    $u = teacher(); $st = db()->prepare('SELECT s.id, s.lp_id, s.scope, s.target, s.title, s.form, s.owner_key, s.created, s.updated, s.updated_by, (SELECT kuerzel FROM users WHERE id = s.updated_by) AS by_kuerzel, (SELECT COUNT(*) FROM lpshare_keys k WHERE k.share_id = s.id) AS n,
       (SELECT COUNT(*) FROM lpshare_keys k WHERE k.share_id = s.id AND k.state = \'uebernommen\') AS taken, u2.kuerzel AS to_kuerzel, u2.name AS to_name, f.name AS fs_name
       FROM lpshares s LEFT JOIN users u2 ON s.scope = \'lk\' AND u2.id = s.target LEFT JOIN fachschaften f ON s.scope = \'fs\' AND f.id = s.target WHERE s.owner_id = ? ORDER BY s.updated DESC');
     $st->execute([$u['id']]); $items = $st->fetchAll();
@@ -1434,12 +1437,51 @@ case 'lps_addkeys': { // neu hinzugekommene Empfänger (nur aus der Gruppe der F
 }
 case 'lps_update': { // neue Fassung für alle Empfänger (geteilte Apps: Nutzung, nicht Kopie) – Schlüssel und Status bleiben
     $u = teacher(); $doc = str($in, 'doc_enc', 40_000_000, true);
-    $st = db()->prepare('UPDATE lpshares SET doc_enc = ?, title = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$doc, str($in, 'title', 200), time(), (int)($in['id'] ?? 0), $u['id']]);
+    $st = db()->prepare('UPDATE lpshares SET doc_enc = ?, title = ?, updated = ?, updated_by = ? WHERE id = ? AND owner_id = ?'); $st->execute([$doc, str($in, 'title', 200), time(), $u['id'], (int)($in['id'] ?? 0), $u['id']]);
     if (!$st->rowCount()) fail('nicht gefunden', 404); out([]);
+}
+case 'lps_doc': { // Inhalt einer eigenen Freigabe (Besitzerin: Änderungen von App-Admins übernehmen)
+    $u = teacher(); $st = db()->prepare('SELECT doc_enc, owner_key, updated, updated_by FROM lpshares WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]);
+    out(['item' => $st->fetch() ?: fail('nicht gefunden', 404)]);
+}
+/* ---------- App-Admins einer eigenen, geteilten App: dürfen sie für alle Empfänger ändern. Alle Freigaben einer App haben denselben Schlüssel
+   (beim Teilen übernommen bzw. beim Ernennen angeglichen) – so kann ein App-Admin mit seinem Schlüssel jede Freigabe neu verschlüsseln. ---------- */
+case 'lps_admins': {
+    $u = teacher(); $lp = (int)($in['lp_id'] ?? 0); $own = db()->prepare("SELECT 1 FROM lpaths WHERE id = ? AND owner_id = ? AND form = 'app'"); $own->execute([$lp, $u['id']]); if (!$own->fetchColumn()) fail('nicht gefunden', 404);
+    $a = db()->prepare('SELECT user_id FROM lpshare_admins WHERE lp_id = ?'); $a->execute([$lp]);
+    $s = db()->prepare("SELECT id, owner_key, created FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app' ORDER BY created, id"); $s->execute([$lp, $u['id']]); $S = $s->fetchAll();
+    $k = db()->prepare('SELECT k.user_id, x.pub_key FROM lpshare_keys k JOIN users x ON x.id = k.user_id WHERE k.share_id = ?');
+    foreach ($S as &$x) { $k->execute([$x['id']]); $x['keys'] = $k->fetchAll(); }
+    out(['admins' => array_map('intval', $a->fetchAll(PDO::FETCH_COLUMN)), 'shares' => $S]);
+}
+case 'lps_admins_set': { // Besitzerin: App-Admins festlegen; Freigaben mit abweichendem Schlüssel vorher angleichen (rekey)
+    $u = teacher(); $lp = (int)($in['lp_id'] ?? 0); $pdo = db();
+    $own = $pdo->prepare("SELECT 1 FROM lpaths WHERE id = ? AND owner_id = ? AND form = 'app'"); $own->execute([$lp, $u['id']]); if (!$own->fetchColumn()) fail('nicht gefunden', 404);
+    $pdo->beginTransaction();
+    foreach ((array)($in['rekey'] ?? []) as $r) {
+        $sid = (int)($r['id'] ?? 0); $ok = $pdo->prepare("SELECT 1 FROM lpshares WHERE id = ? AND owner_id = ? AND lp_id = ? AND form = 'app'"); $ok->execute([$sid, $u['id'], $lp]); if (!$ok->fetchColumn()) fail('Freigabe nicht gefunden', 404);
+        $pdo->prepare('UPDATE lpshares SET doc_enc = ?, owner_key = ? WHERE id = ?')->execute([str($r, 'doc_enc', 40_000_000, true), str($r, 'owner_key', 4000, true), $sid]);
+        $up = $pdo->prepare('UPDATE lpshare_keys SET key_enc = ? WHERE share_id = ? AND user_id = ?');
+        foreach ((array)($r['keys'] ?? []) as $k) if (is_string($k['key_enc'] ?? null) && strlen($k['key_enc']) < 4000) $up->execute([$k['key_enc'], $sid, (int)($k['user_id'] ?? 0)]);
+    }
+    $rec = $pdo->prepare("SELECT DISTINCT k.user_id FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id WHERE s.lp_id = ? AND s.owner_id = ? AND s.form = 'app'"); $rec->execute([$lp, $u['id']]);
+    $R = array_map('intval', $rec->fetchAll(PDO::FETCH_COLUMN)); $want = array_values(array_unique(array_map('intval', (array)($in['users'] ?? []))));
+    foreach ($want as $w) if (!in_array($w, $R, true)) fail('App-Admins müssen die App geteilt bekommen haben.');
+    $pdo->prepare('DELETE FROM lpshare_admins WHERE lp_id = ?')->execute([$lp]);
+    $ins = $pdo->prepare('INSERT INTO lpshare_admins (lp_id, user_id, added) VALUES (?,?,?)'); foreach ($want as $w) $ins->execute([$lp, $w, time()]);
+    $pdo->commit(); out(['n' => count($want)]);
+}
+case 'lps_admin_update': { // App-Admin: neue Fassung für alle Freigaben der App (die Besitzerin übernimmt sie in ihre eigene beim nächsten Öffnen)
+    $u = teacher(); $lp = (int)($in['lp_id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
+    $ok = db()->prepare('SELECT 1 FROM lpshare_admins a JOIN lpshare_keys k ON k.user_id = a.user_id JOIN lpshares s ON s.id = k.share_id AND s.lp_id = a.lp_id WHERE a.lp_id = ? AND a.user_id = ?');
+    $ok->execute([$lp, $u['id']]); if (!$ok->fetchColumn()) fail('Du bist (nicht mehr) App-Admin dieser App.', 403);
+    $st = db()->prepare("UPDATE lpshares SET doc_enc = ?, title = ?, updated = ?, updated_by = ? WHERE lp_id = ? AND form = 'app' AND owner_id = (SELECT owner_id FROM lpaths WHERE id = ?)");
+    $st->execute([$doc, str($in, 'title', 200), time(), $u['id'], $lp, $lp]); out(['n' => $st->rowCount()]);
 }
 case 'lps_delete': { $u = teacher(); db()->prepare('DELETE FROM lpshares WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
 case 'lps_inbox': { // mit mir geteilt (ohne Inhalt)
-    $u = teacher(); $st = db()->prepare('SELECT s.id, s.scope, s.title, s.form, s.meta, s.updated, k.state, o.kuerzel, o.name, f.name AS fs_name FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id
+    $u = teacher(); $st = db()->prepare('SELECT s.id, s.lp_id, s.scope, s.title, s.form, s.meta, s.updated, k.state, o.kuerzel, o.name, f.name AS fs_name,
+      EXISTS (SELECT 1 FROM lpshare_admins a WHERE a.lp_id = s.lp_id AND a.user_id = k.user_id) AS app_admin FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id
       JOIN users o ON o.id = s.owner_id LEFT JOIN fachschaften f ON s.scope = \'fs\' AND f.id = s.target WHERE k.user_id = ? AND k.state <> \'ausgeblendet\' ORDER BY s.updated DESC');
     $st->execute([$u['id']]); out(['items' => $st->fetchAll()]);
 }
@@ -1533,7 +1575,48 @@ case 'papp_rules': { // Freigaben der Apps (Admin): je App { alle, faecher: [Nam
     foreach (db()->query('SELECT app_id, rule FROM papp_rules') as $x) $R[$x['app_id']] = json_decode($x['rule'], true);
     $f = db()->query('SELECT name FROM faecher WHERE aktiv = 1 ORDER BY sort, name')->fetchAll(PDO::FETCH_COLUMN);
     $m = db()->prepare('SELECT f.name FROM user_faecher x JOIN faecher f ON f.id = x.fach_id WHERE x.user_id = ?'); $m->execute([$u['id']]);
-    out(['rules' => (object)$R, 'faecher' => $f, 'meine' => $m->fetchAll(PDO::FETCH_COLUMN), 'me' => (int)$u['id']]);
+    $O = []; // eingebaute Apps, von einem Admin für alle geändert (Steckbrief; die Datei selbst liefert appfile.php)
+    foreach (db()->query('SELECT o.app_id, o.kind, o.manifest, o.hash, o.base_hash, o.updated, x.kuerzel FROM papp_override o LEFT JOIN users x ON x.id = o.updated_by') as $x)
+        $O[$x['app_id']] = ['kind' => $x['kind'], 'manifest' => $x['manifest'], 'hash' => $x['hash'], 'base_hash' => $x['base_hash'], 'updated' => (int)$x['updated'], 'by' => $x['kuerzel']];
+    out(['rules' => (object)$R, 'faecher' => $f, 'meine' => $m->fetchAll(PDO::FETCH_COLUMN), 'me' => (int)$u['id'], 'admin' => (bool)$u['is_admin'], 'overrides' => (object)$O]);
+}
+/* ---------- eingebaute Apps für alle ändern (Admin): Datei-Apps ganz (Code, Steckbrief, Demo), Apps mit eigener Adresse nur den Steckbrief ---------- */
+case 'adm_papp_override': {
+    $a = admin(); $id = str($in, 'app', 60, true); $kind = PAPP_BUILTIN[$id] ?? fail('Diese App lässt sich hier nicht ändern.');
+    $pdo = db(); $pdo->beginTransaction();
+    $cur = $pdo->prepare('SELECT * FROM papp_override WHERE app_id = ?'); $cur->execute([$id]); $c = $cur->fetch();
+    $keep = function () use ($pdo, $c, $id) { // bisherige Fassung aufheben (die letzten 5)
+        if (!$c) return;
+        $pdo->prepare('INSERT INTO papp_override_ver (app_id, kind, html, manifest, hash, base_hash, at, by_id, note) VALUES (?,?,?,?,?,?,?,?,?)')
+            ->execute([$id, $c['kind'], $c['html'], $c['manifest'], $c['hash'], $c['base_hash'], $c['updated'], $c['updated_by'], null]);
+        $pdo->prepare('DELETE FROM papp_override_ver WHERE app_id = ? AND id NOT IN (SELECT id FROM papp_override_ver WHERE app_id = ? ORDER BY at DESC, id DESC LIMIT 5)')->execute([$id, $id]);
+    };
+    if (!empty($in['ack'])) { // neue mitgelieferte Fassung gesehen – die geänderte Fassung bleibt
+        $b = preg_match('~^[0-9a-f]{8,64}$~', (string)($in['base_hash'] ?? '')) ? $in['base_hash'] : fail('Prüfwert fehlt');
+        $pdo->prepare('UPDATE papp_override SET base_hash = ? WHERE app_id = ?')->execute([$b, $id]); $pdo->commit(); out([]);
+    }
+    if (!empty($in['reset'])) { $keep(); $pdo->prepare('DELETE FROM papp_override WHERE app_id = ?')->execute([$id]); $pdo->commit(); out([]); }
+    if (isset($in['restore'])) { // eine frühere Fassung wieder aktuell machen
+        $v = $pdo->prepare('SELECT * FROM papp_override_ver WHERE id = ? AND app_id = ?'); $v->execute([(int)$in['restore'], $id]); $r = $v->fetch() ?: fail('Fassung nicht gefunden', 404);
+        $keep(); $pdo->prepare('DELETE FROM papp_override_ver WHERE id = ?')->execute([$r['id']]);
+        $pdo->prepare('INSERT OR REPLACE INTO papp_override (app_id, kind, html, manifest, hash, base_hash, updated, updated_by) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([$id, $r['kind'], $r['html'], $r['manifest'], $r['hash'], $r['base_hash'], time(), $a['id']]);
+        $pdo->commit(); out([]);
+    }
+    $man = str($in, 'manifest', 2_000_000, true); $mj = json_decode($man, true);
+    if (!is_array($mj) || !is_string($mj['name'] ?? null)) fail('Der Steckbrief der App ist ungültig.');
+    $html = $kind === 'file' ? str($in, 'html', 12_500_000, true) : null;
+    if ($html !== null && !preg_match('~id\s*=\s*["\']probe-app["\']~', $html)) fail('In der Datei steckt kein Steckbrief (probe-app).');
+    $hash = substr(hash('sha256', ($html ?? '') . "\n" . $man), 0, 20); $base = preg_match('~^[0-9a-f]{8,64}$~', (string)($in['base_hash'] ?? '')) ? $in['base_hash'] : null;
+    $keep();
+    $pdo->prepare('INSERT OR REPLACE INTO papp_override (app_id, kind, html, manifest, hash, base_hash, updated, updated_by) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$id, $kind, $html, $man, $hash, $base, time(), $a['id']]);
+    $pdo->commit(); out(['hash' => $hash]);
+}
+case 'adm_papp_versions': {
+    admin(); $id = str($in, 'app', 60, true);
+    $st = db()->prepare('SELECT v.id, v.at, v.hash, x.kuerzel AS by_kuerzel FROM papp_override_ver v LEFT JOIN users x ON x.id = v.by_id WHERE v.app_id = ? ORDER BY v.at DESC, v.id DESC'); $st->execute([$id]);
+    out(['items' => $st->fetchAll()]);
 }
 case 'adm_papp_rule': {
     $a = admin(); $id = str($in, 'app', 60, true); if (!preg_match('~^[a-z0-9_-]{2,60}$~', $id)) fail('App unbekannt');

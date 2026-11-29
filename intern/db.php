@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 33;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 34;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -521,6 +521,27 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE coaching_notes2 RENAME TO coaching_notes;
         CREATE INDEX coaching_notes_c ON coaching_notes(coaching_id, owner_id);
         PRAGMA user_version = 33;
+        SQL);
+    }
+    if ($v < 34) { // App-Admins: eingebaute Apps durch Admins für alle geändert; eigene Apps mit weiteren App-Admins
+        $pdo->exec(<<<SQL
+        CREATE TABLE papp_override (                                   -- eingebaute App, von einem Admin für alle geändert
+            app_id TEXT PRIMARY KEY, kind TEXT NOT NULL,                -- 'file': ganze HTML-Datei · 'url': nur Steckbrief (App mit eigener Adresse)
+            html TEXT, manifest TEXT NOT NULL, hash TEXT NOT NULL,
+            base_hash TEXT,                                            -- Prüfwert der mitgelieferten Fassung beim Ändern (neue Original-Fassung erkennen)
+            updated INTEGER NOT NULL, updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+        );
+        CREATE TABLE papp_override_ver (                               -- die letzten 5 Fassungen je App
+            id INTEGER PRIMARY KEY, app_id TEXT NOT NULL, kind TEXT NOT NULL, html TEXT, manifest TEXT NOT NULL, hash TEXT NOT NULL, base_hash TEXT,
+            at INTEGER NOT NULL, by_id INTEGER REFERENCES users(id) ON DELETE SET NULL, note TEXT
+        );
+        CREATE INDEX papp_override_ver_a ON papp_override_ver(app_id, at);
+        CREATE TABLE lpshare_admins (                                  -- weitere App-Admins einer geteilten eigenen App (dürfen sie für alle ändern)
+            lp_id INTEGER NOT NULL REFERENCES lpaths(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            added INTEGER NOT NULL, PRIMARY KEY (lp_id, user_id)
+        );
+        ALTER TABLE lpshares ADD COLUMN updated_by INTEGER;            -- wer die geteilte Fassung zuletzt geändert hat (Besitzerin oder App-Admin)
+        PRAGMA user_version = 34;
         SQL);
     }
 }
