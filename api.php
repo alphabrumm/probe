@@ -39,6 +39,10 @@ session_start();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Nur POST', 405);
 if (!str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) fail('JSON erwartet', 415);
+// große Lernpfade mit Apps (bis 12 MB je App): mehr Speicher versuchen; zu große Anfragen verwirft PHP stillschweigend → klar melden
+@ini_set('memory_limit', '512M');
+$pmax = (function (string $v): int { $n = (int)$v; $u = strtolower(substr(trim($v), -1)); return $u === 'g' ? $n << 30 : ($u === 'm' ? $n << 20 : ($u === 'k' ? $n << 10 : $n)); })((string)ini_get('post_max_size'));
+if ($pmax > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $pmax) fail('Zu groß für den Webspace: höchstens ' . round($pmax / 1048576) . ' MB auf einmal (post_max_size). Die App oder der Lernpfad ist zu groß – Bilder und Töne verkleinern oder den Hoster bitten, post_max_size zu erhöhen.', 413);
 $in = json_decode((string)file_get_contents('php://input'), true);
 if (!is_array($in)) fail('Ungültige Anfrage');
 $a = (string)($in['a'] ?? '');
@@ -1240,7 +1244,7 @@ case 'lp_list': { $u = teacher(); $st = db()->prepare('SELECT id, title, form, m
     out(['items' => array_map(fn($x) => ['meta' => json_decode((string)$x['meta'], true) ?: null] + $x, $st->fetchAll()), 'apps' => uapps()]); }
 case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT * FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('Lernpfad nicht gefunden', 404)]); }
 case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im Klartext für die Liste
-    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 20_000_000, true);
+    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
     $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200)]);
@@ -1263,7 +1267,7 @@ case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empf
     $pdo = db(); $scope = in_array($in['scope'] ?? '', ['lk', 'fs', 'alle'], true) ? $in['scope'] : fail('Empfänger fehlt');
     $target = $scope === 'alle' ? null : (int)($in['target'] ?? 0); $lp = (int)($in['lp_id'] ?? 0) ?: null;
     if ($scope === 'fs' && !in_array($target, array_map(fn($f) => (int)$f['id'], lps_my_fs((int)$u['id'])), true)) fail('Diese Fachschaft gehört nicht zu dir.');
-    $doc = str($in, 'doc_enc', 20_000_000, true); $ok = str($in, 'owner_key', 4000, true);
+    $doc = str($in, 'doc_enc', 40_000_000, true); $ok = str($in, 'owner_key', 4000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
     $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null]), JSON_UNESCAPED_UNICODE) : null;
     $allowed = array_map(fn($x) => (int)$x['id'], lps_members($scope, $target, (int)$u['id']));
@@ -1297,7 +1301,7 @@ case 'lps_addkeys': { // neu hinzugekommene Empfänger (nur aus der Gruppe der F
     out(['n' => $n]);
 }
 case 'lps_update': { // neue Fassung für alle Empfänger (geteilte Apps: Nutzung, nicht Kopie) – Schlüssel und Status bleiben
-    $u = teacher(); $doc = str($in, 'doc_enc', 20_000_000, true);
+    $u = teacher(); $doc = str($in, 'doc_enc', 40_000_000, true);
     $st = db()->prepare('UPDATE lpshares SET doc_enc = ?, title = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$doc, str($in, 'title', 200), time(), (int)($in['id'] ?? 0), $u['id']]);
     if (!$st->rowCount()) fail('nicht gefunden', 404); out([]);
 }
@@ -1464,7 +1468,7 @@ case 'ut_start': { // Unterrichtseinheit starten: Lernpfad, mit dem Klassenschl�
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null;
     $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
-    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started) VALUES (?,?,?,?,?,'laeuft',?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 20_000_000, true), $t, time()]);
+    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started) VALUES (?,?,?,?,?,'laeuft',?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, time()]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen

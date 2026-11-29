@@ -220,9 +220,9 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     const meta = m.fach ? { fach: m.fach.split(',')[0].trim() } : {};
     try {
       if (copy) await save(null, { form: 'app', title: m.name, html: cur, meta });
-      else { // die letzten 5 Fassungen – aber zusammen höchstens etwa 6 MB, damit das Speichern auch bei großen Apps sicher klappt
+      else { // die letzten 5 Fassungen – aber zusammen höchstens etwa 24 MB, damit das Speichern auch bei großen Apps sicher klappt
         let V = [{ html: orig, at: Date.now(), v: oldM.version, note: '' }, ...versions].slice(0, 5), sum = cur.length;
-        V = V.filter(v => (sum += v.html.length) <= 6e6);
+        V = V.filter(v => (sum += v.html.length) <= 24e6);
         await save(src.id, { ...src.doc, form: 'app', title: m.name, html: cur, meta, versions: V });
       }
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; return; }
