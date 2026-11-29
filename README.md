@@ -202,8 +202,12 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   solange das Dashboard offen ist. Im Dashboard dieselbe Leiste je Zeile; Zeilen mehr als 20 % (relativ) hinter dem Ø pastellrot, mehr als
   20 % davor pastellgrün (ab Ø 10 %); Bearbeitungszeit als +/− % zum Ø, in der Bearbeitungsstatistik je Einheit und im Schnitt.
 * **probe-Apps** (`app/papps.js`, Protokoll in PathFinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
-  einem Lernpfad laufen; App-Aufgaben im Lernpfad sind gelöst, wenn die App ein Ereignis meldet. Eingebaut: **Zellaufbau**
-  (`apps/zellaufbau.html`, Natur und Technik/Biologie 5–8). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
+  einem Lernpfad laufen; App-Aufgaben im Lernpfad sind gelöst, wenn die App ein Ereignis meldet. Eingebaut als **Beispiel-Apps** (jede Lehrkraft
+  sieht sie unabhängig vom Fach; ✕ blendet sie fürs Konto aus, Nutzermenü „Beispiel-Apps einblenden“ holt sie zurück, `prefs.apps_aus`;
+  Freigaben des Admins gelten weiter): **Zellaufbau** (`apps/zellaufbau.html`, Natur und Technik/Biologie), **Textwerkstatt** (Deutsch:
+  Text auf Sepia-Blatt markieren, gliedern, zitieren, Randnotizen), **Quellen-Werkbank** (Geschichte: Karikatur mit Symbolen deuten,
+  Karteikarte zur Quellenkritik, Aussage aus Bausteinen) und **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren) – jede
+  mit eigenem Design, Deko und Demo. Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
   (`demo`, Pflicht; der probe-Check liest ihn und prüft die Ereignisse): „▶ Demo“ auf der App-Kachel öffnet links die App,
   rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
   Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:

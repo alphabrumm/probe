@@ -112,7 +112,7 @@ function drawWho() {
       </fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
-      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button><button class="btn" data-out>Abmelden</button></div>`);
+      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button>${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'blau'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
@@ -124,6 +124,7 @@ function drawWho() {
     d.el.onclick = async e => {
       if (e.target.closest('[data-out]')) { await api('logout').catch(() => { }); S.user = null; S.priv = null; S.csrf = ''; d.close(); location.hash = '#/'; boot(); }
       if (e.target.closest('[data-pw]')) { d.close(); changePassword(); }
+      if (e.target.closest('[data-bspapps]')) { try { S.user.prefs = (await api('set_prefs', { prefs: { apps_aus: [] } })).prefs; (await import('./papps.js')).dropCache(); d.close(); toast('✓ Alle Beispiel-Apps sind wieder da (Modul Unterricht → probe-Apps).'); if (/^#\/unterricht/.test(location.hash)) route(); } catch (er) { toast('⚠ ' + esc(er.message)); } }
       if (e.target.closest('[data-fa]')) { d.close(); myFaecher(); }
       if (e.target.closest('[data-demo]')) { d.close(); if (!confirm('Die Beispielprüfungen 7d und 7p noch einmal anlegen? Vorhandene bleiben, bis du sie löschst.')) return; await demos(true); location.hash = '#/'; route(); }
     };

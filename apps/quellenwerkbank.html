@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Quellen-Werkbank</title>
+<script type="application/json" id="probe-app">
+{
+  "name": "Quellen-Werkbank",
+  "icon": "🏛️",
+  "beschreibung": "Arbeiten mit historischen Quellen: eine Text- oder Bildquelle (z. B. eine Karikatur) untersuchen, Symbole im Bild antippen und deuten, eine Karteikarte zur Quellenkritik ausfüllen (Quelle oder Darstellung, Urheber, Entstehung, Quellenart, Adressat, Absicht) und die Kernaussage aus Bausteinen zusammensetzen.",
+  "fach": "Geschichte",
+  "jg": "6-13",
+  "version": "1",
+  "summary": "Anteil gedeuteter Symbole, richtiger Angaben auf der Karteikarte und der richtig gebauten Aussage der aktuellen Quelle",
+  "layout": "geteilt",
+  "events": [
+    {
+      "name": "symbol-gedeutet",
+      "text": "ein Symbol im Bild wurde richtig gedeutet"
+    },
+    {
+      "name": "symbole-komplett",
+      "text": "alle Symbole der Bildquelle sind gedeutet"
+    },
+    {
+      "name": "typ-erkannt",
+      "text": "richtig erkannt, ob es eine Quelle oder eine Darstellung ist"
+    },
+    {
+      "name": "kritik-komplett",
+      "text": "die Karteikarte zur Quellenkritik ist vollständig richtig"
+    },
+    {
+      "name": "aussage-gebaut",
+      "text": "die Kernaussage wurde richtig aus Bausteinen zusammengesetzt"
+    }
+  ],
+  "regeln": "Die App zeigt EINE Quelle aus der Vorlage der App-Aufgabe (ohne Vorlage bleibt die zuletzt geöffnete). Aufgaben mit genau derselben Vorlage teilen sich die Arbeit der Schüler – für aufeinander aufbauende Aufgaben dieselbe Vorlage verwenden oder sie weglassen.\nBausteine einer Quelle: Bild (eigene SVG-Zeichnung oder ein Bild, das die Lehrkraft einsetzt) mit Symbolen zum Deuten, Text der Quelle, Karteikarte (Quellenkritik), Aussage aus Bausteinen. Was in der Vorlage fehlt, zeigt die App nicht.\nURHEBERRECHT: Echte Karikaturen und Fotos sind oft geschützt – zeichne Bildquellen als einfache, eigene SVG-Zeichnung im Stil einer Karikatur (klar erkennbare Symbole, kurze Bildunterschrift) und kennzeichne sie in der „Angabe“ als Beispielzeichnung; die Lehrkraft kann später ein echtes Bild einsetzen. Echte Textquellen nur, wenn du ihren Wortlaut sicher kennst (gemeinfrei); sonst eine erfundene Übungsquelle und in der „Angabe“ als „Übungsquelle“ kennzeichnen. Nie erfundene Zitate echten Personen zuschreiben.\nTypische Schritte im Lernpfad: 1. Quelle beschreiben (was ist zu sehen/zu lesen), 2. Symbole deuten bzw. Textstellen erklären, 3. Quellenkritik (Karteikarte), 4. Aussage, 5. Beurteilen (im Lernpfad als Freitext: Ist die Kritik berechtigt? Welche Perspektive fehlt?). Ergänze Quiz, Zuordnen und Zeitleisten-Fragen im Lernpfad.",
+  "vorlagen": "Kopfzeilen, dann optional „---“ und der Text der Quelle: „Titel: …“, „Angabe: …“ (Quellenangabe unter der Quelle), Lösungen der Karteikarte „Typ: Quelle | Darstellung“, „Urheber: …“ (Alternativen mit |), „Zeit: 1817“ (Jahr oder Zeitraum 1814-1815), „Art: Brief | Rede | Tagebuch | Zeitungsartikel | Flugblatt | Gesetz / Vertrag | Urkunde | Bericht / Chronik | Gedicht / Lied | Karikatur | Plakat | Foto | Gemälde | Münze / Gegenstand | Schulbuchtext / Sachbuch“, „Adressat: …“, „Absicht: informieren | überzeugen / werben | rechtfertigen | kritisieren / verspotten | warnen | dokumentieren | unterhalten“; Bild: „Bild: <svg viewBox=\"0 0 800 520\" …>…<\/svg>“ (darf über mehrere Zeilen gehen, keine Skripte) oder „Bild: data:image/png;base64,…“; Symbole: je Zeile „Symbol: x, y | was zu sehen ist | was es bedeutet“ (x, y in Prozent der Bildbreite bzw. -höhe, 2–6 Symbole), „Symbol-Ablenker: falsche Deutung | falsche Deutung“; Aussage: „Aussage: Baustein | Baustein | Baustein“ (in richtiger Reihenfolge, 3–6 Bausteine), „Aussage-Ablenker: Baustein | Baustein“.",
+  "vorlageBeispiel": "Titel: Brief eines Studenten\nAngabe: Brief eines Jenaer Studenten an seinen Vater, Oktober 1817 (Übungsquelle)\nTyp: Quelle\nUrheber: Student | Karl\nZeit: 1817\nArt: Brief\nAdressat: Vater\nAbsicht: rechtfertigen\nAussage: Karl verteidigt | die Forderung nach | Einheit und Verfassung\nAussage-Ablenker: der Rückkehr Napoleons\n---\nLieber Vater,\nwir haben auf der Wartburg nichts Unrechtes getan.",
+  "pruefung": "Bedingungen, mit „;“ getrennt, alle müssen erfüllt sein: „symbole“ (alle Symbole gedeutet) oder „symbole: 3“, „kritik“ (alle Angaben der Karteikarte mit Lösung richtig) oder „kritik: art, absicht“ (nur diese Felder: typ, urheber, zeit, art, adressat, absicht), „typ“ (Quelle/Darstellung richtig), „aussage“ (Aussage richtig gebaut).",
+  "pruefungBeispiel": "kritik: typ, art, absicht",
+  "theme": {
+    "farben": {
+      "hell": {
+        "hintergrund": "#efe9dd",
+        "flaeche": "#fffdf7",
+        "schrift": "#2b2620",
+        "linien": "#d4c9b3",
+        "akzent1": "#7a2e2e",
+        "akzent2": "#36506b",
+        "knoepfe": "#36506b",
+        "kopf": [
+          "#3a2f25",
+          "#4e3d2d",
+          "#5f4a36"
+        ],
+        "kopfschrift": "#f3ead8"
+      },
+      "dunkel": {
+        "hintergrund": "#1d1915",
+        "flaeche": "#2a241e",
+        "schrift": "#f1e8d8",
+        "linien": "#4a4034",
+        "akzent1": "#e49a8a",
+        "akzent2": "#9db7d6",
+        "knoepfe": "#5d7fa6",
+        "kopf": [
+          "#2a211a",
+          "#3a2f25",
+          "#4e3d2d"
+        ],
+        "kopfschrift": "#f3ead8"
+      }
+    },
+    "stationen": "eckig",
+    "bausteine": "eckig, dünn, Fläche",
+    "knoepfe": "eckig, gefüllt",
+    "schrift": "elegant",
+    "trenner": "Doppelt",
+    "muster": "Raster",
+    "deko": "Archiv-Fundstücke, die vom Baustein herabhängen: Aktenschnur mit Papieretikett, rotes Wachssiegel an einem Band, Lupe an einer Kordel, alte Briefmarke – in Sepia, Bordeauxrot, Messing und Archivblau"
+  },
+  "demo": "# Demo: Quellen-Werkbank\nUntertitel: Quellen befragen wie Historikerinnen und Historiker\nArt: Lernpfad\nKopfzeile: probe-App · Geschichte\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Eine Karikatur deuten | Wiener Kongress 1814/15\nStations-Deko: anhang:siegel | rechts\nLinks siehst du eine **Karikatur** (Beispielzeichnung). Karikaturen übertreiben und arbeiten mit **Symbolen**. Tippe die nummerierten Stellen an und wähle die passende Deutung.\n\n### App-Aufgabe: Das erste Symbol\nTippe die **1** an und deute den Kuchen.\n```vorlage\nTitel: Wer bekommt welches Stück?\nAngabe: Karikatur zum Wiener Kongress 1814/15 (Beispielzeichnung für die Werkbank)\nTyp: Quelle\nZeit: 1815\nArt: Karikatur\nAbsicht: kritisieren / verspotten\nBild: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 520\" font-family=\"Georgia,serif\"><rect width=\"800\" height=\"520\" fill=\"#f6edd6\"/><g stroke=\"#3b3026\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"600\" y=\"70\" width=\"150\" height=\"190\" fill=\"#c9d6dd\"/><path d=\"M675 70v190M600 165h150\" fill=\"none\"/><path d=\"M640 150c0-26 18-42 36-42s34 16 34 42v70h-70z\" fill=\"#8a7a66\"/><path d=\"M646 132c4-30 56-34 62-2-14-6-46-10-62 2z\" fill=\"#b3261e\"/><circle cx=\"674\" cy=\"150\" r=\"18\" fill=\"#e8c9a8\"/><path d=\"M666 160q8 5 16 0\" fill=\"none\"/><path d=\"M90 330h560l40 140H50z\" fill=\"#e7dcc2\"/><path d=\"M120 360c60 10 90-12 150 0s120 18 190 4 120-6 170 8M100 410c90-14 170 12 250 0s150-16 260 6\" fill=\"none\" stroke-width=\"2\" stroke-dasharray=\"7 6\"/><g><ellipse cx=\"370\" cy=\"350\" rx=\"170\" ry=\"44\" fill=\"#d9a35b\"/><path d=\"M200 300v50a170 44 0 0 0 340 0v-50\" fill=\"#e9c27e\"/><ellipse cx=\"370\" cy=\"300\" rx=\"170\" ry=\"44\" fill=\"#fbf1d8\"/><path d=\"M370 300l120 30v50l-120-30z\" fill=\"#f6edd6\"/><path d=\"M370 300l120 30\" fill=\"none\"/><path d=\"M215 318q20 14 40 0t40 0 40 0 40 0 40 0 40 0 40 0\" fill=\"none\" stroke=\"#c9852f\"/><text x=\"330\" y=\"306\" font-size=\"30\" font-weight=\"700\" fill=\"#7a2e2e\" stroke=\"none\">EUROPA<\/text><\/g><path d=\"M500 200l70-110\" stroke-width=\"6\"/><path d=\"M566 96l30-46 10 6-30 46z\" fill=\"#d7dde2\"/><rect x=\"480\" y=\"196\" width=\"30\" height=\"16\" rx=\"4\" fill=\"#7b4a2a\" transform=\"rotate(-57 495 204)\"/><g><rect x=\"105\" y=\"190\" width=\"90\" height=\"140\" rx=\"30\" fill=\"#3d5a80\"/><circle cx=\"150\" cy=\"160\" r=\"34\" fill=\"#e8c9a8\"/><path d=\"M118 132l8-28 14 18 10-24 10 24 14-18 8 28z\" fill=\"#e3b341\"/><path d=\"M138 168q12 8 24 0\" fill=\"none\"/><\/g><g><rect x=\"250\" y=\"160\" width=\"90\" height=\"130\" rx=\"30\" fill=\"#7a2e2e\"/><circle cx=\"295\" cy=\"130\" r=\"34\" fill=\"#e8c9a8\"/><path d=\"M263 102l8-28 14 18 10-24 10 24 14-18 8 28z\" fill=\"#e3b341\"/><path d=\"M283 140q12 6 24 0\" fill=\"none\"/><\/g><g><rect x=\"430\" y=\"170\" width=\"90\" height=\"130\" rx=\"30\" fill=\"#2f5d3a\"/><circle cx=\"475\" cy=\"140\" r=\"34\" fill=\"#e8c9a8\"/><path d=\"M443 112l8-28 14 18 10-24 10 24 14-18 8 28z\" fill=\"#e3b341\"/><path d=\"M463 150q12 8 24 0\" fill=\"none\"/><\/g><path d=\"M40 470q30-34 70-30 40-4 70 30z\" fill=\"#1f1b18\"/><path d=\"M60 452l-4-14M150 452l4-14\" fill=\"none\"/><circle cx=\"110\" cy=\"452\" r=\"7\" fill=\"#b3261e\"/><\/g><text x=\"400\" y=\"505\" text-anchor=\"middle\" font-size=\"15\" font-style=\"italic\" fill=\"#6e6253\">„Wie verteilen wir den Kuchen, meine Herren?“<\/text><\/svg>\nSymbol: 33, 66 | Kuchen mit der Aufschrift „EUROPA“ | Europa wird wie ein Kuchen unter den Siegermächten aufgeteilt\nSymbol: 37, 17 | Kronen auf den Köpfen der Männer am Tisch | Die Monarchen entscheiden allein über die Neuordnung\nSymbol: 66, 28 | großes Messer | Grenzen werden ohne Rücksicht auf die Menschen neu gezogen\nSymbol: 93, 47 | Mann mit roter Mütze am Fenster | Das Volk und seine Wünsche nach Freiheit bleiben ausgeschlossen\nSymbol: 14, 88 | Hut am Boden | Napoleon ist besiegt, seine Ordnung wird beseitigt\nSymbol-Ablenker: Die Monarchen feiern gemeinsam mit dem Volk | Frankreich wird zur stärksten Macht Europas | Das Volk bekommt das größte Stück\nAussage: Nach dem Sieg über Napoleon | teilen die Monarchen | Europa unter sich auf – | das Volk | bleibt außen vor.\nAussage-Ablenker: feiert mit | Frankreich gewinnt\n```\nEreignis: symbol-gedeutet\nTipp: Was steht auf dem Kuchen geschrieben?\nXP: 5\n\n### App-Aufgabe: Alle Symbole entschlüsseln\nDeute **alle** nummerierten Stellen.\nEreignis: symbole-komplett\nXP: 15\n\n### App-Aufgabe: Die Aussage\nSetze unten aus den Bausteinen die **Kernaussage** der Karikatur zusammen.\nPrüfung: aussage\nTipp: Wer sitzt am Tisch – und wer steht draußen?\nXP: 10\n\n### Freitext: Beurteilen\nIst die Kritik des Zeichners berechtigt? Begründe in zwei, drei Sätzen.\n\n## Station: Eine Textquelle prüfen | Quellenkritik\nStations-Deko: anhang:schnur | links\nBei jeder Quelle fragen Historiker: **Wer** hat sie **wann**, **für wen** und **mit welcher Absicht** verfasst? Das hältst du auf der **Karteikarte** fest.\n\n### App-Aufgabe: Quelle oder Darstellung?\nEntscheide auf der Karteikarte, ob der Brief eine **Quelle** (aus der Zeit selbst) oder eine **Darstellung** (später darüber geschrieben) ist, und tippe auf „Prüfen“.\n```vorlage\nTitel: Brief eines Studenten\nAngabe: Brief eines Jenaer Studenten an seinen Vater, Oktober 1817 (Übungsquelle, erfunden)\nTyp: Quelle\nUrheber: Student | Karl\nZeit: 1817\nArt: Brief\nAdressat: Vater\nAbsicht: rechtfertigen\nAussage: Karl verteidigt | die Forderung der Studenten | nach Einheit | und einer Verfassung.\nAussage-Ablenker: nach der Rückkehr Napoleons | und mehr Macht für die Fürsten.\n---\nLieber Vater,\nIhr werdet in den Zeitungen vom Fest auf der Wartburg gelesen haben, und ich weiß,\ndass Ihr Euch sorgt. Doch glaubt mir: Wir haben nichts Unrechtes getan.\nStudenten aus vielen deutschen Ländern standen beisammen, und keiner fragte,\nob einer Sachse, Bayer oder Preuße sei. Wir wünschen uns ein einiges Vaterland\nund eine Verfassung, wie sie uns die Fürsten nach dem Krieg gegen Napoleon\nversprochen haben. Ist es ein Verbrechen, an dieses Versprechen zu erinnern?\nSeid unbesorgt, ich studiere fleißig und bleibe\nEuer gehorsamer Sohn Karl\n```\nEreignis: typ-erkannt\nXP: 5\n\n### App-Aufgabe: Die Karteikarte\nFülle die ganze Karteikarte aus: Urheber, Entstehung, Quellenart, Adressat und Absicht.\nEreignis: kritik-komplett\nTipp: Die Angabe unter dem Brief verrät Urheber, Zeit und Adressat. Warum schreibt Karl den Brief?\nXP: 15\n\n### App-Aufgabe: Was will Karl sagen?\nBaue die Kernaussage des Briefs.\nEreignis: aussage-gebaut\nXP: 10\n\n[Merke] **Quelle** = stammt aus der Zeit selbst (Brief, Karikatur, Gesetz …). **Darstellung** = wurde später über die Vergangenheit geschrieben (Schulbuch, Sachbuch, Film).\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"30\" y=\"40\" width=\"120\" height=\"140\" rx=\"4\" fill=\"#f6edd6\" stroke=\"#8a7458\" stroke-width=\"3\" transform=\"rotate(-8 90 110)\"/><g stroke=\"#b9a37f\" stroke-width=\"3\" stroke-linecap=\"round\" transform=\"rotate(-8 90 110)\"><path d=\"M48 70h84M48 88h84M48 106h70M48 124h84M48 142h50\"/><\/g><circle cx=\"128\" cy=\"150\" r=\"20\" fill=\"#7a2e2e\"/><circle cx=\"128\" cy=\"150\" r=\"13\" fill=\"none\" stroke=\"#a6463f\" stroke-width=\"3\"/><path d=\"M120 168l-10 24 18-12 18 12-10-24\" fill=\"#7a2e2e\"/><circle cx=\"72\" cy=\"96\" r=\"34\" fill=\"#cfe0ef\" fill-opacity=\".55\" stroke=\"#36506b\" stroke-width=\"7\"/><path d=\"M96 120l40 40\" stroke=\"#36506b\" stroke-width=\"12\" stroke-linecap=\"round\"/><path d=\"M58 82q8-10 20-8\" stroke=\"#ffffff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/svg>\nsiegel: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M36 0v200M44 0v200\" stroke=\"#7a2e2e\" stroke-width=\"4\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-4 40 0;4 40 0;-4 40 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path d=\"M36 190l-14 46 18-12 18 12-14-46z\" fill=\"#7a2e2e\"/><circle cx=\"40\" cy=\"214\" r=\"24\" fill=\"#a6463f\"/><circle cx=\"40\" cy=\"214\" r=\"16\" fill=\"none\" stroke=\"#7a2e2e\" stroke-width=\"3\"/><path d=\"M33 214l7-8 7 8-7 8z\" fill=\"#7a2e2e\"/><\/g><\/svg>\nschnur: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0c4 40-6 80 0 120\" stroke=\"#b9a37f\" stroke-width=\"3\" fill=\"none\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"3 40 0;-3 40 0;3 40 0\" dur=\"9s\" repeatCount=\"indefinite\"/><rect x=\"14\" y=\"120\" width=\"52\" height=\"80\" rx=\"4\" fill=\"#f6edd6\" stroke=\"#8a7458\" stroke-width=\"2.5\"/><circle cx=\"40\" cy=\"132\" r=\"5\" fill=\"none\" stroke=\"#8a7458\" stroke-width=\"2.5\"/><path d=\"M24 152h32M24 166h32M24 180h20\" stroke=\"#b9a37f\" stroke-width=\"3\" stroke-linecap=\"round\"/><\/g><\/svg>\n"
+}
+</script>
+<style>
+  :root { --bg: #e9e2d2; --card: #fffdf7; --paper: #f6edd6; --ink: #2b2620; --ink2: #6e6253; --line: #d4c9b3; --acc: #7a2e2e; --acc2: #36506b; --ok: #2f6b3a; --okbg: #e3f1e0; --bad: #a3322a; --badbg: #f8e1dd;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --sans: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1915; --card: #2a241e; --ink: #f1e8d8; --ink2: #b7a991; --line: #4a4034; --acc: #e49a8a; --acc2: #9db7d6; --ok: #8fd19b; --okbg: #243527; --bad: #ff9a8a; --badbg: #3a2320; } .src-text { color: #2b2620; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea, select { -webkit-user-select: text; user-select: text; font: inherit; }
+  body > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: #3a2f25; color: #f3ead8; box-shadow: 0 2px 0 #c9a24a; }
+  h1 { font: 700 18px var(--serif); margin: 0; letter-spacing: .02em; }
+  .sp { flex: 1; }
+  .pbar { font-size: 13px; color: #e6d7b8; }
+  .reset { min-height: 38px; padding: 6px 12px; border-radius: 4px; border: 1.5px solid #c9a24a; background: transparent; color: #f3ead8; font: 600 13px var(--sans); cursor: pointer; }
+  main { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; box-shadow: 0 2px 0 var(--line); }
+  .card h2 { margin: 0 0 8px; font: 700 13px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); display: flex; gap: 8px; align-items: center; }
+  .card h2 .n { margin-left: auto; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink2); }
+  .src { grid-row: span 2; }
+  .src .cap { font: italic 14px var(--serif); color: var(--ink2); margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+  .src-text { background: var(--paper); border-radius: 3px; padding: 16px 18px; font: 17px/1.7 var(--serif); white-space: pre-wrap; box-shadow: inset 0 0 40px rgba(120, 90, 30, .18); }
+  .pic { position: relative; line-height: 0; border-radius: 3px; overflow: hidden; background: var(--paper); }
+  .pic img { width: 100%; height: auto; display: block; }
+  .hs { position: absolute; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; background: var(--acc2); color: #fff; font: 700 16px var(--sans); line-height: 34px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: pointer; padding: 0; animation: pulse 2.4s ease-in-out infinite; }
+  .hs.ok { background: var(--ok); animation: none; }
+  .hs.on { background: var(--acc); animation: none; transform: translate(-50%, -50%) scale(1.15); }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,.4), 0 0 0 0 rgba(54,80,107,.5); } 50% { box-shadow: 0 2px 8px rgba(0,0,0,.4), 0 0 0 10px rgba(54,80,107,0); } }
+  @media (prefers-reduced-motion: reduce) { .hs { animation: none; } }
+  .legend { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .legend .it { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+  .legend .it b.k { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--acc2); color: #fff; text-align: center; line-height: 26px; font-size: 13px; }
+  .legend .it.ok b.k { background: var(--ok); }
+  .pick { margin-top: 10px; border: 2px solid var(--acc); border-radius: 6px; padding: 10px; background: var(--card); }
+  .pick p { margin: 0 0 8px; font-weight: 600; }
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opt { text-align: left; min-height: 44px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 15px var(--sans); cursor: pointer; }
+  .opt.no { border-color: var(--bad); background: var(--badbg); animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .f { display: grid; grid-template-columns: 110px minmax(0, 1fr) 24px; gap: 6px 8px; align-items: center; margin-bottom: 7px; }
+  .f label { font-weight: 600; font-size: 14px; }
+  .f input, .f select { min-height: 40px; border: 1.5px solid var(--line); border-radius: 5px; padding: 6px 8px; background: var(--card); color: var(--ink); width: 100%; }
+  .f .st { font-weight: 700; text-align: center; }
+  .f.ok input, .f.ok select { border-color: var(--ok); background: var(--okbg); } .f.ok .st { color: var(--ok); }
+  .f.no input, .f.no select { border-color: var(--bad); background: var(--badbg); } .f.no .st { color: var(--bad); }
+  @media (max-width: 420px) { .f { grid-template-columns: minmax(0, 1fr) 24px; } .f label { grid-column: 1 / -1; } }
+  .tg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .tg button { min-height: 40px; padding: 6px 14px; border: 0; background: var(--card); color: var(--ink); font: 600 14px var(--sans); cursor: pointer; }
+  .tg button[aria-pressed="true"] { background: var(--acc2); color: #fff; }
+  .btn { min-height: 42px; padding: 8px 16px; border-radius: 5px; border: 0; background: var(--acc2); color: #fff; font: 700 14px var(--sans); cursor: pointer; }
+  .sent { min-height: 52px; border: 2px dashed var(--line); border-radius: 6px; padding: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 16px var(--serif); }
+  .sent.ok { border-style: solid; border-color: var(--ok); background: var(--okbg); }
+  .sent .ph { color: var(--ink2); font: 13px var(--sans); }
+  .pool { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { min-height: 40px; padding: 6px 12px; border-radius: 4px; border: 1.5px solid var(--acc2); background: var(--card); color: var(--ink); font: 16px var(--serif); cursor: pointer; }
+  .sent .chip { background: #e8eef5; color: #1f2f40; border-color: #9db0c6; }
+  .help { color: var(--ink2); font-size: 13px; margin: 0 0 8px; }
+  .msg { min-height: 24px; padding: 4px 12px 8px; color: var(--ink2); font-size: 14px; }
+  .msg.ok { color: var(--ok); font-weight: 600; } .msg.bad { color: var(--bad); }
+  body.ro .hs, body.ro .opt, body.ro .chip, body.ro .btn, body.ro .tg button, body.ro .reset { pointer-events: none; opacity: .65; }
+  body.ro input, body.ro select { pointer-events: none; }
+</style>
+</head>
+<body>
+<header><h1>🏛️ Quellen-Werkbank</h1><span class="sp"></span><span class="pbar" id="pbar"></span><button class="reset" id="reset">↺ Neu beginnen</button></header>
+<main id="main"></main>
+<div class="msg" id="msg"></div>
+<script>
+(function () {
+  'use strict';
+  var ARTEN = ['Brief', 'Rede', 'Tagebuch', 'Zeitungsartikel', 'Flugblatt', 'Gesetz / Vertrag', 'Urkunde', 'Bericht / Chronik', 'Gedicht / Lied', 'Karikatur', 'Plakat', 'Foto', 'Gemälde', 'Münze / Gegenstand', 'Schulbuchtext / Sachbuch'];
+  var ABSICHTEN = ['informieren', 'überzeugen / werben', 'rechtfertigen', 'kritisieren / verspotten', 'warnen', 'dokumentieren', 'unterhalten'];
+  var FIELDS = [['typ', 'Quelle oder Darstellung?'], ['urheber', 'Urheber'], ['zeit', 'Entstehung'], ['art', 'Quellenart'], ['adressat', 'Adressat'], ['absicht', 'Absicht']];
+  // Beispiel-Karikatur (eigene Zeichnung): Der Wiener Kongress 1814/15 verteilt Europa
+  var KARIKATUR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Georgia,serif"><rect width="800" height="520" fill="#f6edd6"/>'
+    + '<g stroke="#3b3026" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'
+    + '<rect x="600" y="70" width="150" height="190" fill="#c9d6dd"/><path d="M675 70v190M600 165h150" fill="none"/>'
+    + '<path d="M640 150c0-26 18-42 36-42s34 16 34 42v70h-70z" fill="#8a7a66"/><path d="M646 132c4-30 56-34 62-2-14-6-46-10-62 2z" fill="#b3261e"/><circle cx="674" cy="150" r="18" fill="#e8c9a8"/><path d="M666 160q8 5 16 0" fill="none"/>'
+    + '<path d="M90 330h560l40 140H50z" fill="#e7dcc2"/><path d="M120 360c60 10 90-12 150 0s120 18 190 4 120-6 170 8M100 410c90-14 170 12 250 0s150-16 260 6" fill="none" stroke-width="2" stroke-dasharray="7 6"/>'
+    + '<g><ellipse cx="370" cy="350" rx="170" ry="44" fill="#d9a35b"/><path d="M200 300v50a170 44 0 0 0 340 0v-50" fill="#e9c27e"/><ellipse cx="370" cy="300" rx="170" ry="44" fill="#fbf1d8"/><path d="M370 300l120 30v50l-120-30z" fill="#f6edd6"/><path d="M370 300l120 30" fill="none"/>'
+    + '<path d="M215 318q20 14 40 0t40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#c9852f"/><text x="330" y="306" font-size="30" font-weight="700" fill="#7a2e2e" stroke="none">EUROPA</text></g>'
+    + '<path d="M500 200l70-110" stroke-width="6"/><path d="M566 96l30-46 10 6-30 46z" fill="#d7dde2"/><rect x="480" y="196" width="30" height="16" rx="4" fill="#7b4a2a" transform="rotate(-57 495 204)"/>'
+    + '<g><rect x="105" y="190" width="90" height="140" rx="30" fill="#3d5a80"/><circle cx="150" cy="160" r="34" fill="#e8c9a8"/><path d="M118 132l8-28 14 18 10-24 10 24 14-18 8 28z" fill="#e3b341"/><path d="M138 168q12 8 24 0" fill="none"/></g>'
+    + '<g><rect x="250" y="160" width="90" height="130" rx="30" fill="#7a2e2e"/><circle cx="295" cy="130" r="34" fill="#e8c9a8"/><path d="M263 102l8-28 14 18 10-24 10 24 14-18 8 28z" fill="#e3b341"/><path d="M283 140q12 6 24 0" fill="none"/></g>'
+    + '<g><rect x="430" y="170" width="90" height="130" rx="30" fill="#2f5d3a"/><circle cx="475" cy="140" r="34" fill="#e8c9a8"/><path d="M443 112l8-28 14 18 10-24 10 24 14-18 8 28z" fill="#e3b341"/><path d="M463 150q12 8 24 0" fill="none"/></g>'
+    + '<path d="M40 470q30-34 70-30 40-4 70 30z" fill="#1f1b18"/><path d="M60 452l-4-14M150 452l4-14" fill="none"/><circle cx="110" cy="452" r="7" fill="#b3261e"/></g>'
+    + '<text x="400" y="505" text-anchor="middle" font-size="15" font-style="italic" fill="#6e6253">„Wie verteilen wir den Kuchen, meine Herren?“</text></svg>';
+  var SAMPLE = 'Titel: Wer bekommt welches Stück?\nAngabe: Karikatur zum Wiener Kongress 1814/15 (Beispielzeichnung für die Werkbank)\nTyp: Quelle\nZeit: 1815\nArt: Karikatur\nAbsicht: kritisieren / verspotten\n'
+    + 'Bild: ' + KARIKATUR + '\n'
+    + 'Symbol: 33, 66 | Kuchen mit der Aufschrift „EUROPA“ | Europa wird wie ein Kuchen unter den Siegermächten aufgeteilt\n'
+    + 'Symbol: 37, 17 | Kronen auf den Köpfen der Männer am Tisch | Die Monarchen entscheiden allein über die Neuordnung\n'
+    + 'Symbol: 66, 28 | großes Messer | Grenzen werden ohne Rücksicht auf die Menschen neu gezogen\n'
+    + 'Symbol: 93, 47 | Mann mit roter Mütze am Fenster | Das Volk und seine Wünsche nach Freiheit bleiben ausgeschlossen\n'
+    + 'Symbol: 14, 88 | Hut am Boden | Napoleon ist besiegt, seine Ordnung wird beseitigt\n'
+    + 'Symbol-Ablenker: Die Monarchen feiern gemeinsam mit dem Volk | Frankreich wird zur stärksten Macht Europas | Das Volk bekommt das größte Stück\n'
+    + 'Aussage: Nach dem Sieg über Napoleon | teilen die Monarchen | Europa unter sich auf – | das Volk | bleibt außen vor.\n'
+    + 'Aussage-Ablenker: feiert mit | Frankreich gewinnt';
+  var S = null, readonly = false, loaded = false, T = null, open = null, wrong = -1;
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var post = function (m) { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  var alts = function (s) { return String(s || '').split('|').map(function (x) { return x.trim(); }).filter(Boolean); };
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'q' + (h >>> 0).toString(36); }
+  function shuffle(a, seed) { var r = a.slice(), x = seed || 7; for (var i = r.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; var j = Math.floor(x / 233280 * (i + 1)); var t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+
+  /* ---------- Vorlage ---------- */
+  function readVorlage(v) {
+    var src = String(v || '').replace(/\r\n?/g, '\n'), head = src, text = '', i = src.search(/^-{3,}\s*$/m);
+    if (i >= 0) { head = src.slice(0, i); text = src.slice(i).replace(/^-{3,}\s*\n?/, '').replace(/\s+$/, ''); }
+    var q = { titel: '', angabe: '', text: text, bild: '', sym: [], symAbl: [], aussage: [], ausAbl: [], loes: {} };
+    var L = head.split('\n');
+    for (var k = 0; k < L.length; k++) {
+      var m = L[k].match(/^\s*([A-Za-zÄÖÜäöüß-]+)\s*:\s*(.*)$/); if (!m) continue;
+      var key = norm(m[1]).replace(/ /g, '-'), val = m[2].trim();
+      if (key === 'bild') { if (/^<svg/i.test(val) && !/<\/svg>/i.test(val)) { while (k + 1 < L.length && !/<\/svg>/i.test(val)) val += '\n' + L[++k]; } q.bild = val; }
+      else if (key === 'titel') q.titel = val; else if (key === 'angabe' || key === 'quelle') q.angabe = val;
+      else if (key === 'symbol' || key === 'hotspot') { var p = val.split('|').map(function (x) { return x.trim(); }), xy = (p[0] || '').split(/[,;\s]+/).map(Number); if (p.length >= 3 && isFinite(xy[0]) && isFinite(xy[1])) q.sym.push({ x: Math.max(0, Math.min(100, xy[0])), y: Math.max(0, Math.min(100, xy[1])), was: p[1], heisst: p.slice(2).join(' | ') }); }
+      else if (key === 'symbol-ablenker') q.symAbl = alts(val);
+      else if (key === 'aussage') q.aussage = alts(val);
+      else if (key === 'aussage-ablenker') q.ausAbl = alts(val);
+      else if (['typ', 'urheber', 'zeit', 'art', 'adressat', 'absicht'].indexOf(key) >= 0) q.loes[key] = val;
+    }
+    if (q.bild && /^<svg/i.test(q.bild)) q.bild = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.bild);
+    if (q.bild && !/^data:image\/(svg\+xml|png|jpeg|gif|webp)[;,]/i.test(q.bild)) q.bild = '';
+    if (!q.text && !q.bild) q.text = '(Diese Aufgabe bringt keine Quelle mit.)';
+    return q;
+  }
+  function newDoc(v) { var q = readVorlage(v), small = (q.bild || '').length < 120000; return { q: small ? q : Object.assign({}, q, { bild: '', bildFehlt: true }), sym: {}, card: {}, checked: {}, satz: [], done: {}, big: small ? '' : 'x' }; }
+  function fresh() { var s = { cur: hash(SAMPLE), docs: {}, geloest: {} }; s.docs[s.cur] = newDoc(SAMPLE); return s; }
+  S = fresh();
+  var BIG = {}; // große Bilder nicht im Stand (≤ 200 kB), sondern nur im Speicher
+  var D = function () { return S.docs[S.cur]; };
+  var Q = function () { var d = D(); return d.big && BIG[S.cur] ? Object.assign({}, d.q, { bild: BIG[S.cur] }) : d.q; };
+
+  /* ---------- Prüfen ---------- */
+  function fieldOk(k, v) {
+    var sol = Q().loes[k]; if (!sol) return null; v = String(v || '').trim(); if (!v) return false;
+    if (k === 'zeit') { var Y = (sol.match(/\d{3,4}/g) || []).map(Number), y = (v.match(/\d{3,4}/g) || []).map(Number); if (!Y.length || !y.length) return norm(v).indexOf(norm(sol)) >= 0; var lo = Math.min.apply(null, Y), hi = Math.max.apply(null, Y); return y.every(function (n) { return n >= lo - (Y.length === 1 ? 1 : 0) && n <= hi + (Y.length === 1 ? 1 : 0); }); }
+    if (k === 'typ' || k === 'art' || k === 'absicht') return alts(sol).some(function (a) { return norm(a) === norm(v) || norm(v).indexOf(norm(a)) === 0 || norm(a).indexOf(norm(v)) === 0; });
+    return alts(sol).some(function (a) { var A = norm(a), V = norm(v); return A && (V.indexOf(A) >= 0 || (A.length > 3 && A.indexOf(V) >= 0 && V.length >= 4)); });
+  }
+  var symDone = function () { var q = Q(), d = D(); return q.sym.filter(function (s, i) { return d.sym[i]; }).length; };
+  var kritikOk = function (only) { var q = Q(), d = D(); var ks = FIELDS.map(function (f) { return f[0]; }).filter(function (k) { return q.loes[k] && (!only || only.indexOf(k) >= 0); }); return ks.length > 0 && ks.every(function (k) { return fieldOk(k, d.card[k]); }); };
+  var satzOk = function () { var q = Q(), d = D(); return q.aussage.length > 0 && d.satz.length === q.aussage.length && d.satz.every(function (c, i) { return c === i; }); };
+  function test(item) {
+    var m = item.match(/^\s*([a-zäöüß]+)\s*(?::\s*(.*))?$/i); if (!m) return false;
+    var k = norm(m[1]), v = (m[2] || '').trim();
+    if (k === 'kritik') { var only = v ? v.split(/\s*,\s*/).map(norm) : null; if (only) only = only.map(function (x) { return { quellenart: 'art', entstehung: 'zeit', zeitpunkt: 'zeit' }[x] || x; }); return kritikOk(only); }
+    if (k === 'typ') return fieldOk('typ', D().card.typ) === true;
+    if (k === 'symbole') { var n = /^\d+$/.test(v) ? +v : Q().sym.length; return Q().sym.length > 0 && symDone() >= Math.min(n, Q().sym.length); }
+    if (k === 'aussage') return satzOk();
+    return false;
+  }
+  function checkTask() {
+    if (readonly || !T || S.geloest[T.id] || !String(T.pruefung || '').trim()) return;
+    var items = String(T.pruefung).split(/\s*;\s*|\n/).filter(function (x) { return x.trim(); });
+    if (items.every(test)) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst!', 'ok'); }
+  }
+  function once(n) { var d = D(); if (d.done[n]) return; d.done[n] = true; ev(n); }
+  function ev(n) { if (!readonly) post({ action: 'event', name: n }); }
+  function summary() { var q = Q(), d = D(), parts = [], got = 0, all = 0;
+    if (q.sym.length) { all++; got += symDone() / q.sym.length; parts.push(symDone() + '/' + q.sym.length + ' Symbole'); }
+    var ks = Object.keys(q.loes); if (ks.length) { all++; var ok = ks.filter(function (k) { return fieldOk(k, d.card[k]); }).length; got += ok / ks.length; parts.push(ok + '/' + ks.length + ' Karteikarte'); }
+    if (q.aussage.length) { all++; got += satzOk() ? 1 : 0; parts.push(satzOk() ? 'Aussage ✓' : 'Aussage offen'); }
+    return { pct: all ? Math.round(got / all * 100) : 0, text: parts.join(' · ') }; }
+  function save() { if (!readonly) post({ action: 'state', state: S, summary: summary() }); }
+  function changed() { save(); checkTask(); drawBar(); }
+  function say(t, c) { var m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); }
+  function drawBar() { $('#pbar').textContent = summary().text; }
+
+  /* ---------- Zeichnen ---------- */
+  function draw() {
+    var q = Q(), d = D(), h = '';
+    document.body.classList.toggle('ro', readonly);
+    h += '<section class="card src"><h2>📜 ' + esc(q.titel || 'Quelle') + '</h2>';
+    if (q.bild) {
+      h += '<div class="pic"><img src="' + q.bild.replace(/"/g, '%22') + '" alt="Bildquelle">' + q.sym.map(function (s, i) { return '<button class="hs' + (d.sym[i] ? ' ok' : '') + (open === i ? ' on' : '') + '" style="left:' + s.x + '%;top:' + s.y + '%" data-hs="' + i + '" aria-label="Symbol ' + (i + 1) + '">' + (d.sym[i] ? '✓' : i + 1) + '</button>'; }).join('') + '</div>';
+    } else if (q.bildFehlt) h += '<p class="help">(Das Bild dieser Quelle ist zu groß für die gespeicherte Ansicht.)</p>';
+    if (q.text) h += '<div class="src-text">' + esc(q.text) + '</div>';
+    if (q.angabe) h += '<div class="cap">' + esc(q.angabe) + '</div>';
+    if (q.sym.length) {
+      if (open != null && !readonly) { var s = q.sym[open], opts = shuffle(q.sym.map(function (x) { return x.heisst; }).concat(q.symAbl), open + 3);
+        h += '<div class="pick"><p>' + (open + 1) + ' · ' + esc(s.was) + ' – was bedeutet das?</p><div class="opts">' + opts.map(function (o, k) { return '<button class="opt' + (wrong === k ? ' no' : '') + '" data-op="' + k + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }
+      h += '<div class="legend">' + q.sym.map(function (s, i) { return '<div class="it' + (d.sym[i] ? ' ok' : '') + '"><b class="k">' + (i + 1) + '</b><span><b>' + esc(s.was) + '</b>' + (d.sym[i] ? ' → ' + esc(s.heisst) : ' – <i>noch nicht gedeutet</i>') + '</span></div>'; }).join('') + '</div>';
+    }
+    h += '</section>';
+    // Karteikarte (Quellenkritik)
+    var ks = FIELDS.filter(function (f) { return f[0] !== 'typ' || q.loes.typ; });
+    h += '<section class="card"><h2>🗂️ Karteikarte<span class="n">Quellenkritik</span></h2><p class="help">Wer hat die Quelle wann, für wen und mit welcher Absicht gemacht? Fülle die Karte aus und tippe auf „Prüfen“.</p>';
+    ks.forEach(function (f) {
+      var k = f[0], v = d.card[k] || '', st = d.checked[k] == null ? '' : d.checked[k] ? ' ok' : ' no', ctrl;
+      if (k === 'typ') ctrl = '<span class="tg">' + ['Quelle', 'Darstellung'].map(function (x) { return '<button data-typ="' + x + '" aria-pressed="' + (v === x) + '">' + x + '</button>'; }).join('') + '</span>';
+      else if (k === 'art' || k === 'absicht') { var L = k === 'art' ? ARTEN.slice() : ABSICHTEN.slice(), sol = alts(q.loes[k])[0]; if (sol && !L.some(function (x) { return norm(x) === norm(sol); })) L.push(sol); ctrl = '<select data-f="' + k + '"><option value="">– wählen –</option>' + L.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; }
+      else ctrl = '<input data-f="' + k + '" value="' + esc(v) + '" maxlength="80" placeholder="' + { urheber: 'Wer hat sie verfasst oder gezeichnet?', zeit: 'Jahr (z. B. 1817)', adressat: 'An wen richtet sie sich?' }[k] + '"' + (readonly ? ' disabled' : '') + '>';
+      h += '<div class="f' + st + '"><label>' + f[1] + '</label>' + ctrl + '<span class="st">' + (st === ' ok' ? '✓' : st === ' no' ? '✗' : '') + '</span></div>';
+    });
+    h += Object.keys(q.loes).length ? '<button class="btn" id="chk">Karteikarte prüfen</button>' : '<p class="help">(Zu dieser Quelle gibt es keine Lösung – die Karte ist für deine Notizen.)</p>';
+    h += '</section>';
+    // Aussage bauen
+    if (q.aussage.length) {
+      var pool = q.aussage.map(function (t, i) { return { t: t, i: i }; }).concat(q.ausAbl.map(function (t, i) { return { t: t, i: 100 + i }; }));
+      pool = shuffle(pool, q.aussage.length * 13 + 5).filter(function (c) { return d.satz.indexOf(c.i) < 0; });
+      var ok = satzOk();
+      h += '<section class="card"><h2>💬 Aussage<span class="n">Was will die Quelle sagen?</span></h2><p class="help">Baue die Kernaussage aus den Bausteinen. Tippe einen Baustein an, um ihn anzuhängen – im Satz antippen nimmt ihn wieder heraus.</p>'
+        + '<div class="sent' + (ok ? ' ok' : '') + '">' + (d.satz.length ? d.satz.map(function (i, k) { return '<button class="chip" data-out="' + k + '">' + esc(i >= 100 ? q.ausAbl[i - 100] : q.aussage[i]) + '</button>'; }).join('') : '<span class="ph">Tippe unten die Bausteine in der richtigen Reihenfolge an …</span>') + '</div>'
+        + '<div class="pool">' + pool.map(function (c) { return '<button class="chip" data-in="' + c.i + '">' + esc(c.t) + '</button>'; }).join('') + '</div></section>';
+    }
+    var sc = $('#main').scrollTop; $('#main').innerHTML = h; $('#main').scrollTop = sc; drawBar();
+  }
+
+  /* ---------- Bedienung ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target, d = D(), q = Q();
+    if (t.closest('#reset') && !readonly) { var rb = $('#reset'); if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.textContent = 'Wirklich alles löschen?'; setTimeout(function () { delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen'; }, 3500); return; }
+      delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen'; d.sym = {}; d.card = {}; d.checked = {}; d.satz = []; d.done = {}; open = null; draw(); save(); say('Neu begonnen.'); return; }
+    if (readonly) return;
+    var hs = t.closest('[data-hs]'); if (hs) { var i = +hs.dataset.hs; if (d.sym[i]) { open = null; draw(); say((i + 1) + ' · ' + q.sym[i].was + ': ' + q.sym[i].heisst, 'ok'); return; } open = open === i ? null : i; wrong = -1; draw(); if (open != null) { var p = document.querySelector('.pick'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } say(open != null ? 'Wähle die passende Deutung.' : ''); return; }
+    var op = t.closest('[data-op]'); if (op && open != null) {
+      var opts = shuffle(q.sym.map(function (x) { return x.heisst; }).concat(q.symAbl), open + 3), k = +op.dataset.op;
+      if (opts[k] === q.sym[open].heisst) { d.sym[open] = true; var n = open; open = null; wrong = -1; draw(); ev('symbol-gedeutet'); say('✓ Richtig gedeutet: ' + q.sym[n].was + ' → ' + q.sym[n].heisst, 'ok'); if (symDone() === q.sym.length) { once('symbole-komplett'); say('✓ Alle Symbole gedeutet – jetzt die Aussage der Quelle!', 'ok'); } changed(); }
+      else { wrong = k; draw(); say('Diese Deutung passt nicht zu „' + q.sym[open].was + '“ – überlege noch einmal.', 'bad'); }
+      return;
+    }
+    var tg = t.closest('[data-typ]'); if (tg) { d.card.typ = tg.dataset.typ; delete d.checked.typ; draw(); changed(); return; }
+    if (t.closest('#chk')) {
+      var ks = Object.keys(q.loes), ok = 0; ks.forEach(function (k) { d.checked[k] = !!fieldOk(k, d.card[k]); if (d.checked[k]) ok++; });
+      draw(); say(ok === ks.length ? '✓ Die Karteikarte stimmt.' : ok + ' von ' + ks.length + ' Angaben stimmen – überprüfe die rot markierten mithilfe der Quellenangabe und des Textes.', ok === ks.length ? 'ok' : 'bad');
+      if (d.checked.typ) once('typ-erkannt'); if (ok === ks.length && ks.length) once('kritik-komplett'); changed(); return;
+    }
+    var ci = t.closest('[data-in]'); if (ci) { d.satz.push(+ci.dataset.in); draw(); if (satzOk()) { once('aussage-gebaut'); say('✓ Die Aussage ist richtig zusammengesetzt.', 'ok'); } else if (d.satz.length >= q.aussage.length) say('Noch nicht ganz – nimm Bausteine heraus und ordne neu.', 'bad'); changed(); return; }
+    var co = t.closest('[data-out]'); if (co) { d.satz.splice(+co.dataset.out, 1); draw(); say(''); changed(); return; }
+  });
+  var dt = null;
+  document.addEventListener('input', function (e) { var f = e.target.dataset.f; if (!f || readonly) return; D().card[f] = e.target.value; delete D().checked[f]; var row = e.target.closest('.f'); if (row) { row.classList.remove('ok', 'no'); row.querySelector('.st').textContent = ''; } clearTimeout(dt); dt = setTimeout(changed, 600); });
+  document.addEventListener('change', function (e) { if (e.target.tagName === 'SELECT' && e.target.dataset.f && !readonly) { D().card[e.target.dataset.f] = e.target.value; delete D().checked[e.target.dataset.f]; changed(); } });
+
+  /* ---------- Protokoll ---------- */
+  function valid(s) { return s && typeof s === 'object' && s.docs && s.docs[s.cur] && s.docs[s.cur].q; }
+  addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'load') {
+      loaded = true; readonly = !!m.readonly;
+      if (valid(m.state)) { S = m.state; S.geloest = S.geloest || {}; Object.keys(S.docs).forEach(function (k) { var d = S.docs[k]; d.sym = d.sym || {}; d.card = d.card || {}; d.checked = d.checked || {}; d.satz = d.satz || []; d.done = d.done || {}; d.q.sym = d.q.sym || []; d.q.symAbl = d.q.symAbl || []; d.q.aussage = d.q.aussage || []; d.q.ausAbl = d.q.ausAbl || []; d.q.loes = d.q.loes || {}; }); }
+      else S = fresh();
+      open = null; draw();
+    }
+    if (m.action === 'task' && m.task && !readonly) {
+      T = m.task; var v = String(T.vorlage || '').trim();
+      if (v) { var k = hash(v); if (!S.docs[k]) S.docs[k] = newDoc(v); if (S.docs[k].big) BIG[k] = readVorlage(v).bild; S.cur = k; }
+      open = null; draw(); $('#main').scrollTop = 0;
+      say(S.geloest[T.id] ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] ? 'ok' : ''); save(); checkTask();
+    }
+    if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+  });
+  draw(); say('Tippe die nummerierten Stellen im Bild an und deute sie – dann Karteikarte und Aussage.');
+  post({ action: 'ready', v: 2 });
+  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 2 }); }, 1000);
+})();
+</script>
+</body></html>

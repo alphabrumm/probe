@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Textwerkstatt</title>
+<script type="application/json" id="probe-app">
+{
+  "name": "Textwerkstatt",
+  "icon": "✒️",
+  "beschreibung": "Ein Text auf einem Sepia-Blatt mit Zeilennummern zum Bearbeiten wie mit Stift und Textmarker: Stellen in Farben nach Kategorien markieren (z. B. These, Argument, Stilmittel), den Text in Sinnabschnitte mit Überschriften gliedern, Textstellen mit Zeilenangabe zitieren und Randnotizen schreiben.",
+  "fach": "Deutsch",
+  "jg": "5-13",
+  "version": "1",
+  "summary": "Bei einer App-Aufgabe: 100 %, wenn sie gelöst ist; sonst je 25 % für Markierungen, Gliederung, Zitate und Notizen im aktuellen Text",
+  "layout": "geteilt",
+  "events": [
+    {
+      "name": "markiert",
+      "text": "eine Textstelle wurde in einer Kategorie markiert"
+    },
+    {
+      "name": "kategorien-komplett",
+      "text": "jede Kategorie des Textes ist mindestens einmal markiert"
+    },
+    {
+      "name": "gegliedert",
+      "text": "ein neuer Sinnabschnitt wurde gesetzt"
+    },
+    {
+      "name": "ueberschriften",
+      "text": "alle Abschnitte (mindestens zwei) haben eine Überschrift"
+    },
+    {
+      "name": "zitiert",
+      "text": "ein Zitat mit Zeilenangabe wurde erstellt"
+    },
+    {
+      "name": "notiert",
+      "text": "eine Randnotiz wurde geschrieben"
+    }
+  ],
+  "regeln": "Die App zeigt EINEN Text, den die App-Aufgabe als Vorlage mitbringt (ohne Vorlage bleibt der zuletzt geöffnete Text). Texte mit gleicher Vorlage teilen sich die Arbeit der Schüler (Markierungen bleiben über mehrere Aufgaben erhalten) – für aufeinander aufbauende Aufgaben also GENAU dieselbe Vorlage verwenden oder die Vorlage weglassen.\nWerkzeuge: Markieren (Kategorien aus der Vorlage, höchstens 8, Standard: These, Argument, Beispiel, Gegenargument, Stilmittel, Schlüsselwort), Gliedern (Sinnabschnitte mit Überschrift), Zitieren (die App setzt „…“ und (Z. n), (Z. n f.) bzw. (Z. n–m) und kürzt lange Stellen mit […]), Notiz (Randnotiz zu einer Zeile).\nBedienung: erstes und letztes Wort antippen; erkläre das im Lernpfad kurz.\nTexte: eigene, gemeinfreie (z. B. Fabeln von Lessing, Kalendergeschichten von Hebel, Märchen) oder von der Lehrkraft eingesetzte Texte; Sachtexte gern selbst schreiben. Jede Zeile der Vorlage ist eine Zeile im Text (etwa 55–70 Zeichen); Leerzeilen trennen Absätze und werden nicht gezählt.\nGut geeignet für: These/Argument/Beispiel finden (Erörterung), Stilmittel und ihre Wirkung, Sinnabschnitte und Inhaltsangabe, Zitiertechnik, Figuren charakterisieren (Kategorien z. B. Aussehen, Verhalten, Gedanken), Gedichte (Kategorien z. B. Bild, Klang, Gefühl).\nDie Deutung, Wirkung oder Begründung schreiben die Schüler im Lernpfad (Freitext bzw. Lückentext) – die App sammelt das Material dafür.",
+  "vorlagen": "Text mit Kopf: optionale Zeilen „Titel: …“, „Autor: …“, „Quelle: …“, „Kategorien: A, B, C“ (2–8 Kategorien für das Markieren), dann eine Zeile „---“ und danach der Text, eine Zeile pro Textzeile (Leerzeile = Absatz). Ohne „---“ ist alles Text.",
+  "vorlageBeispiel": "Titel: Das Handy darf schweigen\nAutor: Kommentar aus einer Schülerzeitung (Übungstext)\nKategorien: These, Argument, Beispiel, Gegenargument\n---\nWenn morgens der Gong ertönt, verstummt im Klassenzimmer nicht\nalles: In den Taschen summen und surren die Smartphones weiter.\nSie sind kleine Leuchttürme, die unsere Blicke magisch anziehen.\nViele Schulen verbieten deshalb die Geräte während des Unterrichts.\nIch halte ein solches Verbot für richtig. Denn wer ständig auf\nneue Nachrichten wartet, kann sich kaum auf eine Aufgabe einlassen.",
+  "pruefung": "Bedingungen, mit „;“ getrennt, alle müssen erfüllt sein: „markiert <Kategorie>: <Wortgruppe aus dem Text>“ (eine Markierung dieser Kategorie berührt die Wortgruppe), „markiert <Kategorie>: <Anzahl>“, „markiert: <Anzahl>“, „kategorien: alle“ (jede Kategorie mindestens einmal), „abschnitte: <Anzahl>“ (mindestens so viele Sinnabschnitte, alle mit Überschrift), „abschnitt: Z. <n>“ (ein Abschnitt beginnt in Zeile n, ±1), „zitate: <Anzahl>“, „zitat: <Wortgruppe>“ (ein Zitat umfasst die ganze Wortgruppe), „notizen: <Anzahl>“. Wortgruppen genau wie im Text (Groß/Klein und Satzzeichen egal).",
+  "pruefungBeispiel": "markiert These: Ich halte ein solches Verbot für richtig",
+  "theme": {
+    "farben": {
+      "hell": {
+        "hintergrund": "#f4ecd8",
+        "flaeche": "#fbf6e9",
+        "schrift": "#3b2f22",
+        "linien": "#dccbaa",
+        "akzent1": "#8a3b2a",
+        "akzent2": "#2f5d62",
+        "knoepfe": "#8a3b2a",
+        "kopf": [
+          "#efe2c4",
+          "#e2cfa4",
+          "#d6bf8f"
+        ],
+        "kopfschrift": "#3b2f22"
+      },
+      "dunkel": {
+        "hintergrund": "#1f1a14",
+        "flaeche": "#2a231b",
+        "schrift": "#efe4cf",
+        "linien": "#4a3d2c",
+        "akzent1": "#e0a07a",
+        "akzent2": "#8cc3c7",
+        "knoepfe": "#c27a57",
+        "kopf": [
+          "#3a2e20",
+          "#4a3a28",
+          "#2f2619"
+        ],
+        "kopfschrift": "#efe4cf"
+      }
+    },
+    "stationen": "skizziert",
+    "bausteine": "leicht rund, dünn, Fläche",
+    "knoepfe": "rund, umrandet",
+    "schrift": "elegant",
+    "trenner": "Welle",
+    "muster": "keins",
+    "deko": "Lesezeichen-Bänder und Federkiele, die vom Baustein herabhängen, ein Tintenfass mit Tintentropfen, Papierschnipsel mit Zeilen – in Sepia, Tintenblau und Rotbraun"
+  },
+  "demo": "# Demo: Textwerkstatt\nUntertitel: Markieren, gliedern, zitieren – wie mit Stift und Textmarker\nArt: Lernpfad\nKopfzeile: probe-App · Deutsch\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Markieren | These, Argument, Beispiel\nStations-Deko: anhang:baender | rechts\nLinks liegt ein kurzer **Kommentar** auf dem Sepia-Blatt. Mit dem Werkzeug **Markieren** wählst du oben eine Farbe (Kategorie) und tippst im Text das **erste** und das **letzte Wort** einer Stelle an – für ein einzelnes Wort tippst du es zweimal an.\n\n### App-Aufgabe: Die These finden\nWähle die Kategorie **These** und markiere den Satz, in dem die Verfasserin ihre Meinung sagt.\n```vorlage\nTitel: Das Handy darf schweigen\nAutor: Kommentar aus einer Schülerzeitung (Übungstext)\nKategorien: These, Argument, Beispiel, Gegenargument\n---\nWenn morgens der Gong ertönt, verstummt im Klassenzimmer nicht\nalles: In den Taschen summen und surren die Smartphones weiter.\nSie sind kleine Leuchttürme, die unsere Blicke magisch anziehen.\nViele Schulen verbieten deshalb die Geräte während des Unterrichts.\nIch halte ein solches Verbot für richtig. Denn wer ständig auf\nneue Nachrichten wartet, kann sich kaum auf eine Aufgabe einlassen.\nWer schon einmal mit einem vibrierenden Handy auf dem Tisch\nVokabeln gelernt hat, weiß, wie oft dabei der Blick abschweift.\nKritiker wenden ein, das Smartphone sei ein wichtiges Werkzeug.\nDoch ist ein Werkzeug noch hilfreich, wenn es uns ständig ruft?\nGewiss, man kann damit recherchieren, rechnen und präsentieren.\nDafür genügen aber die Tablets der Schule, die ohne Spiele und\nohne private Nachrichten auskommen. Das Handy darf also schweigen,\nsolange wir lernen – und in der Pause wieder zu Wort kommen.\n```\nPrüfung: markiert These: Ich halte ein solches Verbot für richtig\nTipp: Die Meinung beginnt mit „Ich halte …“ (Zeile 5).\nXP: 10\n\n### App-Aufgabe: Alle Bausteine der Argumentation\nMarkiere ein **Argument**, ein **Beispiel** und das **Gegenargument** – jede Kategorie mindestens einmal.\nEreignis: kategorien-komplett\nTipp: Das Gegenargument leitet der Text mit „Kritiker wenden ein …“ ein.\nXP: 10\n\n## Station: Gliedern und zitieren | Sinnabschnitte, Zeilenangaben\nMit **Gliedern** tippst du das erste Wort eines neuen Sinnabschnitts an. Jeder Abschnitt bekommt eine Überschrift – daraus wird später deine Inhaltsangabe.\n\n### App-Aufgabe: Sinnabschnitte setzen\nTeile den Kommentar in **drei** Sinnabschnitte und gib jedem eine Überschrift.\nPrüfung: abschnitte: 3\nTipp: Ein neuer Gedanke beginnt in Zeile 5 („Ich halte …“) und in Zeile 9 („Kritiker …“).\nXP: 10\n\n### App-Aufgabe: Richtig zitieren\nWähle **Zitieren** und tippe die rhetorische Frage an (erstes und letztes Wort). Die App setzt Anführungszeichen und die Zeilenangabe.\nPrüfung: zitat: Doch ist ein Werkzeug noch hilfreich, wenn es uns ständig ruft\nXP: 10\n\n[Merke] Zitate stehen in Anführungszeichen, dahinter die Zeile in Klammern: „…“ (Z. 10). Geht ein Zitat über zwei Zeilen: (Z. 5 f.), über mehr: (Z. 5–8). Lange Stellen kürzt man mit […].\n\n## Station: Stilmittel | Bilder und Klang\nStations-Deko: anhang:feder | rechts\nDieselbe Textstelle lässt sich mit anderen **Kategorien** untersuchen – hier mit Stilmitteln.\n\n### App-Aufgabe: Stilmittel aufspüren\nMarkiere zu jeder Kategorie ein Beispiel: eine **Metapher**, eine **Alliteration**, eine **Personifikation** und die **rhetorische Frage**.\n```vorlage\nTitel: Das Handy darf schweigen\nAutor: Kommentar aus einer Schülerzeitung (Übungstext)\nKategorien: Metapher, Alliteration, Personifikation, rhetorische Frage\n---\nWenn morgens der Gong ertönt, verstummt im Klassenzimmer nicht\nalles: In den Taschen summen und surren die Smartphones weiter.\nSie sind kleine Leuchttürme, die unsere Blicke magisch anziehen.\nViele Schulen verbieten deshalb die Geräte während des Unterrichts.\nIch halte ein solches Verbot für richtig. Denn wer ständig auf\nneue Nachrichten wartet, kann sich kaum auf eine Aufgabe einlassen.\nWer schon einmal mit einem vibrierenden Handy auf dem Tisch\nVokabeln gelernt hat, weiß, wie oft dabei der Blick abschweift.\nKritiker wenden ein, das Smartphone sei ein wichtiges Werkzeug.\nDoch ist ein Werkzeug noch hilfreich, wenn es uns ständig ruft?\nGewiss, man kann damit recherchieren, rechnen und präsentieren.\nDafür genügen aber die Tablets der Schule, die ohne Spiele und\nohne private Nachrichten auskommen. Das Handy darf also schweigen,\nsolange wir lernen – und in der Pause wieder zu Wort kommen.\n```\nPrüfung: kategorien: alle\nTipp: „summen und surren“ (Z. 2), „kleine Leuchttürme“ (Z. 3), „Das Handy darf also schweigen“ (Z. 13).\nXP: 15\n\n### App-Aufgabe: Wirkung notieren\nSchreibe mit **Notiz** an den Rand der Zeile 3, wie die Metapher „kleine Leuchttürme“ wirkt.\nEreignis: notiert\nXP: 5\n\n### App-Aufgabe: Zwischendurch markieren\nMarkiere noch eine weitere Stelle – die App meldet jede Markierung.\nEreignis: markiert\nXP: 5\n\n### App-Aufgabe: Gegliedert?\nSetze im Stilmittel-Text ebenfalls einen Sinnabschnitt.\nEreignis: gegliedert\nXP: 5\n\n### App-Aufgabe: Überschriften\nGib allen Abschnitten im Stilmittel-Text eine Überschrift.\nEreignis: ueberschriften\nXP: 5\n\n### App-Aufgabe: Noch ein Zitat\nZitiere die Personifikation aus Zeile 13 mit Zeilenangabe.\nEreignis: zitiert\nXP: 5\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"38\" y=\"30\" width=\"112\" height=\"146\" rx=\"6\" fill=\"#fbf5e6\" stroke=\"#cdb88f\" stroke-width=\"3\" transform=\"rotate(-6 94 103)\"/><g stroke=\"#cdb88f\" stroke-width=\"3\" stroke-linecap=\"round\" transform=\"rotate(-6 94 103)\"><path d=\"M56 62h76M56 80h76M56 98h60M56 116h76M56 134h48\"/><\/g><path d=\"M62 96h52\" stroke=\"#ffe08a\" stroke-width=\"12\" stroke-linecap=\"round\" opacity=\".9\" transform=\"rotate(-6 94 103)\"/><path d=\"M60 133h40\" stroke=\"#b6e3a8\" stroke-width=\"12\" stroke-linecap=\"round\" opacity=\".9\" transform=\"rotate(-6 94 103)\"/><path d=\"M168 18c-30 18-58 52-74 92l8 4c18-38 44-70 70-92z\" fill=\"#8a3b2a\"/><path d=\"M168 18c-10 30-30 62-62 94\" stroke=\"#f4ecd8\" stroke-width=\"2\" fill=\"none\"/><path d=\"M94 110l-6 16 12-10z\" fill=\"#3b2f22\"/><rect x=\"132\" y=\"146\" width=\"40\" height=\"32\" rx=\"6\" fill=\"#2f5d62\"/><rect x=\"138\" y=\"140\" width=\"28\" height=\"9\" rx=\"3\" fill=\"#3b2f22\"/><ellipse cx=\"152\" cy=\"141\" rx=\"10\" ry=\"3\" fill=\"#1d3b3f\"/><\/svg>\nbaender: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 320\"><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-2 40 0;2 40 0;-2 40 0\" dur=\"8s\" repeatCount=\"indefinite\"/><path d=\"M22 0v230l9-12 9 12V0z\" fill=\"#8a3b2a\"/><path d=\"M46 0v170l8-11 8 11V0z\" fill=\"#2f5d62\"/><path d=\"M30 0v230M54 0v170\" stroke=\"#ffffff\" stroke-opacity=\".25\" stroke-width=\"2\"/><\/g><circle cx=\"40\" cy=\"268\" r=\"5\" fill=\"#2f5d62\" opacity=\".6\"><animate attributeName=\"cy\" values=\"250;300;250\" dur=\"5s\" repeatCount=\"indefinite\"/><animate attributeName=\"opacity\" values=\".7;0;.7\" dur=\"5s\" repeatCount=\"indefinite\"/><\/circle><\/svg>\nfeder: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v120\" stroke=\"#cdb88f\" stroke-width=\"2\"/><g transform=\"translate(40 120)\"><animateTransform attributeName=\"transform\" type=\"rotate\" additive=\"sum\" values=\"-6;6;-6\" dur=\"6s\" repeatCount=\"indefinite\"/><path d=\"M0 0c-18 40-20 90-8 140 6-50 10-95 8-140z\" fill=\"#e2cfa4\" stroke=\"#8a3b2a\" stroke-width=\"2\"/><path d=\"M0 0c2 50-2 100-8 140\" stroke=\"#8a3b2a\" stroke-width=\"1.5\" fill=\"none\"/><\/g><\/svg>\n"
+}
+</script>
+<style>
+  :root { --desk: #e9dfc9; --paper: #fbf5e6; --paper2: #f4ead3; --ink: #3b2f22; --ink2: #7a6a55; --line: #dccbaa; --acc: #8a3b2a; --acc2: #2f5d62; --ok: #2f6b3a; --bad: #a3322a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif; --sans: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root { --desk: #1f1a14; --ink2: #6f6150; } body > header, .bar, .side, .msg { color: #efe4cf; } .side h3 { color: #e0a07a; } .side .box { background: #2a231b; border-color: #4a3d2c; } .side input, .side textarea { background: #1f1a14; color: #efe4cf; border-color: #4a3d2c; } .seg { background: #2a231b; } .seg button { color: #efe4cf; } .seg button[aria-pressed="true"] { background: #4a3d2c; } .reset { background: #2a231b; color: #efe4cf; border-color: #4a3d2c; } .msg { color: #cbbd9f; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--desk); color: var(--ink); font: 15px/1.4 var(--sans); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  body > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px 4px; }
+  h1 { font: 700 18px var(--serif); margin: 0 6px 0 0; letter-spacing: .01em; }
+  .seg { display: inline-flex; background: var(--paper2); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; color: var(--ink); min-height: 38px; padding: 6px 12px; border-radius: 999px; font: 600 14px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--acc); color: #fff; }
+  .sp { flex: 1; }
+  .reset { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink2); font: 600 13px var(--sans); cursor: pointer; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 2px 10px 6px; min-height: 44px; }
+  .chip { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 2px solid transparent; background: var(--c); color: #2b2218; font: 600 14px var(--sans); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
+  .chip .n { font-weight: 400; opacity: .7; margin-left: 4px; }
+  .hint { color: var(--ink2); font-size: 13.5px; }
+  .wrap { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 10px 8px; }
+  .paper { flex: 1 1 60%; min-width: 0; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--paper); border-radius: 4px 4px 10px 10px; box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(60, 40, 10, .18);
+    padding: 18px 18px 26px 4px; font: 18px/1.75 var(--serif); color: var(--ink);
+    background-image: radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.5), transparent 60%); }
+  .paper .head { padding: 0 6px 10px 44px; }
+  .paper .head b { display: block; font: 700 22px/1.25 var(--serif); }
+  .paper .head i { color: var(--ink2); font-size: 15px; }
+  .ln { display: flex; align-items: baseline; position: relative; }
+  .ln .no { flex: none; width: 40px; text-align: right; padding-right: 10px; font: 12px var(--sans); color: var(--ink2); opacity: .8; }
+  .ln .tx { flex: 1; min-width: 0; padding-left: 1.2em; text-indent: -1.2em; } /* umbrochene Zeilen eingerückt: eine Zeilennummer = eine Zeile des Textes */
+  .ln.gap { height: .8em; }
+  .ln .nt { flex: none; width: 22px; text-align: center; font-size: 14px; }
+  .w { border-radius: 3px; padding: 1px 0; cursor: pointer; }
+  .w.mk, .gp.mk { background: var(--c); box-shadow: 0 0 0 1.5px var(--c); color: #2b2218; }
+  .gp.mk { border-radius: 0; } .w.mk { border-radius: 0; } .gp.q { text-decoration: underline 2px var(--acc2); text-underline-offset: 4px; }
+  .w.q { text-decoration: underline 2px var(--acc2); text-underline-offset: 4px; }
+  .w.sel { background: var(--acc2); color: #fff; box-shadow: 0 0 0 2px var(--acc2); }
+  .w.st { outline: 2px dashed var(--acc2); outline-offset: 1px; }
+  .sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px 40px; }
+  .sec:first-child { margin-top: 0; }
+  .sec span { font: 700 12px var(--sans); color: var(--acc); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .sec input { flex: 1; min-width: 0; font: italic 600 16px var(--serif); color: var(--acc); border: 0; border-bottom: 1.5px dashed var(--line); background: transparent; padding: 4px 2px; }
+  .sec input:focus { outline: none; border-bottom-color: var(--acc); }
+  .side { flex: 0 1 260px; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  .side h3 { margin: 0 0 4px; font: 700 13px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--acc); }
+  .side .box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .side li { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; }
+  .side li .t { flex: 1; min-width: 0; }
+  .side li q { font-family: var(--serif); }
+  .side .x { flex: none; border: 0; background: none; color: var(--ink2); font-size: 16px; min-width: 32px; min-height: 32px; cursor: pointer; }
+  .side textarea { width: 100%; font: 14px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; color: var(--ink); resize: vertical; }
+  .side .empty { color: var(--ink2); font-size: 13px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--c); vertical-align: -1px; margin-right: 4px; }
+  .msg { min-height: 24px; padding: 2px 12px 8px; color: var(--ink2); font-size: 14px; }
+  .msg.ok { color: var(--ok); font-weight: 600; } .msg.bad { color: var(--bad); }
+  body.ro .chip, body.ro .seg button, body.ro .reset, body.ro .x { opacity: .5; pointer-events: none; }
+  body.ro .w { cursor: default; }
+  @media (max-width: 900px) { .wrap { flex-direction: column; } .side { flex: none; max-height: 34%; } .paper { font-size: 17px; } }
+  @media (max-width: 420px) { .ln .no { width: 28px; padding-right: 6px; } .sec { margin-left: 28px; } .paper .head { padding-left: 32px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>✒️ Textwerkstatt</h1>
+  <span class="seg" role="tablist" aria-label="Werkzeug">
+    <button data-tool="mark" aria-pressed="true">Markieren</button><button data-tool="sec" aria-pressed="false">Gliedern</button><button data-tool="quote" aria-pressed="false">Zitieren</button><button data-tool="note" aria-pressed="false">Notiz</button>
+  </span>
+  <span class="sp"></span><button class="reset" id="reset">↺ Neu beginnen</button>
+</header>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <article class="paper" id="paper"></article>
+  <aside class="side" id="side"></aside>
+</div>
+<div class="msg" id="msg"></div>
+<script>
+(function () {
+  'use strict';
+  var COLORS = ['#ffe08a', '#b6e3a8', '#a9d1f5', '#f5b5c8', '#fbc98e', '#d2c1f2', '#c9e8e2', '#e8d4b0'];
+  var DEF_KAT = ['These', 'Argument', 'Beispiel', 'Gegenargument', 'Stilmittel', 'Schlüsselwort'];
+  var SAMPLE = 'Titel: Das Handy darf schweigen\nAutor: Kommentar aus einer Schülerzeitung (Übungstext)\n---\n'
+    + 'Wenn morgens der Gong ertönt, verstummt im Klassenzimmer nicht\nalles: In den Taschen summen und surren die Smartphones weiter.\n'
+    + 'Sie sind kleine Leuchttürme, die unsere Blicke magisch anziehen.\nViele Schulen verbieten deshalb die Geräte während des Unterrichts.\n'
+    + 'Ich halte ein solches Verbot für richtig. Denn wer ständig auf\nneue Nachrichten wartet, kann sich kaum auf eine Aufgabe einlassen.\n'
+    + 'Wer schon einmal mit einem vibrierenden Handy auf dem Tisch\nVokabeln gelernt hat, weiß, wie oft dabei der Blick abschweift.\n'
+    + 'Kritiker wenden ein, das Smartphone sei ein wichtiges Werkzeug.\nDoch ist ein Werkzeug noch hilfreich, wenn es uns ständig ruft?\n'
+    + 'Gewiss, man kann damit recherchieren, rechnen und präsentieren.\nDafür genügen aber die Tablets der Schule, die ohne Spiele und\n'
+    + 'ohne private Nachrichten auskommen. Das Handy darf also schweigen,\nsolange wir lernen – und in der Pause wieder zu Wort kommen.';
+  var TOOLS = { mark: 'Markieren', sec: 'Gliedern', quote: 'Zitieren', note: 'Notiz' };
+  var S = null, readonly = false, loaded = false, T = null, pick = null, editNote = null;
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var post = function (m) { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
+  var norm = function (w) { return String(w).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); };
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 't' + (h >>> 0).toString(36); }
+
+  /* ---------- Vorlage lesen: Kopfzeilen (Titel, Autor, Quelle, Kategorien), dann „---“ und der Text (eine Zeile = eine Zeile im Text) ---------- */
+  function readVorlage(v) {
+    var src = String(v || '').replace(/\r\n?/g, '\n'), head = '', body = src, i = src.search(/^-{3,}\s*$/m);
+    if (i >= 0) { head = src.slice(0, i); body = src.slice(i).replace(/^-{3,}\s*\n?/, ''); }
+    var d = { titel: '', autor: '', quelle: '', kat: DEF_KAT.slice(), lines: [] };
+    head.split('\n').forEach(function (l) {
+      var m = l.match(/^\s*(titel|autor|quelle|kategorien)\s*:\s*(.*)$/i); if (!m) return;
+      var k = m[1].toLowerCase(), val = m[2].trim();
+      if (k === 'kategorien') { var K = val.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 8); if (K.length) d.kat = K; } else d[k] = val;
+    });
+    d.lines = body.replace(/\s+$/, '').split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).slice(0, 400);
+    while (d.lines.length && !d.lines[0].trim()) d.lines.shift();
+    return d;
+  }
+  function newDoc(v) { var d = readVorlage(v); d.marks = []; d.secs = {}; d.quotes = []; d.notes = {}; d.done = {}; return d; }
+  function fresh() { var s = { tool: 'mark', kat: 0, cur: hash(SAMPLE), docs: {}, geloest: {} }; s.docs[s.cur] = newDoc(SAMPLE); return s; }
+  S = fresh();
+  var D = function () { return S.docs[S.cur]; };
+
+  /* Wörter: global durchnummeriert, mit Zeile */
+  var WORDS = [];
+  function tokenize(d) {
+    WORDS = []; var out = [], no = 0;
+    d.lines.forEach(function (l, li) {
+      if (!l.trim()) { out.push({ gap: true, li: li }); return; }
+      no++; var ws = l.split(/\s+/).filter(Boolean).map(function (t) { var w = { t: t, li: li, no: no, i: WORDS.length }; WORDS.push(w); return w; });
+      out.push({ li: li, no: no, ws: ws });
+    });
+    return out;
+  }
+  var lineNo = function (li) { var n = 0; for (var i = 0; i <= li; i++) if (D().lines[i] && D().lines[i].trim()) n++; return n; };
+
+  /* ---------- Zeichnen ---------- */
+  function markOf(i) { var d = D(), r = null; d.marks.forEach(function (m) { if (i >= m.a && i <= m.b) r = m; }); return r; }
+  function inQuote(i) { return D().quotes.some(function (q) { return i >= q.a && i <= q.b; }); }
+  function draw() {
+    var d = D(); document.body.classList.toggle('ro', readonly);
+    document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === S.tool)); });
+    var rows = tokenize(d), secStarts = sections(), h = '';
+    if (d.titel || d.autor || d.quelle) h += '<div class="head">' + (d.titel ? '<b>' + esc(d.titel) + '</b>' : '') + (d.autor || d.quelle ? '<i>' + esc([d.autor, d.quelle].filter(Boolean).join(' · ')) + '</i>' : '') + '</div>';
+    rows.forEach(function (r, k) {
+      if (secStarts.indexOf(r.li) >= 0 && (secStarts.length > 1 || d.secs[r.li])) { var n = secStarts.indexOf(r.li) + 1; h += '<div class="sec"><span>Abschnitt ' + n + '</span><input data-sec="' + r.li + '" value="' + esc(d.secs[r.li] || '') + '" placeholder="Überschrift für Abschnitt ' + n + '"' + (readonly ? ' disabled' : '') + ' maxlength="80"></div>'; }
+      if (r.gap) { h += '<div class="ln gap"></div>'; return; }
+      h += '<div class="ln" data-li="' + r.li + '"><span class="no">' + (r.no % 5 === 0 || r.no === 1 ? r.no : '') + '</span><span class="tx">' + r.ws.map(function (w, j) {
+        var m = markOf(w.i), q = inQuote(w.i), cls = 'w' + (m ? ' mk' : '') + (q ? ' q' : '') + (pick != null && w.i === pick ? ' st' : '');
+        var nx = r.ws[j + 1], gap = '';
+        if (nx) { var m2 = markOf(nx.i), same = m && m === m2, qq = q && inQuote(nx.i) && D().quotes.some(function (x) { return w.i >= x.a && nx.i <= x.b; }); gap = '<span class="gp' + (same ? ' mk' : '') + (qq ? ' q' : '') + '"' + (same ? ' style="--c:' + col(m.k) + '"' : '') + '> </span>'; }
+        return '<span class="' + cls + '" data-w="' + w.i + '"' + (m ? ' style="--c:' + col(m.k) + '"' : '') + '>' + esc(w.t) + '</span>' + gap;
+      }).join('') + '</span><span class="nt">' + (d.notes[r.li] ? '📝' : '') + '</span></div>';
+    });
+    var sc = $('#paper').scrollTop; $('#paper').innerHTML = h; $('#paper').scrollTop = sc;
+    drawBar(); drawSide();
+  }
+  function col(k) { return COLORS[k % COLORS.length]; }
+  function sections() { var d = D(), L = Object.keys(d.secs).map(Number).filter(function (x) { return x > 0 && d.lines[x] && d.lines[x].trim(); }), first = d.lines.findIndex(function (l) { return l.trim(); }); return [first].concat(L.filter(function (x) { return x !== first; }).sort(function (a, b) { return a - b; })); }
+  function drawBar() {
+    var d = D(), h = '';
+    if (S.tool === 'mark') h = d.kat.map(function (k, i) { var n = d.marks.filter(function (m) { return m.k === i; }).length; return '<button class="chip" data-kat="' + i + '" style="--c:' + col(i) + '" aria-pressed="' + (S.kat === i) + '">' + esc(k) + (n ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('') + '<span class="hint">Erstes und letztes Wort antippen – bei einem Wort zweimal. Markiertes Wort antippen = entfernen.</span>';
+    else if (S.tool === 'sec') h = '<span class="hint">Tippe das erste Wort eines neuen Sinnabschnitts an und gib jedem Abschnitt eine Überschrift. Nochmal antippen = Abschnitt aufheben.</span>';
+    else if (S.tool === 'quote') h = '<span class="hint">Tippe das erste und das letzte Wort der Textstelle an – die App schreibt das Zitat mit Zeilenangabe.</span>';
+    else h = '<span class="hint">Tippe ein Wort an, um zu dieser Zeile eine Randnotiz zu schreiben.</span>';
+    $('#bar').innerHTML = h;
+  }
+  function quoteText(q) {
+    var ws = WORDS.slice(q.a, q.b + 1).map(function (w) { return w.t; }), t;
+    if (ws.length > 14) t = ws.slice(0, 6).join(' ') + ' […] ' + ws.slice(-5).join(' '); else t = ws.join(' ');
+    t = t.replace(/^[„“"»«‚‘'(]+/, '').replace(/[,;:„“"»«‚‘'(]+$/, '');
+    var a = WORDS[q.a].no, b = WORDS[q.b].no;
+    return { t: t, z: a === b ? 'Z. ' + a : b === a + 1 ? 'Z. ' + a + ' f.' : 'Z. ' + a + '–' + b };
+  }
+  function drawSide() {
+    var d = D(), h = '';
+    var used = d.kat.map(function (k, i) { return { k: k, i: i, n: d.marks.filter(function (m) { return m.k === i; }) }; }).filter(function (x) { return x.n.length; });
+    h += '<div class="box"><h3>Markierungen</h3>' + (used.length ? '<ul>' + used.map(function (x) { return '<li><span class="t"><span class="dot" style="--c:' + col(x.i) + '"></span><b>' + esc(x.k) + '</b>: ' + x.n.map(function (m) { var q = quoteText(m); return '„' + esc(q.t.length > 40 ? q.t.slice(0, 38) + '…' : q.t) + '“ (' + q.z + ')'; }).join('; ') + '</span></li>'; }).join('') + '</ul>' : '<span class="empty">noch keine</span>') + '</div>';
+    var st = sections();
+    h += '<div class="box"><h3>Gliederung</h3>' + (st.length > 1 ? '<ul>' + st.map(function (li, n) { var e = st[n + 1] != null ? st[n + 1] - 1 : d.lines.length - 1; return '<li><span class="t">' + (n + 1) + '. ' + (d.secs[li] ? '<b>' + esc(d.secs[li]) + '</b>' : '<i>ohne Überschrift</i>') + ' (Z. ' + lineNo(li) + '–' + lineNo(e) + ')</span></li>'; }).join('') + '</ul>' : '<span class="empty">Werkzeug „Gliedern“: Sinnabschnitte setzen</span>') + '</div>';
+    h += '<div class="box"><h3>Zitate</h3>' + (d.quotes.length ? '<ul>' + d.quotes.map(function (q, i) { var x = quoteText(q); return '<li><span class="t"><q>' + esc(x.t) + '</q> (' + x.z + ')</span><button class="x" data-dq="' + i + '" aria-label="Zitat löschen">✕</button></li>'; }).join('') + '</ul>' : '<span class="empty">Werkzeug „Zitieren“: Textstelle antippen</span>') + '</div>';
+    var nk = Object.keys(d.notes).map(Number).sort(function (a, b) { return a - b; });
+    h += '<div class="box"><h3>Randnotizen</h3>' + (editNote != null ? '<p style="margin:0 0 4px;font-size:13px">Notiz zu Z. ' + lineNo(editNote) + ':</p><textarea id="nt" rows="3" maxlength="300"' + (readonly ? ' disabled' : '') + '>' + esc(d.notes[editNote] || '') + '</textarea>' : '')
+      + (nk.length ? '<ul>' + nk.map(function (li) { return '<li><span class="t"><b>Z. ' + lineNo(li) + ':</b> ' + esc(d.notes[li]) + '</span><button class="x" data-en="' + li + '" aria-label="Notiz bearbeiten">✎</button><button class="x" data-dn="' + li + '" aria-label="Notiz löschen">✕</button></li>'; }).join('') + '</ul>' : (editNote == null ? '<span class="empty">Werkzeug „Notiz“: Zeile antippen</span>' : '')) + '</div>';
+    var ae = document.activeElement && document.activeElement.id === 'nt'; $('#side').innerHTML = h;
+    if (ae) focusNote();
+  }
+  function focusNote() { var t = $('#nt'); if (t && !readonly) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+  function say(t, c) { var m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); }
+
+  /* ---------- Speichern, Ereignisse, Aufgaben ---------- */
+  function summary() { var d = D(); return { pct: T ? (S.geloest[T.id] ? 100 : 0) : Math.min(100, (d.marks.length ? 25 : 0) + (sections().length > 1 ? 25 : 0) + (d.quotes.length ? 25 : 0) + (Object.keys(d.notes).length ? 25 : 0)), text: d.marks.length + ' Markierungen · ' + sections().length + ' Abschnitte · ' + d.quotes.length + ' Zitate · ' + Object.keys(d.notes).length + ' Notizen' }; }
+  function save() { if (!readonly) post({ action: 'state', state: S, summary: summary() }); }
+  function ev(n) { if (!readonly) post({ action: 'event', name: n }); }
+  function changed() { save(); checkTask(); }
+  function findPhrase(p) { // Wortgruppe im Text → [a, b] aller Vorkommen
+    var P = String(p).split(/\s+/).map(norm).filter(Boolean), R = []; if (!P.length) return R;
+    for (var i = 0; i + P.length <= WORDS.length; i++) { var ok = true; for (var j = 0; j < P.length; j++) if (norm(WORDS[i + j].t) !== P[j]) { ok = false; break; } if (ok) R.push([i, i + P.length - 1]); }
+    return R;
+  }
+  function katIdx(name) { var d = D(), n = norm(name); for (var i = 0; i < d.kat.length; i++) if (norm(d.kat[i]) === n || norm(d.kat[i]).indexOf(n) === 0) return i; return -1; }
+  function test(item) { // eine Bedingung der Prüfung
+    var d = D(), m = item.match(/^\s*([a-zäöüß]+)\s*([^:]*?)\s*:\s*(.*)$/i); if (!m) return false;
+    var k = norm(m[1]), arg = m[2].trim(), v = m[3].trim(), num = /^\d+$/.test(v) ? +v : null;
+    if (k === 'markiert') {
+      var ki = arg ? katIdx(arg) : -1; if (arg && ki < 0) return false;
+      var M = d.marks.filter(function (x) { return ki < 0 || x.k === ki; });
+      if (num != null) return M.length >= num;
+      return findPhrase(v).some(function (r) { return M.some(function (x) { return x.a <= r[1] && x.b >= r[0]; }); });
+    }
+    if (k === 'abschnitte') { var st = sections(); return st.length >= (num || 2) && st.every(function (li) { return (d.secs[li] || '').trim(); }); }
+    if (k === 'abschnitt') { var z = +(v.match(/\d+/) || [0])[0]; return sections().some(function (li) { return Math.abs(lineNo(li) - z) <= 1; }); }
+    if (k === 'zitate') return d.quotes.length >= (num || 1);
+    if (k === 'zitat') return findPhrase(v).some(function (r) { return d.quotes.some(function (q) { return q.a <= r[0] && q.b >= r[1]; }); });
+    if (k === 'notizen') return Object.keys(d.notes).filter(function (x) { return d.notes[x].trim(); }).length >= (num || 1);
+    if (k === 'kategorien') return d.kat.every(function (x, i) { return d.marks.some(function (y) { return y.k === i; }); });
+    return false;
+  }
+  function checkTask() {
+    if (readonly || !T || S.geloest[T.id] || !String(T.pruefung || '').trim()) return;
+    var items = String(T.pruefung).split(/\s*;\s*|\n/).filter(function (x) { return x.trim(); });
+    if (items.length && items.every(test)) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst!', 'ok'); }
+  }
+  function once(n) { var d = D(); if (d.done[n]) return; d.done[n] = true; ev(n); }
+
+  /* ---------- Bedienung ---------- */
+  function tapWord(i) {
+    var d = D(), w = WORDS[i];
+    if (S.tool === 'sec') {
+      var first = d.lines.findIndex(function (l) { return l.trim(); });
+      if (w.li === first) { if (sections().length < 2) { d.secs[w.li] = d.secs[w.li] || ''; draw(); say('Der Text beginnt mit Abschnitt 1 – tippe den Anfang des nächsten Abschnitts an.'); var inp0 = document.querySelector('[data-sec="' + w.li + '"]'); if (inp0) inp0.focus(); } return; }
+      if (w.li in d.secs) { delete d.secs[w.li]; draw(); say('Abschnitt aufgehoben.'); changed(); return; }
+      d.secs[w.li] = ''; draw(); ev('gegliedert'); say('Neuer Abschnitt ab Zeile ' + w.no + ' – gib ihm eine Überschrift.', 'ok'); changed();
+      var inp = document.querySelector('[data-sec="' + w.li + '"]'); if (inp) inp.focus(); return;
+    }
+    if (S.tool === 'note') { editNote = w.li; draw(); focusNote(); say('Notiz zu Zeile ' + w.no + ' – rechts bzw. unten schreiben.'); return; }
+    if (S.tool === 'mark' && pick == null) { var mk = markOf(i); if (mk) { d.marks.splice(d.marks.indexOf(mk), 1); draw(); say('Markierung entfernt.'); changed(); return; } }
+    if (pick == null) { pick = i; draw(); say(S.tool === 'mark' ? 'Jetzt das letzte Wort antippen (oder dasselbe noch einmal).' : 'Jetzt das letzte Wort der Textstelle antippen.'); return; }
+    var a = Math.min(pick, i), b = Math.max(pick, i); pick = null;
+    if (b - a > 120) { draw(); say('Das ist zu lang – wähle eine kürzere Textstelle.', 'bad'); return; }
+    if (S.tool === 'mark') {
+      d.marks = d.marks.filter(function (m) { return m.b < a || m.a > b; }); d.marks.push({ a: a, b: b, k: S.kat });
+      draw(); ev('markiert'); say('Markiert als „' + d.kat[S.kat] + '“.', 'ok');
+      if (d.kat.every(function (x, k) { return d.marks.some(function (y) { return y.k === k; }); })) once('kategorien-komplett');
+    } else {
+      d.quotes.push({ a: a, b: b }); var q = quoteText({ a: a, b: b });
+      draw(); ev('zitiert'); say('Zitat: „' + q.t + '“ (' + q.z + ')', 'ok');
+    }
+    changed();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var tl = t.closest('[data-tool]'); if (tl && !readonly) { S.tool = tl.dataset.tool; pick = null; if (S.tool !== 'note') editNote = null; draw(); say(''); save(); return; }
+    var kt = t.closest('[data-kat]'); if (kt && !readonly) { S.kat = +kt.dataset.kat; draw(); save(); return; }
+    var w = t.closest('[data-w]'); if (w) { if (readonly) return; tapWord(+w.dataset.w); return; }
+    var dq = t.closest('[data-dq]'); if (dq && !readonly) { D().quotes.splice(+dq.dataset.dq, 1); draw(); changed(); return; }
+    var dn = t.closest('[data-dn]'); if (dn && !readonly) { delete D().notes[+dn.dataset.dn]; if (editNote === +dn.dataset.dn) editNote = null; draw(); changed(); return; }
+    var en = t.closest('[data-en]'); if (en && !readonly) { S.tool = 'note'; editNote = +en.dataset.en; draw(); focusNote(); return; }
+    if (t.closest('#reset') && !readonly) { // Rückfrage in der App (alert/confirm sind in probe-Apps gesperrt)
+      var rb = $('#reset'); if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.textContent = 'Wirklich alles löschen?'; setTimeout(function () { delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen'; }, 3500); return; }
+      delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen';
+      var d = D(); d.marks = []; d.secs = {}; d.quotes = []; d.notes = {}; d.done = {}; pick = null; editNote = null; draw(); save(); say('Neu begonnen.');
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target, d = D(); if (readonly) return;
+    if (t.dataset.sec != null) { d.secs[+t.dataset.sec] = t.value; var st = sections(); if (st.length > 1 && st.every(function (li) { return (d.secs[li] || '').trim(); })) once('ueberschriften'); deb(); return; }
+    if (t.id === 'nt' && editNote != null) { var had = !!d.notes[editNote]; if (t.value.trim()) d.notes[editNote] = t.value; else delete d.notes[editNote]; if (!had && t.value.trim()) ev('notiert'); var r = document.querySelector('.ln[data-li="' + editNote + '"] .nt'); if (r) r.textContent = d.notes[editNote] ? '📝' : ''; deb(); }
+  });
+  document.addEventListener('change', function (e) { if (e.target.dataset.sec != null || e.target.id === 'nt') { drawSide(); } });
+  var dt = null; function deb() { clearTimeout(dt); dt = setTimeout(changed, 600); }
+
+  /* ---------- Protokoll ---------- */
+  function valid(s) { return s && typeof s === 'object' && s.docs && typeof s.docs === 'object' && s.docs[s.cur] && Array.isArray(s.docs[s.cur].lines); }
+  addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'load') {
+      loaded = true; readonly = !!m.readonly;
+      if (valid(m.state)) { S = m.state; S.geloest = S.geloest || {}; Object.keys(S.docs).forEach(function (k) { var d = S.docs[k]; d.marks = d.marks || []; d.secs = d.secs || {}; d.quotes = d.quotes || []; d.notes = d.notes || {}; d.done = d.done || {}; d.kat = d.kat && d.kat.length ? d.kat : DEF_KAT.slice(); }); if (S.kat >= D().kat.length) S.kat = 0; if (!TOOLS[S.tool]) S.tool = 'mark'; }
+      else S = fresh();
+      pick = null; editNote = null; draw();
+    }
+    if (m.action === 'task' && m.task && !readonly) {
+      T = m.task; var v = String(T.vorlage || '').trim();
+      if (v) { var k = hash(v); if (!S.docs[k]) S.docs[k] = newDoc(v); S.cur = k; if (S.kat >= D().kat.length) S.kat = 0; }
+      pick = null; editNote = null; draw(); $('#paper').scrollTop = 0;
+      say(S.geloest[T.id] ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] ? 'ok' : ''); save(); checkTask();
+    }
+    if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+  });
+  draw(); say('Wähle oben ein Werkzeug und arbeite direkt im Text.');
+  post({ action: 'ready', v: 2 });
+  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 2 }); }, 1000);
+})();
+</script>
+</body></html>

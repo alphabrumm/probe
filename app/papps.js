@@ -15,7 +15,11 @@ export const BUILTIN = [
   { id: 'qpad', kind: 'pfapp', name: 'QPad', icon: '🗄', fach: 'Informatik', label: 'Als SQL-Projekt realisieren', beschreibung: 'Datenbanken und SQL', ready: false },
   { id: 'flowpad', kind: 'pfapp', name: 'FlowPad', icon: '🔀', fach: 'Informatik', label: 'Als Flussdiagramm-Projekt realisieren', beschreibung: 'Algorithmen als Flussdiagramm', ready: false },
   { id: 'tabelle', kind: 'pfapp', name: 'Tabellen', icon: '📊', fach: 'Informatik', label: 'Als Tabellen-Projekt realisieren', beschreibung: 'Tabellenkalkulation', ready: false },
-  { id: 'zellaufbau', kind: 'html', file: 'apps/zellaufbau.html', ready: true },
+  // Beispiel-Apps: jede Lehrkraft sieht sie (unabhängig vom Fach), bis sie sie ausblendet (✕; Nutzermenü „Beispiel-Apps einblenden“)
+  { id: 'zellaufbau', kind: 'html', file: 'apps/zellaufbau.html', ready: true, beispiel: true },
+  { id: 'textwerkstatt', kind: 'html', file: 'apps/textwerkstatt.html', ready: true, beispiel: true },
+  { id: 'quellenwerkbank', kind: 'html', file: 'apps/quellenwerkbank.html', ready: true, beispiel: true },
+  { id: 'skillbox', kind: 'html', file: 'apps/skillbox.html', ready: true, beispiel: true },
 ];
 
 let CACHE = null;
@@ -48,16 +52,18 @@ export async function loadApps(H, force = false) {
     }
   } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
-  CACHE = { apps: out, drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
+  CACHE = { apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
 /** darf die Lehrkraft die App für dieses Fach nutzen? (Freigabe durch den Admin, sonst Fach im Steckbrief; eigene immer) */
 export function allowed(C, a, fach) {
   if (a.own || a.shared) return true;
+  if ((C.hidden || []).includes(a.id)) return false; // ausgeblendete Beispiel-App (auch in der KI-Auswahl)
   const r = a.rule;
   if (r) return !!(r.alle || (r.lehrkraefte || []).includes(C.me) || (fach ? (r.faecher || []).map(lc).includes(lc(fach)) : (r.faecher || []).some(f => !C.meine.length || C.meine.map(lc).includes(lc(f)))));
   if (fach) return appFitsFach(a, fach);
+  if (a.beispiel) return true; // Beispiel-Apps: für alle Lehrkräfte, unabhängig vom Fach
   return !String(a.fach || '').trim() || !C.meine.length || C.meine.some(f => appFitsFach(a, f));
 }
 /** Fächer, für die die App gilt (für den KI-Dialog: „fach“ als Liste) */
@@ -65,7 +71,7 @@ const fachList = a => a.rule ? (a.rule.alle ? '' : (a.rule.faecher || []).join('
 /** Liste für den KI-Dialog (Schritt 2, „Umsetzung als App“) */
 export async function kiApps(H) {
   const C = await loadApps(H);
-  return C.apps.filter(a => a.own || !a.rule || a.rule.alle || (a.rule.lehrkraefte || []).includes(C.me) || (a.rule.faecher || []).length)
+  return C.apps.filter(a => !(C.hidden || []).includes(a.id)).filter(a => a.own || !a.rule || a.rule.alle || (a.rule.lehrkraefte || []).includes(C.me) || (a.rule.faecher || []).length)
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
       hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }
