@@ -136,3 +136,14 @@
 .t-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
 .t-grid .t-wide { grid-column: span 2; }
 @media (max-width: 520px) { .t-grid .t-wide { grid-column: auto; } }
+
+/* Geteiltes Coaching */
+.c-table tr.c-other td { opacity: .55; } .c-table tr.c-other:hover td { opacity: .85; }
+.chip.c-coach { font-size: 12px; padding: 1px 8px; }
+.c-req { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid #e0a400; }
+.c-rq { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .c-rq .sp { flex: 1; }
+.c-assign { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; max-height: 55vh; overflow: auto; margin: 0 0 10px; }
+.c-as { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.c-as select { width: auto; min-width: 130px; } .c-as .help { grid-column: 1 / -1; font-size: 12px; } .c-as.c-lockd span:first-child { opacity: .7; }
+.c-coaches #cco { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; } .c-co { display: flex; gap: 6px; align-items: center; } .c-co select { flex: 1; }
+.c-old { margin: 0 0 12px; } .c-old summary { cursor: pointer; color: var(--ink-2); }

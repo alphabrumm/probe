@@ -239,13 +239,38 @@ function own_coaching(array $u, int $id): array {
     $st = db()->prepare('SELECT * FROM coachings WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]);
     return $st->fetch() ?: fail('Coaching nicht gefunden', 404);
 }
-function c_meta(array $c): array {
+/** Coaching, bei dem die Lehrkraft Coach ist (angelegt oder hinzugefügt); 'role' = owner | coach, 'key_enc' = ihr Coaching-Schlüssel */
+function member_coaching(array $u, int $id): array {
+    $st = db()->prepare('SELECT c.*, m.key_enc AS my_key FROM coachings c LEFT JOIN coaching_members m ON m.coaching_id = c.id AND m.user_id = ? WHERE c.id = ? AND (c.owner_id = ? OR m.user_id IS NOT NULL)');
+    $st->execute([$u['id'], $id, $u['id']]); $c = $st->fetch() ?: fail('Coaching nicht gefunden', 404);
+    $c['role'] = (int)$c['owner_id'] === (int)$u['id'] ? 'owner' : 'coach'; return $c;
+}
+/** wer ein Kind coacht: Zuteilung, sonst die Anlegende */
+function c_coach_of(array $c, string $tid): int {
+    $st = db()->prepare('SELECT user_id FROM coaching_assign WHERE coaching_id = ? AND tid = ?'); $st->execute([$c['id'], $tid]);
+    return (int)($st->fetchColumn() ?: $c['owner_id']);
+}
+/** Kind (neu) zuteilen; seine früheren, ungültig gewordenen Notizen gelten wieder */
+function c_assign_to(int $cid, string $tid, int $uid): void {
+    db()->prepare('INSERT INTO coaching_assign (coaching_id, tid, user_id) VALUES (?,?,?) ON CONFLICT(coaching_id, tid) DO UPDATE SET user_id = excluded.user_id')->execute([$cid, $tid, $uid]);
+    db()->prepare('UPDATE coaching_notes SET valid = 1 WHERE coaching_id = ? AND tid = ? AND owner_id = ?')->execute([$cid, $tid, $uid]);
+}
+function c_meta(array $c, ?array $u = null): array {
     $n = fn(string $q) => (int)db()->query($q . (int)$c['id'])->fetchColumn();
-    return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'klasse' => $c['klasse'], 'titel' => $c['titel'], 'vorlage' => $c['vorlage'], 'gbogen' => $c['gbogen'],
+    $x = [];
+    if ($u) { // für die Liste: Rolle, Coaches, eigene Kinder, offene Anfragen an mich
+        $uid = (int)$u['id']; $cid = (int)$c['id'];
+        $x = ['role' => (int)$c['owner_id'] === $uid ? 'owner' : 'coach', 'n_coaches' => max(1, $n('SELECT COUNT(*) FROM coaching_members WHERE coaching_id = ')),
+            'req_in' => (int)db()->query("SELECT COUNT(*) FROM coaching_requests WHERE status = 'offen' AND to_id = $uid AND coaching_id = $cid")->fetchColumn()];
+        if ($x['n_coaches'] > 1) { $a = (int)db()->query("SELECT COUNT(*) FROM coaching_assign WHERE coaching_id = $cid AND user_id = $uid")->fetchColumn();
+            $x['mine'] = (int)$c['owner_id'] === $uid ? (int)$c['roster_n'] - (int)db()->query("SELECT COUNT(*) FROM coaching_assign WHERE coaching_id = $cid AND user_id <> $uid")->fetchColumn() : $a;
+            $o = user((int)$c['owner_id']); $x['owner'] = $o ? ($o['name'] ?: $o['kuerzel']) : ''; }
+    }
+    return $x + ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'klasse' => $c['klasse'], 'titel' => $c['titel'], 'vorlage' => $c['vorlage'], 'gbogen' => $c['gbogen'], 'pub_key' => $c['pub_key'] ?? null, 'owner_id' => (int)$c['owner_id'],
         'rspec' => $c['rspec'] ? json_decode($c['rspec'], true) : null, 'class_id' => !empty($c['class_id']) ? (int)$c['class_id'] : null, 'gspec' => $c['gspec'] ? json_decode($c['gspec'], true) : null,
         'code' => $c['code'], 'open' => (bool)$c['open'], 'roster_n' => (int)$c['roster_n'], 'exported' => $c['exported'] ? (int)$c['exported'] : null,
         'reported' => $c['reported'] ? (int)$c['reported'] : null, 'created' => (int)$c['created'], 'updated' => (int)$c['updated'],
-        'n_subs' => $n('SELECT COUNT(*) FROM coaching_subs WHERE coaching_id = '), 'n_done' => $n('SELECT COUNT(*) FROM coaching_notes WHERE done = 1 AND coaching_id = ')];
+        'n_subs' => $n('SELECT COUNT(*) FROM coaching_subs WHERE coaching_id = '), 'n_done' => $n('SELECT COUNT(DISTINCT tid) FROM coaching_notes WHERE done = 1 AND valid = 1 AND coaching_id = ')];
 }
 /** Schulvorlagen, die diese Person sehen darf: echte Konten alle der Schule, Demo-Konten nur die eigenen */
 function ct_visible(array $u, int $id): ?array {
@@ -788,7 +813,7 @@ case 'cl_overview': { // Modul „Klassen“: alle Klassen des Schuljahres mit P
     $E = $pdo->query("SELECT id, class_id, art, datum, titel, status, fach FROM exams WHERE owner_id = " . (int)$u['id'] . " AND class_id IN ($in_) ORDER BY datum, id")->fetchAll();
     $N = $pdo->query("SELECT id, class_id, title, form, status, started FROM units WHERE class_id IN ($in_) ORDER BY started DESC")->fetchAll();
     $P = $pdo->query("SELECT class_id, COUNT(DISTINCT sid) AS n FROM ucouplings WHERE class_id IN ($in_) AND token_hash IS NOT NULL AND revoked = 0 GROUP BY class_id")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $st = $pdo->prepare('SELECT * FROM coachings WHERE owner_id = ? AND schuljahr = ? ORDER BY klasse, created'); $st->execute([$u['id'], $sj]);
+    $st = $pdo->prepare('SELECT c.* FROM coachings c WHERE (c.owner_id = ? OR EXISTS (SELECT 1 FROM coaching_members m WHERE m.coaching_id = c.id AND m.user_id = ?)) AND c.schuljahr = ? ORDER BY c.klasse, c.created'); $st->execute([$u['id'], $u['id'], $sj]);
     out(['schuljahr' => $sj, 'classes' => array_map(fn($c) => class_meta($c) + ['paired' => (int)($P[$c['id']] ?? 0)], $C),
         'exams' => array_map(fn($e) => ['id' => (int)$e['id'], 'class_id' => (int)$e['class_id'], 'art' => $e['art'], 'datum' => $e['datum'], 'titel' => $e['titel'], 'status' => $e['status'], 'fach' => $e['fach']], $E),
         'units' => array_map(fn($n) => ['id' => (int)$n['id'], 'class_id' => (int)$n['class_id'], 'title' => $n['title'], 'form' => $n['form'], 'status' => $n['status'], 'started' => (int)$n['started']], $N),
@@ -864,10 +889,9 @@ case 'exam_delete': { // endgültig: Inhalt, Abgaben, Bewertung, Ergebnisseiten,
    Klasse, Titel, Vorlagen und Zähler. Die Schulberatung bekommt nur Zahlen ohne Namen (für sie verschlüsselt). */
 case 'c_list': {
     $u = teacher(); $sj = str($in, 'schuljahr', 9);
-    $st = db()->prepare('SELECT c.*, (SELECT COUNT(*) FROM coaching_subs s WHERE s.coaching_id = c.id) AS n_subs,
-        (SELECT COUNT(*) FROM coaching_notes n WHERE n.coaching_id = c.id AND n.done = 1) AS n_done FROM coachings c WHERE owner_id = ?' . ($sj ? ' AND schuljahr = ?' : '') . ' ORDER BY klasse, created');
-    $st->execute($sj ? [$u['id'], $sj] : [$u['id']]);
-    out(['coachings' => array_map('c_meta', $st->fetchAll())]);
+    $st = db()->prepare('SELECT c.* FROM coachings c WHERE (c.owner_id = ? OR EXISTS (SELECT 1 FROM coaching_members m WHERE m.coaching_id = c.id AND m.user_id = ?))' . ($sj ? ' AND c.schuljahr = ?' : '') . ' ORDER BY c.klasse, c.created');
+    $st->execute($sj ? [$u['id'], $u['id'], $sj] : [$u['id'], $u['id']]);
+    out(['coachings' => array_map(fn($c) => c_meta($c, $u), $st->fetchAll())]);
 }
 case 'c_save': { // anlegen oder ändern (Titel, Vorlagen, Klassenliste)
     $u = teacher(); if (!$u['pub_key']) fail('Kein Schlüssel');
@@ -884,26 +908,115 @@ case 'c_save': { // anlegen oder ändern (Titel, Vorlagen, Klassenliste)
         $pdo->prepare('UPDATE coachings SET klasse = ?, titel = ?, vorlage = ?, gbogen = ?, rspec = ?, gspec = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, tids = ?, updated = ? WHERE id = ?')
             ->execute([$klasse, $titel, $vor, $gb, $rs, $gs, $roster, $roster !== null ? $n : (int)$c['roster_n'], $roster !== null ? json_encode($tids) : $c['tids'], $now, $id]);
     } else {
-        $pdo->prepare('INSERT INTO coachings (owner_id, schuljahr, klasse, titel, vorlage, gbogen, rspec, gspec, code, roster_enc, roster_n, tids, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$u['id'], schuljahr(), $klasse, $titel, $vor, $gb, c_tpl($u, $vor, 'reflexion'), c_tpl($u, $gb, 'gespraech'), new_ccode(), $roster, $n, json_encode($tids), $now, $now]);
+        $pk = str($in, 'pub_key', 200); $ke = blob($in, 'key_enc', 20_000); // Coaching-Schlüssel (öffentlich) und der private, für die Anlegende verschlüsselt
+        $pdo->prepare('INSERT INTO coachings (owner_id, schuljahr, klasse, titel, vorlage, gbogen, rspec, gspec, code, roster_enc, roster_n, tids, pub_key, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$u['id'], schuljahr(), $klasse, $titel, $vor, $gb, c_tpl($u, $vor, 'reflexion'), c_tpl($u, $gb, 'gespraech'), new_ccode(), $roster, $n, json_encode($tids), $pk && $ke ? $pk : null, $now, $now]);
         $id = (int)$pdo->lastInsertId();
+        if ($pk && $ke) $pdo->prepare('INSERT INTO coaching_members (coaching_id, user_id, key_enc, added) VALUES (?,?,?,?)')->execute([$id, $u['id'], $ke, $now]);
     }
     if (array_key_exists('class_id', $in)) { $cid = (int)$in['class_id']; if ($cid) own_class($u, $cid); db()->prepare('UPDATE coachings SET class_id = ? WHERE id = ?')->execute([$cid ?: null, $id]); }
     out(['coaching' => c_meta(own_coaching($u, $id))]);
 }
-case 'c_get': { // alles zu einem Coaching (verschlüsselt)
-    $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0));
-    $s = db()->prepare('SELECT tid, identity_enc, answers_enc, at, n FROM coaching_subs WHERE coaching_id = ? ORDER BY at'); $s->execute([$c['id']]);
-    $n = db()->prepare('SELECT tid, note_enc, done, updated FROM coaching_notes WHERE coaching_id = ?'); $n->execute([$c['id']]);
-    out(['coaching' => c_meta($c), 'roster_enc' => $c['roster_enc'], 'subs' => $s->fetchAll(), 'notes' => $n->fetchAll()]);
+case 'c_get': { // alles zu einem Coaching (verschlüsselt): Fragebögen aller Kinder, eigene Notizen, Coaches, Zuteilung, Anfragen
+    $u = teacher(); $c = member_coaching($u, (int)($in['id'] ?? 0)); $cid = (int)$c['id']; $pdo = db();
+    $s = $pdo->prepare('SELECT tid, identity_enc, answers_enc, at, n FROM coaching_subs WHERE coaching_id = ? ORDER BY at'); $s->execute([$cid]);
+    $n = $pdo->prepare('SELECT id, tid, author_id, valid, note_enc, done, updated FROM coaching_notes WHERE coaching_id = ? AND owner_id = ?'); $n->execute([$cid, $u['id']]);
+    $m = $pdo->prepare('SELECT u.id, u.kuerzel, u.name, u.pub_key FROM coaching_members m JOIN users u ON u.id = m.user_id WHERE m.coaching_id = ? ORDER BY (u.id <> ?), u.kuerzel'); $m->execute([$cid, $c['owner_id']]);
+    $a = $pdo->prepare('SELECT tid, user_id FROM coaching_assign WHERE coaching_id = ?'); $a->execute([$cid]);
+    $h = $pdo->prepare('SELECT tid, owner_id, MAX(done) AS done FROM coaching_notes WHERE coaching_id = ? AND valid = 1 GROUP BY tid, owner_id'); $h->execute([$cid]);
+    $q = $pdo->prepare("SELECT id, tid, from_id, to_id, status, notes, created, decided FROM coaching_requests WHERE coaching_id = ? AND (status = 'offen' OR decided > ?) ORDER BY id"); $q->execute([$cid, time() - 14 * 86400]);
+    out(['coaching' => c_meta($c, $u) + ['role' => $c['role']], 'key_enc' => $c['my_key'], 'roster_enc' => $c['roster_enc'], 'subs' => $s->fetchAll(),
+        'notes' => array_map(fn($r) => ['id' => (int)$r['id'], 'tid' => $r['tid'], 'author_id' => $r['author_id'] ? (int)$r['author_id'] : null, 'valid' => (bool)$r['valid'], 'note_enc' => $r['note_enc'], 'done' => (int)$r['done'], 'updated' => (int)$r['updated']], $n->fetchAll()),
+        'members' => array_map(fn($r) => ['id' => (int)$r['id'], 'kuerzel' => $r['kuerzel'], 'name' => $r['name'] ?: $r['kuerzel'], 'pub_key' => $r['pub_key'], 'owner' => (int)$r['id'] === (int)$c['owner_id']], $m->fetchAll()),
+        'assign' => (object)array_map('intval', $a->fetchAll(PDO::FETCH_KEY_PAIR)),
+        'has_notes' => array_map(fn($r) => ['tid' => $r['tid'], 'user_id' => (int)$r['owner_id'], 'done' => (bool)$r['done']], $h->fetchAll()),
+        'requests' => array_map(fn($r) => ['id' => (int)$r['id'], 'tid' => $r['tid'], 'from_id' => (int)$r['from_id'], 'to_id' => (int)$r['to_id'], 'status' => $r['status'], 'notes' => (bool)$r['notes'], 'created' => (int)$r['created'], 'decided' => $r['decided'] ? (int)$r['decided'] : null], $q->fetchAll())]);
+}
+case 'c_rekey': { // bisheriges Coaching teilbar machen: Klassenliste und Fragebögen mit einem eigenen Coaching-Schlüssel neu verschlüsseln
+    $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0)); if ($c['pub_key']) fail('Das Coaching hat schon einen eigenen Schlüssel.', 409);
+    $pk = str($in, 'pub_key', 200, true); $ke = blob($in, 'key_enc', 20_000); $ro = blob($in, 'roster_enc', 400_000); if (!$ke || !$ro) fail('Daten fehlen');
+    $pdo = db(); $pdo->exec('BEGIN IMMEDIATE');
+    $up = $pdo->prepare('UPDATE coaching_subs SET identity_enc = ?, answers_enc = ? WHERE coaching_id = ? AND tid = ?');
+    foreach ((array)($in['subs'] ?? []) as $s) { if (!hexok((string)($s['tid'] ?? ''))) continue; $up->execute([blob($s, 'identity_enc', 20_000), blob($s, 'answers_enc', 300_000), $c['id'], $s['tid']]); }
+    $left = $pdo->prepare('SELECT COUNT(*) FROM coaching_subs WHERE coaching_id = ?'); $left->execute([$c['id']]);
+    if ((int)$left->fetchColumn() !== count((array)($in['subs'] ?? []))) { $pdo->exec('ROLLBACK'); fail('Inzwischen ist ein neuer Fragebogen angekommen – bitte noch einmal versuchen.', 409); }
+    $pdo->prepare('UPDATE coachings SET pub_key = ?, roster_enc = ?, updated = ? WHERE id = ?')->execute([$pk, $ro, time(), $c['id']]);
+    $pdo->prepare('INSERT INTO coaching_members (coaching_id, user_id, key_enc, added) VALUES (?,?,?,?) ON CONFLICT(coaching_id, user_id) DO UPDATE SET key_enc = excluded.key_enc')->execute([$c['id'], $u['id'], $ke, time()]);
+    $pdo->exec('COMMIT'); out([]);
+}
+case 'c_members': { // Coaches festlegen (nur die Anlegende): [{user_id, key_enc}] – entfernte Coaches geben ihre Kinder an die Anlegende zurück
+    $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0)); if (!$c['pub_key']) fail('Das Coaching hat noch keinen eigenen Schlüssel.', 409);
+    $pdo = db(); $now = time(); $want = [];
+    foreach ((array)($in['members'] ?? []) as $m) { $id = (int)($m['user_id'] ?? 0); if ($id && $id !== (int)$u['id']) $want[$id] = $m['key_enc'] ?? null; }
+    if (count($want) > 8) fail('Höchstens 8 weitere Coaches');
+    $pdo->exec('BEGIN IMMEDIATE');
+    $cur = $pdo->prepare('SELECT user_id FROM coaching_members WHERE coaching_id = ? AND user_id <> ?'); $cur->execute([$c['id'], $u['id']]);
+    foreach ($cur->fetchAll(PDO::FETCH_COLUMN) as $old) { $old = (int)$old; if (isset($want[$old])) continue;
+        $k = $pdo->prepare('SELECT COUNT(*) FROM coaching_notes WHERE coaching_id = ? AND owner_id = ? AND valid = 1'); $k->execute([$c['id'], $old]);
+        if ((int)$k->fetchColumn()) { $pdo->exec('ROLLBACK'); $nm = user($old); fail(($nm['name'] ?: $nm['kuerzel']) . ' hat schon Gesprächsnotizen – übernimm zuerst die Kinder (Anfrage), dann kannst du entfernen.', 409); }
+        $pdo->prepare('DELETE FROM coaching_members WHERE coaching_id = ? AND user_id = ?')->execute([$c['id'], $old]);
+        $pdo->prepare('DELETE FROM coaching_assign WHERE coaching_id = ? AND user_id = ?')->execute([$c['id'], $old]);
+        $pdo->prepare('DELETE FROM coaching_requests WHERE coaching_id = ? AND (from_id = ? OR to_id = ?)')->execute([$c['id'], $old, $old]); }
+    foreach ($want as $id => $ke) {
+        $x = $pdo->prepare('SELECT 1 FROM coaching_members WHERE coaching_id = ? AND user_id = ?'); $x->execute([$c['id'], $id]); if ($x->fetchColumn()) continue;
+        $v = user($id); if (!$v || $v['is_demo'] || !$v['pub_key'] || !is_string($ke) || strlen($ke) > 20_000) { $pdo->exec('ROLLBACK'); fail('Kollegin/Kollege ungültig'); }
+        $pdo->prepare('INSERT INTO coaching_members (coaching_id, user_id, key_enc, added) VALUES (?,?,?,?)')->execute([$c['id'], $id, $ke, $now]); }
+    $pdo->exec('COMMIT'); out([]);
+}
+case 'c_assign': { // Zuteilung durch die Anlegende (Würfeln oder von Hand) – nur für Kinder, zu denen ihr Coach noch keine Notizen hat
+    $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0)); $cid = (int)$c['id']; $pdo = db();
+    $mem = $pdo->prepare('SELECT user_id FROM coaching_members WHERE coaching_id = ?'); $mem->execute([$cid]); $M = array_map('intval', $mem->fetchAll(PDO::FETCH_COLUMN)); $M[] = (int)$c['owner_id'];
+    $tids = json_decode($c['tids'], true) ?: []; $skip = 0; $pdo->exec('BEGIN IMMEDIATE');
+    foreach ((array)($in['assign'] ?? []) as $tid => $uid) {
+        $uid = (int)$uid; if (!hexok((string)$tid) || !in_array($tid, $tids, true) || !in_array($uid, $M, true)) continue;
+        $cur = c_coach_of($c, $tid); if ($cur === $uid) continue;
+        $k = $pdo->prepare('SELECT COUNT(*) FROM coaching_notes WHERE coaching_id = ? AND tid = ? AND owner_id = ? AND valid = 1'); $k->execute([$cid, $tid, $cur]);
+        if ((int)$k->fetchColumn()) { $skip++; continue; }
+        c_assign_to($cid, $tid, $uid);
+        $pdo->prepare("DELETE FROM coaching_requests WHERE coaching_id = ? AND tid = ? AND status = 'offen'")->execute([$cid, $tid]);
+    }
+    $pdo->exec('COMMIT'); out(['skipped' => $skip]);
+}
+case 'c_request': { // „Mir zuteilen“: Anfrage an den Coach des Kindes (oder zurückziehen)
+    $u = teacher(); $c = member_coaching($u, (int)($in['id'] ?? 0)); $cid = (int)$c['id']; $pdo = db();
+    if (!empty($in['cancel'])) { $pdo->prepare("DELETE FROM coaching_requests WHERE id = ? AND coaching_id = ? AND from_id = ? AND status = 'offen'")->execute([(int)$in['cancel'], $cid, $u['id']]); out([]); }
+    $tid = (string)($in['tid'] ?? ''); if (!hexok($tid) || !in_array($tid, json_decode($c['tids'], true) ?: [], true)) fail('Unbekanntes Kind');
+    $to = c_coach_of($c, $tid); if ($to === (int)$u['id']) fail('Das Kind ist dir schon zugeteilt.');
+    $x = $pdo->prepare("SELECT 1 FROM coaching_requests WHERE coaching_id = ? AND tid = ? AND status = 'offen'"); $x->execute([$cid, $tid]); if ($x->fetchColumn()) fail('Für dieses Kind gibt es schon eine offene Anfrage.', 409);
+    $pdo->prepare('INSERT INTO coaching_requests (coaching_id, tid, from_id, to_id, created) VALUES (?,?,?,?,?)')->execute([$cid, $tid, $u['id'], $to, time()]);
+    out(['id' => (int)$pdo->lastInsertId()]);
+}
+case 'c_decide': { // Anfrage annehmen (mit oder ohne Notizen) oder ablehnen – nur der bisherige Coach
+    $u = teacher(); $c = member_coaching($u, (int)($in['id'] ?? 0)); $cid = (int)$c['id']; $pdo = db(); $me = (int)$u['id'];
+    $st = $pdo->prepare("SELECT * FROM coaching_requests WHERE id = ? AND coaching_id = ? AND to_id = ? AND status = 'offen'"); $st->execute([(int)($in['rid'] ?? 0), $cid, $me]);
+    $r = $st->fetch() ?: fail('Anfrage nicht gefunden', 404); $now = time();
+    $pdo->exec('BEGIN IMMEDIATE');
+    if (empty($in['accept'])) { $pdo->prepare("UPDATE coaching_requests SET status = 'abgelehnt', decided = ? WHERE id = ?")->execute([$now, $r['id']]); $pdo->exec('COMMIT'); out([]); }
+    $with = !empty($in['notes']); $from = (int)$r['from_id'];
+    if ($with) { // meine Notizen zu diesem Kind gehen an die neue Coachin (für sie neu verschlüsselt), bei mir sind sie danach weg
+        foreach ((array)($in['transfer'] ?? []) as $t) {
+            $nid = (int)($t['id'] ?? 0); $enc = blob($t, 'note_enc', 400_000); if (!$enc) continue;
+            $o = $pdo->prepare('SELECT * FROM coaching_notes WHERE id = ? AND coaching_id = ? AND tid = ? AND owner_id = ?'); $o->execute([$nid, $cid, $r['tid'], $me]); $o = $o->fetch(); if (!$o) continue;
+            $pdo->prepare('INSERT INTO coaching_notes (coaching_id, tid, owner_id, author_id, valid, note_enc, done, updated) VALUES (?,?,?,?,1,?,?,?)
+                ON CONFLICT(coaching_id, tid, owner_id, author_id) DO UPDATE SET note_enc = excluded.note_enc, done = excluded.done, valid = 1, updated = excluded.updated')
+                ->execute([$cid, $r['tid'], $from, $o['author_id'], $enc, $o['done'], $o['updated']]);
+            $pdo->prepare('DELETE FROM coaching_notes WHERE id = ?')->execute([$nid]);
+        }
+    }
+    $pdo->prepare('UPDATE coaching_notes SET valid = 0 WHERE coaching_id = ? AND tid = ? AND owner_id = ?')->execute([$cid, $r['tid'], $me]); // was bleibt, gilt nicht mehr
+    c_assign_to($cid, $r['tid'], $from);
+    $pdo->prepare("UPDATE coaching_requests SET status = 'angenommen', notes = ?, decided = ? WHERE id = ?")->execute([$with ? 1 : 0, $now, $r['id']]);
+    $pdo->exec('COMMIT'); out([]);
 }
 case 'c_open': { $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0)); db()->prepare('UPDATE coachings SET open = ?, updated = ? WHERE id = ?')->execute([!empty($in['open']) ? 1 : 0, time(), $c['id']]); out([]); }
-case 'c_note': { // Gesprächsnotiz speichern (verschlüsselt für die Lehrkraft selbst)
-    $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0));
+case 'c_note': { // Gesprächsnotiz speichern (verschlüsselt für die Lehrkraft selbst) – nur der Coach des Kindes
+    $u = teacher(); $c = member_coaching($u, (int)($in['id'] ?? 0));
     $tid = str($in, 'tid', 64, true); if (!hexok($tid)) fail('Ungültige Kennung');
     $enc = blob($in, 'note_enc', 400_000); if (!$enc) fail('Notiz fehlt');
-    db()->prepare('INSERT INTO coaching_notes (coaching_id, tid, note_enc, done, updated) VALUES (?,?,?,?,?) ON CONFLICT(coaching_id, tid) DO UPDATE SET note_enc = excluded.note_enc, done = excluded.done, updated = excluded.updated')
-        ->execute([$c['id'], $tid, $enc, !empty($in['done']) ? 1 : 0, time()]);
+    if (in_array($tid, json_decode($c['tids'], true) ?: [], true) && c_coach_of($c, $tid) !== (int)$u['id']) fail('Dieses Kind coacht jemand anderes – bitte zuerst übernehmen.', 409);
+    db()->prepare('INSERT INTO coaching_notes (coaching_id, tid, owner_id, author_id, valid, note_enc, done, updated) VALUES (?,?,?,?,1,?,?,?)
+        ON CONFLICT(coaching_id, tid, owner_id, author_id) DO UPDATE SET note_enc = excluded.note_enc, done = excluded.done, valid = 1, updated = excluded.updated')
+        ->execute([$c['id'], $tid, $u['id'], $u['id'], $enc, !empty($in['done']) ? 1 : 0, time()]);
     out(['updated' => time()]);
 }
 case 'c_delete': { $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0)); db()->prepare('DELETE FROM coachings WHERE id = ?')->execute([$c['id']]); out([]); }
@@ -1002,7 +1115,7 @@ case 'ct_delete': { // laufende Coachings behalten ihre Kopie der Vorlage
 case 'c_info': {
     $c = coaching_by_code((string)($in['code'] ?? ''));
     $o = user((int)$c['owner_id']);
-    out(['klasse' => $c['klasse'], 'titel' => $c['titel'], 'vorlage' => $c['vorlage'], 'spec' => $c['rspec'] ? json_decode($c['rspec'], true) : null, 'open' => (bool)$c['open'], 'pub_key' => $o['pub_key'] ?? null, 'lehrkraft' => $o['name'] ?: $o['kuerzel']]);
+    out(['klasse' => $c['klasse'], 'titel' => $c['titel'], 'vorlage' => $c['vorlage'], 'spec' => $c['rspec'] ? json_decode($c['rspec'], true) : null, 'open' => (bool)$c['open'], 'pub_key' => $c['pub_key'] ?: ($o['pub_key'] ?? null), 'lehrkraft' => $o['name'] ?: $o['kuerzel']]);
 }
 case 'c_submit': {
     $c = coaching_by_code((string)($in['code'] ?? ''));

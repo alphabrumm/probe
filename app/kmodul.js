@@ -37,14 +37,18 @@ export async function viewKlassen(H) {
   const unChip = (u, cid) => `<a class="chip${u.status === 'laeuft' ? ' good' : ''}" href="#/uk/${cid}">${u.status === 'laeuft' ? '▶ ' : ''}${esc(u.title || 'Lernpfad')}</a>`;
   const card = (c, kurs) => {
     const E = ex(c.id), U = un(c.id), Ur = U.filter(u => u.status === 'laeuft'), Ue = U.length - Ur.length;
+    // letzte bewertete Prüfung und die, die gerade vorbereitet wird bzw. läuft
+    const done = E.filter(e => ['beendet', 'veroeffentlicht'].includes(e.status)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || b.id - a.id)[0];
+    const prep = E.filter(e => ['entwurf', 'offen', 'geschlossen'].includes(e.status)).sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.id - b.id);
+    const Eshow = [done, ...prep].filter(Boolean);
     return `<div class="kl-f"><div class="kl-fh"><b>${esc(kurs ? classLabel(c) : c.fach || 'ohne Fach')}</b><span class="help">${c.has_roster && c.roster_n ? plural(c.roster_n, 'Schüler:in', 'Schüler:innen') : '⚠ noch keine Namen'}</span><span class="sp"></span><button class="btn sm ghost" data-ced="${c.id}" title="Name, Fach, Namensliste">✎</button></div>
-      ${onP ? `<div class="kl-line"><span class="kl-lab">Prüfungen</span>${E.map(exChip).join('')}<button class="btn sm ghost" data-cx="${c.id}">＋ Prüfung</button>${E.length ? `<a class="btn sm ghost" href="#/k/${c.id}">📊 Noten</a>` : ''}</div>` : ''}
-      ${onU ? `<div class="kl-line"><span class="kl-lab">Unterricht</span>${Ur.map(u => unChip(u, c.id)).join('')}${Ue ? `<span class="help">${plural(Ue, 'Einheit beendet', 'Einheiten beendet')}</span>` : ''}<span class="help">${c.paired} gekoppelt</span><a class="btn sm ghost" href="#/uk/${c.id}">${Ur.length ? 'Live ansehen' : '＋ Lernpfad starten'}</a></div>` : ''}
+      ${onP ? `<div class="kl-line"><span class="kl-lab">Prüfungen</span>${Eshow.length ? Eshow.map(exChip).join('') : '<span class="help">–</span>'}${E.some(e => ['beendet', 'veroeffentlicht'].includes(e.status)) ? `<a class="btn sm ghost" href="#/k/${c.id}">📊 Noten</a>` : ''}</div>` : ''}
+      ${onU ? `<div class="kl-line"><span class="kl-lab">Unterricht</span>${Ur.length ? Ur.map(u => unChip(u, c.id)).join('') : `<a class="help" href="#/uk/${c.id}">${Ue ? plural(Ue, 'Einheit beendet', 'Einheiten beendet') : 'noch keine Einheit'}</a>`}<span class="help">· ${c.paired} gekoppelt</span></div>` : ''}
       ${kurs && coHtml('k' + c.id) ? `<div class="kl-line">${coHtml('k' + c.id)}</div>` : ''}
     </div>`;
   };
   const row = ([k, L]) => `<section class="card kl-row">
-    <div class="bar kl-head"><h3>${esc(L[0].name)}</h3>${coHtml('n' + k)}<span class="sp"></span><button class="btn sm" data-kf="${L[0].id}" title="Die ${esc(L[0].name)} in einem weiteren Fach">＋ Fach</button>${onC && !(coOf.get('n' + k) || []).length ? `<button class="btn sm ghost" data-kco="${L[0].id}">🦉 ＋ Coaching</button>` : ''}</div>
+    <div class="bar kl-head"><h3>${esc(L[0].name)}</h3>${coHtml('n' + k)}<span class="sp"></span><button class="btn sm" data-kf="${L[0].id}" title="Die ${esc(L[0].name)} in einem weiteren Fach">＋ Fach</button></div>
     <div class="kl-fs">${L.map(c => card(c)).join('')}</div></section>`;
   main.innerHTML = `<h1>Klassen</h1><p class="sub">Schuljahr ${esc(S.sj)} · deine Klassen mit Prüfungen, Unterricht und Coaching auf einen Blick <span class="c-lock">🔒 Namen nur für dich lesbar</span></p>
     <div class="bar"><select id="sj" style="width:auto">${(C.schuljahre || [S.sj]).map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neuk">＋ Neue Klasse</button></div>
@@ -58,12 +62,10 @@ export async function viewKlassen(H) {
   $('#neuk').onclick = () => classForm(H, null, { onSaved: again });
   $('#neuk2') && ($('#neuk2').onclick = () => classForm(H, null, { onSaved: again }));
   main.onclick = async ev => {
-    const t = ev.target.closest('[data-ced],[data-kf],[data-cx],[data-kco]'); if (!t) return;
+    const t = ev.target.closest('[data-ced],[data-kf]'); if (!t) return;
     try {
       if (t.dataset.ced) return classForm(H, await loadClass(H, +t.dataset.ced), { onSaved: again });
       if (t.dataset.kf) { const c = byId.get(+t.dataset.kf); return classForm(H, null, { name: c.name, from: c.id, onSaved: again }); }
-      if (t.dataset.cx) { const D = await loadClass(H, +t.dataset.cx); return H.examForm(null, { ...D.c, roster: D.roster }); }
-      if (t.dataset.kco) { const { coachingForm } = await import('./coaching.js'); return coachingForm(H, null, +t.dataset.kco); }
     } catch (er) { H.toast('⚠ ' + esc(er.message)); }
   };
 }

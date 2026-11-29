@@ -46,6 +46,9 @@ export async function newKeyPair() {
 }
 export async function wrapPriv(priv, key) { return aesSeal(key, new Uint8Array(await C.exportKey('pkcs8', priv))); }
 export async function unwrapPriv(s, key) { return C.importKey('pkcs8', await aesOpen(key, s), { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); }
+/** privaten Schlüssel als Text (PKCS#8, Base64) – nur zum Weitergeben, immer selbst wieder versiegelt (z. B. Coaching-Schlüssel für die Coaches) */
+export async function exportPrivB64(priv) { return b64(new Uint8Array(await C.exportKey('pkcs8', priv))); }
+export async function importPrivB64(s) { return C.importKey('pkcs8', unb64(s), { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); }
 const importPub = pubB64 => C.importKey('spki', unb64(pubB64), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
 
 /** Daten für den Besitzer eines öffentlichen Schlüssels verschlüsseln (Einmal-Schlüssel + ECDH + AES-GCM) */

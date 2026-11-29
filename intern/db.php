@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 32;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 33;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -486,6 +486,41 @@ function migrate_steps(PDO $pdo, int $v): void {
         DELETE FROM classes WHERE kind = 'klasse';
         UPDATE classes SET oberstufe = 1 WHERE name LIKE 'Q1%' OR name LIKE 'Q 1%' OR EXISTS (SELECT 1 FROM exams e WHERE e.class_id = classes.id AND e.skala = 'punkte');
         PRAGMA user_version = 32;
+        SQL);
+    }
+    if ($v < 33) { // geteiltes Coaching: mehrere Coaches, Zuteilung „wer coacht wen“, Übernahme-Anfragen; Notizen je Verfasser:in
+        $pdo->exec(<<<SQL
+        ALTER TABLE coachings ADD COLUMN pub_key TEXT;                 -- Coaching-Schlüssel: Klassenliste und Fragebögen dafür verschlüsselt (NULL: für die Anlegende, wie bisher)
+        CREATE TABLE coaching_members (
+            coaching_id INTEGER NOT NULL REFERENCES coachings(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key_enc TEXT NOT NULL,                                     -- privater Coaching-Schlüssel, für dieses Mitglied verschlüsselt
+            added INTEGER NOT NULL, PRIMARY KEY (coaching_id, user_id)
+        );
+        CREATE INDEX coaching_members_user ON coaching_members(user_id);
+        CREATE TABLE coaching_assign (
+            coaching_id INTEGER NOT NULL REFERENCES coachings(id) ON DELETE CASCADE, tid TEXT NOT NULL,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (coaching_id, tid)
+        );
+        CREATE TABLE coaching_requests (
+            id INTEGER PRIMARY KEY, coaching_id INTEGER NOT NULL REFERENCES coachings(id) ON DELETE CASCADE, tid TEXT NOT NULL,
+            from_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'offen', notes INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, decided INTEGER
+        );
+        CREATE INDEX coaching_requests_c ON coaching_requests(coaching_id, status);
+        CREATE TABLE coaching_notes2 (
+            id INTEGER PRIMARY KEY, coaching_id INTEGER NOT NULL REFERENCES coachings(id) ON DELETE CASCADE, tid TEXT NOT NULL,
+            owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,   -- wer sie lesen kann (für dessen Schlüssel verschlüsselt)
+            author_id INTEGER REFERENCES users(id) ON DELETE SET NULL, -- wer sie geschrieben hat
+            valid INTEGER NOT NULL DEFAULT 1,                          -- 0: Kind ohne Notizen abgegeben – gilt nicht mehr, nur noch für den Verfasser sichtbar
+            note_enc TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
+            UNIQUE (coaching_id, tid, owner_id, author_id)
+        );
+        INSERT INTO coaching_notes2 (coaching_id, tid, owner_id, author_id, note_enc, done, updated)
+            SELECT n.coaching_id, n.tid, c.owner_id, c.owner_id, n.note_enc, n.done, n.updated FROM coaching_notes n JOIN coachings c ON c.id = n.coaching_id;
+        DROP TABLE coaching_notes;
+        ALTER TABLE coaching_notes2 RENAME TO coaching_notes;
+        CREATE INDEX coaching_notes_c ON coaching_notes(coaching_id, owner_id);
+        PRAGMA user_version = 33;
         SQL);
     }
 }

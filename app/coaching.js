@@ -30,19 +30,33 @@ const safe = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '_');
 export const tabsHtml = () => ''; // Bereiche stehen jetzt oben im Menüband (probe.js drawNav)
 
 /* ---------- Daten eines Coachings laden und entschlüsseln ---------- */
+// Geteiltes Coaching: Klassenliste und Fragebögen sind mit dem Coaching-Schlüssel verschlüsselt, den jede:r Coach (für sich versiegelt) hat;
+// Gesprächsnotizen bleiben bei ihrer Verfasserin (eigener Schlüssel) – weitergegeben werden sie nur bei einer angenommenen Übernahme.
 async function load(H, id) {
-  const { S, api, K } = H, r = await api('c_get', { id }), c = r.coaching;
-  const R = r.roster_enc ? await K.open(S.priv, r.roster_enc) : [];
+  const { S, api, K } = H, r = await api('c_get', { id }), c = r.coaching, me = S.user.id;
+  const ck = r.key_enc ? await K.importPrivB64((await K.open(S.priv, r.key_enc)).k) : S.priv;
+  const R = r.roster_enc ? await K.open(ck, r.roster_enc) : [];
   for (const x of R) x.tid = await tidOf(x.t);
-  const by = new Map(R.map(x => [x.tid, x])), extra = [];
+  const by = new Map(R.map(x => [x.tid, x])), extra = [], raw = [];
   for (const s of r.subs) {
-    let idn = null, ans = null; try { idn = await K.open(S.priv, s.identity_enc); ans = await K.open(S.priv, s.answers_enc); } catch (e) { continue; }
+    let idn = null, ans = null; try { idn = await K.open(ck, s.identity_enc); ans = await K.open(ck, s.answers_enc); } catch (e) { continue; }
+    raw.push({ tid: s.tid, idn, ans });
     const x = by.get(s.tid); const sub = { answers: ans.answers || {}, at: Math.min(+ans.at || Infinity, s.at * 1000), n: s.n }; // Zeit des Geräts (nie später als beim Server angekommen)
     if (x) x.sub = sub; else extra.push({ v: idn.v, n: idn.n, tid: s.tid, sub, unknown: true });
   }
-  for (const n of r.notes) { const x = by.get(n.tid); if (!x) continue; try { x.note = await K.open(S.priv, n.note_enc); } catch (e) { } }
-  return { c, R, extra, rTpl: tplOf(c, 'r'), gTpl: tplOf(c, 'g') };
+  const M = r.members?.length ? r.members : [{ id: c.owner_id, name: S.user.name || S.user.kuerzel, owner: true }], name = uid => M.find(m => m.id === uid)?.name || '?';
+  const coachOf = tid => r.assign?.[tid] || c.owner_id;
+  for (const x of [...R, ...extra]) { x.coach = coachOf(x.tid); x.mine = x.coach === me; x.recv = []; x.old = []; }
+  for (const n of r.notes) {
+    const x = by.get(n.tid); if (!x) continue; let note; try { note = await K.open(S.priv, n.note_enc); } catch (e) { continue; }
+    if (!n.valid) x.old.push({ id: n.id, note, from: n.author_id === me ? '' : name(n.author_id) });
+    else if (n.author_id === me) { x.note = note; x.noteId = n.id; } else x.recv.push({ id: n.id, note, from: name(n.author_id) });
+  }
+  for (const h of r.has_notes || []) { const x = by.get(h.tid); if (x && h.user_id === x.coach) { x.coachNotes = true; x.coachDone = h.done; } }
+  return { c, R, extra, raw, ck, M, name, me, req: r.requests || [], shared: M.length > 1, rTpl: tplOf(c, 'r'), gTpl: tplOf(c, 'g') };
 }
+/** öffentlicher Schlüssel, für den Klassenliste und Fragebögen verschlüsselt werden */
+const sealKey = (H, c) => c.pub_key || H.S.keys.pub_key;
 const people = D => [...D.R, ...D.extra];
 
 /* ---------- Zwischenstände nachladen (z. B. nach Stromausfall oder ohne WLAN geschrieben) ---------- */
@@ -56,9 +70,9 @@ async function syncPending(H, onlyId) {
     for (const cid of [...new Set(L.map(e => e.cid))]) {
       let r; try { r = await api('c_get', { id: cid }); } catch (e) { if (e.status === 404) for (const p of L.filter(p => p.cid === cid)) await idbDel(p.k).catch(() => { }); continue; }
       for (const p of L.filter(p => p.cid === cid)) {
-        const srv = r.notes.find(x => x.tid === p.tid); let srvAt = 0;
+        const srv = r.notes.find(x => x.tid === p.tid && x.author_id === S.user.id && x.valid); let srvAt = 0;
         if (srv) { try { srvAt = (await K.open(S.priv, srv.note_enc)).updated || 0; } catch (e) { } }
-        try { if (p.at > srvAt) { await api('c_note', { id: cid, tid: p.tid, note_enc: p.note_enc, done: p.done }); n++; } await idbDel(p.k); } catch (e) { }
+        try { if (p.at > srvAt) { await api('c_note', { id: cid, tid: p.tid, note_enc: p.note_enc, done: p.done }); n++; } await idbDel(p.k); } catch (e) { if (e.status === 409) await idbDel(p.k).catch(() => { }); }
       }
     }
     if (n) toast(`🔒 ${n} Gesprächsnotiz${n === 1 ? '' : 'en'} vom Gerät nachgeladen`, 5000);
@@ -79,7 +93,7 @@ export async function viewCoachingList(H) {
     <div class="bar"><button class="btn pri" id="neu">＋ Neues Coaching</button><button class="btn" id="open">📂 Datei öffnen</button><span class="sp"></span><button class="btn sm ghost" id="demo" title="Erfundene Klasse mit Beispielantworten zum Ausprobieren">Demo-Coaching anlegen</button></div>
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(c => `<a class="tile" href="#/c/${c.id}">
       <span class="k">Klasse ${esc(c.klasse)}</span><span class="t">${esc(c.titel || 'Lerncoaching')}</span><span class="m">${esc(tplOf(c, 'r')?.label || c.vorlage)}</span>
-      <span class="s"><span class="chip ${c.n_subs ? 'good' : ''}">📝 ${c.n_subs}/${c.roster_n} Fragebögen</span><span class="chip ${c.n_done ? 'good' : ''}">💬 ${c.n_done}/${c.roster_n} Gespräche</span>${c.open ? '' : '<span class="chip">geschlossen</span>'}${c.reported ? '<span class="chip good">✓ an Schulberatung</span>' : ''}${c.exported ? '<span class="chip">⇩ exportiert</span>' : ''}</span></a>`).join('')}</div>`).join('')
+      <span class="s">${c.n_coaches > 1 ? `<span class="chip">👥 ${c.role === 'owner' ? `${c.n_coaches} Coaches` : `mit ${esc(c.owner)}`} · ${c.mine} meine</span>` : ''}${c.req_in ? `<span class="chip warn">📨 ${c.req_in} Anfrage${c.req_in === 1 ? '' : 'n'}</span>` : ''}<span class="chip ${c.n_subs ? 'good' : ''}">📝 ${c.n_subs}/${c.roster_n} Fragebögen</span><span class="chip ${c.n_done ? 'good' : ''}">💬 ${c.n_done}/${c.roster_n} Gespräche</span>${c.open ? '' : '<span class="chip">geschlossen</span>'}${c.reported ? '<span class="chip good">✓ an Schulberatung</span>' : ''}${c.exported ? '<span class="chip">⇩ exportiert</span>' : ''}</span></a>`).join('')}</div>`).join('')
       : `<div class="empty"><img src="app/icon.svg" alt=""><h2>Noch kein Coaching</h2><p>Lege ein Coaching für deine Klasse an: Klassenliste einfügen, persönliche QR-Codes drucken – die Kinder füllen vor dem Gespräch ihre Selbstreflexion aus.</p></div>`}`;
   $('#neu').onclick = () => coachingForm(H, null);
   $('#open').onclick = () => openFile(H);
@@ -121,9 +135,13 @@ export async function coachingForm(H, D, preClass = null) {
   let classId = c?.class_id ?? preClass ?? null;
   CL = CL.sort((a, b) => (b.schuljahr || '').localeCompare(a.schuljahr || '') || a.name.localeCompare(b.name, 'de', { numeric: true }));
   const { namesToolsHtml, namesTools } = await import('./kmodul.js');
+  let users = []; try { users = (await api('c_colleagues')).users; } catch (e) { }
+  const was = (D?.M || []).filter(m => !m.owner).map(m => m.id); let cos = [...was]; // weitere Coaches (Kolleg:innen)
   const d = dialog(c ? `Coaching ${esc(c.klasse)} bearbeiten` : 'Neues Coaching', `
     ${CL.length ? field('Aus meinen Klassen', `<select id="ccl"><option value="">– Namen selbst eintragen –</option>${CL.map(x => `<option value="${x.id}"${x.id === classId ? ' selected' : ''}>${esc(x.name)}${x.fach ? ' · ' + esc(x.fach) : ''} (${x.roster_n ? x.roster_n + ' Namen' : 'noch keine Namen'}, ${esc(x.schuljahr)})</option>`).join('')}</select>`, 'Übernimmt Klasse und Namensliste; danach kannst du noch Namen ändern.') : ''}
     <div class="row">${field('Klasse', `<input type="text" id="kl" value="${esc(c?.klasse || '')}" placeholder="z. B. 7c">`)}${field('Titel', `<input type="text" id="ti" value="${esc(c?.titel || `Lerncoaching ${new Date().getMonth() >= 1 && new Date().getMonth() < 7 ? '2' : '1'}. Halbjahr`)}">`)}</div>
+    ${users.length ? `<div class="f c-coaches"><span>Coaches <span class="help">– teilen sich die Kinder: alle sehen alle Fragebögen, Gesprächsnotizen bleiben bei ihrer Verfasserin</span></span>
+      <div id="cco"></div><button type="button" class="btn sm" id="cadd">＋ Kollegin oder Kollegen hinzufügen</button></div>` : ''}
     <div class="row">${field('Selbstreflexion der Schüler:innen', `<select id="vo">${sel(REFLEXION, 'reflexion', c?.vorlage, 'rk')}</select>`)}${field('Gesprächsbogen', `<select id="gb">${sel(GESPRAECH, 'gespraech', c?.gbogen, 'gf')}</select>`)}</div>
     ${field('Klassenliste', `<textarea id="nl" rows="7" placeholder="Nachname, Vorname – je Zeile, oder CSV einfügen">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Für jede:n entsteht ein persönlicher QR-Code; bei gleichen Namen bleiben gedruckte Codes gültig.')}
     ${namesToolsHtml(H, CL.filter(x => x.roster_n))}
@@ -135,6 +153,14 @@ export async function coachingForm(H, D, preClass = null) {
   });
   if (preClass && !c && $('#ccl', d.el)) $('#ccl', d.el).dispatchEvent(new Event('change'));
   namesTools(H, d.el, { ta: $('#nl', d.el) });
+  const drawCo = () => { if (!$('#cco', d.el)) return;
+    $('#cco', d.el).innerHTML = `<div class="c-co"><span class="chip good">${esc(c && D.M.find(m => m.owner)?.name || S.user.name || S.user.kuerzel)} · legt an</span></div>` + cos.map((id, i) => `<div class="c-co"><select data-ci="${i}"><option value="">– Kollegin/Kollegen wählen –</option>${users.filter(u => u.id === id || !cos.includes(u.id)).map(u => `<option value="${u.id}"${u.id === id ? ' selected' : ''}>${esc(u.name || u.kuerzel)} (${esc(u.kuerzel)})</option>`).join('')}</select><button type="button" class="btn sm ghost" data-cx="${i}" title="entfernen">✕</button></div>`).join(''); };
+  if ($('#cco', d.el)) {
+    drawCo();
+    $('#cadd', d.el).onclick = () => { cos.push(0); drawCo(); };
+    d.el.addEventListener('change', e => { const s = e.target.closest('[data-ci]'); if (s) { cos[+s.dataset.ci] = +s.value || 0; drawCo(); } });
+    d.el.addEventListener('click', e => { const b = e.target.closest('[data-cx]'); if (b) { cos.splice(+b.dataset.cx, 1); drawCo(); } });
+  }
   $('#go', d.el).onclick = async () => {
     const klasse = $('#kl', d.el).value.trim(), L = parseNames($('#nl', d.el).value);
     if (!klasse) { $('#err', d.el).textContent = 'Bitte die Klasse angeben.'; return; }
@@ -144,9 +170,22 @@ export async function coachingForm(H, D, preClass = null) {
     const keep = (D?.R || []).filter(r => (r.sub || r.note) && !R.some(x => x.t === r.t)); // wer schon Fragebogen oder Gespräch hat, bleibt
     if (keep.length && !confirm(`${keep.map(fullName).join(', ')} ${keep.length === 1 ? 'steht' : 'stehen'} nicht mehr in der Liste, ${keep.length === 1 ? 'hat' : 'haben'} aber schon Fragebogen oder Gespräch – ${keep.length === 1 ? 'bleibt' : 'bleiben'} deshalb in der Liste. Weiter?`)) return;
     R.push(...keep.map(r => ({ v: r.v, n: r.n, t: r.t })));
+    const co = [...new Set(cos.filter(Boolean))];
     try {
-      const r = await withBusy('verschlüsselt …', async () => api('c_save', { id: c?.id, klasse, titel: $('#ti', d.el).value.trim(), vorlage: $('#vo', d.el).value, gbogen: $('#gb', d.el).value,
-        roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))), class_id: classId || 0 }));
+      const r = await withBusy('verschlüsselt …', async () => {
+        // Coaching-Schlüssel: neu beim Anlegen; ein bisheriges Coaching bekommt ihn, sobald es geteilt wird (Klassenliste und Fragebögen neu verschlüsselt)
+        let pub = c?.pub_key || null, priv = c?.pub_key ? D.ck : null;
+        if (!pub && (!c || co.length)) { const kp = await K.newKeyPair(); pub = kp.pub; priv = kp.priv; }
+        const kenc = async uPub => K.seal(uPub, { k: await K.exportPrivB64(priv) });
+        if (c && !c.pub_key && pub) await api('c_rekey', { id: c.id, pub_key: pub, key_enc: await kenc(S.keys.pub_key), roster_enc: await K.seal(pub, R),
+          subs: await Promise.all(D.raw.map(async s => ({ tid: s.tid, identity_enc: await K.seal(pub, s.idn), answers_enc: await K.seal(pub, s.ans) }))) });
+        const r = await api('c_save', { id: c?.id, klasse, titel: $('#ti', d.el).value.trim(), vorlage: $('#vo', d.el).value, gbogen: $('#gb', d.el).value,
+          ...(!c && pub ? { pub_key: pub, key_enc: await kenc(S.keys.pub_key) } : {}),
+          roster_enc: await K.seal(pub || S.keys.pub_key, R), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))), class_id: classId || 0 });
+        if (pub && (co.length || was.length) && (co.length !== was.length || co.some(x => !was.includes(x))))
+          await api('c_members', { id: r.coaching.id, members: await Promise.all(co.map(async uid => ({ user_id: uid, key_enc: was.includes(uid) ? '' : await kenc(users.find(u => u.id === uid).pub_key) }))) });
+        return r;
+      });
       d.close(); toast('✓ gespeichert'); if (location.hash === '#/c/' + r.coaching.id) viewCoaching(H, r.coaching.id); else location.hash = '#/c/' + r.coaching.id;
     } catch (e) { $('#err', d.el).textContent = e.message; }
   };
@@ -158,20 +197,23 @@ export async function viewCoaching(H, id) {
   main.innerHTML = tabsHtml('c', S) + '<p class="help">entschlüsselt …</p>';
   await syncPending(H, id);
   let D; try { D = await load(H, id); } catch (e) { main.innerHTML = tabsHtml('c', S) + `<p class="err">${esc(e.message)}</p>`; return; }
-  const { c, rTpl, gTpl } = D, P = people(D);
+  const { c, rTpl, gTpl } = D, own = c.role !== 'coach', byN = (a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de');
+  const P = D.shared ? [...people(D).filter(x => x.mine).sort(byN), ...people(D).filter(x => !x.mine).sort(byN)] : people(D); // meine Kinder oben
+  const openReq = tid => D.req.find(q => q.tid === tid && q.status === 'offen');
   const sq = questions(rTpl).find(q => q.t === 'scale'), wq = questions(gTpl).find(q => q.t === 'date'), wid = wq?.id || 'wieder', wv = x => x.note?.data?.[wid];
   const subs = P.filter(x => x.sub), done = P.filter(x => x.note?.done), wieder = P.filter(wv).sort((a, b) => wv(a).localeCompare(wv(b)));
-  const row = (x, i) => `<tr class="click" data-p="${i}"><td><b>${esc(fullName(x))}</b>${x.unknown ? ' <span class="chip warn" title="Nicht in der Klassenliste">?</span>' : ''}</td>
+  const row = (x, i) => `<tr class="click${D.shared && !x.mine ? ' c-other' : ''}" data-p="${i}"><td><b>${esc(fullName(x))}</b>${x.unknown ? ' <span class="chip warn" title="Nicht in der Klassenliste">?</span>' : ''}${D.shared ? ` <span class="chip c-coach${x.mine ? ' good' : ''}">${x.mine ? 'meins' : esc(D.name(x.coach))}</span>` : ''}${openReq(x.tid) ? ' <span class="chip warn">📨 Anfrage</span>' : ''}</td>
     <td>${x.sub ? `<span class="chip good">✓ ${esc(deDate(new Date(x.sub.at)))}</span>` : '<span class="help">–</span>'}</td>
     <td>${sq && x.sub?.answers?.[sq.id] != null ? `<b>${x.sub.answers[sq.id]}</b>/${sq.max}` : '<span class="help">–</span>'}</td>
-    <td>${x.note?.done ? `<span class="chip good">💬 ${esc(deDate(x.note.datum))}</span>` : x.note ? '<span class="chip warn">begonnen</span>' : '<span class="help">offen</span>'}</td>
+    <td>${!x.mine && D.shared ? (x.coachDone ? `<span class="chip">💬 bei ${esc(D.name(x.coach))}</span>` : x.coachNotes ? '<span class="help">begonnen</span>' : '<span class="help">offen</span>') : x.note?.done ? `<span class="chip good">💬 ${esc(deDate(x.note.datum))}</span>` : x.note ? '<span class="chip warn">begonnen</span>' : '<span class="help">offen</span>'}</td>
     <td>${wv(x) ? esc(deDate(wv(x))) : ''}</td>
     <td>${x.note?.data?.weitergabe ? (x.note.data.weitergabe.startsWith('Ja') ? '<span class="chip good">Ja</span>' : '<span class="chip">Nein</span>') : ''}</td></tr>`;
   main.innerHTML = `${tabsHtml('c', S)}<p><a href="#/coaching">‹ Alle Coachings</a></p>
     <h1>Klasse ${esc(c.klasse)} · ${esc(c.titel || 'Lerncoaching')}</h1>
-    <p class="sub">${esc(rTpl?.label)} · ${esc(gTpl?.label)} · Schuljahr ${esc(c.schuljahr)} <span class="c-lock">🔒 nur für dich lesbar</span></p>
-    <div class="bar"><button class="btn pri" id="qr">QR-Codes (PDF)</button><label class="ck"><input type="checkbox" id="op"${c.open ? ' checked' : ''}> Fragebogen offen</label>
-      <span class="sp"></span><button class="btn" id="pr">🖨 Drucken</button><button class="btn" id="ex">⇩ Export</button><button class="btn" id="ub">↪ Übergabe</button><button class="btn" id="sb">📊 An Schulberatung</button><button class="btn ghost" id="ed">Bearbeiten</button><button class="btn ghost danger" id="del">🗑</button></div>
+    <p class="sub">${esc(rTpl?.label)} · ${esc(gTpl?.label)} · Schuljahr ${esc(c.schuljahr)} <span class="c-lock">🔒 ${D.shared ? `nur für die Coaches lesbar: ${D.M.map(m => esc(m.name)).join(', ')} – Gesprächsnotizen nur für ihre Verfasserin` : 'nur für dich lesbar'}</span></p>
+    <div class="bar"><button class="btn pri" id="qr">QR-Codes (PDF)${D.shared ? ' – meine' : ''}</button>${own ? `<label class="ck"><input type="checkbox" id="op"${c.open ? ' checked' : ''}> Fragebogen offen</label>` : ''}
+      <span class="sp"></span>${own && D.shared ? '<button class="btn" id="zu">👥 Zuteilung</button>' : ''}<button class="btn" id="pr">🖨 Drucken</button>${own ? '<button class="btn" id="ex">⇩ Export</button><button class="btn" id="ub">↪ Übergabe</button><button class="btn" id="sb">📊 An Schulberatung</button><button class="btn ghost" id="ed">Bearbeiten</button><button class="btn ghost danger" id="del">🗑</button>' : ''}</div>
+    ${reqHtml(H, D)}
     ${S.user.is_demo && P.some(x => !x.sub && x.t) ? `<div class="c-hint"><b>Demo – so probierst du den ganzen Ablauf aus:</b><ol style="margin:6px 0 0">
       <li>Tippe auf <b>${esc(fullName(P.find(x => !x.sub && x.t)))}</b> → <b>QR-Code anzeigen</b> und scanne ihn mit einem zweiten Gerät (Handy oder iPad).</li>
       <li>Fülle dort die Selbstreflexion aus und schicke sie ab.</li><li>Hier <b>neu laden</b>, auf den Namen tippen → <b>Coachinggespräch starten</b>, Notizen machen, „Gespräch geführt“ ankreuzen.</li>
@@ -180,15 +222,17 @@ export async function viewCoaching(H, id) {
       <div class="card" style="grid-column:1/-1"><h2 style="margin-top:0">Schüler:innen <span class="help">${subs.length}/${D.R.length} Fragebögen · ${done.length}/${D.R.length} Gespräche</span></h2>
         <div style="overflow:auto"><table class="c-table"><tr><th>Name</th><th>Fragebogen</th><th>${esc(sq ? (sq.q.length > 22 ? sq.q.slice(0, 20) + '…' : sq.q) : 'Skala')}</th><th>Gespräch</th><th>Wiedervorlage</th><th>Weitergabe</th></tr>${P.map(row).join('')}</table></div>
         <p class="help">Tippe auf einen Namen: Fragebogen ansehen, QR-Code zeigen und Coachinggespräch starten.</p>
-        <div class="bar" style="margin:10px 0 0"><input type="text" id="av" placeholder="Vorname" style="width:150px" autocomplete="off"><input type="text" id="an" placeholder="Nachname" style="width:170px" autocomplete="off"><button class="btn" id="add">＋ Schüler:in ergänzen</button><span class="sp"></span><button class="btn" id="csv">⤒ Klassenliste einlesen</button></div></div>
+        ${own ? '<div class="bar" style="margin:10px 0 0"><input type="text" id="av" placeholder="Vorname" style="width:150px" autocomplete="off"><input type="text" id="an" placeholder="Nachname" style="width:170px" autocomplete="off"><button class="btn" id="add">＋ Schüler:in ergänzen</button><span class="sp"></span><button class="btn" id="csv">⤒ Klassenliste einlesen</button></div>' : ''}</div>
       <div class="card"><h2 style="margin-top:0">Klasse auf einen Blick <span class="help">aus ${subs.length} Fragebögen</span></h2>${statsHtml(rTpl, stats(rTpl, subs.map(x => x.sub.answers)))}</div>
-      <div class="card"><h2 style="margin-top:0">Aus den Gesprächen <span class="help">${done.length} geführt</span></h2>${statsHtml(gTpl, stats(gTpl, P.filter(x => x.note).map(x => x.note.data || {})))}
+      <div class="card"><h2 style="margin-top:0">Aus ${D.shared ? 'meinen ' : 'den '}Gesprächen <span class="help">${done.length} geführt</span></h2>${statsHtml(gTpl, stats(gTpl, P.filter(x => x.note).map(x => x.note.data || {})))}
         ${wieder.length ? `<h3>Wiedervorlagen</h3>${wieder.map(x => `<div class="st-b" style="grid-template-columns:110px 1fr"><b>${esc(deDate(wv(x)))}</b><span>${esc(fullName(x))}</span></div>`).join('')}` : ''}</div>
     </div>`;
-  main.onclick = e => { const tr = e.target.closest('[data-p]'); if (tr) studentDialog(H, D, P[+tr.dataset.p]); };
-  $('#qr').onclick = () => showPdf(qrPdf(c, D.R, S.user.name || S.user.kuerzel), `QR-Codes_Coaching_${safe(c.klasse)}.pdf`);
-  $('#op').onchange = async e => { await api('c_open', { id: c.id, open: e.target.checked }); toast(e.target.checked ? 'Fragebogen ist offen' : 'Fragebogen geschlossen – neue Abgaben werden abgelehnt'); };
+  main.onclick = e => { if (reqClick(H, D, e)) return; const tr = e.target.closest('[data-p]'); if (tr) studentDialog(H, D, P[+tr.dataset.p]); };
+  $('#qr').onclick = () => showPdf(qrPdf(c, D.shared ? D.R.filter(x => x.mine) : D.R, S.user.name || S.user.kuerzel), `QR-Codes_Coaching_${safe(c.klasse)}.pdf`);
   $('#pr').onclick = () => printPeople(H, D, P.filter(x => x.sub || x.note));
+  $('#zu') && ($('#zu').onclick = () => assignDialog(H, D));
+  if (!own) return; // Coaches: nur ansehen, eigene Kinder coachen, Kinder anfragen
+  $('#op').onchange = async e => { await api('c_open', { id: c.id, open: e.target.checked }); toast(e.target.checked ? 'Fragebogen ist offen' : 'Fragebogen geschlossen – neue Abgaben werden abgelehnt'); };
   $('#ex').onclick = () => exportDialog(H, [c.id]);
   $('#ub').onclick = () => handoverDialog(H, D);
   $('#sb').onclick = () => reportDialog(H, D);
@@ -209,11 +253,66 @@ export async function viewCoaching(H, id) {
   };
 }
 
+/* ---------- Geteiltes Coaching: Anfragen „Mir zuteilen“ und Zuteilung ---------- */
+function reqHtml(H, D) {
+  const { esc } = H, who = tid => { const x = people(D).find(p => p.tid === tid); return x ? fullName(x) : '?'; }, me = D.me;
+  const inc = D.req.filter(q => q.status === 'offen' && q.to_id === me), out = D.req.filter(q => q.status === 'offen' && q.from_id === me);
+  const res = D.req.filter(q => q.status !== 'offen' && q.from_id === me);
+  if (!inc.length && !out.length && !res.length) return '';
+  return `<div class="card c-req">${inc.map(q => `<div class="c-rq"><span>📨 <b>${esc(D.name(q.from_id))}</b> möchte <b>${esc(who(q.tid))}</b> übernehmen.</span><span class="sp"></span>
+      <button class="btn sm pri" data-rq="${q.id}" data-a="mit">Übergeben – mit meinen Notizen</button><button class="btn sm" data-rq="${q.id}" data-a="ohne">Übergeben – ohne Notizen</button><button class="btn sm ghost" data-rq="${q.id}" data-a="nein">Ablehnen</button></div>`).join('')}
+    ${out.map(q => `<div class="c-rq"><span>⏳ Deine Anfrage für <b>${esc(who(q.tid))}</b> liegt bei ${esc(D.name(q.to_id))}.</span><span class="sp"></span><button class="btn sm ghost" data-rqc="${q.id}">Zurückziehen</button></div>`).join('')}
+    ${res.map(q => `<div class="c-rq help">${q.status === 'angenommen' ? `✓ ${esc(D.name(q.to_id))} hat dir <b>${esc(who(q.tid))}</b> übergeben${q.notes ? ' – mit den Gesprächsnotizen' : ' – ohne Gesprächsnotizen'}.` : `✗ ${esc(D.name(q.to_id))} hat deine Anfrage für <b>${esc(who(q.tid))}</b> abgelehnt.`}</div>`).join('')}</div>`;
+}
+function reqClick(H, D, e) {
+  const { api, K, S, toast, withBusy } = H, b = e.target.closest('[data-rq],[data-rqc]'); if (!b) return false;
+  (async () => {
+    try {
+      if (b.dataset.rqc) { await api('c_request', { id: D.c.id, cancel: +b.dataset.rqc }); toast('Anfrage zurückgezogen'); return viewCoaching(H, D.c.id); }
+      const q = D.req.find(x => x.id === +b.dataset.rq), a = b.dataset.a, x = people(D).find(p => p.tid === q.tid), to = D.M.find(m => m.id === q.from_id);
+      if (a === 'nein') { await api('c_decide', { id: D.c.id, rid: q.id, accept: false }); toast('Anfrage abgelehnt'); return viewCoaching(H, D.c.id); }
+      if (!confirm(a === 'mit' ? `${fullName(x)} an ${to.name} übergeben – mit deinen Gesprächsnotizen? Sie sind danach nur noch bei ${to.name}.`
+        : `${fullName(x)} an ${to.name} übergeben – ohne deine Gesprächsnotizen? Sie gelten dann nicht mehr; du siehst sie weiter, bis das Coaching gelöscht oder weitergegeben wird.`)) return;
+      await withBusy('übergibt …', async () => {
+        const transfer = a !== 'mit' ? [] : await Promise.all([...(x.note ? [{ id: x.noteId, note: x.note }] : []), ...x.recv].map(async n => ({ id: n.id, note_enc: await K.seal(to.pub_key, n.note) })));
+        await api('c_decide', { id: D.c.id, rid: q.id, accept: true, notes: a === 'mit', transfer });
+      });
+      toast(`✓ ${H.esc(fullName(x))} übergeben`); viewCoaching(H, D.c.id);
+    } catch (er) { toast('⚠ ' + H.esc(er.message)); }
+  })();
+  void S; return true;
+}
+/** Zuteilung durch die Anlegende: von Hand oder gewürfelt (gleichmäßig) – Kinder, zu denen ihr Coach schon Notizen hat, nur per Anfrage */
+function assignDialog(H, D) {
+  const { api, dialog, esc, toast, withBusy } = H, P = D.R.slice().sort((a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de'));
+  const cur = new Map(P.map(x => [x.tid, x.coach])), locked = x => !!x.coachNotes;
+  const d = dialog('👥 Wer coacht wen?', `<p class="help">Alle Coaches sehen alle Fragebögen; die Gesprächsnotizen schreibt der zugeteilte Coach. Kinder mit Notizen wechseln nur über eine Anfrage („Mir zuteilen“).</p>
+    <div class="btns" style="justify-content:flex-start;margin-bottom:10px"><button class="btn" id="wu">🎲 Würfeln</button><span class="help">verteilt alle freien Kinder gleichmäßig und zufällig</span></div>
+    <div class="c-assign" id="al"></div><div class="btns"><span class="help" id="cnt"></span><span class="sp" style="flex:1"></span><button class="btn pri" id="go">Speichern</button></div>`, { wide: true });
+  const draw = () => {
+    $('#al', d.el).innerHTML = P.map(x => `<label class="c-as${locked(x) ? ' c-lockd' : ''}"><span>${esc(x.n)}, ${esc(x.v)}</span><select data-t="${x.tid}"${locked(x) ? ' disabled' : ''}>${D.M.map(m => `<option value="${m.id}"${cur.get(x.tid) === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${locked(x) ? '<span class="help">hat Notizen</span>' : ''}</label>`).join('');
+    $('#cnt', d.el).textContent = D.M.map(m => `${m.name}: ${[...cur.values()].filter(v => v === m.id).length}`).join(' · ');
+  };
+  draw();
+  d.el.addEventListener('change', e => { const s = e.target.closest('[data-t]'); if (s) { cur.set(s.dataset.t, +s.value); draw(); } });
+  $('#wu', d.el).onclick = () => {
+    const free = P.filter(x => !locked(x)).map(x => x.tid), n = D.M.length, load = new Map(D.M.map(m => [m.id, P.filter(x => locked(x) && cur.get(x.tid) === m.id).length]));
+    for (let i = free.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [free[i], free[j]] = [free[j], free[i]]; }
+    for (const tid of free) { const m = [...load].sort((a, b) => a[1] - b[1] || Math.random() - .5)[0][0]; cur.set(tid, m); load.set(m, load.get(m) + 1); }
+    void n; draw();
+  };
+  $('#go', d.el).onclick = async () => {
+    const assign = {}; for (const x of P) if (!locked(x) && cur.get(x.tid) !== x.coach) assign[x.tid] = cur.get(x.tid);
+    try { const r = await withBusy('speichert …', () => api('c_assign', { id: D.c.id, assign })); d.close(); toast(`✓ Zuteilung gespeichert${r.skipped ? ` (${r.skipped} mit Notizen übersprungen)` : ''}`); viewCoaching(H, D.c.id); }
+    catch (er) { toast('⚠ ' + esc(er.message)); }
+  };
+}
+
 /** Klassenliste speichern (verschlüsselt); persönliche Schlüssel bleiben erhalten */
 async function saveRoster(H, D, R) {
   const { S, api, K, withBusy } = H, c = D.c;
   await withBusy('Klassenliste wird verschlüsselt …', async () => api('c_save', { id: c.id, klasse: c.klasse, titel: c.titel, vorlage: c.vorlage, gbogen: c.gbogen,
-    roster_enc: await K.seal(S.keys.pub_key, R.map(r => ({ v: r.v, n: r.n, t: r.t }))), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))) }));
+    roster_enc: await K.seal(sealKey(H, c), R.map(r => ({ v: r.v, n: r.n, t: r.t }))), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))) }));
 }
 /** Klassenliste aus der Schulverwaltung: gleiche Namen behalten ihren QR-Code; wer schon Fragebogen oder Notizen hat, bleibt immer */
 async function importRoster(H, D, L) {
@@ -228,11 +327,18 @@ async function importRoster(H, D, L) {
 }
 
 function studentDialog(H, D, x) {
-  const { dialog, esc, toast } = H, { c, rTpl } = D;
+  const { dialog, esc, toast, api } = H, { c, rTpl, gTpl } = D, other = D.shared && !x.mine, rq = D.req.find(q => q.tid === x.tid && q.status === 'offen');
   const d = dialog(esc(fullName(x)), `
-    <div class="btns" style="margin-bottom:12px"><button class="btn pri" data-talk>💬 Coachinggespräch ${x.note ? 'fortsetzen' : 'starten'}</button><button class="btn" data-print>🖨 Drucken</button>${x.t ? '<button class="btn" data-qr>▦ QR-Code anzeigen</button><button class="btn" data-qrpdf>QR-Blatt (PDF)</button><button class="btn ghost sm" data-link title="Für ein Kind, das sein Blatt nicht hat">Persönlichen Link kopieren</button>' : ''}</div>
+    ${other ? `<div class="c-hint" style="margin-top:0">Coach: <b>${esc(D.name(x.coach))}</b>. ${rq ? (rq.from_id === D.me ? '⏳ Deine Anfrage läuft.' : `📨 ${esc(D.name(rq.from_id))} hat angefragt.`) : '<button class="btn sm" data-mine>Mir zuteilen …</button>'}</div>` : ''}
+    <div class="btns" style="margin-bottom:12px">${other ? '' : `<button class="btn pri" data-talk>💬 Coachinggespräch ${x.note ? 'fortsetzen' : 'starten'}</button>`}<button class="btn" data-print>🖨 Drucken</button>${x.t ? '<button class="btn" data-qr>▦ QR-Code anzeigen</button><button class="btn" data-qrpdf>QR-Blatt (PDF)</button><button class="btn ghost sm" data-link title="Für ein Kind, das sein Blatt nicht hat">Persönlichen Link kopieren</button>' : ''}</div>
+    ${x.old.length ? `<details class="c-old"><summary>${x.old.length === 1 ? 'Frühere Notizen' : `${x.old.length} frühere Notizen`} – gelten nicht mehr (Kind ohne Notizen abgegeben), nur für dich sichtbar</summary>${x.old.map(o => `<p class="help">${o.from ? `von ${esc(o.from)} · ` : ''}${esc(deDate(o.note.datum))}</p>${viewHtml(gTpl, o.note.data || {})}`).join('')}</details>` : ''}
     ${x.sub ? `<p class="help">Fragebogen abgegeben am ${esc(new Date(x.sub.at).toLocaleString('de-DE'))}${x.sub.n > 1 ? ` (${x.sub.n}× gesendet, der neueste zählt)` : ''}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Noch kein Fragebogen abgegeben.</p>'}`, { wide: true });
   d.el.onclick = async e => {
+    if (e.target.closest('[data-mine]')) {
+      if (!confirm(`${fullName(x)} dir zuteilen? ${D.name(x.coach)} bekommt eine Anfrage und entscheidet, ob ihre/seine Gesprächsnotizen mitkommen. Bis dahin bleibt das Kind bei ${D.name(x.coach)}.`)) return;
+      try { await api('c_request', { id: c.id, tid: x.tid }); d.close(); toast(`📨 Anfrage an ${esc(D.name(x.coach))} geschickt`); viewCoaching(H, c.id); } catch (er) { toast('⚠ ' + esc(er.message)); }
+      return;
+    }
     if (e.target.closest('[data-talk]')) { d.close(); talk(H, D, x); }
     if (e.target.closest('[data-print]')) printPeople(H, D, [x]);
     if (e.target.closest('[data-qr]')) dialog(`QR-Code für ${esc(fullName(x))}`, `<div style="text-align:center"><div class="qrbox" style="width:min(340px,80vw);margin:0 auto">${qrSvg(personalLink(c.code, x), { title: 'Persönlicher QR-Code' })}</div><p><b>${esc(fullName(x))}</b> · Klasse ${esc(c.klasse)}</p><p class="help">Nur diesem Kind zeigen – der Code öffnet seinen persönlichen Fragebogen.</p></div>`);
@@ -251,7 +357,8 @@ function talk(H, D, x) {
       <label class="ck"><input type="checkbox" id="tdone"${note.done ? ' checked' : ''}> Gespräch geführt</label><span class="sp"></span>
       <span class="c-save" id="tsv">🔒 wird verschlüsselt gespeichert</span><button class="btn sm" id="tpr">🖨</button><button class="btn sm pri" id="tok">Fertig</button></header>
     <div class="panes"><div class="pane"><h2>Gesprächsnotizen</h2><p class="help">${esc(gTpl.label)} – speichert automatisch.</p><form class="cform" id="tf" autocomplete="off">${formHtml(gTpl, note.data, 'g_')}</form></div>
-      <div class="pane right"><h2>Selbstreflexion von ${esc(x.v || x.n)}</h2>${x.sub ? `<p class="help">abgegeben am ${esc(deDate(new Date(x.sub.at)))}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Kein Fragebogen abgegeben.</p>'}</div></div>`;
+      <div class="pane right"><h2>Selbstreflexion von ${esc(x.v || x.n)}</h2>${x.sub ? `<p class="help">abgegeben am ${esc(deDate(new Date(x.sub.at)))}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Kein Fragebogen abgegeben.</p>'}
+        ${(x.recv || []).map(o => `<h2>Übernommene Notizen von ${esc(o.from)}</h2><p class="help">${esc(deDate(o.note.datum))}${o.note.done ? ' · Gespräch geführt' : ''}</p>${viewHtml(gTpl, o.note.data || {})}`).join('')}</div></div>`;
   document.body.append(el); document.body.style.overflow = 'hidden';
   let timer = null, saving = null, dirty = false, localAt = 0, localQ = Promise.resolve();
   const LK = `cn|${S.user.id}|${c.id}|${x.tid}`;
