@@ -363,8 +363,9 @@ case 'status': {
     demo_cleanup(); $n = (int)db()->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn();
     $u = $uid ? user($uid) : null;
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
-    $ro = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn(); }
-    out(['resp_open' => $ro, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
+    $ro = 0; $cr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
+        $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); } // „Mir zuteilen“-Anfragen an mich
+    out(['resp_open' => $ro, 'c_req' => $cr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
         'https' => $GLOBALS['https']]);
 }
 case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigenem Passwort und Schlüsseln
@@ -986,6 +987,13 @@ case 'c_request': { // „Mir zuteilen“: Anfrage an den Coach des Kindes (oder
     $tid = (string)($in['tid'] ?? ''); if (!hexok($tid) || !in_array($tid, json_decode($c['tids'], true) ?: [], true)) fail('Unbekanntes Kind');
     $to = c_coach_of($c, $tid); if ($to === (int)$u['id']) fail('Das Kind ist dir schon zugeteilt.');
     $x = $pdo->prepare("SELECT 1 FROM coaching_requests WHERE coaching_id = ? AND tid = ? AND status = 'offen'"); $x->execute([$cid, $tid]); if ($x->fetchColumn()) fail('Für dieses Kind gibt es schon eine offene Anfrage.', 409);
+    // hat der bisherige Coach noch keine Gesprächsnotizen zu dem Kind, wechselt es sofort (er bekommt nur einen Hinweis); sonst entscheidet er
+    $n = $pdo->prepare('SELECT 1 FROM coaching_notes WHERE coaching_id = ? AND tid = ? AND owner_id = ? AND valid = 1'); $n->execute([$cid, $tid, $to]);
+    if (!$n->fetchColumn()) {
+        $pdo->beginTransaction(); c_assign_to($cid, $tid, (int)$u['id']);
+        $pdo->prepare("INSERT INTO coaching_requests (coaching_id, tid, from_id, to_id, status, created, decided) VALUES (?,?,?,?,'direkt',?,?)")->execute([$cid, $tid, $u['id'], $to, time(), time()]);
+        $pdo->commit(); out(['direct' => true]);
+    }
     $pdo->prepare('INSERT INTO coaching_requests (coaching_id, tid, from_id, to_id, created) VALUES (?,?,?,?,?)')->execute([$cid, $tid, $u['id'], $to, time()]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }

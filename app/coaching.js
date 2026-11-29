@@ -86,6 +86,7 @@ export async function viewCoachingList(H) {
   main.innerHTML = tabsHtml('c', S) + '<p class="help">lädt …</p>';
   let L; try { L = (await api('c_list')).coachings; } catch (e) { main.innerHTML = tabsHtml('c', S) + `<p class="err">${esc(e.message)}</p>`; return; }
   if (S.user.is_demo && !L.length && !S.cDemo) { S.cDemo = true; try { await createExample(H, true); L = (await api('c_list')).coachings; } catch (e) { H.toast('⚠ ' + esc(e.message)); } }
+  reqCount(H, L);
   const old = L.filter(c => Date.now() >= sjEnd(c.schuljahr));
   const bySj = {}; for (const c of L) (bySj[c.schuljahr] = bySj[c.schuljahr] || []).push(c);
   main.innerHTML = `${tabsHtml('c', S)}<h1>Lerncoaching</h1><p class="sub">Selbstreflexion vor dem Gespräch, Gesprächsnotizen und Klassenüberblick – nur du kannst sie lesen.</p>
@@ -197,6 +198,7 @@ export async function viewCoaching(H, id) {
   main.innerHTML = tabsHtml('c', S) + '<p class="help">entschlüsselt …</p>';
   await syncPending(H, id);
   let D; try { D = await load(H, id); } catch (e) { main.innerHTML = tabsHtml('c', S) + `<p class="err">${esc(e.message)}</p>`; return; }
+  api('c_list').then(r => reqCount(H, r.coachings)).catch(() => { });
   const { c, rTpl, gTpl } = D, own = c.role !== 'coach', byN = (a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de');
   const P = D.shared ? [...people(D).filter(x => x.mine).sort(byN), ...people(D).filter(x => !x.mine).sort(byN)] : people(D); // meine Kinder oben
   const openReq = tid => D.req.find(q => q.tid === tid && q.status === 'offen');
@@ -254,14 +256,18 @@ export async function viewCoaching(H, id) {
 }
 
 /* ---------- Geteiltes Coaching: Anfragen „Mir zuteilen“ und Zuteilung ---------- */
+/** offene Anfragen an mich – Zähler am Reiter „Coaching“ und Hinweis auf der Startseite */
+function reqCount(H, L) { const n = (L || []).reduce((s, c) => s + (+c.req_in || 0), 0); if (n !== (H.S.cReq || 0)) { H.S.cReq = n; H.drawWho?.(); } }
 function reqHtml(H, D) {
   const { esc } = H, who = tid => { const x = people(D).find(p => p.tid === tid); return x ? fullName(x) : '?'; }, me = D.me;
   const inc = D.req.filter(q => q.status === 'offen' && q.to_id === me), out = D.req.filter(q => q.status === 'offen' && q.from_id === me);
-  const res = D.req.filter(q => q.status !== 'offen' && q.from_id === me);
-  if (!inc.length && !out.length && !res.length) return '';
+  const res = D.req.filter(q => (q.status === 'angenommen' || q.status === 'abgelehnt') && q.from_id === me);
+  const gone = D.req.filter(q => q.status === 'direkt' && q.to_id === me); // ohne meine Notizen direkt übernommen
+  if (!inc.length && !out.length && !res.length && !gone.length) return '';
   return `<div class="card c-req">${inc.map(q => `<div class="c-rq"><span>📨 <b>${esc(D.name(q.from_id))}</b> möchte <b>${esc(who(q.tid))}</b> übernehmen.</span><span class="sp"></span>
       <button class="btn sm pri" data-rq="${q.id}" data-a="mit">Übergeben – mit meinen Notizen</button><button class="btn sm" data-rq="${q.id}" data-a="ohne">Übergeben – ohne Notizen</button><button class="btn sm ghost" data-rq="${q.id}" data-a="nein">Ablehnen</button></div>`).join('')}
     ${out.map(q => `<div class="c-rq"><span>⏳ Deine Anfrage für <b>${esc(who(q.tid))}</b> liegt bei ${esc(D.name(q.to_id))}.</span><span class="sp"></span><button class="btn sm ghost" data-rqc="${q.id}">Zurückziehen</button></div>`).join('')}
+    ${gone.map(q => `<div class="c-rq help">ℹ ${esc(D.name(q.from_id))} coacht jetzt <b>${esc(who(q.tid))}</b> (übernommen – du hattest zu dem Kind noch keine Gesprächsnotizen).</div>`).join('')}
     ${res.map(q => `<div class="c-rq help">${q.status === 'angenommen' ? `✓ ${esc(D.name(q.to_id))} hat dir <b>${esc(who(q.tid))}</b> übergeben${q.notes ? ' – mit den Gesprächsnotizen' : ' – ohne Gesprächsnotizen'}.` : `✗ ${esc(D.name(q.to_id))} hat deine Anfrage für <b>${esc(who(q.tid))}</b> abgelehnt.`}</div>`).join('')}</div>`;
 }
 function reqClick(H, D, e) {
@@ -328,15 +334,35 @@ async function importRoster(H, D, L) {
 
 function studentDialog(H, D, x) {
   const { dialog, esc, toast, api } = H, { c, rTpl, gTpl } = D, other = D.shared && !x.mine, rq = D.req.find(q => q.tid === x.tid && q.status === 'offen');
+  let moved = false; // nach „Mir zuteilen“: beim Schließen die Übersicht neu laden
+  const coach = esc(D.name(x.coach)), kid = esc(fullName(x));
   const d = dialog(esc(fullName(x)), `
-    ${other ? `<div class="c-hint" style="margin-top:0">Coach: <b>${esc(D.name(x.coach))}</b>. ${rq ? (rq.from_id === D.me ? '⏳ Deine Anfrage läuft.' : `📨 ${esc(D.name(rq.from_id))} hat angefragt.`) : '<button class="btn sm" data-mine>Mir zuteilen …</button>'}</div>` : ''}
-    <div class="btns" style="margin-bottom:12px">${other ? '' : `<button class="btn pri" data-talk>💬 Coachinggespräch ${x.note ? 'fortsetzen' : 'starten'}</button>`}<button class="btn" data-print>🖨 Drucken</button>${x.t ? '<button class="btn" data-qr>▦ QR-Code anzeigen</button><button class="btn" data-qrpdf>QR-Blatt (PDF)</button><button class="btn ghost sm" data-link title="Für ein Kind, das sein Blatt nicht hat">Persönlichen Link kopieren</button>' : ''}</div>
+    ${other ? `<div class="c-hint" style="margin-top:0" id="cmine">Coach: <b>${coach}</b>. ${rq ? (rq.from_id === D.me ? '⏳ Deine Anfrage läuft – sie liegt bei ' + coach + '. Zurückziehen kannst du sie oben im Coaching.' : `📨 ${esc(D.name(rq.from_id))} hat angefragt.`) : '<button class="btn sm" data-mine>Mir zuteilen …</button>'}</div>` : ''}
+    <div class="btns" style="margin-bottom:12px" id="cbtns">${other ? '' : `<button class="btn pri" data-talk>💬 Coachinggespräch ${x.note ? 'fortsetzen' : 'starten'}</button>`}<button class="btn" data-print>🖨 Drucken</button>${x.t ? '<button class="btn" data-qr>▦ QR-Code anzeigen</button><button class="btn" data-qrpdf>QR-Blatt (PDF)</button><button class="btn ghost sm" data-link title="Für ein Kind, das sein Blatt nicht hat">Persönlichen Link kopieren</button>' : ''}</div>
     ${x.old.length ? `<details class="c-old"><summary>${x.old.length === 1 ? 'Frühere Notizen' : `${x.old.length} frühere Notizen`} – gelten nicht mehr (Kind ohne Notizen abgegeben), nur für dich sichtbar</summary>${x.old.map(o => `<p class="help">${o.from ? `von ${esc(o.from)} · ` : ''}${esc(deDate(o.note.datum))}</p>${viewHtml(gTpl, o.note.data || {})}`).join('')}</details>` : ''}
-    ${x.sub ? `<p class="help">Fragebogen abgegeben am ${esc(new Date(x.sub.at).toLocaleString('de-DE'))}${x.sub.n > 1 ? ` (${x.sub.n}× gesendet, der neueste zählt)` : ''}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Noch kein Fragebogen abgegeben.</p>'}`, { wide: true });
+    ${x.sub ? `<p class="help">Fragebogen abgegeben am ${esc(new Date(x.sub.at).toLocaleString('de-DE'))}${x.sub.n > 1 ? ` (${x.sub.n}× gesendet, der neueste zählt)` : ''}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Noch kein Fragebogen abgegeben.</p>'}`, { wide: true, onClose: () => { if (moved) viewCoaching(H, c.id); } });
+  const box = d.el.querySelector('#cmine');
   d.el.onclick = async e => {
+    // „Mir zuteilen“: erst erklären (im Dialog, keine Browser-Rückfrage), dann Ergebnis im Dialog zeigen
     if (e.target.closest('[data-mine]')) {
-      if (!confirm(`${fullName(x)} dir zuteilen? ${D.name(x.coach)} bekommt eine Anfrage und entscheidet, ob ihre/seine Gesprächsnotizen mitkommen. Bis dahin bleibt das Kind bei ${D.name(x.coach)}.`)) return;
-      try { await api('c_request', { id: c.id, tid: x.tid }); d.close(); toast(`📨 Anfrage an ${esc(D.name(x.coach))} geschickt`); viewCoaching(H, c.id); } catch (er) { toast('⚠ ' + esc(er.message)); }
+      box.innerHTML = x.coachNotes
+        ? `<p style="margin:0 0 8px"><b>${kid} dir zuteilen?</b> ${coach} hat schon Gesprächsnotizen zu ${kid}. ${coach} bekommt deshalb eine <b>Anfrage</b> (📨 am Reiter „Coaching“ und oben in diesem Coaching) und entscheidet: mit den Notizen übergeben, ohne Notizen übergeben oder ablehnen. Bis dahin bleibt ${kid} bei ${coach}.</p>
+           <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-mine-go>📨 Anfrage an ${coach} schicken</button><button class="btn ghost" data-mine-no>Abbrechen</button></div><p class="err" data-mine-err></p>`
+        : `<p style="margin:0 0 8px"><b>${kid} dir zuteilen?</b> ${coach} hat zu ${kid} noch keine Gesprächsnotizen – ${kid} wechselt deshalb <b>sofort</b> zu dir. ${coach} sieht oben im Coaching einen Hinweis.</p>
+           <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-mine-go>Mir zuteilen</button><button class="btn ghost" data-mine-no>Abbrechen</button></div><p class="err" data-mine-err></p>`;
+      return;
+    }
+    if (e.target.closest('[data-mine-no]')) { box.innerHTML = `Coach: <b>${coach}</b>. <button class="btn sm" data-mine>Mir zuteilen …</button>`; return; }
+    const go = e.target.closest('[data-mine-go]');
+    if (go) {
+      go.disabled = true; go.textContent = '⏳ wird gesendet …'; const er0 = box.querySelector('[data-mine-err]'); er0.textContent = '';
+      try {
+        const r = await api('c_request', { id: c.id, tid: x.tid }); moved = true;
+        box.innerHTML = r.direct
+          ? `<p class="good" style="margin:0"><b>✓ ${kid} ist jetzt dir zugeteilt.</b> ${coach} sieht einen Hinweis. Schließ den Dialog – in der Liste steht ${kid} jetzt oben bei „coache ich“, das Coachinggespräch startest du über den Namen.</p>`
+          : `<p class="good" style="margin:0"><b>📨 Anfrage an ${coach} geschickt.</b> Sobald ${coach} entscheidet, siehst du das Ergebnis oben in diesem Coaching. Bis dahin steht dort „⏳ Deine Anfrage …“ – dort kannst du sie auch zurückziehen.</p>`;
+        toast(r.direct ? `✓ ${kid} ist jetzt dir zugeteilt` : `📨 Anfrage an ${coach} geschickt`);
+      } catch (er) { go.disabled = false; go.textContent = x.coachNotes ? `📨 Anfrage an ${D.name(x.coach)} schicken` : 'Mir zuteilen'; er0.textContent = '⚠ ' + er.message; }
       return;
     }
     if (e.target.closest('[data-talk]')) { d.close(); talk(H, D, x); }

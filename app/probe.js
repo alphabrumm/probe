@@ -56,7 +56,7 @@ async function boot() {
   if (!window.isSecureContext || !crypto?.subtle) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe braucht HTTPS</h2><p>Die Verschlüsselung funktioniert im Browser nur auf sicheren Seiten. Rufe probe mit <b>https://</b> auf${location.protocol === 'http:' ? ` – also <a href="${location.href.replace(/^http:/, 'https:')}">${location.href.replace(/^http:/, 'https:').replace(/[?#].*$/, '')}</a>` : ''}. Falls das nicht geht: beim Hoster für diese (Sub-)Domain ein SSL-Zertifikat einschalten.</p></div></div>`; return; }
   let st;
   try { st = await api('status'); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe ist nicht erreichbar</h2><p class="err">${esc(e.message)}</p></div></div>`; return; }
-  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0;
+  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
   if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(); }
@@ -90,9 +90,11 @@ function drawNav() {
   n.innerHTML = [P.pathfinder && '<a href="https://pathfinder.pandapy.de" target="_blank" rel="noopener" title="PathFinder in neuem Tab öffnen">PathFinder</a>',
     [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Klassen'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
-    <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">') : ''}`;
+    <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
 }
+/** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
+const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
 function drawWho() {
   const w = $('#who');
   drawNav();
@@ -190,7 +192,7 @@ function welcome(force = false) {
   });
 }
 /** Hilfen für die Ansichten in run.js und resp.js */
-function helpers() { return { S, api, K, examKey, drawWho, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
+function helpers() { return { S, api, K, examKey, drawWho, cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
 /** Beispielprüfungen anlegen: beim ersten Mal von selbst, später über das Konto-Menü */
 async function demos(force) {
   S.demoTried = true;
@@ -386,7 +388,7 @@ async function viewDashboard() {
     ${inC.get(c.id).length ? `<div class="tiles">${inC.get(c.id).map(tile).join('')}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
   const lk = Object.keys(loose).sort(sortK);
   const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><a class="btn sm ghost" href="#/klassen">Klasse anlegen ›</a></div><div class="tiles">${loose[k].map(tile).join('')}</div>`).join('');
-  main.innerHTML = `${tabsHtml('p', S)}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
+  main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
     <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
     ${CL.length || lk.length ? cls + rest + (L.some(e => archivable(e) || e.resp) ? legendHtml() : '')
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch keine Klasse und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Klassen“</a> zuerst deine Klassen an (Name, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
