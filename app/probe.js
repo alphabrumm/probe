@@ -168,7 +168,7 @@ function welcome(force = false) {
   const step = (ic, t, p) => `<div class="wk-step"><span class="ic">${ic}</span><div><b>${t}</b><p>${p}</p></div></div>`;
   const PAGES = [
     step('👋', 'Willkommen bei probe', 'probe ist deine Plattform für <b>digitale Prüfungen</b> und <b>interaktiven Unterricht</b> am iPad. Namen, Antworten und Noten werden in deinem Browser verschlüsselt – nur du kannst sie lesen.'),
-    step('🏫', 'Zuerst: deine Klassen', 'Lege unter <b>„Klassen“</b> deine Klassen an – mit Namensliste (z. B. 8a) und den Fächern, in denen du sie unterrichtest (8a Physik). Oberstufen- und gemischte Gruppen legst du als <b>Kurs</b> an. Danach planst du für diese Klassen Prüfungen und Unterricht.'),
+    step('🏫', 'Zuerst: deine Klassen', 'Lege unter <b>„Klassen“</b> deine Klassen an – Name, Fach und Namensliste (z. B. 8a Physik). Namen liest du aus der Schulverwaltung ein, auch aus mehreren Listen (Mischklassen). Oberstufenkurse kennzeichnest du mit einem Häkchen. Danach planst du für diese Klassen Prüfungen und Unterricht.'),
     step('▶️', 'Unterricht', `Starte interaktive Lerneinheiten – Lernpfade und Challenges – in einer Klasse. Du siehst jederzeit live, wie weit jede:r ist, und kannst gezielt betreuen.${P.unterricht ? '' : ' <i>Das Modul „Unterricht“ schaltest du über deinen Namen oben rechts ein.</i>'}`)
       + step('📝', 'Prüfungen', 'Plane digitale Prüfungen für deine Klassen. Während der Prüfung gibt es keine Rückmeldung; bewertet wird nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von dir mit Erwartungshorizont.'),
     step('📱', 'Schüler brauchen keine Logins', 'Sie koppeln ihr iPad per <b>QR-Code</b>: an eine Prüfung oder einmal an ihre Fachklasse bzw. ihren Kurs für den Unterricht.')
@@ -374,7 +374,7 @@ const statusChip = e => e.status !== 'entwurf' ? `<span class="chip ${STATUS[e.s
 async function viewDashboard() {
   main.innerHTML = '<p class="help">lädt …</p>';
   let C, L, CL;
-  try { C = await catalog(); [L, CL] = await Promise.all([api('exam_list', { schuljahr: S.sj }).then(r => r.exams), api('cl_list', { schuljahr: S.sj }).then(r => r.classes.filter(c => c.kind !== 'klasse'))]); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  try { C = await catalog(); [L, CL] = await Promise.all([api('exam_list', { schuljahr: S.sj }).then(r => r.exams), api('cl_list', { schuljahr: S.sj }).then(r => r.classes)]); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   // Prüfungen nach Klassen: angelegte Klassen zuerst (mit Noten), dann Prüfungen ohne Klasse nach Klassenname
   const inC = new Map(CL.map(c => [c.id, []])), loose = {};
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
@@ -385,16 +385,16 @@ async function viewDashboard() {
   const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm" href="#/k/${c.id}">📊 Noten</a><button class="btn sm" data-cx="${c.id}">＋ Prüfung</button></div>
     ${inC.get(c.id).length ? `<div class="tiles">${inC.get(c.id).map(tile).join('')}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
   const lk = Object.keys(loose).sort(sortK);
-  const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><button class="btn sm ghost" data-mk="${ki}">＋ Als Klasse anlegen</button></div><div class="tiles">${loose[k].map(tile).join('')}</div>`).join('');
+  const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><a class="btn sm ghost" href="#/klassen">Klasse anlegen ›</a></div><div class="tiles">${loose[k].map(tile).join('')}</div>`).join('');
   main.innerHTML = `${tabsHtml('p', S)}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
-    <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn" id="neuk">＋ Neue Klasse</button><button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
+    <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
     ${CL.length || lk.length ? cls + rest + (L.some(e => archivable(e) || e.resp) ? legendHtml() : '')
-      : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch keine Klasse und keine Prüfung in ${esc(S.sj)}</h2><p>Lege zuerst eine Klasse an (Name und Schülerliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse. Oder lege direkt eine Prüfung an.</p></div>`}`;
+      : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch keine Klasse und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Klassen“</a> zuerst deine Klassen an (Name, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };
   $('#einl').onclick = () => importExams(helpers(), () => viewDashboard());
   $('#arch') && ($('#arch').onclick = async () => { if (await archiveExams(helpers(), L.filter(archivable), { label: `aus dem Schuljahr ${S.sj}` })) viewDashboard(); });
   $('#neu').onclick = () => examForm(null);
-  $('#neuk').onclick = () => classForm(helpers(), null, { onSaved: () => viewDashboard() });
+  $('#neuk') && ($('#neuk').onclick = () => { location.hash = '#/klassen'; });
   main.onclick = async ev => {
     const cx = ev.target.closest('[data-cx]');
     if (cx) { try { const D = await loadClass(helpers(), +cx.dataset.cx); examForm(null, { ...D.c, roster: D.roster }); } catch (er) { toast('⚠ ' + esc(er.message)); } return; }
@@ -424,23 +424,28 @@ async function deleteExam(e) {
 /* ---------- Prüfung anlegen und Rahmenbedingungen ---------- */
 async function examForm(e, cls = null) {
   const C = await catalog();
-  const [EL, CLL] = await Promise.all([api('exam_list', { schuljahr: S.sj }), api('cl_list', { schuljahr: S.sj }).catch(() => ({ classes: [] }))]);
-  const klassen = [...new Set([...CLL.classes.map(x => x.name), ...EL.exams.map(x => x.klasse)])].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+  // Klasse aus „Klassen“ wählen (angelegt wird sie nur dort); Fach und Notenpunkte (Oberstufenkurs) kommen aus ihr
+  const sj = e?.schuljahr || S.sj, CLs = (await api('cl_list', { schuljahr: sj }).catch(() => ({ classes: [] }))).classes.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }) || (a.fach || '').localeCompare(b.fach || '', 'de'));
+  if (!e && !CLs.length) { const { needClass } = await import('./kmodul.js'); needClass(helpers(), 'eine Prüfung'); return; }
   const F = [...C.faecher]; if (e?.fach_id && !F.some(f => +f.id === +e.fach_id)) F.push({ id: e.fach_id, name: e.fach });
   if (cls?.fach_id && !F.some(f => +f.id === +cls.fach_id)) F.push({ id: cls.fach_id, name: cls.fach });
-  const v = e || { klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, skala: 'noten' };
+  const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, skala: 'noten' };
   const d = dialog(e ? 'Rahmenbedingungen' : cls ? `Neue Prüfung · ${esc(cls.name)}` : 'Neue Prüfung', `
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
-    <div class="row">${field('Klasse oder Kurs', `<input type="text" id="kl" list="kll" value="${esc(v.klasse)}" placeholder="z. B. 8b" autocapitalize="off"><datalist id="kll">${klassen.map(k => `<option value="${esc(k)}">`).join('')}</datalist>`, e || cls ? '' : 'Neu? Einfach eintragen – sie erscheint unter „Klassen“.')}
-    ${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</div>
+    <div class="row">${field('Klasse', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
+    <span id="faW">${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</span></div>
     <div class="row">${field('Datum', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
     <div class="row">${field('Bearbeitungszeit (Minuten)', `<input type="number" id="du" min="0" max="600" inputmode="numeric" value="${v.dauer || ''}" placeholder="20">`, 'Leer = ohne Countdown.')}
     ${field('Erwartete Teilnehmer', `<input type="number" id="er" min="0" max="200" inputmode="numeric" value="${v.erwartet || ''}" placeholder="z. B. 28">`, 'Mit Klassenliste automatisch.')}</div>
     ${field('Bewertung', `<select id="sk"><option value="noten"${v.skala !== 'punkte' ? ' selected' : ''}>Noten 1–6</option><option value="punkte"${v.skala === 'punkte' ? ' selected' : ''}>Punkte 0–15 (Oberstufe)</option></select>`)}
     <label class="ck"><input type="checkbox" id="pin"${v.pin_on ? ' checked' : ''}>Einlass-PIN: Schüler geben zusätzlich zum QR-Code eine PIN ein, die nur am Beamer steht.</label>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">${e ? 'Speichern' : 'Anlegen und Inhalt bauen'}</button></div>`);
+  const kc = $('#kc', d.el), clOf = () => CLs.find(c => c.id === +kc.value);
+  const syncC = first => { const c = clOf(); $('#faW', d.el).hidden = !!c?.fach_id; if (c?.fach_id) $('#fa', d.el).value = String(c.fach_id); if (!e && !first) $('#sk', d.el).value = c?.oberstufe ? 'punkte' : 'noten'; };
+  kc.onchange = () => syncC(false); syncC(true); if (!e && clOf()?.oberstufe) $('#sk', d.el).value = 'punkte';
   $('#go', d.el).onclick = async () => {
-    const data = { id: e?.id, ...(cls ? { class_id: cls.id } : {}), klasse: $('#kl', d.el).value.trim(), fach_id: +$('#fa', d.el).value, datum: $('#da', d.el).value, art: $('#ar', d.el).value, dauer: +$('#du', d.el).value || 0, erwartet: +$('#er', d.el).value || 0, skala: $('#sk', d.el).value, pin_on: $('#pin', d.el).checked };
+    const c = clOf();
+    const data = { id: e?.id, class_id: c?.id || 0, klasse: c ? c.name : (e?.klasse || ''), fach_id: c?.fach_id || +$('#fa', d.el).value, datum: $('#da', d.el).value, art: $('#ar', d.el).value, dauer: +$('#du', d.el).value || 0, erwartet: +$('#er', d.el).value || 0, skala: $('#sk', d.el).value, pin_on: $('#pin', d.el).checked };
     if (!data.klasse) { $('#err', d.el).textContent = 'Bitte die Klasse eintragen.'; return; }
     try {
       const r = await api('exam_save', data); d.close(); S.catalog = null;
@@ -479,7 +484,7 @@ async function viewExam(id) {
   }
   if (['offen', 'geschlossen'].includes(e.status)) return viewLive(e, H);
   if (['beendet', 'veroeffentlicht'].includes(e.status)) return viewEval(e, H);
-  const R = e.roster || [];
+  const R = e.roster || [], RCL = (await (await import('./kmodul.js')).otherClasses(helpers(), 0)).filter(c => c.id !== e.class_id);
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
     <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(fmtDate(e.datum))} · Schuljahr ${esc(e.schuljahr)}</p>
     <div class="grid2"><div class="cards">
@@ -491,7 +496,7 @@ async function viewExam(id) {
         <details class="help" style="margin-top:12px"><summary>Prüfung woanders gebaut?</summary><p>Hast du die Prüfung im normalen PathFinder gebaut (nicht hier in probe), speichere sie dort unter ⋯ → Export → „Prüfungsdatei für probe“ und lade die Datei hier.</p><button class="btn sm" id="imp">⤒ Prüfungsdatei laden</button></details></section>
       <section class="card"><h2>Klassenliste${e.class_id ? ` <a class="help" href="#/k/${e.class_id}">aus der Klasse ›</a>` : ''}</h2>
         ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s => `<li>${esc(s.n)}, ${esc(s.v)}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
-        <div class="btns" style="margin-top:10px"><button class="btn" id="csv">⤒ Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${e.class_id ? '<button class="btn" id="fromcl">⟳ aus der Klasse übernehmen</button>' : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
+        <div class="btns" style="margin-top:10px"><button class="btn" id="csv">⤒ Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${RCL.length ? `<select id="rfrom" style="width:auto" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${RCL.map(c => `<option value="${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''} · ${esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}${e.class_id ? '<button class="btn" id="fromcl">⟳ aus der Klasse übernehmen</button>' : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
         <button class="linkbtn" data-tip="klasse">Woher bekomme ich die?</button></section>
     </div><div class="cards">
       <section class="card"><h2>Rahmenbedingungen</h2>
@@ -527,10 +532,14 @@ async function viewExam(id) {
       toast('✓ Prüfungsdatei übernommen'); viewExam(e.id);
     } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
   });
-  $('#csv').onclick = () => pickFile('.csv,.txt,text/csv,text/plain', async f => saveRoster(e, parseNames(await f.text())));
+  // Namen ergänzen (Mischklassen: mehrere Listen nacheinander) – alle oder ausgewählte
+  const nk = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
+  const addR = async (L, from, direkt = false) => { const { pickNames } = await import('./kmodul.js'), N = direkt ? L.filter(r => !R.some(x => nk(x) === nk(r))) : await pickNames(helpers(), L, R, from); if (N?.length) saveRoster(e, [...R.map(x => ({ ...x })), ...N]); else if (direkt) toast(L.length ? 'Diese Namen stehen schon in der Liste.' : '⚠ Keine Namen erkannt'); };
+  $('#csv').onclick = () => pickFile('.csv,.txt,text/csv,text/plain', async f => addR(parseNames(await f.text()), f.name));
+  $('#rfrom') && ($('#rfrom').onchange = async ev => { const id = +ev.target.value; ev.target.value = ''; if (!id) return; try { const D = await loadClass(helpers(), id); addR(D.roster.map(x => ({ n: x.n, v: x.v })), `${D.c.name} ${D.c.fach || ''}`.trim()); } catch (er) { toast('⚠ ' + esc(er.message)); } });
   $('#paste').onclick = () => {
     const d = dialog('Namen einfügen', `${field('Eine Zeile pro Schüler', '<textarea id="t" rows="10" placeholder="Muster;Max&#10;Beispiel;Erika&#10;oder: Max Muster"></textarea>', 'Aus Excel oder der Schulverwaltung kopieren: Nachname und Vorname in zwei Spalten, oder „Nachname, Vorname“, oder „Vorname Nachname“.')}<button class="btn pri" id="go">Übernehmen</button>`);
-    $('#go', d.el).onclick = () => { const L = parseNames($('#t', d.el).value); d.close(); saveRoster(e, L); };
+    $('#go', d.el).onclick = () => { const L = parseNames($('#t', d.el).value); d.close(); addR(L, '', true); };
   };
   $('#fromcl') && ($('#fromcl').onclick = async () => { try { const D = await loadClass(helpers(), e.class_id); saveRoster(e, D.roster.map(x => ({ n: x.n, v: x.v, sid: x.sid }))); } catch (er) { toast('⚠ ' + esc(er.message)); } });
   $('#rdel') && ($('#rdel').onclick = async () => { if (!confirm('Klassenliste entfernen?')) return; await api('exam_roster', { id: e.id, roster_enc: null, roster_n: 0 }); viewExam(e.id); });

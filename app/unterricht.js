@@ -33,10 +33,10 @@ export async function viewUnterricht(H) {
   UAPPS = L.apps || UAPPS;
   L.items = L.items.filter(x => x.form !== 'app'); // eigene probe-Apps stehen unten unter „probe-Apps“
   main.innerHTML = `<h1>Unterricht</h1><p class="sub">Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind. Schuljahr ${esc(C.schuljahr)}</p>
-    <div class="bar"><h2 style="margin:0">Fachklassen &amp; Kurse</h2><span class="sp"></span><button class="btn" id="uNeuK">＋ Neue Klasse oder Kurs</button></div>
+    <h2>Klassen</h2>
     ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
       <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
-      : '<p class="help">Noch keine Klassen in diesem Schuljahr – lege sie hier oder unter „Klassen“ an; sie gelten in allen Bereichen.</p>'}
+      : '<div class="card"><p>Du musst unter <b>„Klassen“</b> erst eine Klasse anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Klassen</a></div></div>'}
     <h2 style="margin:28px 0 8px">Lernpfade</h2>
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
@@ -51,7 +51,6 @@ export async function viewUnterricht(H) {
     <div id="paList"><p class="help">lädt …</p></div>`;
   drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
-  $('#uNeuK').onclick = async () => (await import('./kmodul.js')).classForm(H, null, { onSaved: () => viewUnterricht(H) });
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }

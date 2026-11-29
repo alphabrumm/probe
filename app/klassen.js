@@ -92,7 +92,6 @@ export async function viewClass(H, id, keep) {
   const { main, esc } = H;
   if (!keep) main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let D; try { D = keep || await loadClass(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a><p class="err">${esc(er.message)}</p>`; return; }
-  if (D.c.kind === 'klasse') { location.replace('#/klassen'); return; } // Klasse (8a): Noten gibt es je Fachklasse
   drawClass(H, D);
 }
 function gradeModel(D) {
@@ -127,7 +126,7 @@ function drawClass(H, D) {
   const pend = cols.filter(e => !e.notes && ['beendet', 'veroeffentlicht'].includes(e.status));
   main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a>
     <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${roster.length} Schüler:innen · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
-    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ ${c.parent_id ? 'Fachklasse' : 'Kurs'} bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
+    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ Klasse bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
     <section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
       ${!roster.length ? '<p class="help">Noch keine Namen – über „Klasse bearbeiten“ eintragen oder die Klassenliste einlesen.</p>'
         : `<div class="scroll-x"><table class="k-tab"><tr><th>Name</th>${G.order.map(o => o.e ? head(o.e) : ihead(o.c)).join('')}${arts.map(a => `<th class="k-man" title="${esc(a)} (eigene Noten)">${esc(MKURZ[a])}</th>`).join('')}<th class="k-avg">Ø groß</th><th class="k-avg">Ø klein</th><th class="k-avg">Gesamt</th></tr>

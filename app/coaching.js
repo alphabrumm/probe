@@ -119,15 +119,14 @@ export async function coachingForm(H, D, preClass = null) {
   const names = D ? D.R.map(r => `${r.n}, ${r.v}`).join('\n') : '';
   let CL = []; try { CL = (await api('cl_list')).classes; } catch (e) { }
   let classId = c?.class_id ?? preClass ?? null;
-  const cur = CL.find(x => x.id === classId); // Coaching gehört zur ganzen Klasse: Klassen und Kurse anbieten (eine alte Fachklasse bleibt wählbar)
-  CL = CL.filter(x => x.kind === 'klasse' || !x.parent_id || x.id === classId).sort((a, b) => (b.schuljahr || '').localeCompare(a.schuljahr || '') || a.name.localeCompare(b.name, 'de', { numeric: true }));
-  void cur;
+  CL = CL.sort((a, b) => (b.schuljahr || '').localeCompare(a.schuljahr || '') || a.name.localeCompare(b.name, 'de', { numeric: true }));
+  const { namesToolsHtml, namesTools } = await import('./kmodul.js');
   const d = dialog(c ? `Coaching ${esc(c.klasse)} bearbeiten` : 'Neues Coaching', `
     ${CL.length ? field('Aus meinen Klassen', `<select id="ccl"><option value="">– Namen selbst eintragen –</option>${CL.map(x => `<option value="${x.id}"${x.id === classId ? ' selected' : ''}>${esc(x.name)}${x.fach ? ' · ' + esc(x.fach) : ''} (${x.roster_n ? x.roster_n + ' Namen' : 'noch keine Namen'}, ${esc(x.schuljahr)})</option>`).join('')}</select>`, 'Übernimmt Klasse und Namensliste; danach kannst du noch Namen ändern.') : ''}
     <div class="row">${field('Klasse', `<input type="text" id="kl" value="${esc(c?.klasse || '')}" placeholder="z. B. 7c">`)}${field('Titel', `<input type="text" id="ti" value="${esc(c?.titel || `Lerncoaching ${new Date().getMonth() >= 1 && new Date().getMonth() < 7 ? '2' : '1'}. Halbjahr`)}">`)}</div>
     <div class="row">${field('Selbstreflexion der Schüler:innen', `<select id="vo">${sel(REFLEXION, 'reflexion', c?.vorlage, 'rk')}</select>`)}${field('Gesprächsbogen', `<select id="gb">${sel(GESPRAECH, 'gespraech', c?.gbogen, 'gf')}</select>`)}</div>
     ${field('Klassenliste', `<textarea id="nl" rows="7" placeholder="Nachname, Vorname – je Zeile, oder CSV einfügen">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Für jede:n entsteht ein persönlicher QR-Code; bei gleichen Namen bleiben gedruckte Codes gültig.')}
-    <div class="btns" style="margin:-4px 0 10px"><button class="btn sm" id="csvf">⤒ Klassenliste einlesen</button><span class="help">CSV oder Text aus der Schulverwaltung (z. B. ASV) oder aus Moodle</span></div>
+    ${namesToolsHtml(H, CL.filter(x => x.roster_n))}
     <div class="err" id="err"></div><button class="btn pri" id="go">${c ? 'Speichern' : 'Anlegen'}</button>`, { wide: true });
   $('#ccl', d.el) && ($('#ccl', d.el).onchange = async ev => {
     classId = +ev.target.value || null; if (!classId) return;
@@ -135,7 +134,7 @@ export async function coachingForm(H, D, preClass = null) {
     catch (er) { toast('⚠ ' + esc(er.message)); }
   });
   if (preClass && !c && $('#ccl', d.el)) $('#ccl', d.el).dispatchEvent(new Event('change'));
-  $('#csvf', d.el).onclick = () => H.pickFile('.csv,.txt,text/csv,text/plain', async f => { const L = parseNames(await f.text()); if (!L.length) { $('#err', d.el).textContent = 'In der Datei wurden keine Namen erkannt.'; return; } $('#nl', d.el).value = L.map(r => `${r.n}, ${r.v}`).join('\n'); $('#err', d.el).textContent = ''; toast(`✓ ${L.length} Namen eingelesen`); });
+  namesTools(H, d.el, { ta: $('#nl', d.el) });
   $('#go', d.el).onclick = async () => {
     const klasse = $('#kl', d.el).value.trim(), L = parseNames($('#nl', d.el).value);
     if (!klasse) { $('#err', d.el).textContent = 'Bitte die Klasse angeben.'; return; }
@@ -146,13 +145,6 @@ export async function coachingForm(H, D, preClass = null) {
     if (keep.length && !confirm(`${keep.map(fullName).join(', ')} ${keep.length === 1 ? 'steht' : 'stehen'} nicht mehr in der Liste, ${keep.length === 1 ? 'hat' : 'haben'} aber schon Fragebogen oder Gespräch – ${keep.length === 1 ? 'bleibt' : 'bleiben'} deshalb in der Liste. Weiter?`)) return;
     R.push(...keep.map(r => ({ v: r.v, n: r.n, t: r.t })));
     try {
-      if (!classId) { // neue Klasse bzw. neuer Kurs: erscheint unter „Klassen“ (eine vorhandene gleichen Namens wird nur verknüpft)
-        const nn = s => s.toLowerCase().replace(/\s+/g, ''), { isKlasse } = await import('./kmodul.js'), { keepSids } = await import('./klassen.js');
-        let sj = S.sj; if (!sj) try { sj = (await api('catalog')).schuljahr; } catch (e) { }
-        const same = CL.find(x => x.schuljahr === sj && nn(x.name) === nn(klasse) && (x.kind === 'klasse' || !x.parent_id));
-        if (same) classId = same.id;
-        else try { const KR = keepSids([], L); classId = (await api('cl_save', { kind: isKlasse(klasse) ? 'klasse' : 'fach', name: klasse, schuljahr: sj, roster_enc: await K.seal(S.keys.pub_key, KR), roster_n: KR.length })).class.id; } catch (e) { }
-      }
       const r = await withBusy('verschlüsselt …', async () => api('c_save', { id: c?.id, klasse, titel: $('#ti', d.el).value.trim(), vorlage: $('#vo', d.el).value, gbogen: $('#gb', d.el).value,
         roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length, tids: await Promise.all(R.map(x => tidOf(x.t))), class_id: classId || 0 }));
       d.close(); toast('✓ gespeichert'); if (location.hash === '#/c/' + r.coaching.id) viewCoaching(H, r.coaching.id); else location.hash = '#/c/' + r.coaching.id;

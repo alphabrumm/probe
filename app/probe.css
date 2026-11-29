@@ -478,3 +478,6 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .wk-step .ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--a1s); }
 .wk-step > div > b { display: block; font-size: 17px; margin-bottom: 2px; } .wk-step p { margin: 0; color: var(--ink-2); }
 .wk-dots { display: flex; gap: 6px; justify-content: center; } .wk-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .wk-dots i.on { background: var(--a1); }
+.row.kl-name { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } .kl-ob { white-space: nowrap; margin: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.nm-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 4px; } .nm-tools select { width: auto; max-width: 100%; }
+.nm-help { margin: 0 0 12px; }

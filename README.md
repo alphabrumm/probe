@@ -11,12 +11,11 @@ kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
 * **Einrichtung:** Beim allerersten Aufruf legst du das Admin-Konto an.
 * **Admin:** Lehrkräfte (Nutzername = Login, Startpasswort, Admin, Fachleitung), Fachschaften mit ihren Fächern, Fächerliste
   (vorbelegt nach LehrplanPLUS Gymnasium Bayern), Schuljahresende „Prüfungen löschen“, Sicherheitscheck.
-* **Modul „Klassen“** (`app/kmodul.js`): je Zeile eine **Klasse** (8a, mit Namensliste) mit den **Fachklassen** der Lehrkraft (8a Physik, 8a Mathe)
-  und ihren Prüfungen, Unterrichtseinheiten und dem Coaching der Klasse; darunter **Kurse** ohne Klasse (Q11 Physik, Ethik 8). Fachklassen übernehmen
-  die Namensliste der Klasse ganz („alle“, Änderungen kommen automatisch) oder als Auswahl (bei neuen Namen fragt probe nach). Wer in Prüfung,
-  Unterricht oder Coaching eine neue Klasse einträgt, findet sie danach unter „Klassen“. Klassennamen wie „8a“ werden zur Klasse, sonst zum Kurs.
-  Tabelle `classes`: `kind` ('klasse' | 'fach'), `parent_id`, `roster_mode`; bisherige Klassen bekamen bei der Migration (v31) eine Klasse darüber,
-  die Namenslisten führt der Browser beim ersten Öffnen zusammen. Beim ersten Login erklärt ein **Willkommensdialog** den Aufbau (Nutzermenü → 👋 Einführung).
+* **Modul „Klassen“** (`app/kmodul.js`): Klassen entstehen nur hier – Name, Fach, Namensliste, Häkchen „Oberstufenkurs“ (eigene Rubrik,
+  neue Prüfungen mit Notenpunkten). Klassen gleichen Namens (8a Physik, 8a Mathe) stehen in einer Zeile, mit Prüfungen, Unterrichtseinheiten und
+  dem Coaching der Klasse. Namen einlesen (Datei oder „Namen aus anderen Klassen übernehmen“) ergänzt die Liste – alle oder ausgewählte, mehrere
+  Listen nacheinander für Mischklassen; ebenso bei Coaching und der Klassenliste einer Prüfung. Prüfungen wählen ihre Klasse aus einer Liste; ohne
+  Klasse verweisen Prüfungen und Unterricht auf „Klassen“. Beim ersten Login erklärt ein **Willkommensdialog** den Aufbau (Nutzermenü → 👋 Einführung).
 * **Lehrkraft:** erstes Anmelden mit Startpasswort → eigenes Passwort und Wiederherstellungscode. Übersicht
   Schuljahr → Klassen → Prüfungen. Neue Prüfung mit Klasse, Fach, Datum, Art (Schulaufgabe, Kurzarbeit, AKL, Übungsprüfung),
   Bearbeitungszeit, Teilnehmerzahl, Einlass-PIN, Notenskala. Inhalt mit dem eingebetteten PathFinder (mit KI, leer oder als
