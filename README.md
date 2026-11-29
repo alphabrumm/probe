@@ -215,7 +215,8 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
   mit `node tools/build-inspector.js` → `inspector/app.html`, für ein Update einfach hierher kopieren) – jede mit eigenem Design, Deko und Demo.
   Eingebaute Apps reisen in Lernpfaden und Prüfungen nur als Verweis auf ihre Datei (`fileAppHtml`), sonst sprengen große Apps die
-  Upload-Grenze. JPad, QPad und FlowPad sehen nur Lehrkräfte mit dem Fach Informatik (Meine Fächer) oder mit Freigabe des Admins. Dazu die großen Informatik-Apps **QPad** (SQL) und **FlowPad** (Tabellenkalkulation und
+  Upload-Grenze. Weitere Informatik-Apps mit eigener Adresse: **HyperPad** (HTML/CSS, `apps/hyperpad.json`) und **wEOS** (EOS, `apps/weos.json`).
+  JPad, QPad, FlowPad, HyperPad und wEOS sehen nur Lehrkräfte mit dem Fach Informatik (Meine Fächer) oder mit Freigabe des Admins. Dazu die großen Informatik-Apps **QPad** (SQL) und **FlowPad** (Tabellenkalkulation und
   Datenflussdiagramme) als probe-Apps **mit eigener Adresse** (Fach Informatik): probe öffnet sie mit `?probeapp=1`, der Steckbrief kommt
   von der App (`probe-app.json`, sonst `apps/qpad.json` bzw. `apps/flowpad.json`), die Adressen aus `UAPPS` in `api.php`
   (Testinstanz: GitHub Pages über `config.deploy.php`). Beide können Prüfungen (Vorlage + `Prüfung:`, Bewertung durch die App). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit

@@ -15,6 +15,8 @@ export const BUILTIN = [
   // große Apps mit eigener Adresse (probe-App-Protokoll, ?probeapp=1): Steckbrief kommt von der App (probe-app.json), sonst aus apps/<id>.json
   { id: 'qpad', kind: 'url', label: 'Als SQL-Projekt realisieren', ready: true },
   { id: 'flowpad', kind: 'url', label: 'Als FlowPad-Projekt realisieren', ready: true },
+  { id: 'hyperpad', kind: 'url', label: 'Als HTML-Projekt realisieren (HyperPad)', ready: true },
+  { id: 'weos', kind: 'url', label: 'Als EOS-Projekt realisieren (wEOS)', ready: true },
   // Beispiel-Apps: jede Lehrkraft sieht sie (unabhängig vom Fach), bis sie sie ausblendet (✕; Nutzermenü „Beispiel-Apps einblenden“)
   { id: 'zellaufbau', kind: 'html', file: 'apps/zellaufbau.html', ready: true, beispiel: true },
   { id: 'textwerkstatt', kind: 'html', file: 'apps/textwerkstatt.html', ready: true, beispiel: true },

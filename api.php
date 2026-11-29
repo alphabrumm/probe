@@ -99,7 +99,7 @@ function apps_cfg(): ?array {
     return $o ?: null;
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
-const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/'];
+const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {
     $a = probe_config()['apps_unterricht'] ?? []; $o = UAPPS;
     if (is_array($a)) foreach ($a as $k => $v) if (is_string($k) && isset(UAPPS[$k]) && is_string($v) && preg_match('~^(https://|http://(localhost|127\.0\.0\.1)(:\d+)?/)[^\s"<>]*$~', $v)) $o[$k] = $v;

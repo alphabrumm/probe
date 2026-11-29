@@ -1,0 +1,90 @@
+{
+ "name": "wEOS",
+ "icon": "🐢",
+ "version": "1",
+ "beschreibung": "EOS – Einfache objektorientierte Sprache am iPad: Objekte der Klassen KREIS, RECHTECK, DREIECK, LINIE, TEXTFELD, TURTLE, GRUPPE anlegen, Attribute setzen, Methoden aufrufen, Wiederholungen, Bedingungen, Variablen und eigene Methoden; Programm läuft sichtbar (Tempo, Einzelschritt, Haltepunkte, Variablenansicht).",
+ "fach": "Informatik",
+ "jg": "6-10",
+ "summary": "grobe Aktivität: 20 % je fehlerfreiem Programmlauf (höchstens 100 %)",
+ "layout": "geteilt",
+ "events": [
+  {
+   "name": "gestartet",
+   "text": "ein Programm gestartet"
+  },
+  {
+   "name": "fehlerfrei",
+   "text": "ein Programm ohne Fehler bis zum Ende ausgeführt"
+  },
+  {
+   "name": "schleife",
+   "text": "ein Programm mit Wiederholung (wiederhole, solange) gestartet"
+  },
+  {
+   "name": "bedingung",
+   "text": "ein Programm mit wenn … dann gestartet"
+  },
+  {
+   "name": "methode",
+   "text": "ein Programm mit eigener Methode gestartet"
+  },
+  {
+   "name": "turtle",
+   "text": "ein Programm mit TURTLE gestartet"
+  },
+  {
+   "name": "einzelschritt",
+   "text": "ein Programm im Einzelschritt ausgeführt"
+  },
+  {
+   "name": "haltepunkt",
+   "text": "einen Haltepunkt gesetzt"
+  }
+ ],
+ "regeln": "EOS-Syntax: Deklaration „k: KREIS“ bzw. „n: integer“, Zuweisung „:=“, Attribute „k.radius := 30“, Methoden „k.mittelpunktSetzen(0, 0)“, Farben als Konstanten (schwarz, weiß, blau, rot, grün, gelb, grau, hellgrau, hellblau, hellgrün, braun), Wiederholung „wiederhole 4 mal … *wiederhole“ (auch „wiederhole immer“, „wiederhole solange x < 5“, „wiederhole … *wiederhole bis x > 5“), „solange x < 5 tue … *solange“, „wenn … dann … sonst … *wenn“, „für r … *für“ (Methoden und Attribute von r ohne „r.“ – keine Zählschleife), eigene Methoden „methode name … ende“ (auch mit Parametern: „methode add(i, j: integer) … ende“), Kommentare mit //. Koordinaten: Ursprung in der Mitte, y nach oben.\nJede App-Aufgabe bekommt in wEOS ein eigenes Programm (mit dem Titel der Aufgabe); beim ersten Öffnen steht die Vorlage darin, danach der Stand der Schüler. Die Vorlage gibt nur den Anfang vor – nie die Lösung.\nDie Prüfung führt das Programm unsichtbar mit maximalem Tempo aus und prüft danach Objekte, Attribute und Variablen; Zufallszahlen sind dabei fest. Endlosschleifen („wiederhole immer“) werden nach 300 000 Schritten abgebrochen und gelten nicht als Fehler.",
+ "vorlagen": "Das Startprogramm der Aufgabe als EOS-Quelltext (Deklarationen, erste Zeilen, Kommentare mit // als Hinweise) – nie die Lösung.",
+ "vorlageBeispiel": "// Haus\nw: RECHTECK\nw.eckenSetzen(-50, 0, 50, -80)\n// Dach:\n",
+ "pruefung": "Eine oder mehrere Bedingungen, verbunden mit „ && “ (Teilpunkte = Anteil erfüllter Bedingungen), geprüft nach einem unsichtbaren Programmlauf: „fehlerfrei“ (ohne Syntax- und Laufzeitfehler), „objekte: KREIS >= 3“ (Anzahl der Objekte einer Klasse; =, >=, <=, >, <), „objekt: RECHTECK füllfarbe = rot, breite = 100“ (ein Objekt der Klasse mit diesen Attributwerten; Farben als Name oder „255, 0, 0“), „variable: n = 5“ (Wert einer globalen Variablen), „code: wiederhole“ (Wort im Quelltext, ohne Kommentare).",
+ "pruefungBeispiel": "fehlerfrei && objekt: RECHTECK füllfarbe = rot && objekte: DREIECK >= 1",
+ "pruefungsmodus": true,
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#f3f5f9",
+    "flaeche": "#ffffff",
+    "schrift": "#1c2433",
+    "linien": "#d7dde8",
+    "akzent1": "#2f6fd6",
+    "akzent2": "#2a8a4a",
+    "knoepfe": "#2f6fd6",
+    "kopf": [
+     "#e3ecfb",
+     "#e6f4ea"
+    ],
+    "kopfschrift": "#1c2433"
+   },
+   "dunkel": {
+    "hintergrund": "#151922",
+    "flaeche": "#1e2430",
+    "schrift": "#e8ecf4",
+    "linien": "#323a4a",
+    "akzent1": "#79a8ff",
+    "akzent2": "#6fd08b",
+    "knoepfe": "#2f6fd6",
+    "kopf": [
+     "#1f2d47",
+     "#1d3626"
+    ],
+    "kopfschrift": "#e8ecf4"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "leicht rund, dünn, Fläche",
+  "knoepfe": "rund, gefüllt",
+  "schrift": "schlicht",
+  "trenner": "Linie",
+  "muster": "Punkte",
+  "deko": "kleine Kreise, Rechtecke und eine Schildkröte (Turtle), die eine Linie hinter sich herzieht"
+ },
+ "demo": "# Demo: wEOS\nUntertitel: Objekte zeichnen und programmieren mit EOS\nArt: Lernpfad\nKopfzeile: probe-App · Informatik\n\n## Station: Objekte und Attribute | KREIS · RECHTECK · DREIECK\nLinks läuft **wEOS**. In EOS ist jede Figur ein **Objekt** einer **Klasse**: `k: KREIS` legt ein Objekt `k` der Klasse KREIS an. Seine **Attribute** (z. B. `radius`, `füllfarbe`) änderst du mit `k.radius := 30` oder mit Methoden wie `k.mittelpunktSetzen(0, 0)`.\nMit **▶** startest du das Programm, die Zeichnung erscheint unter **Grafik**.\n\n### App-Aufgabe: Dein erstes Programm\nÖffne die Aufgabe in wEOS und starte das Programm mit **▶**. Ein gelber Kreis erscheint.\n```vorlage\n// Mein erstes EOS-Programm\nk: KREIS\nk.radius := 30\nk.füllfarbe := gelb\n```\nEreignis: fehlerfrei\nTipp: Der Knopf ▶ steht oben rechts. Hochkant wechselst du unten zur Grafik.\nXP: 10\n\n### Quiz: Klasse, Objekt, Attribut\n? In der Zeile `k: KREIS` – was ist die Klasse?\n[x] KREIS\n[ ] k\n[ ] radius\n? Was ist in `k.radius := 30` das Attribut?\n[ ] k\n[x] radius\n[ ] 30\n\n### App-Aufgabe: Ein Haus\nZeichne ein Haus: Die Wand ist schon da. Färbe sie **rot** und setze ein **Dach** (DREIECK) darauf. wEOS prüft dein Programm, sobald es fehlerfrei durchgelaufen ist.\n```vorlage\n// Haus: Wand und Dach\nw: RECHTECK\nw.eckenSetzen(-50, 0, 50, -80)\n// Wand rot färben:\n\n// Dach als Dreieck:\n```\nPrüfung: fehlerfrei && objekt: RECHTECK füllfarbe = rot && objekte: DREIECK >= 1\nTipp: w.füllfarbe := rot\nTipp: d: DREIECK und dann d.eckenSetzen(-60, 0, 0, 50, 60, 0)\nXP: 20\n\n## Station: Wiederholungen | wiederhole · TURTLE · Variablen\nStatt einen Befehl viermal zu schreiben, wiederholst du ihn: `wiederhole 4 mal` … `*wiederhole`. Die **Turtle** läuft über die Zeichenfläche und zeichnet ihren Weg: `t.vor(80)` und `t.rechtsdrehen(90)`.\n\n### App-Aufgabe: Ein Quadrat mit der Turtle\nDie Turtle soll ein Quadrat laufen. Verwende eine **Wiederholung** statt vier gleicher Zeilen.\n```vorlage\nt: TURTLE\n// Quadrat mit Seitenlänge 80:\n\n```\nPrüfung: fehlerfrei && code: wiederhole && objekte: TURTLE = 1\nTipp: wiederhole 4 mal … *wiederhole\nLösung: wiederhole 4 mal / t.vor(80) / t.rechtsdrehen(90) / *wiederhole\nXP: 20\n\n### App-Aufgabe: Mitzählen\nDie Variable `n` soll mitzählen, wie oft die Schleife durchläuft. Am Ende muss `n` den Wert **6** haben.\n```vorlage\nn: integer\nn := 0\nwiederhole 6 mal\n   // hier n um 1 erhöhen\n\n*wiederhole\n```\nPrüfung: variable: n = 6\nTipp: n := n + 1\nXP: 20\n\n### App-Aufgabe: Schritt für Schritt\nLass ein Programm im **Einzelschritt** laufen (Knopf neben ■): Jeder Tipp führt eine Zeile aus, unter **Variablen** siehst du die Werte.\nEreignis: einzelschritt\nXP: 10\n"
+}

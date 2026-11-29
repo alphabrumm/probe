@@ -1,0 +1,82 @@
+{
+ "name": "HyperPad",
+ "icon": "🌐",
+ "version": "1",
+ "beschreibung": "HTML-Seiten bauen am iPad: Code links, Live-Vorschau rechts; mehrere Dateien (HTML, CSS, JavaScript, Bilder), Autovervollständigung für Tags und Attribute, Fehlerhinweise für Schüler (nicht geschlossene oder unbekannte Tags, CSS-Fehler), 148 Farbnamen, Links zwischen den Seiten funktionieren in der Vorschau.",
+ "fach": "Informatik",
+ "jg": "5-10",
+ "summary": "grobe Aktivität: 1 % je 5 Änderungen am Code (höchstens 100 %)",
+ "layout": "geteilt",
+ "events": [
+  {
+   "name": "geaendert",
+   "text": "den Code einer Seite geändert"
+  },
+  {
+   "name": "css",
+   "text": "CSS geschrieben (style.css, <style> oder style=\"…\")"
+  },
+  {
+   "name": "fehlerfrei",
+   "text": "alle Fehler in der Liste „Probleme“ behoben"
+  },
+  {
+   "name": "neue-datei",
+   "text": "eine neue Datei (Seite, CSS, JavaScript) angelegt"
+  },
+  {
+   "name": "bild",
+   "text": "ein Bild ins Projekt geladen"
+  },
+  {
+   "name": "link-geoeffnet",
+   "text": "in der Vorschau einem Link zu einer anderen Seite gefolgt"
+  }
+ ],
+ "regeln": "HyperPad zeigt den Code der Dateien in Reitern (Startseite index.html) und daneben die Vorschau. Jede App-Aufgabe bekommt in HyperPad ein eigenes Projekt (mit dem Titel der Aufgabe); beim ersten Öffnen stehen die Dateien der Vorlage darin, danach der Stand der Schüler. Die Vorlage gibt nur den Anfang vor (Gerüst, Kommentare <!-- … --> als Hinweise) – nie die Lösung.\nDie Prüfung baut die Seite unsichtbar und ohne JavaScript auf und prüft das Ergebnis (CSS-Selektoren, sichtbarer Text, berechnete Stile, Links, Dateien, Fehlerliste). Stile mit Farbnamen oder Werten angeben, die der Browser umrechnen kann (darkred, #8b0000, 24px, bold, center).\nBilder brauchen Platz: Ein Projekt darf in probe höchstens etwa 190 kB groß sein – keine großen Fotos verlangen.",
+ "vorlagen": "Die Startdateien der Aufgabe: jede Datei beginnt mit einer Zeile „--- name“ (z. B. „--- index.html“, „--- style.css“), darunter ihr Inhalt; ohne solche Zeile ist alles index.html. Nur ein Gerüst mit Hinweisen als Kommentar – nie die Lösung.",
+ "vorlageBeispiel": "--- index.html\n<html>\n<head>\n  <title>Steckbrief</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>Hallo Welt!</h1>\n  <!-- Aufzählung: -->\n</body>\n</html>\n--- style.css\nh1 {\n\n}",
+ "pruefung": "Eine oder mehrere Bedingungen, verbunden mit „ && “ (Teilpunkte = Anteil erfüllter Bedingungen), geprüft an der unsichtbar aufgebauten Seite (index.html bzw. die erste HTML-Seite; davor „seite2.html:“ für eine andere Seite): „element: ul > li >= 3“ (CSS-Selektor kommt so oft vor; =, >=, <=, >, <; ohne Zahl: mindestens einmal), „text: Mein Steckbrief“ (sichtbarer Text enthält das), „stil: h1 color = darkred“ (berechneter Stil des ersten passenden Elements), „link: seite2.html“ (ein Link zeigt auf die Datei), „datei: style.css“ (Datei im Projekt), „fehlerfrei“ (keine Fehler in der Liste Probleme).",
+ "pruefungBeispiel": "element: h1 && text: Steckbrief && stil: h1 color = darkred && element: ul > li >= 3",
+ "pruefungsmodus": true,
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#f4f6fa",
+    "flaeche": "#ffffff",
+    "schrift": "#1d2433",
+    "linien": "#d8deea",
+    "akzent1": "#c2410c",
+    "akzent2": "#2563eb",
+    "knoepfe": "#2563eb",
+    "kopf": [
+     "#fde7d9",
+     "#e1eafe"
+    ],
+    "kopfschrift": "#1d2433"
+   },
+   "dunkel": {
+    "hintergrund": "#141821",
+    "flaeche": "#1d2230",
+    "schrift": "#e7ebf3",
+    "linien": "#323a4c",
+    "akzent1": "#fb923c",
+    "akzent2": "#7aa5ff",
+    "knoepfe": "#2563eb",
+    "kopf": [
+     "#3a2414",
+     "#1c2a4a"
+    ],
+    "kopfschrift": "#e7ebf3"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "leicht rund, dünn, Fläche",
+  "knoepfe": "rund, gefüllt",
+  "schrift": "schlicht",
+  "trenner": "Linie",
+  "muster": "Punkte",
+  "deko": "kleine spitze Klammern < / > und Browserfenster an einem dünnen Faden"
+ },
+ "demo": "# Demo: HyperPad\nUntertitel: Eine eigene Webseite mit HTML und CSS\nArt: Lernpfad\nKopfzeile: probe-App · Informatik\n\n## Station: Tags bauen die Seite | h1 · p · ul · li\nLinks läuft **HyperPad**: oben der Code, darunter bzw. daneben die **Vorschau** deiner Seite. Eine Webseite besteht aus **Tags**: `<h1>` ist eine Überschrift, `<p>` ein Absatz, `<ul>` mit `<li>` eine Aufzählung. Fast jedes Tag wird wieder geschlossen: `<p>…</p>`.\n\n### App-Aufgabe: Deine Steckbrief-Seite\nÖffne die Aufgabe. Ändere die Überschrift in **Mein Steckbrief** und ergänze eine Aufzählung (`<ul>`) mit **drei** Hobbys. HyperPad prüft deine Seite, während du schreibst.\n```vorlage\n--- index.html\n<html>\n<head>\n  <title>Steckbrief</title>\n</head>\n<body>\n  <h1>Hallo Welt!</h1>\n  <p>Hier stelle ich mich vor.</p>\n  <!-- Aufzählung mit drei Hobbys: -->\n\n</body>\n</html>\n```\nPrüfung: text: Mein Steckbrief && element: ul > li >= 3 && fehlerfrei\nTipp: Eine Aufzählung: <ul> <li>Fußball</li> … </ul>\nTipp: Unter „Probleme“ zeigt HyperPad, wenn ein Tag nicht geschlossen ist.\nXP: 20\n\n### Quiz: Tags\n? Welches Tag macht eine Überschrift?\n[x] h1\n[ ] p\n[ ] li\n? Was fehlt in `<p>Hallo` ?\n[ ] ein zweites <p>\n[x] das schließende Tag </p>\n[ ] nichts\n\n## Station: Gestalten und verlinken | CSS · Links · mehrere Seiten\nMit **CSS** gestaltest du die Seite: `h1 { color: darkred; }` färbt alle Hauptüberschriften. Der gelbe Knopf **Colors** zeigt alle Farbnamen. Mit `<a href=\"seite2.html\">` verlinkst du eine zweite Seite deines Projekts – in der Vorschau kannst du dem Link folgen.\n\n### App-Aufgabe: Farbe ins Spiel\nFärbe die Überschrift in der Datei **style.css** **darkred** (dunkelrot) und gib dem ganzen Text die Schrift **sans-serif**.\n```vorlage\n--- index.html\n<html>\n<head>\n  <title>Meine Seite</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>Willkommen</h1>\n  <p>Schön, dass du da bist.</p>\n</body>\n</html>\n--- style.css\n/* Hier kommt die Gestaltung hin */\nh1 {\n\n}\n```\nPrüfung: stil: h1 color = darkred && stil: body font-family = sans-serif\nTipp: h1 { color: darkred; }\nTipp: body { font-family: sans-serif; }\nXP: 20\n\n### App-Aufgabe: Eine zweite Seite\nLege mit **+** eine zweite Seite **seite2.html** an und setze auf **index.html** einen Link dorthin. Folge dem Link in der Vorschau.\n```vorlage\n--- index.html\n<html>\n<head>\n  <title>Startseite</title>\n</head>\n<body>\n  <h1>Startseite</h1>\n  <!-- Link zur zweiten Seite: -->\n\n</body>\n</html>\n```\nPrüfung: datei: seite2.html && link: seite2.html\nTipp: <a href=\"seite2.html\">Zur zweiten Seite</a>\nXP: 20\n\n### App-Aufgabe: Dem Link folgen\nTippe in der **Vorschau** auf deinen Link – HyperPad öffnet die verlinkte Seite.\nEreignis: link-geoeffnet\nXP: 10\n"
+}
