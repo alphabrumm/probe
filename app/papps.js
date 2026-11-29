@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -74,6 +74,13 @@ export async function kiApps(H) {
   return C.apps.filter(a => !(C.hidden || []).includes(a.id)).filter(a => a.own || !a.rule || a.rule.alle || (a.rule.lehrkraefte || []).includes(C.me) || (a.rule.faecher || []).length)
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
       hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
+}
+
+/** Apps für Prüfungen: nur mit Prüfungsmodus (keine Rückmeldung in der Prüfung, Bewertung per „check“ bei der Lehrkraft) */
+export async function examApps(H) {
+  const C = await loadApps(H);
+  return C.apps.filter(a => a.html && a.m?.pruefungsmodus && allowed(C, a)).map(a => ({ id: a.id, name: a.name, icon: a.icon || '🧩', html: a.html, fach: a.own || a.beispiel ? (a.fach || '') : fachList(a), jg: a.jg || '',
+    vorlagen: a.m.vorlagen || '', pruefung: a.m.pruefung || '', events: (a.m.events || []).map(e => e.name), label: `Mit der App „${a.name}“`, hint: a.beschreibung || '', rules: appExamRules({ ...a.m, id: a.id }) }));
 }
 
 /* ---------- Material „Lernpfad + App“ ---------- */
@@ -242,7 +249,13 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     if (D.cur) { restoring = true; await take(D.cur, D.note || 'Entwurf'); restoring = false; }
     promptBase = D.base === '=cur' ? cur : D.base || orig;
   }
-  if (!curRes) bgCheck();
+  // Beim Öffnen: probe-Check mit den aktuellen Regeln – ältere Apps kennen neue Regeln (z. B. Prüfungsmodus, hell/dunkel) noch nicht
+  if (!curRes) { const h = cur; checkApp(h).then(r => { if (cur !== h) return; curRes = r; if (!r.errors.length && !r.warnings.length) return; if (E('#eres').innerHTML.trim()) return;
+    E('#eres').innerHTML = `<div class="pa-oldcheck"><p class="${r.errors.length ? 'bad' : 'warn'}">ℹ probe-Check mit den aktuellen Regeln für probe-Apps: ${r.errors.length ? `${r.errors.length} Fehler` : ''}${r.errors.length && r.warnings.length ? ', ' : ''}${r.warnings.length ? `${r.warnings.length} Hinweis${r.warnings.length === 1 ? '' : 'e'}` : ''} – vermutlich ist die App älter als die neuen Regeln.${r.m && !r.m.pruefungsmodus ? ' Ohne Prüfungsmodus lässt sie sich nicht in Prüfungen verwenden.' : ''}</p>
+      ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length ? `<ul class="warn">${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="eold">📋 Korrektur-Prompt kopieren</button><span class="help">mit allen Regeln und dem ganzen Code – in eine KI einfügen, die Antwort oben bei „Antwort der KI“ einfügen und „Übernehmen und prüfen“</span></div></div>`;
+    E('#eold').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, r), '📋 Korrektur-Prompt kopiert – in der KI einfügen, die Antwort dann oben einfügen'); dsave(); };
+  }).catch(() => { }); }
   E('#go').onclick = async () => {
     if (!res?.ok || !changed) return; E('#go').disabled = true;
     const m = res.m, gone = oldM.events.map(e => e.name).filter(n => !m.events.some(e => e.name === n));

@@ -27,7 +27,15 @@ let st = load(), info = null, ctx = null, skew = 0, deadline = null, auto = true
 const DAY = 864e5;
 const slim = s => ({ done: true, rc: s.rc || null, v: s.v || '', ts: s.ts || Date.now() });
 function load() { sweep(); try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
-function keep() { st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); } try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) { } }
+function keep() { st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
+  try { localStorage.setItem(SK, JSON.stringify(st.doc?.papps ? { ...st, doc: { ...st.doc, papps: undefined } } : st)); } catch (e) { } } // Apps der Prüfung (bis 12 MB) nicht im localStorage, sondern in IndexedDB
+/** probe-Apps einer Prüfung auf dem Gerät (IndexedDB – zu groß für localStorage), damit die Prüfung auch offline weiterläuft */
+const papps = {
+  db: () => new Promise((ok, no) => { const r = indexedDB.open('probe-s', 1); r.onupgradeneeded = () => r.result.createObjectStore('papps'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
+  async put(v) { try { const db = await this.db(); await new Promise(ok => { const t = db.transaction('papps', 'readwrite'); t.objectStore('papps').put(v, SK); t.oncomplete = t.onerror = ok; }); } catch (e) { } },
+  async get() { try { const db = await this.db(); return await new Promise(ok => { const q = db.transaction('papps').objectStore('papps').get(SK); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async del() { try { const db = await this.db(); db.transaction('papps', 'readwrite').objectStore('papps').delete(SK); } catch (e) { } },
+};
 /** alte Stände aufräumen: abgegebene nach 30 Tagen, liegengebliebene (nie abgegebene) nach 7 Tagen; Abgegebene auf das Nötigste kürzen */
 function sweep() {
   try {
@@ -80,7 +88,7 @@ async function boot() {
     joinForm();
   } catch (e) {
     if (e instanceof NoKey) { noKey(e.message); return; }
-    if (e instanceof Offline && st.token && st.doc) return run({ doc: st.doc, pub_key: st.pub, deadline: st.deadline, auto: st.auto !== false, now: Math.round(Date.now() / 1000), exam_status: 'offen', status: 'aktiv' }, true);
+    if (e instanceof Offline && st.token && st.doc) return run({ doc: { ...st.doc, ...(await papps.get().then(p => p ? { papps: p } : {})) }, pub_key: st.pub, deadline: st.deadline, auto: st.auto !== false, now: Math.round(Date.now() / 1000), exam_status: 'offen', status: 'aktiv' }, true);
     show(`<img class="ic" src="app/icon.svg" alt=""><h2>Prüfung nicht erreichbar</h2><p class="err">${esc(e.message)}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`);
   }
 }
@@ -109,7 +117,7 @@ function joinForm() {
 
 /* ---------- Prüfung ---------- */
 function run(r, offline = false) {
-  st.doc = r.doc; st.pub = r.pub_key; keep();
+  st.doc = r.doc; st.pub = r.pub_key; keep(); if (r.doc?.papps && !offline) papps.put(r.doc.papps);
   skew = (r.now || Date.now() / 1000) - Date.now() / 1000;
   setDeadline(r.deadline, r.auto);
   screen.hidden = true; $('#app').hidden = false; $('#sbar').hidden = false;

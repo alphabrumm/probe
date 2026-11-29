@@ -5,11 +5,11 @@
 {
   "name": "Mathe-Skillbox",
   "icon": "🧮",
-  "beschreibung": "Trainer für Grundfertigkeiten in vier Modulen: Formeln umstellen (Umformung wählen, die App rechnet auf beiden Seiten), Funktionen (mit Reglern einen Zielgraphen treffen), Ableiten (den Graphen der Ableitung mit dem Finger skizzieren) und Integrieren (Fläche mit Rechtecken annähern).",
+  "beschreibung": "Trainer für Grundfertigkeiten in fünf Modulen: Formeln umstellen (Umformung wählen, die App rechnet auf beiden Seiten), Funktionen (mit Reglern einen Zielgraphen treffen), Ableiten (den Graphen der Ableitung mit dem Finger skizzieren), Integrieren (Fläche mit Rechtecken annähern) und Zeichnen (Graph aus dem Term zeichnen, vorher markante Punkte wie Nullstellen und Extrempunkte setzen). Mit Prüfungsmodus.",
   "fach": "Mathematik, Physik",
   "jg": "7-13",
-  "version": "1",
-  "summary": "Anteil der gelösten Übungen (Umstellen, Funktionen, Ableiten, Integrieren)",
+  "version": "2",
+  "summary": "Anteil der gelösten Übungen (Umstellen, Funktionen, Ableiten, Integrieren, Zeichnen); in der Prüfung nur, was bearbeitet wurde",
   "layout": "geteilt",
   "events": [
     {
@@ -29,14 +29,22 @@
       "text": "die Skizze der Ableitung ist gut genug (Standard: 75 % getroffen)"
     },
     {
+      "name": "punkte-gesetzt",
+      "text": "alle verlangten markanten Punkte (Nullstellen, Hoch-/Tiefpunkte, Wendepunkte, y-Achsenabschnitt) sind richtig gesetzt"
+    },
+    {
       "name": "flaeche-bestimmt",
       "text": "die Fläche wurde genau genug angenähert"
+    },
+    {
+      "name": "graph-gezeichnet",
+      "text": "der Graph aus dem Term ist gut genug gezeichnet (und die verlangten Punkte stimmen)"
     }
   ],
-  "regeln": "Jede App-Aufgabe öffnet per Vorlage GENAU EIN Modul. Ohne Vorlage können die Schüler oben zwischen den Modulen wechseln (Beispiel-Übungen).\nUmstellen: Die Schüler wählen die Umformung (z. B. | : m, | · t, | − s₀, | √, ⇄ Seiten tauschen) aus Vorschlägen mit falschen Möglichkeiten; die App rechnet sie auf beiden Seiten aus und vereinfacht. Geeignet für Formeln aus Produkten, Quotienten, Summen, Quadraten und Wurzeln (z. B. F = m·a, v = s/t, s = v·t + s_0, E = 1/2·m·v^2, U = R·I, ρ = m/V, A = π·r^2 als A = 3.14*r^2). Die gesuchte Größe darf nur auf EINER Seite und dort nur einmal vorkommen; keine Klammern, die man ausmultiplizieren müsste.\nFunktionen: Parameter mit Reglern einstellen; mit „ziel:“ müssen die Schüler einen gestrichelten Zielgraphen treffen, ohne „ziel:“ erkunden sie frei (z. B. Wirkung von a in y = a·x²). Gut für lineare Funktionen (m, t), Parabeln (a, d, e in Scheitelform), Potenz-, Exponential- und Sinusfunktionen.\nAbleiten: Graph von f wird gezeigt, die Schüler skizzieren f′ mit dem Finger und prüfen; danach erscheint der richtige Graph. Gut vor dem Ableiten mit Regeln (Nullstellen von f′ ↔ Extrempunkte von f, Vorzeichen ↔ Steigen/Fallen).\nIntegrieren: Rechtecke (Unter-, Ober-, Mittelsumme, n = 1–60) unter dem Graphen; die Schüler geben ihren Wert für die Fläche ein. Vor dem Hauptsatz einsetzen, Werte im Lernpfad diskutieren (Wie ändert sich die Summe mit n?).\nMultiplikationszeichen in Vorlagen mit *, Brüche mit /, Hochzahlen mit ^, Wurzel als sqrt( ), Indizes mit _ (s_0, E_kin), Dezimalpunkt.",
-  "vorlagen": "Zeilen „Schlüssel: Wert“ (oder in einer Zeile mit „ | “ getrennt). Umstellen: „umstellen: F = m*a“ und „nach: a“. Funktionen: „funktion: y = a*(x-d)^2 + e“, optional „ziel: a=2 d=1 e=-3“, „regler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5“ (Name, Bereich, Schrittweite), „x: -6..6“, „y: -6..6“. Ableiten: „ableiten: f(x) = x^3 - 3*x“, optional „x: -2.5..2.5“, „treffer: 75“ (Prozent). Integrieren: „integrieren: f(x) = 0.5*x^2 + 1“, „von: 0“, „bis: 3“, optional „toleranz: 2%“ (erlaubte Abweichung der eingegebenen Fläche).",
+  "regeln": "Jede App-Aufgabe öffnet per Vorlage GENAU EIN Modul. Ohne Vorlage können die Schüler oben zwischen den Modulen wechseln (Beispiel-Übungen).\nUmstellen: Die Schüler wählen die Umformung (z. B. | : m, | · t, | − s₀, | √, ⇄ Seiten tauschen) aus Vorschlägen mit falschen Möglichkeiten; die App rechnet sie auf beiden Seiten aus und vereinfacht. Geeignet für Formeln aus Produkten, Quotienten, Summen, Quadraten und Wurzeln (z. B. F = m·a, v = s/t, s = v·t + s_0, E = 1/2·m·v^2, U = R·I, ρ = m/V, A = π·r^2 als A = 3.14*r^2). Die gesuchte Größe darf nur auf EINER Seite und dort nur einmal vorkommen; keine Klammern, die man ausmultiplizieren müsste.\nFunktionen: Parameter mit Reglern einstellen; mit „ziel:“ müssen die Schüler einen gestrichelten Zielgraphen treffen, ohne „ziel:“ erkunden sie frei (z. B. Wirkung von a in y = a·x²). Gut für lineare Funktionen (m, t), Parabeln (a, d, e in Scheitelform), Potenz-, Exponential- und Sinusfunktionen.\nAbleiten: Graph von f wird gezeigt, die Schüler skizzieren f′ mit dem Finger und prüfen; danach erscheint der richtige Graph. Gut vor dem Ableiten mit Regeln (Nullstellen von f′ ↔ Extrempunkte von f, Vorzeichen ↔ Steigen/Fallen).\nZeichnen: Nur der Term von f ist gegeben; die Schüler setzen zuerst markante Punkte (Werkzeug wählen, ins Koordinatensystem tippen – die Punkte rasten auf halbe Kästchen ein) und zeichnen dann den Graphen. Die App vergleicht die Punkte mit den berechneten (Nullstellen, Hoch-/Tiefpunkte, Wendepunkte, Schnittpunkt mit der y-Achse) und die Skizze mit dem Graphen. Gut für Kurvendiskussion (ganzrationale Funktionen bis Grad 4, einfache e- und Sinusfunktionen). Wähle den x-Bereich so, dass alle verlangten Punkte darin liegen; „punkte:“ geht auch beim Ableiten (dann sind es die Punkte von f′).\nIntegrieren: Rechtecke (Unter-, Ober-, Mittelsumme, n = 1–60) unter dem Graphen; die Schüler geben ihren Wert für die Fläche ein. Vor dem Hauptsatz einsetzen, Werte im Lernpfad diskutieren (Wie ändert sich die Summe mit n?).\nMultiplikationszeichen in Vorlagen mit *, Brüche mit /, Hochzahlen mit ^, Wurzel als sqrt( ), Indizes mit _ (s_0, E_kin), Dezimalpunkt.\nPrüfungsmodus: In Prüfungen zeigt die App keine Rückmeldung (kein „Prüfen“, keine Lösungsgraphen, keine Häkchen, beim Umstellen werden auch ungünstige Umformungen ausgeführt und als Fehlversuch gezählt); bewertet wird nach der Abgabe bei der Lehrkraft mit Teilpunkten.",
+  "vorlagen": "Zeilen „Schlüssel: Wert“ (oder in einer Zeile mit „ | “ getrennt). Umstellen: „umstellen: F = m*a“ und „nach: a“. Funktionen: „funktion: y = a*(x-d)^2 + e“, optional „ziel: a=2 d=1 e=-3“, „regler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5“ (Name, Bereich, Schrittweite), „x: -6..6“, „y: -6..6“. Ableiten: „ableiten: f(x) = x^3 - 3*x“, optional „x: -2.5..2.5“, „treffer: 75“ (Prozent). Ableiten mit Punkten: zusätzlich „punkte: nullstellen, extrema“ (Punkte von f′). Zeichnen: „zeichnen: f(x) = 0.5*x^3 - 2*x“, optional „x: -3..3“, „y: -4..4“, „punkte: nullstellen, extrema, wendepunkte, y-achse“ (Standard: nullstellen, extrema, y-achse; „punkte: keine“ = nur zeichnen), „treffer: 75“. Integrieren: „integrieren: f(x) = 0.5*x^2 + 1“, „von: 0“, „bis: 3“, optional „toleranz: 2%“ (erlaubte Abweichung der eingegebenen Fläche).",
   "vorlageBeispiel": "umstellen: E = 1/2*m*v^2\nnach: v",
-  "pruefung": "„gelöst“ – die Übung der Vorlage ist geschafft (Formel umgestellt, Graph getroffen, Skizze gut genug, Fläche genau genug). Zusätze, mit „;“ getrennt: beim Umstellen „fehler: 1“ (höchstens so viele falsche Umformungen), beim Ableiten „treffer: 80“ (mindestens so viel Prozent).",
+  "pruefung": "„gelöst“ – die Übung der Vorlage ist geschafft (Formel umgestellt, Graph getroffen, Skizze bzw. Graph gut genug und alle verlangten Punkte richtig, Fläche genau genug). Zusätze, mit „;“ getrennt: beim Umstellen „fehler: 1“ (höchstens so viele falsche Umformungen), beim Ableiten und Zeichnen „treffer: 80“ (mindestens so viel Prozent) und „punkte“ (nur die gesetzten Punkte bewerten bzw. zusätzlich), beim Integrieren „toleranz: 3“ (Prozent). In Prüfungen gibt es Teilpunkte: Anteil der getroffenen Skizze, der richtigen Punkte (falsche ziehen ab), der richtig eingestellten Parameter; halbe Punkte bei zu vielen Fehlversuchen oder doppelter Abweichung.",
   "pruefungBeispiel": "gelöst; fehler: 1",
   "theme": {
     "farben": {
@@ -79,7 +87,8 @@
     "muster": "Raster",
     "deko": "Mathe-Werkzeug, das vom Baustein herabhängt: Geodreieck und Zirkel an einer Schnur, ein Streifen Kästchenpapier mit Koordinatenachsen, eine Parabel aus Draht, schwebende Zeichen wie π, √ und ∫ – in Blau, Pink und Violett"
   },
-  "demo": "# Demo: Mathe-Skillbox\nUntertitel: Umstellen, Funktionen, Ableiten, Integrieren – üben mit der App\nArt: Lernpfad\nKopfzeile: probe-App · Mathematik\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Formeln umstellen | Umformung wählen – die App rechnet\nStations-Deko: anhang:werkzeug | rechts\nBeim Umstellen rechnest du auf **beiden Seiten** dasselbe, bis die gesuchte Größe allein steht. In der App wählst du nur die **Umformung** – das Ausrechnen übernimmt sie.\n\n### App-Aufgabe: Ein erster Schritt\nStelle $v = \\frac{s}{t}$ nach $t$ um. Mach den ersten richtigen Schritt.\n```vorlage\numstellen: v = s / t\nnach: t\n```\nEreignis: schritt-richtig\nTipp: t steht im Nenner – womit musst du multiplizieren?\nXP: 5\n\n### App-Aufgabe: Bewegungsenergie\nStelle $E = \\frac{1}{2} m v^2$ nach $v$ um.\n```vorlage\numstellen: E = 1/2*m*v^2\nnach: v\n```\nEreignis: umgestellt\nTipp: Erst den Bruch und das m loswerden, zum Schluss die Wurzel ziehen.\nXP: 15\n\n### App-Aufgabe: Mit Anfangsweg – fast fehlerfrei\nStelle $s = v \\cdot t + s_0$ nach $t$ um – höchstens ein Fehlversuch.\n```vorlage\numstellen: s = v*t + s_0\nnach: t\n```\nPrüfung: gelöst; fehler: 1\nXP: 15\n\n## Station: Funktionen | Parameter verstehen\nStations-Deko: anhang:parabel | links\nMit den Reglern veränderst du die Parameter. Triff den **gestrichelten Zielgraphen**.\n\n### App-Aufgabe: Scheitelform\nStelle $a$, $d$ und $e$ so ein, dass deine Parabel auf dem Ziel liegt.\n```vorlage\nfunktion: y = a*(x-d)^2 + e\nziel: a=2 d=1 e=-3\nregler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5\n```\nEreignis: graph-getroffen\nTipp: Der Scheitel liegt bei $S(d \\mid e)$.\nXP: 10\n\n### App-Aufgabe: Gerade\nTriff die Gerade mit Steigung $m$ und y-Achsenabschnitt $t$.\n```vorlage\nfunktion: y = m*x + t\nziel: m=0.5 t=-2\nregler: m -3..3 0.5; t -5..5 0.5\n```\nPrüfung: gelöst\nXP: 10\n\n## Station: Ableiten | Steigung sehen\nOben siehst du den Graphen von $f$. Skizziere darunter den Graphen der Ableitung $f'$ – mit dem Finger, von links nach rechts.\n\n### App-Aufgabe: Ableitung skizzieren\nSkizziere $f'$ zu $f(x) = x^3 - 3x$.\n```vorlage\nableiten: f(x) = x^3 - 3*x\nx: -2.5..2.5\n```\nEreignis: ableitung-skizziert\nTipp: Wo f einen Hoch- oder Tiefpunkt hat, ist $f' = 0$. Wo f steigt, ist $f' > 0$.\nXP: 15\n\n## Station: Integrieren | Fläche mit Rechtecken\nDie Fläche unter einem Graphen kannst du mit **Rechtecken** annähern. Je mehr Rechtecke, desto genauer.\n\n### App-Aufgabe: Fläche bestimmen\nBestimme die Fläche unter $f(x) = 0{,}5x^2 + 1$ zwischen 0 und 3 auf 2 % genau.\n```vorlage\nintegrieren: f(x) = 0.5*x^2 + 1\nvon: 0\nbis: 3\ntoleranz: 2%\n```\nEreignis: flaeche-bestimmt\nTipp: Vergleiche Unter- und Obersumme bei großem n – die Fläche liegt dazwischen.\nXP: 15\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"20\" y=\"20\" width=\"160\" height=\"160\" rx=\"22\" fill=\"#eef3fa\"/><g stroke=\"#c9d6ea\" stroke-width=\"2\"><path d=\"M40 20v160M60 20v160M80 20v160M100 20v160M120 20v160M140 20v160M160 20v160M20 40h160M20 60h160M20 80h160M20 100h160M20 120h160M20 140h160M20 160h160\"/><\/g><path d=\"M30 150h140M100 175V30\" stroke=\"#5b6780\" stroke-width=\"3\"/><path d=\"M60 150v-30h20v30zM80 150v-14h20v14zM100 150v-14h20v14zM120 150v-30h20v30z\" fill=\"#2563eb\" fill-opacity=\".25\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M45 60Q100 220 155 60\" fill=\"none\" stroke=\"#db2777\" stroke-width=\"6\" stroke-linecap=\"round\"/><text x=\"150\" y=\"50\" font-family=\"Times New Roman,serif\" font-size=\"40\" font-style=\"italic\" fill=\"#7c3aed\">∫<\/text><\/svg>\nwerkzeug: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v90\" stroke=\"#9aa7c0\" stroke-width=\"2\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-5 40 0;5 40 0;-5 40 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path d=\"M40 90L8 170h64z\" fill=\"#2563eb\" fill-opacity=\".18\" stroke=\"#2563eb\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M40 112l-14 36h28z\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M14 162h52\" stroke=\"#2563eb\" stroke-width=\"2\" stroke-dasharray=\"3 4\"/><g transform=\"translate(40 190)\"><path d=\"M0 0l-14 70M0 0l14 70\" stroke=\"#db2777\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle r=\"6\" fill=\"#7c3aed\"/><path d=\"M14 70l-2 10\" stroke=\"#5b6780\" stroke-width=\"2\"/><\/g><\/g><\/svg>\nparabel: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v40\" stroke=\"#9aa7c0\" stroke-width=\"2\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"4 40 0;-4 40 0;4 40 0\" dur=\"8s\" repeatCount=\"indefinite\"/><path d=\"M10 50Q40 230 70 50\" fill=\"none\" stroke=\"#db2777\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"140\" r=\"5\" fill=\"#7c3aed\"/><text x=\"40\" y=\"250\" text-anchor=\"middle\" font-family=\"Times New Roman,serif\" font-size=\"34\" font-style=\"italic\" fill=\"#2563eb\">π<\/text><\/g><\/svg>\n"
+  "pruefungsmodus": true,
+  "demo": "# Demo: Mathe-Skillbox\nUntertitel: Umstellen, Funktionen, Ableiten, Integrieren – üben mit der App\nArt: Lernpfad\nKopfzeile: probe-App · Mathematik\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Formeln umstellen | Umformung wählen – die App rechnet\nStations-Deko: anhang:werkzeug | rechts\nBeim Umstellen rechnest du auf **beiden Seiten** dasselbe, bis die gesuchte Größe allein steht. In der App wählst du nur die **Umformung** – das Ausrechnen übernimmt sie.\n\n### App-Aufgabe: Ein erster Schritt\nStelle $v = \\frac{s}{t}$ nach $t$ um. Mach den ersten richtigen Schritt.\n```vorlage\numstellen: v = s / t\nnach: t\n```\nEreignis: schritt-richtig\nTipp: t steht im Nenner – womit musst du multiplizieren?\nXP: 5\n\n### App-Aufgabe: Bewegungsenergie\nStelle $E = \\frac{1}{2} m v^2$ nach $v$ um.\n```vorlage\numstellen: E = 1/2*m*v^2\nnach: v\n```\nEreignis: umgestellt\nTipp: Erst den Bruch und das m loswerden, zum Schluss die Wurzel ziehen.\nXP: 15\n\n### App-Aufgabe: Mit Anfangsweg – fast fehlerfrei\nStelle $s = v \\cdot t + s_0$ nach $t$ um – höchstens ein Fehlversuch.\n```vorlage\numstellen: s = v*t + s_0\nnach: t\n```\nPrüfung: gelöst; fehler: 1\nXP: 15\n\n## Station: Funktionen | Parameter verstehen\nStations-Deko: anhang:parabel | links\nMit den Reglern veränderst du die Parameter. Triff den **gestrichelten Zielgraphen**.\n\n### App-Aufgabe: Scheitelform\nStelle $a$, $d$ und $e$ so ein, dass deine Parabel auf dem Ziel liegt.\n```vorlage\nfunktion: y = a*(x-d)^2 + e\nziel: a=2 d=1 e=-3\nregler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5\n```\nEreignis: graph-getroffen\nTipp: Der Scheitel liegt bei $S(d \\mid e)$.\nXP: 10\n\n### App-Aufgabe: Gerade\nTriff die Gerade mit Steigung $m$ und y-Achsenabschnitt $t$.\n```vorlage\nfunktion: y = m*x + t\nziel: m=0.5 t=-2\nregler: m -3..3 0.5; t -5..5 0.5\n```\nPrüfung: gelöst\nXP: 10\n\n## Station: Ableiten | Steigung sehen\nOben siehst du den Graphen von $f$. Skizziere darunter den Graphen der Ableitung $f'$ – mit dem Finger, von links nach rechts.\n\n### App-Aufgabe: Ableitung skizzieren\nSkizziere $f'$ zu $f(x) = x^3 - 3x$.\n```vorlage\nableiten: f(x) = x^3 - 3*x\nx: -2.5..2.5\n```\nEreignis: ableitung-skizziert\nTipp: Wo f einen Hoch- oder Tiefpunkt hat, ist $f' = 0$. Wo f steigt, ist $f' > 0$.\nXP: 15\n\n### App-Aufgabe: Punkte zuerst\nSkizziere $f'$ zu $f(x) = \\frac{1}{3}x^3 - x^2 - 3x$. Setze vorher die **Nullstellen** und den **Tiefpunkt** von $f'$.\n```vorlage\nableiten: f(x) = 1/3*x^3 - x^2 - 3*x\nx: -3..5\npunkte: nullstellen, tiefpunkt\n```\nEreignis: punkte-gesetzt\nTipp: Die Nullstellen von $f'$ liegen dort, wo $f$ waagrecht verläuft.\nXP: 15\n\n## Station: Zeichnen | Vom Term zum Graphen\nBerechne zuerst die **markanten Punkte** – Nullstellen, Hoch- und Tiefpunkte, Schnittpunkt mit der y-Achse – und setze sie im Koordinatensystem. Dann zeichnest du den Graphen in einem Zug hindurch.\n\n### App-Aufgabe: Kubische Funktion\nZeichne den Graphen von $f(x) = \\frac{1}{2}x^3 - 2x$.\n```vorlage\nzeichnen: f(x) = 0.5*x^3 - 2*x\nx: -3..3\npunkte: nullstellen, extrema, y-achse\n```\nEreignis: graph-gezeichnet\nTipp: $f(x) = \\frac{1}{2}x(x^2 - 4)$ – die Nullstellen kannst du ablesen. Für die Extrempunkte: $f'(x) = 0$.\nXP: 20\n\n## Station: Integrieren | Fläche mit Rechtecken\nDie Fläche unter einem Graphen kannst du mit **Rechtecken** annähern. Je mehr Rechtecke, desto genauer.\n\n### App-Aufgabe: Fläche bestimmen\nBestimme die Fläche unter $f(x) = 0{,}5x^2 + 1$ zwischen 0 und 3 auf 2 % genau.\n```vorlage\nintegrieren: f(x) = 0.5*x^2 + 1\nvon: 0\nbis: 3\ntoleranz: 2%\n```\nEreignis: flaeche-bestimmt\nTipp: Vergleiche Unter- und Obersumme bei großem n – die Fläche liegt dazwischen.\nXP: 15\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"20\" y=\"20\" width=\"160\" height=\"160\" rx=\"22\" fill=\"#eef3fa\"/><g stroke=\"#c9d6ea\" stroke-width=\"2\"><path d=\"M40 20v160M60 20v160M80 20v160M100 20v160M120 20v160M140 20v160M160 20v160M20 40h160M20 60h160M20 80h160M20 100h160M20 120h160M20 140h160M20 160h160\"/><\/g><path d=\"M30 150h140M100 175V30\" stroke=\"#5b6780\" stroke-width=\"3\"/><path d=\"M60 150v-30h20v30zM80 150v-14h20v14zM100 150v-14h20v14zM120 150v-30h20v30z\" fill=\"#2563eb\" fill-opacity=\".25\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M45 60Q100 220 155 60\" fill=\"none\" stroke=\"#db2777\" stroke-width=\"6\" stroke-linecap=\"round\"/><text x=\"150\" y=\"50\" font-family=\"Times New Roman,serif\" font-size=\"40\" font-style=\"italic\" fill=\"#7c3aed\">∫<\/text><\/svg>\nwerkzeug: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v90\" stroke=\"#9aa7c0\" stroke-width=\"2\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-5 40 0;5 40 0;-5 40 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path d=\"M40 90L8 170h64z\" fill=\"#2563eb\" fill-opacity=\".18\" stroke=\"#2563eb\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M40 112l-14 36h28z\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\"/><path d=\"M14 162h52\" stroke=\"#2563eb\" stroke-width=\"2\" stroke-dasharray=\"3 4\"/><g transform=\"translate(40 190)\"><path d=\"M0 0l-14 70M0 0l14 70\" stroke=\"#db2777\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle r=\"6\" fill=\"#7c3aed\"/><path d=\"M14 70l-2 10\" stroke=\"#5b6780\" stroke-width=\"2\"/><\/g><\/g><\/svg>\nparabel: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v40\" stroke=\"#9aa7c0\" stroke-width=\"2\"/><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"4 40 0;-4 40 0;4 40 0\" dur=\"8s\" repeatCount=\"indefinite\"/><path d=\"M10 50Q40 230 70 50\" fill=\"none\" stroke=\"#db2777\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"140\" r=\"5\" fill=\"#7c3aed\"/><text x=\"40\" y=\"250\" text-anchor=\"middle\" font-family=\"Times New Roman,serif\" font-size=\"34\" font-style=\"italic\" fill=\"#2563eb\">π<\/text><\/g><\/svg>\n"
 }
 </script>
 <style>
@@ -142,12 +151,25 @@
   .msg.ok { color: var(--ok); font-weight: 700; } .msg.bad { color: var(--bad); }
   body.ro .ops button, body.ro .btn, body.ro .tabs button, body.ro .reset, body.ro input, body.ro .seg button { pointer-events: none; opacity: .6; }
   body.ro .plot.draw { pointer-events: none; }
+  .plot .kp { fill: var(--acc2); stroke: var(--card); stroke-width: 2; }
+  .plot .kp.ok { fill: var(--ok); } .plot .kp.no { fill: var(--bad); }
+  .plot .kl { fill: var(--ink); font: 700 12px var(--sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+  .plot .kx { fill: none; stroke: var(--ok); stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+  .tools button { min-height: 40px; padding: 4px 11px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 14px var(--sans); cursor: pointer; }
+  .tools button[aria-pressed="true"] { border-color: var(--acc2); background: color-mix(in srgb, var(--acc2) 14%, var(--card)); }
+  .tools .k { display: inline-block; min-width: 1.6em; padding: 0 4px; margin-right: 3px; border-radius: 6px; background: var(--acc2); color: #fff; font-size: 12px; }
+  @media (prefers-color-scheme: dark) { .tools .k { color: #1a0b14; } }
+  body.ro .tools button { pointer-events: none; opacity: .6; }
+  /* Prüfungsmodus: keine Rückmeldung, ob etwas richtig ist */
+  body.exam .badge, body.exam [data-dchk], body.exam [data-ichk], body.exam .tabs { display: none !important; }
+  body.exam .eq.done { background: color-mix(in srgb, var(--acc) 8%, transparent); }
 </style>
 </head>
 <body>
 <header>
   <h1>🧮 Mathe-Skillbox</h1>
-  <span class="tabs" role="tablist"><button data-mod="umstellen">Umstellen</button><button data-mod="funktion">Funktionen</button><button data-mod="ableiten">Ableiten</button><button data-mod="integrieren">Integrieren</button></span>
+  <span class="tabs" role="tablist"><button data-mod="umstellen">Umstellen</button><button data-mod="funktion">Funktionen</button><button data-mod="ableiten">Ableiten</button><button data-mod="integrieren">Integrieren</button><button data-mod="zeichnen">Zeichnen</button></span>
   <span class="sp"></span><button class="reset" id="reset">↺ Neu beginnen</button>
 </header>
 <main id="main"></main>
@@ -265,11 +287,20 @@
   var MEQ = function (l, r) { return '<math displaystyle="true"><mrow>' + ml(l) + '<mo>=</mo>' + ml(r) + '</mrow></math>'; };
 
   /* ================= Zustand ================= */
-  var DEF = { umstellen: 'umstellen: v = s / t\nnach: t', funktion: 'funktion: y = a*(x-d)^2 + e\nziel: a=2 d=1 e=-3\nregler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5', ableiten: 'ableiten: f(x) = x^3 - 3x\nx: -2.5..2.5', integrieren: 'integrieren: f(x) = 0.5x^2 + 1\nvon: 0\nbis: 3\ntoleranz: 2%' };
-  var S = null, readonly = false, loaded = false, T = null, wrongOp = -1;
+  var DEF = { umstellen: 'umstellen: v = s / t\nnach: t', funktion: 'funktion: y = a*(x-d)^2 + e\nziel: a=2 d=1 e=-3\nregler: a -3..3 0.5; d -5..5 0.5; e -5..5 0.5', ableiten: 'ableiten: f(x) = x^3 - 3x\nx: -2.5..2.5', integrieren: 'integrieren: f(x) = 0.5x^2 + 1\nvon: 0\nbis: 3\ntoleranz: 2%', zeichnen: 'zeichnen: f(x) = 0.5x^3 - 2x\nx: -3..3\npunkte: nullstellen, extrema, y-achse' };
+  var MODS = ['umstellen', 'funktion', 'ableiten', 'integrieren', 'zeichnen'], MODN = { umstellen: 'Umstellen', funktion: 'Funktionen', ableiten: 'Ableiten', integrieren: 'Integrieren', zeichnen: 'Zeichnen' };
+  var S = null, readonly = false, exam = false, loaded = false, T = null, wrongOp = -1;
+  // Schlüsselpunkte: Nullstelle, Hochpunkt, Tiefpunkt, Wendepunkt, Schnittpunkt mit der y-Achse
+  var KP = { N: 'Nullstelle', H: 'Hochpunkt', T: 'Tiefpunkt', W: 'Wendepunkt', S_y: 'y-Achse' }, KPL = { N: 'N', H: 'H', T: 'T', W: 'W', S_y: 'Sᵧ' };
+  function readPk(s) { // „punkte: nullstellen, extrema, y-achse“ → ['N','H','T','S_y']
+    var r = []; String(s || '').toLowerCase().split(/[,;]/).forEach(function (w) { w = w.trim();
+      var t = /^null/.test(w) || w === 'n' ? ['N'] : /^extrem/.test(w) ? ['H', 'T'] : /^hoch/.test(w) || w === 'h' ? ['H'] : /^tief/.test(w) || w === 't' ? ['T'] : /^wende/.test(w) || w === 'w' ? ['W'] : /y-?achse|^s_?y$|achsenab/.test(w) ? ['S_y'] : [];
+      t.forEach(function (k) { if (r.indexOf(k) < 0) r.push(k); }); });
+    return ['N', 'H', 'T', 'W', 'S_y'].filter(function (k) { return r.indexOf(k) >= 0; });
+  }
   function readV(v) { // Vorlage → { mod, …Angaben }
     var o = {}; String(v || '').replace(/\r/g, '').split(/\n|\s\|\s/).forEach(function (l) { var m = l.match(/^\s*([a-zäöüß-]+)\s*:\s*(.*)$/i); if (m) o[m[1].toLowerCase().replace('ä', 'ae')] = m[2].trim(); });
-    var mod = ['umstellen', 'funktion', 'ableiten', 'integrieren'].find(function (k) { return o[k] != null; }); if (!mod) throw new Error('Die Vorlage nennt kein Modul (umstellen:, funktion:, ableiten:, integrieren:)');
+    var mod = MODS.find(function (k) { return o[k] != null; }); if (!mod) throw new Error('Die Vorlage nennt kein Modul (umstellen:, funktion:, ableiten:, integrieren:, zeichnen:)');
     o.mod = mod; return o;
   }
   function newDoc(v) {
@@ -282,7 +313,9 @@
       (o.regler || '').split(/;/).forEach(function (r) { var m = r.trim().match(/^([a-zA-Z])\s+(-?[\d.,]+)\s*\.\.\s*(-?[\d.,]+)(?:\s+([\d.,]+))?/); if (m && d.reg[m[1]]) { var R = d.reg[m[1]], f = function (x) { return parseFloat(String(x).replace(',', '.')); }; R.min = f(m[2]); R.max = f(m[3]); if (m[4]) R.step = f(m[4]); } });
       Object.keys(d.reg).forEach(function (k) { var R = d.reg[k]; R.v = Math.min(R.max, Math.max(R.min, k === 'a' || k === 'm' || k === 'b' && !('a' in d.reg) ? 1 : 0)); });
       d.xr = range(o.x, -6, 6); d.yr = range(o.y, -6, 6); d.ok = false;
-    } else if (o.mod === 'ableiten') { d.f = o.ableiten.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=\s*/i, ''); parse(d.f); d.xr = range(o.x, -3, 3); d.pts = []; d.score = null; d.treffer = parseFloat(o.treffer) || 75; }
+    }
+    else if (o.mod === 'ableiten' || o.mod === 'zeichnen') { d.f = o[o.mod].replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=\s*/i, ''); parse(d.f); d.xr = range(o.x, -3, 3); if (o.y) d.yr = range(o.y, -6, 6); d.pts = []; d.score = null; d.treffer = parseFloat(o.treffer) || 75;
+      d.pk = readPk(o.punkte != null ? o.punkte : o.mod === 'zeichnen' ? 'nullstellen, extrema, y-achse' : ''); d.kp = []; d.pscore = null; d.tool = d.pk.length ? d.pk[0] : 'stift'; }
     else { d.f = o.integrieren.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=\s*/i, ''); parse(d.f); d.a = parseFloat(String(o.von || '0').replace(',', '.')); d.b = parseFloat(String(o.bis || '1').replace(',', '.')); d.tol = parseFloat(String(o.toleranz || '2').replace(',', '.')) || 2; d.n = 4; d.art = 'unter'; d.eing = ''; d.ok = false; }
     return d;
   }
@@ -333,7 +366,7 @@
     for (var y = Math.ceil(yr[0] / sy) * sy; y <= yr[1] + 1e-9; y += sy) g += '<line class="g" y1="' + Y(y) + '" y2="' + Y(y) + '" x1="' + X(xr[0]) + '" x2="' + X(xr[1]) + '"/>' + (Math.abs(y) > 1e-9 ? '<text x="' + (Math.min(Math.max(X(0), pad), W - pad) - 5) + '" y="' + (Y(y) + 4) + '" text-anchor="end">' + fmt(y) + '</text>' : '');
     if (yr[0] <= 0 && yr[1] >= 0) g += '<line class="ax" x1="' + X(xr[0]) + '" x2="' + X(xr[1]) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
     if (xr[0] <= 0 && xr[1] >= 0) g += '<line class="ax" y1="' + Y(yr[0]) + '" y2="' + Y(yr[1]) + '" x1="' + X(0) + '" x2="' + X(0) + '"/>';
-    return { X: X, Y: Y, g: g, W: W, H: H, xr: xr, yr: yr, pad: pad };
+    return { X: X, Y: Y, g: g, W: W, H: H, xr: xr, yr: yr, pad: pad, sx: sx, sy: sy };
   }
   function curve(A, f, cls) {
     var d = '', pen = false, n = 240;
@@ -366,18 +399,73 @@
   function dRange(d) { var f = dfun(F(d)), lo = Infinity, hi = -Infinity; for (var i = 0; i <= 80; i++) { var y = f(d.xr[0] + (d.xr[1] - d.xr[0]) * i / 80); if (isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } } var m = Math.max(Math.abs(lo), Math.abs(hi), 1) * 1.2; return [-m, m]; }
   function fRange(d) { var f = F(d), lo = Infinity, hi = -Infinity; for (var i = 0; i <= 80; i++) { var y = f(d.xr[0] + (d.xr[1] - d.xr[0]) * i / 80); if (isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } } var p = Math.max(1, (hi - lo) * .15); return [Math.min(lo - p, -p), Math.max(hi + p, p)]; }
   var AD = null;
+  var dfunH = function (f, h) { return function (x) { return (f(x + h) - f(x - h)) / (2 * h); }; };
+  function G(d) { return d.mod === 'zeichnen' ? F(d) : dfun(F(d)); } // der Graph, den die Schüler zeichnen
+  function GR(d) { return d.yr || (d.mod === 'zeichnen' ? fRange(d) : dRange(d)); }
+  function roots(h, xr, n) { // Nullstellen mit Vorzeichenwechsel (Bisektion)
+    var R = [], w = (xr[1] - xr[0]) / n, a = xr[0], ya = h(a);
+    for (var i = 1; i <= n; i++) { var b = xr[0] + w * i, yb = h(b);
+      if (isFinite(ya) && isFinite(yb)) { if (ya === 0) R.push({ x: a, s: 0 }); else if (ya * yb < 0) { var lo = a, hi = b, yl = ya; for (var k = 0; k < 50; k++) { var m = (lo + hi) / 2, ym = h(m); if (yl * ym <= 0) hi = m; else { lo = m; yl = ym; } } R.push({ x: (lo + hi) / 2, s: ya < 0 ? 1 : -1 }); } }
+      a = b; ya = yb; }
+    return R.filter(function (r, i) { return !i || Math.abs(r.x - R[i - 1].x) > w; });
+  }
+  function keyPts(d) { // berechnete Schlüsselpunkte des zu zeichnenden Graphen
+    var g = G(d), g1 = dfunH(g, 1e-3), g2 = dfunH(g1, 1e-3), xr = d.xr, yr = GR(d), E = [], inY = function (y) { return isFinite(y) && y >= yr[0] && y <= yr[1]; };
+    var want = function (t) { return d.pk.indexOf(t) >= 0; }, sc = Math.max(Math.abs(yr[0]), Math.abs(yr[1]), 1);
+    var ex = roots(g1, xr, 400);
+    if (want('N')) { roots(g, xr, 400).forEach(function (r) { E.push({ t: 'N', x: r.x, y: 0 }); });
+      ex.forEach(function (r) { if (Math.abs(g(r.x)) < 1e-6 * sc && !E.some(function (e) { return e.t === 'N' && Math.abs(e.x - r.x) < 1e-3; })) E.push({ t: 'N', x: r.x, y: 0 }); }); } // Berührpunkte
+    ex.forEach(function (r) { var y = g(r.x); if (r.s && inY(y) && want(r.s < 0 ? 'H' : 'T')) E.push({ t: r.s < 0 ? 'H' : 'T', x: r.x, y: y }); });
+    if (want('W')) roots(g2, xr, 400).forEach(function (r) { var y = g(r.x); if (r.s && inY(y)) E.push({ t: 'W', x: r.x, y: y }); });
+    if (want('S_y') && xr[0] <= 0 && xr[1] >= 0) { var y0 = g(0); if (inY(y0)) E.push({ t: 'S_y', x: 0, y: y0 }); }
+    return E;
+  }
+  function matchPts(d, A) { // gesetzte ↔ berechnete Punkte (Toleranz: ein halbes Rasterkästchen)
+    var E = keyPts(d), P = (d.kp || []).map(function (p) { return { t: p.t, x: p.x, y: p.y, hit: false }; }), m = 0;
+    E.forEach(function (e) { var p = P.find(function (q) { return !q.hit && q.t === e.t && Math.abs(q.x - e.x) <= A.sx / 2 + 1e-9 && Math.abs(q.y - e.y) <= A.sy / 2 + 1e-9; }); if (p) { p.hit = true; e.hit = true; m++; } });
+    var extra = P.length - m, s = E.length ? Math.max(0, (m - extra / 2) / E.length) : P.length ? 0 : 1;
+    return { E: E, P: P, m: m, extra: extra, score: Math.round(s * 100) / 100 };
+  }
+  function kpSvg(A, d, show) { // Punkte zeichnen; show = nach dem Prüfen (nicht in der Prüfung)
+    var R = show ? matchPts(d, A) : null, P = R ? R.P : d.kp || [], h = '';
+    if (R) R.E.forEach(function (e) { if (!e.hit) h += '<circle class="kx" cx="' + A.X(e.x).toFixed(1) + '" cy="' + A.Y(e.y).toFixed(1) + '" r="11"/>'; });
+    P.forEach(function (p) { var x = A.X(p.x), y = A.Y(p.y), c = 'kp' + (R ? p.hit ? ' ok' : ' no' : ''), s;
+      if (p.t === 'H') s = '<path class="' + c + '" d="M' + x + ' ' + (y - 9) + 'L' + (x + 8) + ' ' + (y + 6) + 'L' + (x - 8) + ' ' + (y + 6) + 'Z"/>';
+      else if (p.t === 'T') s = '<path class="' + c + '" d="M' + x + ' ' + (y + 9) + 'L' + (x + 8) + ' ' + (y - 6) + 'L' + (x - 8) + ' ' + (y - 6) + 'Z"/>';
+      else if (p.t === 'W') s = '<path class="' + c + '" d="M' + x + ' ' + (y - 9) + 'L' + (x + 8) + ' ' + y + 'L' + x + ' ' + (y + 9) + 'L' + (x - 8) + ' ' + y + 'Z"/>';
+      else if (p.t === 'S_y') s = '<rect class="' + c + '" x="' + (x - 7) + '" y="' + (y - 7) + '" width="14" height="14" rx="2"/>';
+      else s = '<circle class="' + c + '" cx="' + x + '" cy="' + y + '" r="7"/>';
+      h += s + '<text class="kl" x="' + (x + 10) + '" y="' + (y - 9) + '">' + KPL[p.t] + '</text>'; });
+    return h;
+  }
+  function toolsHtml(d) {
+    if (!d.pk || !d.pk.length) return '';
+    return '<div class="tools"><button data-tool="stift" aria-pressed="' + (d.tool === 'stift') + '">✏️ Graph zeichnen</button>' + d.pk.map(function (k) { return '<button data-tool="' + k + '" aria-pressed="' + (d.tool === k) + '"><span class="k">' + KPL[k] + '</span>' + KP[k] + '</button>'; }).join('') + '</div>';
+  }
+  function drawRow(d) {
+    var hasP = d.pk && d.pk.length, chk = d.score != null, ok = done(d);
+    return '<div class="row" style="margin-top:8px"><button class="btn pri" data-dchk' + (d.pts.length < 5 ? ' disabled' : '') + '>Prüfen</button><button class="btn" data-dclr>Neu zeichnen</button>' + (hasP ? '<button class="btn" data-pclr>Punkte löschen</button>' : '')
+      + (chk && !exam ? '<span class="big">' + d.score + ' % getroffen</span>' + (hasP && d.pscore != null ? ' <span class="big" style="font-size:16px">· Punkte ' + Math.round(d.pscore * 100) + ' %</span>' : '') + (ok ? ' <span class="badge">✓ ' + (d.mod === 'zeichnen' ? 'gezeichnet' : 'skizziert') + '</span>' : '') : '') + '</div>';
+  }
   function drawAbleiten(d) {
-    var f = F(d), A1 = axes(520, 250, d.xr, fRange(d)), A2 = axes(520, 250, d.xr, dRange(d)); AD = A2;
-    var inner2 = d.score != null ? curve(A2, dfun(f), 's') : '';
-    inner2 += '<path class="d" id="dp" d="' + pathOf(A2, d.pts) + '"/>';
+    var f = F(d), A1 = axes(520, 250, d.xr, fRange(d)), A2 = axes(520, 250, d.xr, GR(d)), show = d.score != null && !exam; AD = A2;
+    var inner2 = show ? curve(A2, dfun(f), 's') : '';
+    inner2 += '<path class="d" id="dp" d="' + pathOf(A2, d.pts) + '"/>' + kpSvg(A2, d, show);
     return '<section class="card"><h2>Ableiten – Graph der Ableitung skizzieren</h2><div class="two"><div><p class="help">Graph von <math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>' + ml(parse(d.f)) + '</math></p>' + svg(A1, curve(A1, f, 'f')) + '</div>'
-      + '<div><p class="help">Zeichne mit dem Finger den Graphen von <math><mi>f</mi><mo>′</mo></math> – von links nach rechts in einem Zug.</p>' + svg(A2, inner2, readonly ? '' : ' draw') + '</div></div>'
-      + '<div class="row" style="margin-top:8px"><button class="btn pri" data-dchk' + (d.pts.length < 5 ? ' disabled' : '') + '>Prüfen</button><button class="btn" data-dclr>Neu zeichnen</button>' + (d.score != null ? '<span class="big">' + d.score + ' % getroffen</span>' + (d.score >= d.treffer ? ' <span class="badge">✓ skizziert</span>' : '') : '') + '</div>'
-      + (d.score != null ? '<p class="help" style="margin-top:8px">Grün: der richtige Graph von f′. Achte auf die Nullstellen von f′ (Hoch- und Tiefpunkte von f) und das Vorzeichen (f steigt → f′ > 0).</p>' : '') + '</section>';
+      + '<div><p class="help">' + (d.pk && d.pk.length ? 'Setze zuerst die markanten Punkte von <math><mi>f</mi><mo>′</mo></math>, dann zeichne' : 'Zeichne') + ' mit dem Finger den Graphen von <math><mi>f</mi><mo>′</mo></math> – von links nach rechts in einem Zug.</p>' + toolsHtml(d) + svg(A2, inner2, readonly ? '' : ' draw') + '</div></div>'
+      + drawRow(d) + (show ? '<p class="help" style="margin-top:8px">Grün: der richtige Graph von f′' + (d.pk && d.pk.length ? ', gestrichelte Kreise: Punkte, die noch fehlen' : '') + '. Achte auf die Nullstellen von f′ (Hoch- und Tiefpunkte von f) und das Vorzeichen (f steigt → f′ > 0).</p>' : '') + '</section>';
+  }
+  function drawZeichnen(d) {
+    var f = F(d), A = axes(520, 360, d.xr, GR(d)), show = d.score != null && !exam; AD = A;
+    var inner = (show ? curve(A, f, 's') : '') + '<path class="d" id="dp" d="' + pathOf(A, d.pts) + '"/>' + kpSvg(A, d, show);
+    return '<section class="card"><h2>Zeichnen – Graph aus dem Term</h2><p class="help">Zeichne den Graphen von <math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>' + ml(parse(d.f)) + '</math>' + (d.pk && d.pk.length ? '. Berechne zuerst die markanten Punkte und setze sie (Werkzeug wählen, dann tippen – nochmal tippen entfernt), dann zeichne den Graphen in einem Zug durch.' : ' in einem Zug von links nach rechts.') + '</p>'
+      + toolsHtml(d) + svg(A, inner, readonly ? '' : ' draw') + drawRow(d)
+      + (show ? '<p class="help" style="margin-top:8px">Grün: der richtige Graph' + (d.pk && d.pk.length ? '; grün gefüllt: richtig gesetzte Punkte, rot: falsch, gestrichelte Kreise: fehlen noch' : '') + '.</p>' : '') + '</section>';
   }
   function pathOf(A, P) { return (P || []).map(function (p, i) { return (i ? 'L' : 'M') + A.X(p[0]).toFixed(1) + ' ' + A.Y(p[1]).toFixed(1); }).join(''); }
   function scoreAbleiten(d) {
-    var f = dfun(F(d)), P = d.pts.slice().sort(function (a, b) { return a[0] - b[0]; }), yr = dRange(d), tol = (yr[1] - yr[0]) * .09, ok = 0, n = 41;
+    if (!d.pts || d.pts.length < 5) return 0;
+    var f = G(d), P = d.pts.slice().sort(function (a, b) { return a[0] - b[0]; }), yr = GR(d), tol = (yr[1] - yr[0]) * .09, ok = 0, n = 41;
     for (var i = 0; i < n; i++) {
       var x = d.xr[0] + (d.xr[1] - d.xr[0]) * i / (n - 1), j = P.findIndex(function (p) { return p[0] >= x; });
       if (j <= 0) { if (j === 0 && Math.abs(P[0][0] - x) < (d.xr[1] - d.xr[0]) * .03 && Math.abs(P[0][1] - f(x)) <= tol) ok++; continue; }
@@ -411,24 +499,52 @@
     var d = D(); document.body.classList.toggle('ro', readonly);
     document.querySelectorAll('[data-mod]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mod === S.mod)); });
     var sc = $('#main').scrollTop, h;
-    try { h = d.mod === 'umstellen' ? drawUmstellen(d) : d.mod === 'funktion' ? drawFunktion(d) : d.mod === 'ableiten' ? drawAbleiten(d) : drawIntegrieren(d); }
+    document.body.classList.toggle('exam', exam);
+    try { h = d.mod === 'umstellen' ? drawUmstellen(d) : d.mod === 'funktion' ? drawFunktion(d) : d.mod === 'ableiten' ? drawAbleiten(d) : d.mod === 'zeichnen' ? drawZeichnen(d) : drawIntegrieren(d); }
     catch (e) { h = '<section class="card"><p class="help">⚠ ' + esc(e.message) + '</p></section>'; }
     $('#main').innerHTML = h; $('#main').scrollTop = sc;
   }
-  function say(t, c) { var m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); }
-  function evn(n) { if (!readonly) post({ action: 'event', name: n }); }
-  function done(d) { return d.mod === 'umstellen' ? solvedEq(d) : d.mod === 'ableiten' ? d.score != null && d.score >= d.treffer : !!d.ok; }
-  function summary() { var ks = Object.keys(S.docs), n = ks.filter(function (k) { return done(S.docs[k]); }).length; return { pct: Math.round(n / ks.length * 100), text: n + ' von ' + ks.length + ' Aufgaben gelöst · gerade: ' + { umstellen: 'Umstellen', funktion: 'Funktionen', ableiten: 'Ableiten', integrieren: 'Integrieren' }[S.mod] }; }
+  function say(t, c) { if (exam && (c === 'ok' || c === 'bad')) { t = ''; c = ''; } var m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); } // Prüfung: keine Rückmeldung
+  function evn(n) { if (!readonly && !exam) post({ action: 'event', name: n }); }
+  function isDraw(d) { return d.mod === 'ableiten' || d.mod === 'zeichnen'; }
+  function done(d) { return d.mod === 'umstellen' ? solvedEq(d) : isDraw(d) ? d.score != null && d.score >= d.treffer && (!d.pk || !d.pk.length || d.pscore === 1) : !!d.ok; }
+  function summary() {
+    if (exam) { var d = T && T.key && S.docs[T.key] ? S.docs[T.key] : D(); return { text: MODN[d.mod] + ': ' + (d.mod === 'umstellen' ? (d.steps.length - 1) + ' Umformungen' + (solvedEq(d) ? ', umgestellt' : '') : isDraw(d) ? (d.pts.length >= 5 ? 'Graph gezeichnet' : 'noch kein Graph') + (d.pk && d.pk.length ? ', ' + d.kp.length + ' Punkte gesetzt' : '') : d.mod === 'integrieren' ? (d.eing ? 'A ≈ ' + d.eing : 'noch kein Wert') : 'Regler eingestellt') }; } // ohne Bewertung
+    var ks = Object.keys(S.docs), n = ks.filter(function (k) { return done(S.docs[k]); }).length; return { pct: Math.round(n / ks.length * 100), text: n + ' von ' + ks.length + ' Aufgaben gelöst · gerade: ' + MODN[S.mod] }; }
+  /* Bewertung einer Aufgabe nach der Prüfung der Lehrkraft – für „check“ (Prüfungsmodus) und das Lösen im Lernpfad */
+  function crit(p) { var o = { geloest: false, punkte: false }; String(p || '').split(/\s*;\s*/).forEach(function (it) { var m = it.match(/^\s*([a-zäöüß]+)\s*:?\s*(.*)$/i); if (!m) return; var k = m[1].toLowerCase(), v = parseFloat((m[2] || '').replace(',', '.'));
+      if (/^gel/.test(k)) o.geloest = true; else if (k === 'punkte') o.punkte = true; else if (isFinite(v)) o[k] = v; }); if (!o.punkte) o.geloest = true; return o; }
+  function bewerte(d, p) {
+    var c = crit(p), parts = [], notes = [];
+    if (d.mod === 'umstellen') {
+      var ok = solvedEq(d), fm = c.fehler != null ? c.fehler : Infinity;
+      parts.push(ok ? d.fehler <= fm ? 1 : .5 : 0);
+      notes.push(ok ? 'umgestellt' + (d.fehler ? ' (' + d.fehler + ' unnötige/falsche Umformung' + (d.fehler > 1 ? 'en' : '') + (fm < Infinity ? ', erlaubt ' + fm : '') + ')' : ' ohne Fehlversuch') : 'nicht umgestellt (' + (d.steps.length - 1) + ' Schritte)');
+    } else if (d.mod === 'funktion') {
+      var ks = Object.keys(d.ziel), hit = ks.filter(function (k) { return d.reg[k] && Math.abs(d.reg[k].v - d.ziel[k]) < d.reg[k].step / 2 + 1e-9; }).length;
+      parts.push(ks.length ? hit / ks.length : 1); notes.push(ks.length ? hit + ' von ' + ks.length + ' Parametern richtig eingestellt' : 'freies Erkunden (kein Ziel)');
+    } else if (isDraw(d)) {
+      var tr = c.treffer != null ? c.treffer : d.treffer, A = axes(520, d.mod === 'zeichnen' ? 360 : 250, d.xr, GR(d)), sc = scoreAbleiten(d), hasP = d.pk && d.pk.length;
+      if (c.geloest) { parts.push(Math.min(1, sc / tr)); notes.push(d.pts.length < 5 ? 'kein Graph gezeichnet' : 'Graph zu ' + sc + ' % getroffen (nötig ' + tr + ' %)'); }
+      if (hasP && (c.punkte || c.geloest)) { var R = matchPts(d, A); parts.push(R.score); notes.push('Punkte: ' + R.m + ' von ' + R.E.length + ' richtig' + (R.extra ? ', ' + R.extra + ' falsch/zu viel' : '')); }
+      else if (c.punkte && !hasP) notes.push('(die Vorlage verlangt keine Punkte – „punkte:“ fehlt)');
+    } else {
+      var v = parseFloat(String(d.eing || '').replace(',', '.').replace('−', '-')), ex = simpson(F(d), d.a, d.b), tol = c.toleranz != null ? c.toleranz : d.tol, rel = isFinite(v) ? Math.abs(v - ex) / Math.max(Math.abs(ex), 1e-9) * 100 : Infinity;
+      parts.push(rel <= tol ? 1 : rel <= 2 * tol ? .5 : 0); notes.push(isFinite(v) ? 'A ≈ ' + fmt(v, 3) + ' angegeben (genau ' + fmt(ex, 3) + ', ' + fmt(rel, 1) + ' % daneben, erlaubt ' + fmt(tol, 1) + ' %)' : 'kein Wert für die Fläche angegeben');
+    }
+    var s = parts.length ? parts.reduce(function (a, b) { return a + b; }, 0) / parts.length : 0;
+    return { ok: parts.length > 0 && parts.every(function (x) { return x >= 1; }), score: Math.round(s * 100) / 100, note: notes.join(' · ') };
+  }
   function save() { if (!readonly) post({ action: 'state', state: S, summary: summary() }); }
   function checkTask() {
     if (readonly || !T || S.geloest[T.id]) return; var p = String(T.pruefung || '').trim(); if (!p) return;
-    var d = T.key && S.docs[T.key] ? S.docs[T.key] : D(), ok = done(d);
-    String(p).split(/\s*;\s*/).forEach(function (it) { var m = it.match(/^\s*([a-zäöüß]+)\s*:?\s*(.*)$/i); if (!m) return; var k = m[1].toLowerCase(), v = parseFloat((m[2] || '').replace(',', '.'));
-      if (k === 'fehler' && d.mod === 'umstellen' && isFinite(v)) ok = ok && d.fehler <= v;
-      if (k === 'treffer' && d.mod === 'ableiten' && isFinite(v)) ok = d.score != null && d.score >= v; });
+    var d = T.key && S.docs[T.key] ? S.docs[T.key] : D();
+    if (exam || (isDraw(d) && d.score == null)) return; // Prüfung: die App meldet nichts; Zeichnen: erst nach „Prüfen“
+    var ok = bewerte(d, p).ok;
     if (ok) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst!', 'ok'); }
   }
   function changed() { save(); checkTask(); }
+  function snap(v, s) { var q = s / 2; return Math.round(v / q) * q; } // Raster: halbe Teilstriche
 
   /* ================= Bedienung ================= */
   document.addEventListener('click', function (e) {
@@ -439,7 +555,8 @@
     var mb = t.closest('[data-mod]'); if (mb) { S.mod = mb.dataset.mod; wrongOp = -1; draw(); save(); say(''); return; }
     var ob = t.closest('[data-op]'); if (ob && d.mod === 'umstellen') {
       var i = +ob.dataset.op, o = drawUmstellen.ops[i]; if (!o) return;
-      if (!o.ok) { d.fehler++; wrongOp = i; draw(); say(o.k === 'add' || o.k === 'mul' ? 'Das bringt den Term nicht auf die andere Seite – nimm die Gegenrechnung (Umkehroperation).' : 'Diese Umformung passt hier nicht – überlege, was die Größe gerade „festhält“.', 'bad'); changed(); return; }
+      if (!o.ok && exam) d.fehler++; // Prüfung: auch ungünstige Umformungen werden ausgeführt (bleibt äquivalent), keine Rückmeldung
+      else if (!o.ok) { d.fehler++; wrongOp = i; draw(); say(o.k === 'add' || o.k === 'mul' ? 'Das bringt den Term nicht auf die andere Seite – nimm die Gegenrechnung (Umkehroperation).' : 'Diese Umformung passt hier nicht – überlege, was die Größe gerade „festhält“.', 'bad'); changed(); return; }
       var st = d.steps[d.steps.length - 1]; d.steps.push(applyOp(st, o)); d.ops.push({ k: o.k, s: o.s, p: o.p, e: o.e }); wrongOp = -1;
       evn('schritt-richtig');
       if (solvedEq(d)) { evn('umgestellt'); say('✓ Umgestellt nach ' + d.ziel + '!', 'ok'); } else say('Richtig umgeformt – weiter.', 'ok');
@@ -447,8 +564,16 @@
     }
     if (t.closest('[data-swap]') && d.mod === 'umstellen' && !solvedEq(d)) { var s0 = d.steps[d.steps.length - 1]; d.steps.push({ l: s0.r, r: s0.l }); d.ops.push({ k: 'swap' }); wrongOp = -1; if (solvedEq(d)) { evn('umgestellt'); say('✓ Umgestellt nach ' + d.ziel + '!', 'ok'); } draw(); changed(); return; }
     if (t.closest('[data-undo]') && d.steps.length > 1) { d.steps.pop(); d.ops.pop(); wrongOp = -1; draw(); changed(); return; }
-    if (t.closest('[data-dclr]')) { d.pts = []; d.score = null; draw(); changed(); return; }
-    if (t.closest('[data-dchk]') && d.pts.length >= 5) { d.score = scoreAbleiten(d); draw(); if (d.score >= d.treffer) { evn('ableitung-skizziert'); say('✓ ' + d.score + ' % deiner Skizze liegen nah am richtigen Graphen.', 'ok'); } else say(d.score + ' % getroffen – vergleiche mit dem grünen Graphen und zeichne neu.', 'bad'); changed(); return; }
+    var tb = t.closest('[data-tool]'); if (tb && isDraw(d)) { d.tool = tb.dataset.tool; draw(); save(); say(d.tool === 'stift' ? 'Zeichne den Graphen in einem Zug.' : 'Tippe in das Koordinatensystem, um ' + (d.tool === 'S_y' ? 'den Schnittpunkt mit der y-Achse' : 'einen ' + KP[d.tool]) + ' zu setzen – nochmal tippen entfernt ihn.'); return; }
+    if (t.closest('[data-pclr]')) { d.kp = []; d.pscore = null; d.score = null; draw(); changed(); return; }
+    if (t.closest('[data-dclr]')) { d.pts = []; d.score = null; d.pscore = null; draw(); changed(); return; }
+    if (t.closest('[data-dchk]') && d.pts.length >= 5 && !exam) {
+      d.score = scoreAbleiten(d); var hasP = d.pk && d.pk.length, R = hasP ? matchPts(d, AD) : null; d.pscore = R ? R.score : null; draw();
+      if (R && R.score === 1 && R.E.length) evn('punkte-gesetzt');
+      var gOk = d.score >= d.treffer, wd = d.mod === 'zeichnen' ? 'deines Graphen' : 'deiner Skizze';
+      if (gOk && (!R || R.score === 1)) { evn(d.mod === 'zeichnen' ? 'graph-gezeichnet' : 'ableitung-skizziert'); say('✓ ' + d.score + ' % ' + wd + ' liegen nah am richtigen Graphen' + (R ? ', alle Punkte stimmen.' : '.'), 'ok'); }
+      else say(d.score + ' % getroffen' + (R ? ', Punkte: ' + R.m + ' von ' + R.E.length + ' richtig' + (R.extra ? ', ' + R.extra + ' falsch' : '') : '') + ' – vergleiche mit dem grünen Graphen und versuche es nochmal.', 'bad');
+      changed(); return; }
     var ab = t.closest('[data-art]'); if (ab) { d.art = ab.dataset.art; draw(); changed(); return; }
     if (t.closest('[data-ichk]')) {
       var v = parseFloat(String($('#ein').value).replace(',', '.').replace('−', '-')); d.eing = $('#ein').value;
@@ -470,32 +595,47 @@
   var drawing = null;
   document.addEventListener('pointerdown', function (e) {
     var sv = e.target.closest('.plot.draw'); if (!sv || readonly || !AD) return; e.preventDefault();
-    var d = D(); d.pts = []; d.score = null; drawing = { sv: sv, id: e.pointerId }; try { sv.setPointerCapture(e.pointerId); } catch (x) { } addPt(e);
+    var d = D();
+    if (d.pk && d.pk.length && d.tool && d.tool !== 'stift') { // Schlüsselpunkt setzen oder entfernen
+      var c = toXY(sv, e), x = d.tool === 'S_y' ? 0 : snap(c[0], AD.sx), y = d.tool === 'N' ? 0 : snap(c[1], AD.sy); d.kp = d.kp || [];
+      var i = d.kp.findIndex(function (p) { return p.t === d.tool && Math.abs(p.x - x) < AD.sx / 4 && Math.abs(p.y - y) < AD.sy / 4; });
+      if (i >= 0) d.kp.splice(i, 1); else if (d.kp.length < 24) d.kp.push({ t: d.tool, x: +x.toFixed(4), y: +y.toFixed(4) });
+      d.score = null; d.pscore = null; draw(); changed(); return;
+    }
+    d.pts = []; d.score = null; d.pscore = null; drawing = { sv: sv, id: e.pointerId }; try { sv.setPointerCapture(e.pointerId); } catch (x) { } addPt(e);
   });
   document.addEventListener('pointermove', function (e) { if (drawing && e.pointerId === drawing.id) { e.preventDefault(); addPt(e); } });
   document.addEventListener('pointerup', function (e) { if (drawing && e.pointerId === drawing.id) { drawing = null; var d = D(); if (d.pts.length > 300) d.pts = d.pts.filter(function (p, i) { return i % Math.ceil(d.pts.length / 300) === 0; }); draw(); save(); } });
+  function toXY(sv, e) { var r = sv.getBoundingClientRect(), A = AD, vx = (e.clientX - r.left) / r.width * A.W, vy = (e.clientY - r.top) / r.height * A.H;
+    return [A.xr[0] + (vx - A.pad) / (A.W - 2 * A.pad) * (A.xr[1] - A.xr[0]), A.yr[0] + (A.H - A.pad - vy) / (A.H - 2 * A.pad) * (A.yr[1] - A.yr[0])]; }
   function addPt(e) {
-    var sv = drawing.sv, r = sv.getBoundingClientRect(), A = AD, vx = (e.clientX - r.left) / r.width * A.W, vy = (e.clientY - r.top) / r.height * A.H;
-    var x = A.xr[0] + (vx - A.pad) / (A.W - 2 * A.pad) * (A.xr[1] - A.xr[0]), y = A.yr[0] + (A.H - A.pad - vy) / (A.H - 2 * A.pad) * (A.yr[1] - A.yr[0]);
-    var d = D(); d.pts.push([+x.toFixed(3), +y.toFixed(3)]); var p = document.getElementById('dp'); if (p) p.setAttribute('d', pathOf(A, d.pts));
+    var c = toXY(drawing.sv, e), x = c[0], y = c[1];
+    var d = D(); d.pts.push([+x.toFixed(3), +y.toFixed(3)]); var p = document.getElementById('dp'); if (p) p.setAttribute('d', pathOf(AD, d.pts));
   }
 
   /* ================= Protokoll ================= */
   function valid(s) { return s && typeof s === 'object' && s.docs && s.cur && s.docs[s.cur[s.mod]]; }
+  function upgrade(s) { MODS.forEach(function (m) { if (!s.cur[m] || !s.docs[s.cur[m]]) { var k = hash(DEF[m]); s.docs[k] = s.docs[k] || newDoc(DEF[m]); s.cur[m] = k; } }); return s; } // ältere Stände: neues Modul „Zeichnen“
   addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'probe-app') return;
-    if (m.action === 'load') { loaded = true; readonly = !!m.readonly; if (valid(m.state)) { S = m.state; S.geloest = S.geloest || {}; } else S = fresh(); wrongOp = -1; draw(); }
+    if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; if (valid(m.state)) { S = upgrade(m.state); S.geloest = S.geloest || {}; } else S = fresh(); wrongOp = -1; draw(); if (exam) say(''); }
+    if (m.action === 'check') { // Prüfungsmodus: Bewertung bei der Lehrkraft, ändert den Stand nicht
+      var tk = m.task || {}, vv = String(tk.vorlage || '').trim(), dd = null;
+      try { dd = vv ? S.docs[hash(vv)] || null : D(); } catch (er) { }
+      var res = dd ? bewerte(dd, tk.pruefung) : { ok: false, score: 0, note: 'nicht bearbeitet' };
+      post({ action: 'checked', req: m.req, ok: res.ok, score: res.score, note: res.note });
+    }
     if (m.action === 'task' && m.task && !readonly) {
       T = m.task; var v = String(T.vorlage || '').trim();
       if (v) { try { var k = hash(v); if (!S.docs[k]) S.docs[k] = newDoc(v); S.mod = S.docs[k].mod; S.cur[S.mod] = k; T.key = k; } catch (er) { say('⚠ Vorlage: ' + er.message, 'bad'); } }
       wrongOp = -1; draw(); $('#main').scrollTop = 0;
-      say(S.geloest[T.id] ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] ? 'ok' : ''); save(); checkTask();
+      say(S.geloest[T.id] && !exam ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] && !exam ? 'ok' : ''); save(); checkTask();
     }
     if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
   });
   draw(); say('Wähle oben ein Modul – oder öffne eine Aufgabe im Lernpfad.');
-  post({ action: 'ready', v: 2 });
-  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 2 }); }, 1000);
+  post({ action: 'ready', v: 3 });
+  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 3 }); }, 1000);
 })();
 </script>
 </body></html>

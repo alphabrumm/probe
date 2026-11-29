@@ -104,7 +104,7 @@ function evaluate(P, M) {
   const { exam: E, key } = P, pts = E.skala === 'punkte';
   const g = { drop: [], feedback: {}, manual: {}, override: {}, accept: {}, ...P.g };
   const gkey = g.gkey || (pts ? M.POINTS_KEY : M.GRADE_KEY); g.gkey = gkey;
-  const RS = P.people.map(p => { const R = M.gradeExam(key, p.ans, { manual: g.manual?.[p.id], override: g.override?.[p.id], accept: g.accept, drop: g.drop }); return { p, R, note: pts ? M.pointsFor(R.pct, gkey) : M.gradeFor(R.pct, gkey) }; })
+  const RS = P.people.map(p => { const R = M.gradeExam(key, p.ans, { manual: g.manual?.[p.id], override: g.override?.[p.id], accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[p.id] }); return { p, R, note: pts ? M.pointsFor(R.pct, gkey) : M.gradeFor(R.pct, gkey) }; })
     .sort((a, b) => a.p.n.localeCompare(b.p.n, 'de') || a.p.v.localeCompare(b.p.v, 'de'));
   return { g, gkey, RS, pts };
 }
@@ -165,7 +165,7 @@ function render(ctx) {
     X.dialog(`${esc(x.p.v)} ${esc(x.p.n)} · ${fmtPts(x.R.total)} / ${fmtPts(x.R.max)} P. · ${pts ? '' : 'Note '}${x.note}`, key.tasks.map((tk, i) => {
       const it = x.R.items[i];
       return `<div class="pt"><div class="bar" style="margin:0"><b>${i + 1}. ${esc(tk.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `${it.pts == null ? '?' : fmtPts(it.pts)} / ${fmtPts(tk.pts)} P.`}</div>
-        ${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
+        ${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
         ${!it.auto || it.text != null ? `${it.hand ? ((annViewHtml(it.img, g.hk?.[x.p.id]?.[tk.id], g.hkMode?.[tk.id] || 'add') || '<div class="ans">– kein Foto abgegeben –</div>') + solutionHtml(tk.solution)) : `<div class="ans${it.type === 'app' ? ' code' : ''}">${esc(it.text || '– keine Antwort –')}</div>`}${tk.rubric?.length ? `<div class="help">Erwartung: ${tk.rubric.map(q => `${esc(q.t)} (${fmtPts(q.p)})`).join(' · ')}</div>` : ''}` : ''}
         ${it.overridden ? '<div class="help">Punkte von der Lehrkraft geändert.</div>' : ''}${fb[tk.id] ? `<div class="help">Rückmeldung: ${esc(fb[tk.id])}</div>` : ''}</div>`;
     }).join(''), { wide: true });

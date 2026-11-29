@@ -161,6 +161,33 @@ export async function viewEval(e, helpers) {
   try { S2.resp = await respState(S2.e, X); } catch (er) { }
   drawEval();
   if (!r.notes_enc && S2.e.class_id) saveGrading(); // Noten für die Klassenübersicht nachtragen
+  appChecks().catch(er => X.toast('⚠ App-Aufgaben: ' + X.esc(er.message), 6000));
+}
+/* ---------- App-Aufgaben (probe-Apps) bewerten: die App wertet die Prüfung am Stand jedes Schülers aus ----------
+ * Nur hier bei der Lehrkraft (Lösungen gelangen nie auf Schüler-Geräte). Ergebnis in g.appcheck { pid: { taskId: { ok, score, note, sig } } };
+ * neu geprüft wird nur, was sich geändert hat (sig = Prüfsumme des Stands und der Prüfung). */
+const sigOf = s => { let h = 5381; const t = JSON.stringify(s ?? null); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+async function appChecks() {
+  const { key, g } = S2, T = key.tasks.filter(t => t.type === 'papp' && t.pruefung); if (!T.length) return;
+  const todo = []; g.appcheck = g.appcheck || {};
+  for (const p of S2.people) for (const t of T) { const a = p.ans?.[t.id]; if (a?.state == null) continue; const sig = sigOf([a.state, t.vorlage, t.pruefung]); if (g.appcheck[p.id]?.[t.id]?.sig !== sig) todo.push({ p, t, a, sig }); }
+  if (!todo.length) return;
+  const PM = await import('../vendor/pathfinder/core/pfpapp.js'), box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-4000px;top:0;width:1024px;height:768px;opacity:0;pointer-events:none'; document.body.appendChild(box);
+  X.toast(`🧩 App-Aufgaben werden bewertet (${todo.length}) …`, 4000);
+  const apps = {}, ready = (A, ms) => new Promise(ok => { const t0 = Date.now(), iv = setInterval(() => { if (A.ready || Date.now() - t0 > ms) { clearInterval(iv); ok(A.ready); } }, 100); });
+  let n = 0;
+  try {
+    for (const x of todo) {
+      const html = key.papps?.[x.t.app]?.html; if (!html) continue;
+      let A = apps[x.t.app]; if (!A) { A = apps[x.t.app] = PM.mountApp(box, { html, readonly: true, exam: true }); await ready(A, 8000); }
+      A.load(x.a.state, true); await new Promise(r => setTimeout(r, 350));
+      const c = await A.check({ id: x.t.id, vorlage: x.t.vorlage, pruefung: x.t.pruefung });
+      if (!c) continue;
+      (g.appcheck[x.p.id] = g.appcheck[x.p.id] || {})[x.t.id] = { ok: c.ok, score: c.score, note: c.note, sig: x.sig }; n++;
+    }
+  } finally { Object.values(apps).forEach(A => A.destroy()); box.remove(); }
+  if (n) { saveGrading(); drawEval(); X.toast(`✓ ${n} App-Aufgabe${n === 1 ? '' : 'n'} bewertet`); }
 }
 /* ---------- Namen: Klassenliste zuordnen, doppelte Anmeldungen zusammenführen ----------
  * Alles steht in der (verschlüsselten) Bewertung g und lässt sich jederzeit ändern – an den Abgaben selbst ändert sich nichts.
@@ -264,7 +291,7 @@ const gradeOf = (pct, g, skala, M) => skala === 'punkte' ? M.pointsFor(pct, g.gk
 function results() {
   const { key, people, g, M, e } = S2;
   return people.map(p => {
-    const R = M.gradeExam(key, p.ans, { manual: g.manual[p.id], override: g.override[p.id], accept: g.accept, drop: g.drop });
+    const R = M.gradeExam(key, p.ans, { manual: g.manual[p.id], override: g.override[p.id], accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[p.id] });
     return { p, R, note: gradeOf(R.pct, g, e.skala, M) };
   });
 }
@@ -403,7 +430,7 @@ function personDialog(pid) {
   const d = X.dialog(`${esc(x.p.v)} ${esc(x.p.n)} · ${fmtPts(x.R.total)} / ${fmtPts(x.R.max)} P. · ${S2.e.skala === 'punkte' ? '' : 'Note '}${x.note}${noteTrend(x)}`, top + kiBar + nameBox(x.p) + shown.map(({ t, i }) => {
     const it = x.R.items[i], free = !it.auto;
     return `<div class="pt"><div class="bar" style="margin:0"><b>${i + 1}. ${esc(t.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `<input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" data-pp="${t.id}" value="${it.pts ?? ''}" placeholder="?" style="width:5.5em"> / ${fmtPts(t.pts)} P.`}</div>
-      ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
+      ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
       ${free || it.text != null ? `${ansHtml(it, pid)}${t.rubric?.length ? `<div class="help">Erwartung: ${t.rubric.map(r => `${esc(r.t)} (${fmtPts(r.p)})`).join(' · ')}</div>` : ''}${t.solution ? solHtml(t) : ''}` : ''}${appBtn(t, it, pid)}
       ${it.overridden ? '<div class="help">Punkte von dir geändert (automatisch wären es anders).</div>' : ''}${only ? '' : kiBox(x.p, t, it)}
       <textarea data-fb="${t.id}" rows="2" placeholder="Rückmeldung zu dieser Aufgabe (sieht der Schüler)">${esc(fbk[t.id] || '')}</textarea></div>`;
@@ -430,7 +457,7 @@ function personDialog(pid) {
     for (const inp of $$('[data-pp]', d.el)) {
       const t = key.tasks.find(y => y.id === inp.dataset.pp), it = x.R.items[key.tasks.indexOf(t)], v = inp.value.trim();
       if (!it.auto) { if (v === '') delete man[t.id]; else man[t.id] = Math.min(t.pts, Math.max(0, +v.replace(',', '.'))); }
-      else { const auto = S2.M.gradeExam(S2.key, x.p.ans, { accept: g.accept, drop: g.drop }).items[key.tasks.indexOf(t)].pts; if (v === '' || +v === auto) delete ov[t.id]; else ov[t.id] = Math.min(t.pts, Math.max(0, +v.replace(',', '.'))); }
+      else { const auto = S2.M.gradeExam(S2.key, x.p.ans, { accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[x.p.id] }).items[key.tasks.indexOf(t)].pts; if (v === '' || +v === auto) delete ov[t.id]; else ov[t.id] = Math.min(t.pts, Math.max(0, +v.replace(',', '.'))); }
     }
     for (const ta of $$('[data-fb]', d.el)) { if (ta.value.trim()) fb[ta.dataset.fb] = ta.value.trim(); else delete fb[ta.dataset.fb]; } // ausgeblendete Aufgaben behalten ihre Rückmeldung
     saveGrading();
@@ -455,18 +482,29 @@ function hkAction(ev, before) {
 const IMG_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const ansHtml = (it, pid) => it.hand ? handHtml(it, pid) : `${it.type === 'app' ? (it.text ? codeAnswerHtml(it.text, S2.key.tasks.find(t => t.id === it.id)?.app) : '<div class="ans">– keine Abgabe –</div>') : `<div class="ans">${X.esc(it.text || '– keine Antwort –')}</div>`}${it.suggest != null && it.pts == null ? `<div class="help">Vorschlag nach den automatischen Prüfungen: ${X.fmtPts(it.suggest)} P.</div>` : ''}`;
 const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<details class="help"><summary>Musterlösung</summary><div class="ans code hl">${highlight(t.solution, langOf(t.app))}</div></details>` : `<div class="help">Musterlösung: ${X.esc(String(t.solution).replace(/<[^>]*>/g, ''))}</div>`;
-const appBtn = (t, it, pid) => t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
+const appBtn = (t, it, pid) => t.type === 'papp' && it.text ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button></div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
 let APPM = null;
 /** Klick auf „In JPad öffnen“: Stand des Schülers nur ansehen (Änderungen gehen nicht zurück) */
 function appView(ev, p) {
   const b = ev.target.closest('[data-appview]'); if (!b) return false;
   const t = S2.key.tasks.find(x => x.id === b.dataset.appview), who = p || S2.people.find(x => x.id === +b.dataset.pid), a = who?.ans?.[t.id];
+  if (t.type === 'papp') { pappView(t, who, a); return true; }
   (async () => {
     APPM = APPM || await import('../vendor/pathfinder/core/pfapp.js');
     let apps = {}; try { apps = (await X.api('cfg')).apps || {}; } catch (er) { }
     APPM.openApp({ app: t.app, url: apps[t.app], task: 'ansicht-' + t.id, title: `${t.title} · ${who.v} ${who.n}`, files: a?.files || [], readonly: true, closeLabel: 'Schließen' });
   })().catch(er => X.toast('⚠ ' + X.esc(er.message)));
   return true;
+}
+/** Stand eines Schülers in der probe-App ansehen (schreibgeschützt, Prüfungsmodus) */
+async function pappView(t, who, a) {
+  const P = S2.key.papps?.[t.app]; if (!P?.html) { X.toast('Die App ist in dieser Prüfung nicht gespeichert.'); return; }
+  const PM = await import('../vendor/pathfinder/core/pfpapp.js'), w = document.createElement('div'); w.className = 'papp-author';
+  const c = S2.g.appcheck?.[who.id]?.[t.id];
+  w.innerHTML = `<div class="pa-bar"><b>${X.esc(P.icon || '🧩')} ${X.esc(t.title)} · ${X.esc(who.v)} ${X.esc(who.n)}</b><span class="help">${c ? `Prüfung der App: ${Math.round(c.score * 100)} %${c.note ? ' – ' + X.esc(c.note) : ''}` : 'nur ansehen'}</span><span class="sp"></span><button class="btn sm pri" data-x>Schließen</button></div><div class="pa-split"><div class="pa-app" style="flex:1"></div></div>`;
+  document.body.appendChild(w); document.body.style.overflow = 'hidden';
+  const A = PM.mountApp($('.pa-app', w), { html: P.html, state: a?.state ?? null, readonly: true, exam: true });
+  w.onclick = ev => { if (ev.target.closest('[data-x]')) { A.destroy(); w.remove(); document.body.style.overflow = ''; } };
 }
 /** eine Freitext-Aufgabe für alle bewerten */
 function essayDialog(tid) {
@@ -537,7 +575,7 @@ function kiBox(p, t, it) {
 function kiTake(pid, tid) {
   const { key, g, M } = S2, k = kiOf(pid, tid), p = S2.people.find(x => x.id === pid), i = key.tasks.findIndex(t => t.id === tid);
   if (!k || !p || i < 0) return;
-  const it = M.gradeExam(key, p.ans, { accept: g.accept, drop: g.drop, manual: g.manual[pid] }).items[i];
+  const it = M.gradeExam(key, p.ans, { accept: g.accept, drop: g.drop, manual: g.manual[pid], appCheck: g.appcheck?.[pid] }).items[i];
   if (it.auto) { const ov = g.override[pid] = g.override[pid] || {}; if (k.pts === it.pts) delete ov[tid]; else ov[tid] = k.pts; }
   else { (g.manual[pid] = g.manual[pid] || {})[tid] = k.pts; if (g.override[pid]) delete g.override[pid][tid]; }
   k.st = 'ok';

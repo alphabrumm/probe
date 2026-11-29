@@ -571,19 +571,23 @@ async function saveRoster(e, L) {
 }
 
 /* ---------- Inhalt: PathFinder eingebettet ---------- */
-const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app']);
+const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
 const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
-async function saveDraft(e, d, fertig = false) {
+async function saveDraft(e, d, fertig = false, EA = []) {
   const data = { id: e.id, draft_enc: await K.seal(S.keys.pub_key, d), titel: (d.title || '').replace(/<[^>]*>/g, '').trim(), ...countTasks(d) };
   if (fertig) {
     const { splitExam } = await import('../vendor/pathfinder/core/pfsplit.js');
     const { student, key } = splitExam(d);
+    // probe-Apps der App-Aufgaben: in die Schülerfassung (läuft offline) und in den Schlüssel (Bewertung mit genau dieser Fassung)
+    const used = [...new Set(key.tasks.filter(t => t.type === 'papp').map(t => t.app))];
+    if (used.length) { student.papps = {}; key.papps = {}; for (const id of used) { const a = EA.find(x => x.id === id || (x.name || '').toLowerCase() === String(id || '').trim().toLowerCase()); if (!a) throw new Error(`Die App zu einer App-Aufgabe ist nicht verfügbar (${id || 'keine gewählt'}) – im Editor eine App wählen.`); student.papps[id] = key.papps[id] = { name: a.name, icon: a.icon, html: a.html }; } }
     Object.assign(data, { fertig: 1, key_enc: await K.seal(S.keys.pub_key, key), student_enc: await K.sealExamDoc(await examKey(e), student) });
   }
   return api('exam_draft', data);
 }
 /** PathFinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
-function openEditor(e, doc, ro = false) {
+async function openEditor(e, doc, ro = false) {
+  let EA = []; try { EA = await (await import('./papps.js')).examApps(helpers()); } catch (er) { } // Apps mit Prüfungsmodus für App-Aufgaben
   const wrap = document.createElement('div'); wrap.className = 'editor';
   // Vorgaben für den KI-Dialog in PathFinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
   const q = new URLSearchParams({ fach: e.fach, klasse: e.klasse, kopf: `${e.fach} · ${e.klasse} · ${e.art}` }); if (e.dauer) q.set('min', e.dauer);
@@ -595,17 +599,17 @@ function openEditor(e, doc, ro = false) {
   const close = () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); viewExam(e.id); };
   const start = () => {
     if (ro) return fr.contentWindow.probeEdit({
-      doc, readOnly: true, readOnlyLabel: 'Nur ansehen – die Prüfung ist gestartet',
+      doc, readOnly: true, examApps: EA, readOnlyLabel: 'Nur ansehen – die Prüfung ist gestartet',
       host: { done: () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); }, doneLabel: 'Schließen', doneTitle: 'Zurück zur Prüfung' },
     });
     fr.contentWindow.probeEdit({
       // Startdialog auch, wenn bisher nur eine leere Prüfung gespeichert ist (z. B. Dialog abgebrochen)
-      doc: doc || undefined, startDialog: !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()),
+      doc: doc || undefined, startDialog: !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA,
       host: {
         saved: d => { pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); },
         done: async d => {
           clearTimeout(timer); pending = null;
-          try { await saving; await withBusy('Prüfung wird fertiggestellt …', () => saveDraft(e, d, true)); toast('✓ Prüfung gespeichert und bereit'); close(); }
+          try { await saving; await withBusy('Prüfung wird fertiggestellt …', () => saveDraft(e, d, true, EA)); toast('✓ Prüfung gespeichert und bereit'); close(); }
           catch (er) { toast('⚠ ' + esc(er.message), 5000); }
         },
         doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Prüfung speichern und zurück zur Übersicht',

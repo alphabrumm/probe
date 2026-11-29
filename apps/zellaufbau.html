@@ -8,7 +8,7 @@
   "beschreibung": "Die Schüler beschriften eine Tierzelle und eine Pflanzenzelle, indem sie Karten mit den Namen der Zellbestandteile an die richtige Stelle ziehen (oder antippen und dann die Stelle antippen). Ein Tipp auf einen beschrifteten Teil zeigt kurz seine Aufgabe.",
   "fach": "Natur und Technik, Biologie",
   "jg": "5-8",
-  "version": "2",
+  "version": "3",
   "summary": "Anteil richtig beschrifteter Zellbestandteile (Tierzelle 4, Pflanzenzelle 7)",
   "events": [
     {
@@ -52,7 +52,7 @@
   "vorlageBeispiel": "pflanzenzelle",
   "pruefung": "Komma-Liste der Zellbestandteile, die in dieser Zelle richtig beschriftet sein müssen: zellkern, zellmembran, zellplasma, mitochondrium, zellwand, vakuole, chloroplast (die letzten drei nur bei der Pflanzenzelle) – oder „alle“.",
   "pruefungBeispiel": "zellwand, vakuole, chloroplast",
-  "regeln": "Die App kennt genau diese Zellbestandteile: Zellkern, Zellmembran, Zellplasma, Mitochondrium (Tier- und Pflanzenzelle) sowie Zellwand, Vakuole und Chloroplast (nur Pflanzenzelle).\nOben in der App wechselt man zwischen „Tierzelle“ und „Pflanzenzelle“.\nAuf einen beschrifteten Teil tippen zeigt seine Aufgabe in einem Satz.\nFachbegriffe für Jahrgangsstufe 5–6: Zellkern steuert die Zelle, Zellmembran grenzt ab und regelt den Stoffaustausch, Zellplasma füllt die Zelle aus, Mitochondrien gewinnen Energie, Zellwand gibt Festigkeit, Vakuole speichert Zellsaft, Chloroplasten betreiben Fotosynthese.",
+  "regeln": "Die App kennt genau diese Zellbestandteile: Zellkern, Zellmembran, Zellplasma, Mitochondrium (Tier- und Pflanzenzelle) sowie Zellwand, Vakuole und Chloroplast (nur Pflanzenzelle).\nOben in der App wechselt man zwischen „Tierzelle“ und „Pflanzenzelle“.\nAuf einen beschrifteten Teil tippen zeigt seine Aufgabe in einem Satz.\nFachbegriffe für Jahrgangsstufe 5–6: Zellkern steuert die Zelle, Zellmembran grenzt ab und regelt den Stoffaustausch, Zellplasma füllt die Zelle aus, Mitochondrien gewinnen Energie, Zellwand gibt Festigkeit, Vakuole speichert Zellsaft, Chloroplasten betreiben Fotosynthese.\nPrüfungsmodus: In Prüfungen zeigt die App nicht, ob eine Karte richtig liegt – die Schüler heften alle Karten an und können sie wieder abnehmen. Bewertet wird nach der Abgabe bei der Lehrkraft (Anteil der richtig beschrifteten Teile aus der Prüfung).",
   "theme": {
     "farben": {
       "hell": {
@@ -91,7 +91,8 @@
     "trenner": "Punkte",
     "deko": "wie unter dem Mikroskop: kleine Tier- und Pflanzenzellen mit Zellkern, Mitochondrien und Chloroplasten, an einem Faden hängend; Pipette, Tropfen"
   },
-  "demo": "# Demo: Zellaufbau\nUntertitel: So funktioniert die App\nArt: Lernpfad\nKopfzeile: probe-App · Demo\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Beschriften wie am Mikroskop | Karten ziehen, Vorlagen öffnen, Fortschritt melden\nStations-Deko: anhang:deko | rechts\nLinks siehst du eine **Tierzelle**. Unten liegen Karten mit Fachbegriffen – zieh eine Karte an die passende Stelle oder tippe erst die Karte und dann die Stelle an. Die App meldet dem Lernpfad, was richtig beschriftet ist.\n\n### App-Aufgabe: Der Chef der Zelle\nZieh die Karte „Zellkern“ an die richtige Stelle.\nEreignis: zellkern-richtig\nTipp: Der Zellkern ist der große, runde, dunkle Teil.\nXP: 10\n\n### App-Aufgabe: Die ganze Tierzelle\nBeschrifte alle vier Teile der Tierzelle.\nEreignis: tierzelle-fertig\nTipp: Die Zellmembran ist der Rand, das Zellplasma die Füllung dazwischen.\nXP: 20\n\n[Merke] Eine App-Aufgabe kann der App auch eine **Vorlage** mitgeben: Mit „In der App öffnen“ lädt die App z. B. die Pflanzenzelle und prüft selbst, ob die geforderten Teile stimmen.\n\n### App-Aufgabe: Nur in Pflanzenzellen\nTippe auf „In der App öffnen“ und beschrifte Zellwand, Vakuole und Chloroplasten.\n```vorlage\npflanzenzelle\n```\nPrüfung: zellwand, vakuole, chloroplast\nTipp: Die Zellwand ist der dicke äußere Rand, die Vakuole die große Blase in der Mitte.\nXP: 15\n\n### Quiz\n? Welcher Teil steuert die Zelle?\n[x] der Zellkern\n[ ] die Zellmembran\n[ ] das Zellplasma\n\n## Anhang\ndeko: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-3 40 0;3 40 0;-3 40 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path d=\"M40 0v61M40 109v51M40 210v30\" stroke=\"#9fb3d9\" stroke-width=\"2\" fill=\"none\"/><circle cx=\"40\" cy=\"85\" r=\"24\" fill=\"#e8eeff\" stroke=\"#3157f5\" stroke-width=\"3\"/><circle cx=\"45\" cy=\"81\" r=\"8\" fill=\"#6b46c1\"/><ellipse cx=\"29\" cy=\"95\" rx=\"6\" ry=\"3\" fill=\"#d9480f\"/><rect x=\"17\" y=\"160\" width=\"46\" height=\"50\" rx=\"6\" fill=\"#e9f6df\" stroke=\"#2b6a1c\" stroke-width=\"3\"/><circle cx=\"31\" cy=\"177\" r=\"5\" fill=\"#3a9a46\"/><circle cx=\"50\" cy=\"196\" r=\"5\" fill=\"#3a9a46\"/><circle cx=\"47\" cy=\"174\" r=\"6\" fill=\"#6b46c1\"/><circle cx=\"40\" cy=\"252\" r=\"12\" fill=\"#fde7ee\" stroke=\"#c2577a\" stroke-width=\"3\"/><circle cx=\"42\" cy=\"250\" r=\"4\" fill=\"#6b46c1\"/></g></svg>\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"22\" y=\"30\" width=\"156\" height=\"140\" rx=\"26\" fill=\"#d9efc9\" stroke=\"#3e7a3a\" stroke-width=\"9\"/><rect x=\"34\" y=\"42\" width=\"132\" height=\"116\" rx=\"18\" fill=\"none\" stroke=\"#7fb36a\" stroke-width=\"3\"/><rect x=\"74\" y=\"66\" width=\"62\" height=\"60\" rx=\"22\" fill=\"#cfe6f7\" stroke=\"#5b95c4\" stroke-width=\"3\"/><circle cx=\"58\" cy=\"70\" r=\"17\" fill=\"#c7b2ee\" stroke=\"#6d4fc4\" stroke-width=\"4\"/><circle cx=\"58\" cy=\"70\" r=\"6\" fill=\"#6d4fc4\"/><g fill=\"#6fae5a\" stroke=\"#2f6b2b\" stroke-width=\"2.5\"><ellipse cx=\"60\" cy=\"130\" rx=\"15\" ry=\"8\" transform=\"rotate(-25 60 130)\"/><ellipse cx=\"148\" cy=\"82\" rx=\"8\" ry=\"15\" transform=\"rotate(10 148 82)\"/><ellipse cx=\"118\" cy=\"144\" rx=\"15\" ry=\"8\" transform=\"rotate(15 118 144)\"/></g><g><ellipse cx=\"150\" cy=\"128\" rx=\"15\" ry=\"9\" fill=\"#f6c6a3\" stroke=\"#c2410c\" stroke-width=\"2.5\" transform=\"rotate(-20 150 128)\"/><path d=\"M139 131q4-7 8-1t8-2\" fill=\"none\" stroke=\"#c2410c\" stroke-width=\"2\"/></g></svg>\n"
+  "demo": "# Demo: Zellaufbau\nUntertitel: So funktioniert die App\nArt: Lernpfad\nKopfzeile: probe-App · Demo\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Beschriften wie am Mikroskop | Karten ziehen, Vorlagen öffnen, Fortschritt melden\nStations-Deko: anhang:deko | rechts\nLinks siehst du eine **Tierzelle**. Unten liegen Karten mit Fachbegriffen – zieh eine Karte an die passende Stelle oder tippe erst die Karte und dann die Stelle an. Die App meldet dem Lernpfad, was richtig beschriftet ist.\n\n### App-Aufgabe: Der Chef der Zelle\nZieh die Karte „Zellkern“ an die richtige Stelle.\nEreignis: zellkern-richtig\nTipp: Der Zellkern ist der große, runde, dunkle Teil.\nXP: 10\n\n### App-Aufgabe: Die ganze Tierzelle\nBeschrifte alle vier Teile der Tierzelle.\nEreignis: tierzelle-fertig\nTipp: Die Zellmembran ist der Rand, das Zellplasma die Füllung dazwischen.\nXP: 20\n\n[Merke] Eine App-Aufgabe kann der App auch eine **Vorlage** mitgeben: Mit „In der App öffnen“ lädt die App z. B. die Pflanzenzelle und prüft selbst, ob die geforderten Teile stimmen.\n\n### App-Aufgabe: Nur in Pflanzenzellen\nTippe auf „In der App öffnen“ und beschrifte Zellwand, Vakuole und Chloroplasten.\n```vorlage\npflanzenzelle\n```\nPrüfung: zellwand, vakuole, chloroplast\nTipp: Die Zellwand ist der dicke äußere Rand, die Vakuole die große Blase in der Mitte.\nXP: 15\n\n### Quiz\n? Welcher Teil steuert die Zelle?\n[x] der Zellkern\n[ ] die Zellmembran\n[ ] das Zellplasma\n\n## Anhang\ndeko: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><g><animateTransform attributeName=\"transform\" type=\"rotate\" values=\"-3 40 0;3 40 0;-3 40 0\" dur=\"7s\" repeatCount=\"indefinite\"/><path d=\"M40 0v61M40 109v51M40 210v30\" stroke=\"#9fb3d9\" stroke-width=\"2\" fill=\"none\"/><circle cx=\"40\" cy=\"85\" r=\"24\" fill=\"#e8eeff\" stroke=\"#3157f5\" stroke-width=\"3\"/><circle cx=\"45\" cy=\"81\" r=\"8\" fill=\"#6b46c1\"/><ellipse cx=\"29\" cy=\"95\" rx=\"6\" ry=\"3\" fill=\"#d9480f\"/><rect x=\"17\" y=\"160\" width=\"46\" height=\"50\" rx=\"6\" fill=\"#e9f6df\" stroke=\"#2b6a1c\" stroke-width=\"3\"/><circle cx=\"31\" cy=\"177\" r=\"5\" fill=\"#3a9a46\"/><circle cx=\"50\" cy=\"196\" r=\"5\" fill=\"#3a9a46\"/><circle cx=\"47\" cy=\"174\" r=\"6\" fill=\"#6b46c1\"/><circle cx=\"40\" cy=\"252\" r=\"12\" fill=\"#fde7ee\" stroke=\"#c2577a\" stroke-width=\"3\"/><circle cx=\"42\" cy=\"250\" r=\"4\" fill=\"#6b46c1\"/><\/g><\/svg>\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"22\" y=\"30\" width=\"156\" height=\"140\" rx=\"26\" fill=\"#d9efc9\" stroke=\"#3e7a3a\" stroke-width=\"9\"/><rect x=\"34\" y=\"42\" width=\"132\" height=\"116\" rx=\"18\" fill=\"none\" stroke=\"#7fb36a\" stroke-width=\"3\"/><rect x=\"74\" y=\"66\" width=\"62\" height=\"60\" rx=\"22\" fill=\"#cfe6f7\" stroke=\"#5b95c4\" stroke-width=\"3\"/><circle cx=\"58\" cy=\"70\" r=\"17\" fill=\"#c7b2ee\" stroke=\"#6d4fc4\" stroke-width=\"4\"/><circle cx=\"58\" cy=\"70\" r=\"6\" fill=\"#6d4fc4\"/><g fill=\"#6fae5a\" stroke=\"#2f6b2b\" stroke-width=\"2.5\"><ellipse cx=\"60\" cy=\"130\" rx=\"15\" ry=\"8\" transform=\"rotate(-25 60 130)\"/><ellipse cx=\"148\" cy=\"82\" rx=\"8\" ry=\"15\" transform=\"rotate(10 148 82)\"/><ellipse cx=\"118\" cy=\"144\" rx=\"15\" ry=\"8\" transform=\"rotate(15 118 144)\"/><\/g><g><ellipse cx=\"150\" cy=\"128\" rx=\"15\" ry=\"9\" fill=\"#f6c6a3\" stroke=\"#c2410c\" stroke-width=\"2.5\" transform=\"rotate(-20 150 128)\"/><path d=\"M139 131q4-7 8-1t8-2\" fill=\"none\" stroke=\"#c2410c\" stroke-width=\"2\"/><\/g><\/svg>\n",
+  "pruefungsmodus": true
 }
 </script>
 <style>
@@ -116,6 +117,8 @@
   .target.hot circle.dot { fill: #e8eeff; stroke-width: 5; }
   .target.done circle.dot { fill: var(--ok); stroke: var(--ok); }
   .target.done text.q { fill: #fff; }
+  .target.set circle.dot { fill: var(--acc); stroke: var(--acc); } .target.set text.q { fill: #fff; }
+  body.exam .done-all { color: var(--ink); } body.exam [data-mode] { display: none; }
   .lbl { font: 700 13px -apple-system, system-ui, sans-serif; paint-order: stroke; stroke: #fff; stroke-width: 4px; fill: var(--ink); pointer-events: none; }
   .cards { display: flex; flex-wrap: wrap; gap: 8px; }
   .card { border: 2px solid var(--acc); color: var(--acc); background: #fff; border-radius: 12px; padding: 9px 14px; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; cursor: grab; touch-action: none; }
@@ -160,7 +163,8 @@
       targets: { zellwand: [372, 60], zellmembran: [356, 248], zellplasma: [205, 246], zellkern: [112, 92], vakuole: [228, 150], chloroplast: [262, 262, 300, 228], mitochondrium: [258, 60, 312, 78] } }
   };
   var S = { mode: 'tier', placed: { tier: {}, pflanze: {} }, fertig: { tier: false, pflanze: false }, geloest: {} };
-  var readonly = false, loaded = false, sel = null;
+  var readonly = false, exam = false, loaded = false, sel = null;
+  var ZU = function () { S.zuo = S.zuo || { tier: {}, pflanze: {} }; return S.zuo[S.mode] = S.zuo[S.mode] || {}; }; // Prüfung: Ziel → angeheftete Karte (ohne Rückmeldung)
   var $ = function (s) { return document.querySelector(s); };
   var post = function (m) { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
 
@@ -183,25 +187,27 @@
 
   function draw() {
     var C = CELLS[S.mode], P = S.placed[S.mode];
-    document.body.classList.toggle('ro', readonly);
+    document.body.classList.toggle('ro', readonly); document.body.classList.toggle('exam', exam);
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)); });
     var g = '<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">' + (S.mode === 'tier' ? svgTier() : svgPflanze());
     var n = 0;
     C.parts.forEach(function (k) { var t = C.targets[k]; if (t.length > 2) g += '<line x1="' + t[2] + '" y1="' + t[3] + '" x2="' + t[0] + '" y2="' + t[1] + '" stroke="#3157f5" stroke-width="2" stroke-dasharray="4 3"/><circle cx="' + t[2] + '" cy="' + t[3] + '" r="3" fill="#3157f5"/>'; });
+    var Z = exam ? ZU() : null;
     C.parts.forEach(function (k) {
-      var t = C.targets[k], done = !!P[k]; n++;
-      g += '<g class="target' + (done ? ' done' : '') + '" data-target="' + k + '"><circle class="dot" cx="' + t[0] + '" cy="' + t[1] + '" r="15"/>'
+      var t = C.targets[k], done = exam ? false : !!P[k], z = Z && Z[k]; n++;
+      g += '<g class="target' + (done ? ' done' : '') + (z ? ' set' : '') + '" data-target="' + k + '"><circle class="dot" cx="' + t[0] + '" cy="' + t[1] + '" r="15"/>'
         + '<text class="q" x="' + t[0] + '" y="' + t[1] + '">' + (done ? '✓' : n) + '</text>'
-        + (done ? '<text class="lbl" x="' + t[0] + '" y="' + (t[1] + 28) + '" text-anchor="middle">' + PARTS[k][0] + '</text>' : '') + '</g>';
+        + (done || z ? '<text class="lbl" x="' + t[0] + '" y="' + (t[1] + 28) + '" text-anchor="middle">' + PARTS[z || k][0] + '</text>' : '') + '</g>';
     });
     $('#stage').innerHTML = g + '</svg>';
-    var left = C.parts.filter(function (k) { return !P[k]; });
+    var used = Z ? Object.keys(Z).map(function (x) { return Z[x]; }) : [], left = C.parts.filter(function (k) { return exam ? used.indexOf(k) < 0 : !P[k]; });
     $('#cards').innerHTML = left.length ? left.slice().sort().map(function (k) { return '<span class="card' + (sel === k ? ' sel' : '') + '" data-card="' + k + '">' + PARTS[k][0] + '</span>'; }).join('')
-      : '<span class="done-all">✓ Alle Teile der ' + (S.mode === 'tier' ? 'Tierzelle' : 'Pflanzenzelle') + ' sind beschriftet. Tippe auf einen Teil, um seine Aufgabe zu sehen.</span>';
+      : exam ? '<span class="done-all">Alle Karten sind angeheftet. Tippe auf eine Beschriftung, um sie wieder abzunehmen.</span>' : '<span class="done-all">✓ Alle Teile der ' + (S.mode === 'tier' ? 'Tierzelle' : 'Pflanzenzelle') + ' sind beschriftet. Tippe auf einen Teil, um seine Aufgabe zu sehen.</span>';
     var total = CELLS.tier.parts.length + CELLS.pflanze.parts.length, ok = Object.keys(S.placed.tier).length + Object.keys(S.placed.pflanze).length;
-    $('#prog').textContent = ok + ' von ' + total + ' Teilen';
+    $('#prog').textContent = exam ? used.length + ' von ' + C.parts.length + ' Karten angeheftet' : ok + ' von ' + total + ' Teilen';
   }
   function summary() {
+    if (exam) { var u = Object.keys(ZU()).length; return { text: (S.mode === 'tier' ? 'Tierzelle' : 'Pflanzenzelle') + ': ' + u + ' von ' + CELLS[S.mode].parts.length + ' Karten angeheftet' }; } // ohne Bewertung
     var total = CELLS.tier.parts.length + CELLS.pflanze.parts.length, ok = Object.keys(S.placed.tier).length + Object.keys(S.placed.pflanze).length;
     return { pct: Math.round(ok / total * 100), text: ok + ' von ' + total + ' Teilen beschriftet' };
   }
@@ -211,6 +217,7 @@
   function place(card, target) {
     if (readonly) return;
     var C = CELLS[S.mode];
+    if (exam) { var Z = ZU(); Object.keys(Z).forEach(function (x) { if (Z[x] === card) delete Z[x]; }); Z[target] = card; sel = null; draw(); save(); say('„' + PARTS[card][0] + '“ angeheftet.'); return; }
     if (card === target) {
       S.placed[S.mode][card] = true; sel = null;
       say('✓ Richtig: ' + PARTS[card][0] + '. ' + PARTS[card][1], 'ok');
@@ -253,29 +260,37 @@
     var t = e.target.closest('[data-target]');
     if (t) {
       var k = t.dataset.target;
-      if (S.placed[S.mode][k]) { say(PARTS[k][0] + ': ' + PARTS[k][1], 'ok'); return; }
+      if (exam && !readonly && !sel && ZU()[k]) { var c0 = ZU()[k]; delete ZU()[k]; draw(); save(); say('„' + PARTS[c0][0] + '“ abgenommen.'); return; }
+      if (!exam && S.placed[S.mode][k]) { say(PARTS[k][0] + ': ' + PARTS[k][1], 'ok'); return; }
       if (sel && !readonly) { place(sel, k); return; }
       say(readonly ? 'Nur ansehen.' : 'Wähle zuerst unten eine Karte.');
       return;
     }
     var m = e.target.closest('[data-mode]'); if (m) { S.mode = m.dataset.mode; sel = null; draw(); if (!readonly) save(); say(S.mode === 'tier' ? 'Tierzelle: vier Teile zum Beschriften.' : 'Pflanzenzelle: sieben Teile zum Beschriften.'); return; }
-    if (e.target.closest('#reset') && !readonly) { S = { mode: S.mode, placed: { tier: {}, pflanze: {} }, fertig: { tier: false, pflanze: false }, geloest: {} }; sel = null; draw(); save(); say('Neu begonnen.'); }
+    if (e.target.closest('#reset') && !readonly) { S = { mode: S.mode, placed: { tier: {}, pflanze: {} }, fertig: { tier: false, pflanze: false }, geloest: {}, zuo: { tier: {}, pflanze: {} } }; sel = null; draw(); save(); say('Neu begonnen.'); }
   });
 
   // App-Aufgabe mit Vorlage (welche Zelle) und Prüfung (welche Teile richtig sein müssen) – Protokoll v2
   var T = null;
   function checkTask() {
-    if (readonly || !T || S.geloest[T.id]) return;
+    if (readonly || exam || !T || S.geloest[T.id]) return; // Prüfung: keine Rückmeldung
     var C = CELLS[S.mode], need = /^\s*alle\s*$/i.test(T.pruefung || '') ? C.parts : String(T.pruefung || '').toLowerCase().split(/[,;\s]+/).filter(function (k) { return C.parts.indexOf(k) >= 0; });
     if (!need.length) return;
     if (need.every(function (k) { return S.placed[S.mode][k]; })) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst!', 'ok'); }
+  }
+  function bewerte(task) { // Prüfungsmodus: Bewertung bei der Lehrkraft (ändert nichts)
+    var v = String(task.vorlage || '').trim().toLowerCase(), mode = v.indexOf('pflanz') === 0 ? 'pflanze' : v.indexOf('tier') === 0 ? 'tier' : S.mode, C = CELLS[mode];
+    var Z = (S.zuo && S.zuo[mode]) || {}, P = S.placed[mode] || {}, need = /^\s*alle\s*$/i.test(task.pruefung || '') || !String(task.pruefung || '').trim() ? C.parts : String(task.pruefung || '').toLowerCase().split(/[,;\s]+/).filter(function (k) { return C.parts.indexOf(k) >= 0; });
+    if (!need.length) return { ok: false, score: 0, note: 'keine Teile in der Prüfung' };
+    var ok = need.filter(function (k) { return Z[k] === k || (!Object.keys(Z).length && P[k]); }), bad = need.filter(function (k) { return Z[k] && Z[k] !== k; });
+    return { ok: ok.length === need.length, score: Math.round(ok.length / need.length * 100) / 100, note: ok.length + ' von ' + need.length + ' Teilen richtig beschriftet' + (bad.length ? ' – falsch: ' + bad.map(function (k) { return PARTS[k][0] + ' ← „' + PARTS[Z[k]][0] + '“'; }).join(', ') : '') };
   }
   // Protokoll mit dem Player
   addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'probe-app') return;
     if (m.action === 'load') {
-      loaded = true; readonly = !!m.readonly;
-      if (m.state && m.state.placed) { S = { mode: m.state.mode === 'pflanze' ? 'pflanze' : 'tier', placed: { tier: m.state.placed.tier || {}, pflanze: m.state.placed.pflanze || {} }, fertig: m.state.fertig || { tier: false, pflanze: false }, geloest: m.state.geloest || {} }; }
+      loaded = true; readonly = !!m.readonly; exam = !!m.exam;
+      if (m.state && m.state.placed) { S = { mode: m.state.mode === 'pflanze' ? 'pflanze' : 'tier', placed: { tier: m.state.placed.tier || {}, pflanze: m.state.placed.pflanze || {} }, fertig: m.state.fertig || { tier: false, pflanze: false }, geloest: m.state.geloest || {} }; if (m.state.zuo) S.zuo = m.state.zuo; }
       if (!S.geloest) S.geloest = {};
       sel = null; draw();
     }
@@ -284,11 +299,12 @@
       if (v.indexOf('pflanz') === 0) S.mode = 'pflanze'; else if (v.indexOf('tier') === 0) S.mode = 'tier';
       sel = null; draw(); say(T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', ''); save(); checkTask();
     }
+    if (m.action === 'check') { var r = { ok: false, score: 0, note: 'nicht bearbeitet' }; try { r = bewerte(m.task || {}); } catch (er) { r.note = 'Fehler: ' + er.message; } post({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: r.note }); }
     if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
   });
   draw();
-  post({ action: 'ready', v: 2 });
-  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 2 }); }, 1000);
+  post({ action: 'ready', v: 3 });
+  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 3 }); }, 1000);
 })();
 </script>
 </body></html>

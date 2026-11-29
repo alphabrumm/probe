@@ -595,7 +595,7 @@ case 'demo_seed': { // Beispielprüfungen: Physik „7d“ geschrieben und zur K
             aufgaben, punkte, fertig, created, updated, code, pin, join_open, opened, ended) VALUES (?,?,?,?,?,?,?,?,?,?,1,'noten',?,?,?,?,?,?,?,?,1,?,?,?,?,0,?,?)")
             ->execute([$u['id'], schuljahr($datum), str($x, 'klasse', 20, true), $f ? (int)$f['id'] : null, $f ? $f['name'] : $fname, $datum, $art, str($x, 'titel', 200),
                 max(0, min(200, (int)($x['roster_n'] ?? 0))), max(0, min(600, (int)($x['dauer'] ?? 20))), $done ? 'beendet' : 'entwurf',
-                str($x, 'draft_enc', 2_000_000, true), str($x, 'key_enc', 2_000_000, true), $done ? null : blob($x, 'student_enc', 3_000_000), blob($x, 'roster_enc', 2_000_000), max(0, min(500, (int)($x['roster_n'] ?? 0))),
+                str($x, 'draft_enc', 2_000_000, true), str($x, 'key_enc', 40_000_000, true), $done ? null : blob($x, 'student_enc', 40_000_000), blob($x, 'roster_enc', 2_000_000), max(0, min(500, (int)($x['roster_n'] ?? 0))),
                 max(0, (int)($x['aufgaben'] ?? 0)), max(0, (float)($x['punkte'] ?? 0)), $now, $now, $done ? new_code() : null, $done ? str_pad((string)random_int(0, 9999), 4, '0', STR_PAD_LEFT) : '',
                 $done ? $opened : null, $done ? $opened + 20 * 60 : null]);
         $eid = (int)$pdo->lastInsertId(); $pids = [];
@@ -805,7 +805,7 @@ case 'exam_draft': { // Inhalt aus PathFinder: Entwurf (verschlüsselt), beim Fe
     $f = ['draft_enc = ?', 'titel = ?', 'aufgaben = ?', 'punkte = ?', 'updated = ?'];
     $v = [$draft, str($in, 'titel', 200), max(0, (int)($in['aufgaben'] ?? 0)), max(0, (float)($in['punkte'] ?? 0)), time()];
     if (!empty($in['fertig'])) {
-        $key = blob($in, 'key_enc'); $stud = blob($in, 'student_enc', 3_000_000);
+        $key = blob($in, 'key_enc', 40_000_000); $stud = blob($in, 'student_enc', 40_000_000); // mit probe-Apps (bis 12 MB je App)
         if (!$key || !$stud) fail(isset($in['student_doc']) ? 'probe wurde aktualisiert – bitte die Seite neu laden.' : 'Lösungsschlüssel oder Schülerfassung fehlt');
         if (!$e['skey_enc']) fail('Prüfungsschlüssel fehlt – bitte die Seite neu laden.');
         array_push($f, 'key_enc = ?', 'student_enc = ?', 'student_doc = NULL', 'fertig = 1'); array_push($v, $key, $stud);
