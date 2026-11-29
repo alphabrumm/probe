@@ -452,3 +452,4 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .sh-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); }
 .sh-row:first-of-type { border-top: 0; }
 .sh-in { margin: 0 0 12px; }
+.pa-draft { border-style: dashed; }

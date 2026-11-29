@@ -214,7 +214,11 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
   neue Fassung umstellen (laufende Einheiten behalten ihre). **Design der App** (`theme` im Steckbrief: Farben hell/dunkel, Stationen,
   Bausteine, Knöpfe, Schrift – auch eine eigene WOFF2-Schrift mit freier Lizenz –, Deko-Motiv; kein freies CSS, der probe-Check prüft
   Kontrast und Lizenz): neue Lernpfade und das Gerüst zur App starten im Design der App, im KI-Dialog ist es vorgewählt, die Demo zeigt es;
-  die Lehrkraft passt es in ⚙ an („🧩 Design der App übernehmen“ stellt es wieder her). **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
+  die Lehrkraft passt es in ⚙ an („🧩 Design der App übernehmen“ stellt es wieder her). **App-Entwürfe:** „✨ KI-Prompt generieren“ legt eine neue
+  App sofort als verschlüsselten Entwurf ab (Kachel „In Bearbeitung“, „Weiter bauen“ öffnet den ausgefüllten Dialog auch nach dem Abmelden);
+  ebenso Änderungen mit ✎ Bearbeiten (Wunsch, eingefügte Antwort, geprüfte Fassung) – die bisherige Fassung bleibt bis zum Speichern nutzbar.
+  **🔎 Prüf-Prompt:** die KI gleicht eine bestehende App mit dem vollständigen Regelwerk ab (Code und probe-Check dabei); der Korrektur-Prompt
+  enthält das Regelwerk ebenfalls. Apps dürfen eingebettetes **WebAssembly** nutzen. **Geteilte Ansicht** (`app/split.js`, Schüler-Player, Bauen, Demo,
   Live-Ansicht): Trennlinie mit Griff zum Ziehen, App bzw. Lernpfad ausblenden (Lasche holt sie zurück), Breite je Gerät gemerkt; der
   Lernpfad blendet die App je Station aus („App: ausblenden“) und bei App-Aufgaben wieder ein. **📤 Teilen** (Lernpfade und eigene Apps; mit einer Lehrkraft, der eigenen Fachschaft oder allen): Lernpfade als **Kopie**
   (Empfänger übernehmen sie unter „📥 Mit dir geteilt“), Apps nur **zum Nutzen** (erscheinen bei den Apps „geteilt von …“, nicht bearbeitbar; neue

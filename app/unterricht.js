@@ -59,6 +59,7 @@ export async function viewUnterricht(H) {
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]');
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
     const pa = ev.target.closest('[data-pa]'); if (pa) return appAction(H, pa.dataset.pa, pa.dataset.app);
+    const pd = ev.target.closest('[data-pad]'); if (pd) return draftAction(H, pd.dataset.pad, +pd.dataset.id);
     const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);
     const tk = ev.target.closest('[data-take]'), hd = ev.target.closest('[data-hide]'); if (tk) return takeShare(H, +tk.dataset.take); if (hd) { await api('lps_state', { id: +hd.dataset.hide, state: 'ausgeblendet' }); return drawInbox(H); }
     if (del && confirm('Diesen Lernpfad löschen? Schon gestartete Einheiten bleiben erhalten.')) { await api('lp_del', { id: +del.dataset.del }); viewUnterricht(H); }
@@ -231,11 +232,22 @@ function jpadDialog(H, id, doc) {
 async function drawAppList(H) {
   const { esc } = H, el = $('#paList'); if (!el) return;
   let C; try { C = await PA.loadApps(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
-  const A = C.apps.filter(a => PA.allowed(C, a));
-  el.innerHTML = `<div class="tiles">${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
+  const A = C.apps.filter(a => PA.allowed(C, a)), DR = C.drafts || [], ch = a => DR.some(x => x.kind === 'aenderung' && x.target === a.id);
+  const dname = x => x.kind === 'aenderung' ? (C.apps.find(a => a.id === x.target)?.name || x.name) : x.name;
+  el.innerHTML = `<div class="tiles">${DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target)).map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
+    <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : `<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${(a.kind === 'html' || a.own || a.file) && !a.shared ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
-  $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: d => saveLp(H, null, d), onDone: () => drawAppList(H) });
+      : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${(a.kind === 'html' || a.own || a.file) && !a.shared ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
+  $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
+}
+/** Entwürfe von Apps (neu oder Änderung): verschlüsselt in den eigenen Lernpfaden (form 'app', nur ohne Steckbrief-HTML) */
+const draftApi = H => ({ save: (id, d) => saveLp(H, id, d), del: id => H.api('lp_del', { id }) });
+async function draftAction(H, what, id) {
+  const C = await PA.loadApps(H), x = (C.drafts || []).find(y => y.lpid === id); if (!x) return drawAppList(H);
+  if (what === 'del') { if (!confirm(`Entwurf „${x.name}“ löschen?`)) return; await H.api('lp_del', { id }); PA.dropCache(); return drawAppList(H); }
+  if (x.kind === 'neu') return PA.ownAppDialog(H, { faecher: C.faecher, save: (d, i) => saveLp(H, i || null, d), drafts: draftApi(H), draft: x, onDone: () => drawAppList(H) });
+  if (!C.apps.some(a => a.id === x.target)) { H.toast('Die App zu diesem Entwurf gibt es nicht mehr – lösche den Entwurf.', 5000); return; }
+  return appAction(H, 'edit', x.target); // Änderung einer App: ✎ Bearbeiten öffnet den Entwurf
 }
 /** „＋ Neuer Unterricht ▾“: einfacher Lernpfad bzw. Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ */
 async function newMenu(H, btn) {
@@ -280,7 +292,7 @@ async function appAction(H, what, appId, art = 'lernpfad') {
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
   if (what === 'share') return shareLp(H, a.lpid, { app: true });
   if (what === 'hide') { if (!confirm(`„${a.name}“ ausblenden? Lernpfade, die du damit gebaut hast, funktionieren weiter.`)) return; await H.api('lps_state', { id: a.sid, state: 'ausgeblendet' }); PA.dropCache(); return drawAppList(H); }
-  if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher,
+  if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher, drafts: draftApi(H), draft: (C.drafts || []).find(x => x.kind === 'aenderung' && x.target === a.id) || null,
     load: async () => { const { item } = await H.api('lp_get', { id: a.lpid }); return { id: a.lpid, doc: await H.K.open(H.S.priv, item.doc_enc) }; },
     save: async (id, d) => { const r = await saveLp(H, id, d); if (id) await updateAppShares(H, id, d); return r; }, lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });
   if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: art2 => appAction(H, 'new', appId, art2) }); }

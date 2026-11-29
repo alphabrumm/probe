@@ -38,11 +38,11 @@ async function api(a, data = {}) {
 /* ---------- kleine Bausteine ---------- */
 function toast(msg, ms = 3200) { $$('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 function busy(text) { const b = document.createElement('div'); b.className = 'busy'; b.innerHTML = `<span>${esc(text)}</span>`; document.body.appendChild(b); return () => b.remove(); }
-function dialog(title, body, { wide = false } = {}) {
+function dialog(title, body, { wide = false, onClose = null } = {}) {
   const bd = document.createElement('div'); bd.className = 'dlg-bd';
   bd.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"${wide ? ' style="width:min(760px,100%)"' : ''}><header><b>${title}</b><button class="btn ghost sm" data-close aria-label="Schließen">✕</button></header><div class="body">${body}</div></div>`;
   document.body.appendChild(bd);
-  const close = () => bd.remove();
+  const close = () => { if (!bd.isConnected) return; bd.remove(); onClose?.(); };
   bd.addEventListener('click', e => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
   setTimeout(() => $('input:not([type=checkbox]), select, textarea', bd)?.focus(), 50);
   return { el: $('.dlg', bd), close };

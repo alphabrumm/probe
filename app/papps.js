@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,7 +23,7 @@ let CACHE = null;
 export async function loadApps(H, force = false) {
   if (CACHE && !force && CACHE.uid === H.S.user?.id) return CACHE; // nach Ab- und Anmelden ohne Neuladen nicht die Liste der vorigen Lehrkraft zeigen
   const [R, L] = await Promise.all([H.api('papp_rules'), H.api('lp_list')]);
-  const out = [];
+  const out = [], drafts = [];
   for (const b of BUILTIN) {
     let a = { ...b, builtin: true };
     if (b.file) {
@@ -33,7 +33,9 @@ export async function loadApps(H, force = false) {
     out.push(a);
   }
   for (const x of (L.items || []).filter(x => x.form === 'app')) {
-    try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc), { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true }); }
+    try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc);
+      if (d?.draft) { drafts.push({ lpid: x.id, kind: d.draft, target: d.target || '', name: d.info?.name || d.title || 'Neue App', beschreibung: d.info?.beschreibung || d.wish || '', at: d.at || 0, doc: d }); continue; } // Entwurf („In Bearbeitung“): noch keine nutzbare App
+      const { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true }); }
     catch (e) { }
   }
   // mit mir geteilte Apps: nur nutzbar (Lernpfade damit bauen, Demo), nicht bearbeitbar; Änderungen der Besitzerin kommen automatisch
@@ -46,7 +48,7 @@ export async function loadApps(H, force = false) {
     }
   } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
-  CACHE = { apps: out, faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
+  CACHE = { apps: out, drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
@@ -132,19 +134,21 @@ export async function demoPapp(H, a, { onBuild } = {}) {
 
 /* ---------- ✎ App anpassen: mit KI (Prompt mit dem VOLLSTÄNDIGEN Code, Antwort als Änderungsblöcke), Steckbrief, Demo, Versionen ----------
    Eigene App: load() → { id, doc }, gespeichert mit den letzten 5 Fassungen. Eingebaute App: wird als eigene Kopie gespeichert. */
-export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone }) {
+export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade, saveLernpfad, onDone, draft = null, drafts = null }) {
   const { dialog, esc, toast, pickFile } = H, copy = !a.own;
   let src = null; if (!copy) { try { src = await load(); } catch (er) { toast('⚠ ' + esc(er.message)); return; } }
   const orig = copy ? a.html : src.doc.html, oldM = readManifest(orig).m || a.m || { events: [] }, versions = copy ? [] : (src.doc.versions || []);
   let cur = copy ? setManifest(orig, { name: `${oldM.name} (eigene)`.slice(0, 60) }) : orig; // die aktuelle Fassung (geprüft oder Ausgang)
   let promptBase = cur, res = null, changed = copy, note = copy ? 'eigene Kopie' : '';
+  let draftId = draft?.lpid || null, dTimer = null, curRes = null, restoring = false, fin = false; // Entwurf der Änderung (siehe dsave)
   const kb = h => Math.round(new Blob([h]).size / 1024);
   const d = dialog(`✎ ${esc(oldM.icon || '🧩')} ${esc(oldM.name)} ${copy ? '– als eigene Kopie anpassen' : 'anpassen'}`, `<div class="pa-steps">
     ${copy ? '<p class="help">Eingebaute Apps bleiben für alle unverändert – du passt eine <b>eigene Kopie</b> an, die nur du siehst.</p>' : ''}
     <div class="ed-tabs" role="tablist"><button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button><button class="btn sm" data-tab="st">📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length})</button>` : ''}</div>
     <div data-p="ki">
       <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
-      <div class="btns" style="justify-content:flex-start"><button class="btn" id="ecopy">📋 Prompt kopieren</button><span class="help" id="esize"></span></div>
+      <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="ecopy">✨ KI-Prompt generieren</button><button class="btn" id="echeck" title="Die KI gleicht die ganze App mit allen Regeln von probe ab und passt nur an, was nicht passt – z. B. für Apps, die vor neuen Regeln gebaut wurden">🔎 Prüf-Prompt</button><span class="help" id="esize"></span></div>
+      <p class="help" id="edraft"></p>
       <p class="help">Der Prompt enthält den <b>vollständigen Code</b> der App. Die KI ändert nur die nötigen Stellen und antwortet mit kurzen <b>Änderungsblöcken</b> statt mit der ganzen Datei – das geht schneller und kostet weniger. probe setzt die Blöcke in den Code ein.</p>
       <label class="f">Antwort der KI<textarea id="eh" rows="6" class="mono" spellcheck="false" placeholder="&lt;&lt;&lt;&lt;&lt;&lt;&lt; SUCHEN … ======= … &gt;&gt;&gt;&gt;&gt;&gt;&gt; ERSETZEN   – oder die komplette HTML-Datei"></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="efile">⤒ HTML-Datei wählen</button><button class="btn" id="eapply">Übernehmen und prüfen</button></div>
@@ -161,23 +165,39 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     <div data-p="ver" hidden>${versions.map((v, i) => `<div class="pa-ver"><span>${new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}${v.v ? ` · Version ${esc(v.v)}` : ''}${v.note ? ` · ${esc(v.note)}` : ''}</span><button class="btn sm" data-ver="${i}">↶ wiederherstellen</button></div>`).join('')}
       <p class="help">Beim Speichern bleiben die letzten 5 Fassungen erhalten.</p></div>
     <div id="eres"></div><div class="err" id="err"></div>
-    <div class="btns"><button class="btn" id="ecmp" disabled>👁 Vorher / Nachher</button><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true });
+    <div class="btns"><button class="btn ghost danger" id="edel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn" id="ecmp" disabled>👁 Vorher / Nachher</button><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
+    onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } });
   const E = s => $(s, d.el);
   const fillSt = () => { const m = readManifest(cur).m || {}; E('#sn').value = m.name || ''; E('#si').value = m.icon || ''; const sf = E('#sf'); if (m.fach && ![...sf.options].some(o => o.value === m.fach)) sf.add(new Option(m.fach, m.fach)); sf.value = m.fach || ''; /* auch „Natur und Technik, Biologie“ */ E('#sj').value = m.jg || ''; E('#sb').value = m.beschreibung || ''; E('#sr').value = m.regeln || ''; };
   const size = () => { E('#esize').textContent = `Prompt mit dem ganzen Code (${kb(cur)} KB)`; };
   fillSt(); size();
   d.el.addEventListener('click', ev => { const t = ev.target.closest('[data-tab]'); if (!t) return; $$('[data-tab]', d.el).forEach(b => b.setAttribute('aria-pressed', b === t)); $$('[data-p]', d.el).forEach(p => { p.hidden = p.dataset.p !== t.dataset.tab; }); });
   const copyText = async (p, msg) => { try { await navigator.clipboard.writeText(p); toast(msg); } catch (e) { E('#eh').value = p; toast('Kopieren ging nicht – der Prompt steht im Antwort-Feld.'); } };
-  E('#ecopy').onclick = () => { if (!E('#ew').value.trim()) { E('#ew').focus(); toast('Beschreibe zuerst, was sich ändern soll.'); return; } promptBase = cur; copyText(appEditPrompt(cur, E('#ew').value), '📋 Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); };
+  /* Entwurf der Änderung (eigene Ablage, form 'app', draft 'aenderung'): Wunsch, eingefügte Antwort, geprüfte Fassung – bis zum Speichern.
+     Die bisherige Fassung der App bleibt so lange unverändert nutzbar. */
+  const dsave = async () => {
+    if (!drafts || fin) return; clearTimeout(dTimer); dTimer = null;
+    const doc = { form: 'app', draft: 'aenderung', target: a.id, title: `${oldM.name} – Änderung`, at: Date.now(), wish: E('#ew').value, answer: E('#eh').value,
+      cur: cur === orig ? null : cur, base: promptBase === orig ? null : promptBase === cur ? '=cur' : promptBase, note };
+    try { draftId = await drafts.save(draftId, doc); dropCache(); E('#edraft').textContent = '💾 Entwurf gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' – die bisherige Fassung bleibt nutzbar, bis du speicherst. Weiter geht es später mit „✎ Bearbeiten“.'; E('#edel').hidden = false; }
+    catch (er) { E('#edraft').textContent = '⚠ Entwurf nicht gespeichert: ' + er.message; }
+  };
+  E('#ew').addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
+  E('#eh').addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
+  E('#edel').onclick = async () => { if (!confirm('Entwurf verwerfen? Änderungswunsch, eingefügte Antwort und ungespeicherte Änderungen sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
+  E('#ecopy').onclick = () => { if (!E('#ew').value.trim()) { E('#ew').focus(); toast('Beschreibe zuerst, was sich ändern soll.'); return; } promptBase = cur; copyText(appEditPrompt(cur, E('#ew').value), '📋 Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); dsave(); };
+  // Prüf-Prompt: das vollständige Regelwerk, das Ergebnis des probe-Checks und der Code (der Check läuft beim Öffnen im Hintergrund)
+  const bgCheck = () => { const h = cur; checkApp(h).then(r => { if (cur === h) curRes = r; }).catch(() => { }); };
+  E('#echeck').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, curRes), '📋 Prüf-Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); dsave(); };
   /** neue Fassung prüfen und anzeigen */
   const take = async (html, what) => {
     E('#eres').innerHTML = '<p class="help">prüft …</p>'; E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
-    const r = await checkApp(html); cur = html; changed = true; note = what; res = r; size();
+    const r = await checkApp(html); cur = html; changed = true; note = what; res = curRes = r; size(); if (drafts && !restoring) dsave(); // auch eine geprüfte, noch nicht gespeicherte Fassung bleibt im Entwurf
     const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
     E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.errors.length || r.warnings.length ? '<div class="btns" style="justify-content:flex-start"><button class="btn" id="efix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, die Antwort wieder oben einfügen</span></div>' : ''}`;
-    const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); };
+    const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); dsave(); };
     E('#go').disabled = !r.ok; E('#ecmp').disabled = false; fillSt();
   };
   const answer = () => {
@@ -209,6 +229,14 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   };
   d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-ver]'); if (b) { const v = versions[+b.dataset.ver]; take(v.html, 'Fassung vom ' + new Date(v.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })); } });
   E('#ecmp').onclick = () => compareApps(H, orig, cur);
+  // Entwurf wiederherstellen
+  if (draft) {
+    const D = draft.doc; E('#ew').value = D.wish || ''; E('#eh').value = D.answer || '';
+    E('#edraft').textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ' – die bisherige Fassung bleibt nutzbar, bis du speicherst.'; E('#edel').hidden = false;
+    if (D.cur) { restoring = true; await take(D.cur, D.note || 'Entwurf'); restoring = false; }
+    promptBase = D.base === '=cur' ? cur : D.base || orig;
+  }
+  if (!curRes) bgCheck();
   E('#go').onclick = async () => {
     if (!res?.ok || !changed) return; E('#go').disabled = true;
     const m = res.m, gone = oldM.events.map(e => e.name).filter(n => !m.events.some(e => e.name === n));
@@ -222,6 +250,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
         await save(src.id, { ...src.doc, form: 'app', title: m.name, html: cur, meta, versions: V });
       }
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; return; }
+    clearTimeout(dTimer); fin = true; if (draftId) try { await drafts.del(draftId); } catch (e) { }
     dropCache(); d.close(); toast(`✓ „${esc(m.name)}“ gespeichert`);
     if (!copy && lernpfade) relink(H, { appId: a.id, html: cur, m, gone, lernpfade, saveLernpfad });
     onDone?.();
@@ -271,8 +300,8 @@ export function watchPapp(H, { title, html, get, onClose }) {
 }
 
 /* ---------- Eigene probe-App ergänzen: beschreiben → Prompt für eine andere KI → HTML einfügen → probe-Check → speichern ---------- */
-export function ownAppDialog(H, { faecher = [], save, onDone }) {
-  const { dialog, esc, toast, pickFile } = H; let html = '', res = null;
+export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, drafts = null }) {
+  const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false;
   const d = dialog('＋ Eigene probe-App', `<div class="pa-steps">
     <p class="help">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
     <h3>1 · Beschreibe deine App</h3>
@@ -281,16 +310,31 @@ export function ownAppDialog(H, { faecher = [], save, onDone }) {
       <label class="f">Jahrgangsstufe<input type="text" id="aj" maxlength="10" placeholder="z. B. 5-7" inputmode="numeric"><span class="h">leer = alle</span></label></div>
     <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Eine Tier- und eine Pflanzenzelle beschriften: Karten mit Zellkern, Zellmembran … an die richtige Stelle ziehen; ein Tipp auf einen Teil zeigt seine Aufgabe."></textarea></label>
     <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. Farben wie im Schulbuch, große Schrift, keine Punkte"></textarea></label>
-    <h3>2 · Prompt kopieren und in einer KI einfügen</h3>
-    <p class="help">Zum Beispiel in ByLKI, Claude oder ChatGPT. Die KI antwortet mit einer kompletten HTML-Datei.</p>
-    <div class="btns" style="justify-content:flex-start"><button class="btn" id="acopy">📋 Prompt kopieren</button></div>
+    <h3>2 · KI-Prompt generieren und in einer KI einfügen</h3>
+    <p class="help">Zum Beispiel in ByLKI, Claude oder ChatGPT. Die KI antwortet mit einer kompletten HTML-Datei. Das kann dauern – probe legt die App
+      dafür als <b>Entwurf</b> ab („In Bearbeitung“ bei den probe-Apps). Mit „Weiter bauen“ ist dieser Dialog später wieder ausgefüllt da, auch nach dem Abmelden.</p>
+    <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="acopy">✨ KI-Prompt generieren</button><span class="help" id="adraft"></span></div>
     <h3>3 · Antwort der KI einfügen und prüfen</h3>
     <textarea id="ah" rows="6" class="mono" placeholder="&lt;!doctype html&gt; … (die ganze Antwort der KI)" spellcheck="false"></textarea>
     <div class="btns" style="justify-content:flex-start"><button class="btn" id="afile">⤒ HTML-Datei wählen</button><button class="btn" id="acheck">🔎 probe-Check</button></div>
     <div id="ares"></div>
-    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true });
+    <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="adel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
+    onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } }); // beim Schließen: Entwurf sichern, Liste zeigt „In Bearbeitung“
   const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: $('#af', d.el).value, jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim() });
-  $('#acopy', d.el).onclick = async () => { const p = prompt(); try { await navigator.clipboard.writeText(p); toast('📋 Prompt kopiert – jetzt in der KI einfügen'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld unten.'); } };
+  // Entwurf: verschlüsselt wie jede eigene App, aber noch nicht nutzbar (form 'app', draft 'neu')
+  const v = s => $(s, d.el).value;
+  const dsave = async () => {
+    if (!drafts || fin) return; clearTimeout(dTimer); dTimer = null;
+    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: v('#af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: v('#ah') };
+    try { draftId = await drafts.save(draftId, doc); dropCache(); $('#adraft', d.el).textContent = '💾 Entwurf gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); $('#adel', d.el).hidden = false; }
+    catch (er) { $('#adraft', d.el).textContent = '⚠ Entwurf nicht gespeichert: ' + er.message; }
+  };
+  d.el.addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
+  if (draft) { const I = draft.doc.info || {}, sf = $('#af', d.el); $('#an', d.el).value = I.name || ''; if (I.fach && ![...sf.options].some(o => o.value === I.fach)) sf.add(new Option(I.fach, I.fach)); sf.value = I.fach || ''; $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; $('#ah', d.el).value = draft.doc.answer || '';
+    $('#adraft', d.el).textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
+  $('#adel', d.el).hidden = !draftId;
+  $('#adel', d.el).onclick = async () => { if (!confirm('Entwurf verwerfen? Die Angaben und die eingefügte Antwort sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
+  $('#acopy', d.el).onclick = async () => { if (!v('#ab').trim()) { $('#ab', d.el).focus(); toast('Beschreibe zuerst, was die Schüler in der App tun sollen.'); return; } const p = prompt(); dsave(); try { await navigator.clipboard.writeText(p); toast('📋 Prompt kopiert – jetzt in der KI einfügen'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld unten.'); } };
   $('#afile', d.el).onclick = () => pickFile('.html,.htm,text/html', async f => { $('#ah', d.el).value = await f.text(); run(); });
   const run = async () => {
     html = $('#ah', d.el).value.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
@@ -299,14 +343,17 @@ export function ownAppDialog(H, { faecher = [], save, onDone }) {
     $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
       ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
+    if (draftId) dsave(); // eingefügte Antwort im Entwurf merken
     const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };
     $('#go', d.el).disabled = !res.ok;
   };
   $('#acheck', d.el).onclick = run;
+  if (draft?.doc.answer?.trim()) run(); // Entwurf mit eingefügter Antwort: gleich wieder prüfen
   $('#go', d.el).onclick = async () => {
     if (!res?.ok) return; $('#go', d.el).disabled = true;
-    try { await save({ form: 'app', title: res.m.name, html, meta: res.m.fach ? { fach: res.m.fach.split(',')[0].trim() } : {} }); dropCache(); d.close(); toast(`✓ „${esc(res.m.name)}“ gespeichert – jetzt einen Lernpfad dazu bauen`); onDone?.(); }
-    catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
+    clearTimeout(dTimer); fin = true;
+    try { await save({ form: 'app', title: res.m.name, html, meta: res.m.fach ? { fach: res.m.fach.split(',')[0].trim() } : {} }, draftId); dropCache(); /* aus dem Entwurf wird die App (dieselbe Ablage) */ d.close(); toast(`✓ „${esc(res.m.name)}“ gespeichert – jetzt einen Lernpfad dazu bauen`); onDone?.(); }
+    catch (er) { fin = false; $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
 export { appFitsFach, appFitsJg };
