@@ -1,4 +1,4 @@
-// probe – Modul „Klassen“: Klassen der Lehrkraft (Name + Fach + Namensliste), gruppiert nach Namen (8a Physik und 8a Mathe in einer Zeile),
+// probe – Modul „Kurse“ (früher „Klassen“): Kurse der Lehrkraft (Name + Fach + Namensliste), gruppiert nach Namen (8a Physik und 8a Mathe in einer Zeile),
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
 import { keepSids, loadClass } from './klassen.js';
@@ -50,13 +50,13 @@ export async function viewKlassen(H) {
   const row = ([k, L]) => `<section class="card kl-row">
     <div class="bar kl-head"><h3>${esc(L[0].name)}</h3>${coHtml('n' + k)}<span class="sp"></span><button class="btn sm" data-kf="${L[0].id}" title="Die ${esc(L[0].name)} in einem weiteren Fach">＋ Fach</button></div>
     <div class="kl-fs">${L.map(c => card(c)).join('')}</div></section>`;
-  main.innerHTML = `<h1>Klassen</h1><p class="sub">Schuljahr ${esc(S.sj)} · deine Klassen mit Prüfungen, Unterricht und Coaching auf einen Blick <span class="c-lock">🔒 Namen nur für dich lesbar</span></p>
-    <div class="bar"><select id="sj" style="width:auto">${(C.schuljahre || [S.sj]).map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neuk">＋ Neue Klasse</button></div>
+  main.innerHTML = `<h1>Kurse</h1><p class="sub">Schuljahr ${esc(S.sj)} · deine Kurse mit Prüfungen, Unterricht und Coaching auf einen Blick <span class="c-lock">🔒 Namen nur für dich lesbar</span></p>
+    <div class="bar"><select id="sj" style="width:auto">${(C.schuljahre || [S.sj]).map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neuk">＋ Neuer Kurs</button></div>
     ${groups.size || kurse.length || loose.length ? `
-      ${groups.size ? `<h2>Meine Klassen</h2>${[...groups].map(row).join('')}` : ''}
+      ${groups.size ? `<h2>Meine Kurse</h2>${[...groups].map(row).join('')}` : ''}
       ${kurse.length ? `<h2>Oberstufenkurse</h2><section class="card kl-row"><div class="kl-fs">${kurse.map(c => card(c, true)).join('')}</div></section>` : ''}
       ${onC && loose.length ? `<h2>Coachings ohne Klasse</h2><div class="kl-line">${loose.map(co => `<a class="chip kl-co" href="#/c/${co.id}">🦉 ${esc(co.klasse)} · ${esc(co.titel || 'Coaching')}</a>`).join('')}</div>` : ''}`
-    : `<div class="empty"><h2>Noch keine Klasse in ${esc(S.sj)}</h2><p>Lege zuerst deine Klassen an – Name, Fach und Namensliste. Unterrichtest du eine Klasse in zwei Fächern, legst du sie zweimal an (die Namen übernimmst du dabei aus der ersten). Danach planst du für sie Prüfungen, Unterricht und Coachings.</p><button class="btn pri" id="neuk2">＋ Erste Klasse anlegen</button></div>`}`;
+    : `<div class="empty"><h2>Noch kein Kurs in ${esc(S.sj)}</h2><p>Lege zuerst deine Kurse an – Klasse, Fach und Namensliste (z. B. 8a Physik). Unterrichtest du eine Klasse in zwei Fächern, legst du zwei Kurse an (die Namen übernimmst du dabei aus dem ersten). Danach planst du für sie Prüfungen, Unterricht und Coachings.</p><button class="btn pri" id="neuk2">＋ Ersten Kurs anlegen</button></div>`}`;
   const again = () => viewKlassen(H);
   $('#sj').onchange = e => { S.sj = e.target.value; again(); };
   $('#neuk').onclick = () => classForm(H, null, { onSaved: again });
@@ -114,14 +114,14 @@ export async function classForm(H, D, preset = {}) {
   const [C, CL] = await Promise.all([api('catalog'), otherClasses(H, c?.id)]), F = [...(C.faecher || [])];
   const fid = c?.fach_id ?? preset.fach_id ?? ''; if (fid && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: c?.fach || preset.fach || '?' });
   const names = (D?.roster || preset.roster || []).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
-  const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neue Klasse', `
+  const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neuer Kurs', `
     <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<label class="ck kl-ob"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label></div>
-    <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege sie zweimal an.')}
+    <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege zwei Kurse an.')}
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
     ${field('Schüler:innen', `<textarea id="cl" rows="8" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.')}
     ${namesToolsHtml(H, CL)}
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
-    <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Klasse anlegen'}</button></div>`, { wide: true });
+    <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   namesTools(H, d.el, { ta: $('#cl', d.el) });
   $('#ob', d.el).onchange = e => { $('#obh', d.el).hidden = !e.target.checked; };
   if (preset.from && !names) { const s = $('.nm-from', d.el); if (s && [...s.options].some(o => +o.value === +preset.from)) setTimeout(() => { s.value = String(preset.from); s.dispatchEvent(new Event('change')); }, 150); } // „＋ Fach“: Namen der Klasse anbieten
@@ -142,6 +142,6 @@ export async function classForm(H, D, preset = {}) {
 const done = (H, r, preset, msg) => { H.toast(msg, 5000); if (preset.onSaved) preset.onSaved(r.class); else if (location.hash === '#/klassen') viewKlassen(H); else location.hash = '#/klassen'; };
 /** Hinweis, wenn eine Prüfung oder ein Unterricht ohne Klasse angelegt werden soll */
 export function needClass(H, was = 'eine Prüfung') {
-  const d = H.dialog('Zuerst eine Klasse', `<p>Du musst unter <b>„Klassen“</b> erst eine Klasse anlegen – dann kannst du für sie ${was} planen.</p><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Zu den Klassen</button></div>`);
+  const d = H.dialog('Zuerst ein Kurs', `<p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du für ihn ${was} planen.</p><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Zu den Kursen</button></div>`);
   $('#go', d.el).onclick = () => { d.close(); location.hash = '#/klassen'; };
 }

@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 37;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 38;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -566,6 +566,25 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE uprogress ADD COLUMN mine_enc TEXT;
         PRAGMA user_version = 37;
+        SQL);
+    }
+    if ($v < 38) { // SOL: Lernplan einer Klasse (classes.kind = 'sol'), Lehrkräfte-Schlüssel, Lehrkräfte der Klasse mit Kurs und Teilgruppe
+        $pdo->exec(<<<SQL
+        -- classes.kind (seit v31, Standard 'fach' = Kurs): 'sol' = Lernplan einer Klasse (Eigentümer = Klassleitung)
+        ALTER TABLE classes ADD COLUMN sol_key_tk TEXT;              -- Klassenschlüssel (wie im QR-Code), mit dem Lehrkräfte-Schlüssel verschlüsselt
+        ALTER TABLE classes ADD COLUMN sol_roster_tk TEXT;           -- Namensliste, mit dem Lehrkräfte-Schlüssel verschlüsselt
+        CREATE TABLE sol_tkid (scope INTEGER PRIMARY KEY, kid TEXT NOT NULL, created INTEGER NOT NULL);   -- scope 0 = Schule, sonst Demo-Konto
+        CREATE TABLE sol_tkey (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, kid TEXT NOT NULL, key_enc TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE sol_members (
+            id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            label TEXT, role TEXT NOT NULL DEFAULT 'fl', status TEXT NOT NULL DEFAULT 'aktiv', seen INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL   -- label: nur Demo
+        );
+        CREATE UNIQUE INDEX sol_members_u ON sol_members(class_id, user_id);
+        CREATE TABLE sol_links (
+            id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES sol_members(id) ON DELETE CASCADE, kurs_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+            fach TEXT NOT NULL DEFAULT '', sids TEXT, created INTEGER NOT NULL   -- sids: JSON-Liste (Teilgruppe) oder NULL = alle Kinder
+        );
+        PRAGMA user_version = 38;
         SQL);
     }
 }

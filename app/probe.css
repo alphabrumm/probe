@@ -518,3 +518,13 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-anns { display: grid; gap: 4px; margin: 6px 0 8px; }
 .u-ann { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--a1) 8%, transparent); }
 .u-ann .u-annt { flex: 1 1 240px; }
+/* SOL – Lernpläne der Klassen */
+.sol-jg h3 { margin: 0 0 6px; font-size: .95rem; color: var(--ink-2); }
+.sol-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+.sol-line:first-of-type { border-top: 0; }
+.sol-line a { text-decoration: none; min-width: 3em; }
+.sol-off td { opacity: .55; }
+.sol-kids { display: flex; flex-wrap: wrap; gap: 6px; }
+.sol-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; max-height: 320px; overflow: auto; padding: 6px 2px; }
+.sol-who { border: 0; padding: 0; margin: 10px 0; }
+.sol-who legend { font-weight: 600; margin-bottom: 4px; }

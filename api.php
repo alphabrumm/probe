@@ -119,8 +119,8 @@ function ufields(array $u): array {
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
-const PREFS = ['pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
-const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
+const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS_ON = ['pruefungen', 'coaching', 'sol']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
@@ -162,7 +162,7 @@ function exam_fachschaft(array $e): string {
 /** Schüler-Gerät im Modul Unterricht: Geräteschlüssel prüfen (gesperrte Geräte abweisen) */
 function ucoupling(array $in): array {
     $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
-    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
+    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
         if ($m->fetchColumn()) fail('Diese Kopplung ist jetzt im Symbol „PathFinder“ auf dem Home-Bildschirm. Öffne den Player bitte nur noch dort.', 401);
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
@@ -183,10 +183,22 @@ function exam_meta(array $e): array {
         'teilnehmer' => (int)(db()->query('SELECT COUNT(*) FROM participants WHERE exam_id = ' . (int)$e['id'])->fetchColumn())];
 }
 /* Klassen */
+function sol_scope(array $u): int { return $u['is_demo'] ? (int)$u['id'] : 0; } // Demo-Konten bekommen nie den Schlüssel der Schule
+/** Lernplan, den diese Lehrkraft sehen darf (echte nur für echte Konten, Demo nur für das eigene Demo-Konto) */
+function sol_plan(array $u, int $id): array {
+    $st = db()->prepare("SELECT c.*, o.is_demo AS odemo, o.pub_key AS opub FROM classes c JOIN users o ON o.id = c.owner_id WHERE c.id = ? AND c.kind = 'sol'"); $st->execute([$id]);
+    $c = $st->fetch() ?: fail('Lernplan nicht gefunden', 404);
+    if ($u['is_demo'] ? (int)$c['owner_id'] !== (int)$u['id'] : (int)$c['odemo']) fail('Lernplan nicht gefunden', 404);
+    return $c;
+}
+function sol_me(int $cid, int $uid): ?array { $st = db()->prepare('SELECT * FROM sol_members WHERE class_id = ? AND user_id = ?'); $st->execute([$cid, $uid]); return $st->fetch() ?: null; }
+function sol_kl(array $u, int $cid): void { $m = sol_me($cid, (int)$u['id']); if (!$m || $m['role'] !== 'kl' || $m['status'] !== 'aktiv') fail('Nur für die Klassleitung', 403); }
+function sol_sids($x): ?string { if ($x === null) return null; if (!is_array($x) || count($x) > 300) fail('Auswahl ungültig'); $L = [];
+    foreach ($x as $s) { if (!is_string($s) || !preg_match('~^[A-Za-z0-9_-]{1,40}$~', $s)) fail('Auswahl ungültig'); $L[] = $s; } return json_encode(array_values(array_unique($L))); }
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
 function class_for(array $u, string $sj, string $klasse, int $fid): ?array {
-    $st = db()->prepare("SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? AND name = ? COLLATE NOCASE AND (fach_id = ? OR fach_id IS NULL) ORDER BY (fach_id IS NULL), id LIMIT 1");
+    $st = db()->prepare("SELECT * FROM classes WHERE owner_id = ? AND kind <> 'sol' AND schuljahr = ? AND name = ? COLLATE NOCASE AND (fach_id = ? OR fach_id IS NULL) ORDER BY (fach_id IS NULL), id LIMIT 1");
     $st->execute([$u['id'], $sj, trim($klasse), $fid]); return $st->fetch() ?: null;
 }
 /** Jede Prüfung gehört zu einer Klasse (Name + Fach im Schuljahr): fehlt sie, wird sie angelegt – mit der Namensliste der Prüfung, falls die Klasse noch keine hat */
@@ -367,9 +379,10 @@ case 'status': {
     demo_cleanup(); $n = (int)db()->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn();
     $u = $uid ? user($uid) : null;
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
-    $ro = 0; $cr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
-        $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); } // „Mir zuteilen“-Anfragen an mich
-    out(['resp_open' => $ro, 'c_req' => $cr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
+    $ro = 0; $cr = 0; $sr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
+        $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); // „Mir zuteilen“-Anfragen an mich
+        $q = db()->prepare("SELECT COUNT(*) FROM sol_members m JOIN sol_members k ON k.class_id = m.class_id AND k.user_id = ? AND k.role = 'kl' AND k.status = 'aktiv' WHERE m.seen = 0 AND m.role = 'fl' AND m.status = 'aktiv'"); $q->execute([$u['id']]); $sr = (int)$q->fetchColumn(); } // SOL: neu eingetragene Lehrkräfte (für Klassleitungen)
+    out(['resp_open' => $ro, 'c_req' => $cr, 'sol_req' => $sr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
         'https' => $GLOBALS['https']]);
 }
 case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigenem Passwort und Schlüsseln
@@ -446,6 +459,7 @@ case 'setup_keys': { // erstes Anmelden mit Startpasswort: eigenes Passwort und 
     } else {
         foreach (['pub_key', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
         $pdo = db(); $pdo->beginTransaction();
+        if ($u['pub_key']) $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); // Lehrkräfte-Schlüssel war für die alten Schlüssel verschlüsselt – bekommt sie neu
         if ($u['pub_key']) { $pdo->prepare('DELETE FROM exams WHERE owner_id = ?')->execute([$u['id']]); $pdo->prepare('UPDATE users SET demo = 0 WHERE id = ?')->execute([$u['id']]); } // alte Daten sind ohne Schlüssel unlesbar; Beispiele neu anlegen
         $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0 WHERE id = ?')
             ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], $u['id']]);
@@ -792,7 +806,7 @@ case 'exam_save': { // Rahmenbedingungen anlegen oder ändern
 /* ---------- Klassen: Lerngruppen der Lehrkraft (Name im Klartext wie bei Prüfungen, Namensliste verschlüsselt) ---------- */
 case 'cl_list': {
     $u = teacher(); $sj = str($in, 'schuljahr', 9); ensure_classes($u);
-    $st = db()->prepare('SELECT * FROM classes WHERE owner_id = ?' . ($sj ? ' AND schuljahr = ?' : '') . ' ORDER BY name'); $st->execute($sj ? [$u['id'], $sj] : [$u['id']]);
+    $st = db()->prepare('SELECT * FROM classes WHERE owner_id = ? AND kind <> \'sol\'' . ($sj ? ' AND schuljahr = ?' : '') . ' ORDER BY name'); $st->execute($sj ? [$u['id'], $sj] : [$u['id']]);
     out(['classes' => array_map('class_meta', $st->fetchAll())]);
 }
 case 'cl_get': { // Klasse mit Namensliste und ihren Prüfungen (mit verschlüsselter Notenübersicht)
@@ -824,7 +838,7 @@ case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
 }
 case 'cl_overview': { // Modul „Klassen“: alle Klassen des Schuljahres mit Prüfungen, Unterrichtseinheiten und Coachings
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); ensure_classes($u); $pdo = db();
-    $st = $pdo->prepare('SELECT * FROM classes WHERE owner_id = ? AND schuljahr = ? ORDER BY name COLLATE NOCASE, fach'); $st->execute([$u['id'], $sj]); $C = $st->fetchAll();
+    $st = $pdo->prepare('SELECT * FROM classes WHERE owner_id = ? AND kind <> \'sol\' AND schuljahr = ? ORDER BY name COLLATE NOCASE, fach'); $st->execute([$u['id'], $sj]); $C = $st->fetchAll();
     $ids = array_map(fn($c) => (int)$c['id'], $C) ?: [0]; $in_ = implode(',', $ids);
     $E = $pdo->query("SELECT id, class_id, art, datum, titel, status, fach FROM exams WHERE owner_id = " . (int)$u['id'] . " AND class_id IN ($in_) ORDER BY datum, id")->fetchAll();
     $N = $pdo->query("SELECT id, class_id, title, form, status, started FROM units WHERE class_id IN ($in_) ORDER BY started DESC")->fetchAll();
@@ -1514,11 +1528,144 @@ case 'lps_state': { // übernommen bzw. ausgeblendet
     db()->prepare('UPDATE lpshare_keys SET state = ? WHERE share_id = ? AND user_id = ?')->execute([$s, (int)($in['id'] ?? 0), $u['id']]); out([]);
 }
 case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
+/* ---------- SOL: Lernplan einer Klasse (classes.kind = 'sol'), Lehrkräfte-Schlüssel, Lehrkräfte der Klasse ---------- */
+case 'sol_key': { // mein Lehrkräfte-Schlüssel (für meinen öffentlichen Schlüssel verschlüsselt) und wer ihn noch braucht
+    $u = teacher(); $pdo = db(); $sc = sol_scope($u);
+    $k = $pdo->prepare('SELECT kid FROM sol_tkid WHERE scope = ?'); $k->execute([$sc]); $kid = $k->fetchColumn() ?: null;
+    $m = $pdo->prepare('SELECT kid, key_enc FROM sol_tkey WHERE user_id = ?'); $m->execute([$u['id']]); $m = $m->fetch() ?: null;
+    if ($m && $m['kid'] !== $kid) { $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); $m = null; }
+    $pend = [];
+    if ($m && !$sc) { $st = $pdo->query('SELECT id, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id NOT IN (SELECT user_id FROM sol_tkey) ORDER BY id LIMIT 40'); $pend = $st->fetchAll(); }
+    out(['kid' => $kid, 'key_enc' => $m['key_enc'] ?? null, 'pending' => $pend]);
+}
+case 'sol_key_init': { // erste Lehrkraft erzeugt den Schlüssel im Browser; kommen zwei gleichzeitig, gilt der erste
+    $u = teacher(); $pdo = db(); $sc = sol_scope($u); $kid = str($in, 'kid', 40, true); $ke = str($in, 'key_enc', 4000, true);
+    if (!preg_match('~^[A-Za-z0-9_-]{8,40}$~', $kid)) fail('Schlüssel ungültig');
+    $pdo->prepare('INSERT OR IGNORE INTO sol_tkid (scope, kid, created) VALUES (?,?,?)')->execute([$sc, $kid, time()]);
+    $k = $pdo->prepare('SELECT kid FROM sol_tkid WHERE scope = ?'); $k->execute([$sc]);
+    if ($k->fetchColumn() !== $kid) out(['taken' => true]);
+    $pdo->prepare('INSERT OR REPLACE INTO sol_tkey (user_id, kid, key_enc, created) VALUES (?,?,?,?)')->execute([$u['id'], $kid, $ke, time()]);
+    out(['ok' => true]);
+}
+case 'sol_key_give': { // Lehrkräfte-Schlüssel an Kolleginnen und Kollegen weitergeben (nur an echte Konten ohne Schlüssel)
+    $u = teacher(); $pdo = db(); if (sol_scope($u)) out(['n' => 0]);
+    $m = $pdo->prepare('SELECT t.kid FROM sol_tkey t JOIN sol_tkid i ON i.scope = 0 AND i.kid = t.kid WHERE t.user_id = ?'); $m->execute([$u['id']]); $kid = $m->fetchColumn() ?: fail('Du hast den Schlüssel selbst noch nicht', 403);
+    $n = 0; $ok = $pdo->prepare('SELECT 1 FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL');
+    foreach (array_slice((array)($in['items'] ?? []), 0, 40) as $x) {
+        $id = (int)($x['user_id'] ?? 0); $ke = str($x, 'key_enc', 4000, true); $ok->execute([$id]); if (!$ok->fetchColumn()) continue;
+        $n += $pdo->prepare('INSERT OR IGNORE INTO sol_tkey (user_id, kid, key_enc, created) VALUES (?,?,?,?)')->execute([$id, $kid, $ke, time()]) ? 1 : 0;
+    }
+    out(['n' => $n]);
+}
+case 'sol_key_drop': { $u = teacher(); db()->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); out([]); } // ließ sich nicht öffnen (z. B. neue Schlüssel)
+case 'sol_list': { // Lernpläne des Schuljahres mit Klassleitungen, Zahl der Kinder und Lehrkräfte, meine Rolle
+    $u = teacher(); $pdo = db(); $sj = str($in, 'schuljahr', 9) ?: schuljahr();
+    $vis = $u['is_demo'] ? 'c.owner_id = ' . (int)$u['id'] : 'o.is_demo = 0';
+    $st = $pdo->prepare("SELECT c.id, c.name, c.roster_n, c.owner_id, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
+        FROM classes c JOIN users o ON o.id = c.owner_id WHERE c.kind = 'sol' AND c.schuljahr = ? AND $vis ORDER BY c.name COLLATE NOCASE"); $st->execute([$sj]); $C = $st->fetchAll();
+    $ids = implode(',', array_map(fn($c) => (int)$c['id'], $C) ?: [0]);
+    $M = $pdo->query("SELECT m.id, m.class_id, m.user_id, m.role, m.status, m.seen, COALESCE(u.kuerzel, m.label) AS kuerzel, u.name FROM sol_members m LEFT JOIN users u ON u.id = m.user_id WHERE m.class_id IN ($ids) ORDER BY m.role DESC, m.created")->fetchAll();
+    $Lk = $pdo->query("SELECT l.member_id, l.fach, l.sids IS NOT NULL AS part, json_array_length(COALESCE(l.sids, '[]')) AS n, k.name AS kurs, k.fach AS kfach FROM sol_links l JOIN sol_members m ON m.id = l.member_id LEFT JOIN classes k ON k.id = l.kurs_id WHERE m.class_id IN ($ids)")->fetchAll();
+    out(['schuljahr' => $sj, 'items' => array_map(function ($c) use ($M, $Lk, $u) {
+        $mm = array_values(array_filter($M, fn($m) => (int)$m['class_id'] === (int)$c['id'])); $me = null; foreach ($mm as $m) if ((int)$m['user_id'] === (int)$u['id']) $me = $m;
+        $kl = $me && $me['role'] === 'kl' && $me['status'] === 'aktiv';
+        $mine = $me ? array_values(array_map(fn($l) => ['fach' => $l['fach'], 'part' => (bool)$l['part'], 'n' => (int)$l['n'], 'kurs' => $l['kurs'] ? $l['kurs'] . ($l['kfach'] ? ' ' . $l['kfach'] : '') : null], array_filter($Lk, fn($l) => (int)$l['member_id'] === (int)$me['id']))) : [];
+        return ['id' => (int)$c['id'], 'name' => $c['name'], 'roster_n' => (int)$c['roster_n'], 'paired' => (int)$c['paired'],
+            'kl' => array_values(array_map(fn($m) => $m['kuerzel'], array_filter($mm, fn($m) => $m['role'] === 'kl' && $m['status'] === 'aktiv'))),
+            'teachers' => count(array_filter($mm, fn($m) => $m['status'] === 'aktiv')), 'me' => $me ? ['role' => $me['role'], 'status' => $me['status'], 'links' => $mine] : null,
+            'new' => $kl ? count(array_filter($mm, fn($m) => $m['role'] === 'fl' && $m['status'] === 'aktiv' && !(int)$m['seen'])) : 0];
+    }, $C)]);
+}
+case 'sol_create': { // Klassleitung legt den Lernplan ihrer Klasse an (Schlüssel und Namensliste kommen verschlüsselt aus dem Browser)
+    $u = teacher(); $pdo = db(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); $name = str($in, 'name', 20, true); $now = time();
+    $vis = $u['is_demo'] ? 'c.owner_id = ' . (int)$u['id'] : 'o.is_demo = 0';
+    $d = $pdo->prepare("SELECT COALESCE((SELECT GROUP_CONCAT(COALESCE(x.kuerzel, m.label), ', ') FROM sol_members m LEFT JOIN users x ON x.id = m.user_id WHERE m.class_id = c.id AND m.role = 'kl'), '') FROM classes c JOIN users o ON o.id = c.owner_id WHERE c.kind = 'sol' AND c.schuljahr = ? AND c.name = ? COLLATE NOCASE AND $vis");
+    $d->execute([$sj, $name]); $dup = $d->fetchColumn();
+    if ($dup !== false) fail("Für die $name gibt es schon einen Lernplan" . ($dup ? " (Klassleitung $dup)" : '') . '.', 409);
+    $other = $u['is_demo'] && !empty($in['demo_kl']) ? str($in, 'demo_kl', 40) : ''; // Demo: Lernplan einer anderen (erfundenen) Klassleitung
+    $pdo->beginTransaction();
+    $pdo->prepare("INSERT INTO classes (owner_id, schuljahr, name, fach, roster_enc, roster_n, gewicht, oberstufe, created, updated, kind, ukey_enc, sol_key_tk, sol_roster_tk) VALUES (?,?,?,'',?,?,2,0,?,?,'sol',?,?,?)")
+        ->execute([$u['id'], $sj, $name, blob($in, 'roster_enc', 600_000), max(0, min(200, (int)($in['roster_n'] ?? 0))), $now, $now, str($in, 'ukey_enc', 4000, true), str($in, 'sol_key_tk', 4000, true), blob($in, 'sol_roster_tk', 600_000)]);
+    $id = (int)$pdo->lastInsertId();
+    if ($other) $pdo->prepare("INSERT INTO sol_members (class_id, user_id, label, role, status, seen, created) VALUES (?, NULL, ?, 'kl', 'aktiv', 1, ?)")->execute([$id, $other, $now]);
+    else $pdo->prepare("INSERT INTO sol_members (class_id, user_id, role, status, seen, created) VALUES (?, ?, 'kl', 'aktiv', 1, ?)")->execute([$id, $u['id'], $now]);
+    $pdo->commit(); out(['id' => $id]);
+}
+case 'sol_get': { // ein Lernplan: Schlüssel und Namensliste (Lehrkräfte-Schlüssel), Lehrkräfte mit Kursen und Teilgruppen, Kopplung
+    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']);
+    $act = $me && $me['status'] === 'aktiv';
+    $M = $pdo->prepare("SELECT m.id, m.user_id, m.role, m.status, m.seen, m.created, COALESCE(x.kuerzel, m.label) AS kuerzel, x.name FROM sol_members m LEFT JOIN users x ON x.id = m.user_id WHERE m.class_id = ? ORDER BY m.role DESC, m.created"); $M->execute([$c['id']]); $M = $M->fetchAll();
+    $L = $pdo->prepare('SELECT l.id, l.member_id, l.kurs_id, l.fach, l.sids, k.name AS kurs, k.fach AS kfach FROM sol_links l JOIN sol_members m ON m.id = l.member_id LEFT JOIN classes k ON k.id = l.kurs_id WHERE m.class_id = ? ORDER BY l.created'); $L->execute([$c['id']]); $L = $L->fetchAll();
+    $P = $pdo->prepare('SELECT sid, MAX(last_seen) AS seen FROM ucouplings WHERE class_id = ? AND token_hash IS NOT NULL AND revoked = 0 GROUP BY sid'); $P->execute([$c['id']]);
+    out(['plan' => ['id' => (int)$c['id'], 'name' => $c['name'], 'schuljahr' => $c['schuljahr'], 'roster_n' => (int)$c['roster_n'], 'owner' => (int)$c['owner_id'] === (int)$u['id'], 'owner_pub' => $c['opub']],
+        'sol_key_tk' => $c['sol_key_tk'], 'sol_roster_tk' => $c['sol_roster_tk'], 'me' => $me ? ['id' => (int)$me['id'], 'role' => $me['role'], 'status' => $me['status']] : null,
+        'members' => array_map(fn($m) => ['id' => (int)$m['id'], 'kuerzel' => $m['kuerzel'], 'name' => $m['name'], 'role' => $m['role'], 'status' => $m['status'], 'seen' => (bool)$m['seen'], 'created' => (int)$m['created'], 'self' => (int)$m['user_id'] === (int)$u['id'],
+            'links' => array_values(array_map(fn($l) => ['id' => (int)$l['id'], 'kurs_id' => $l['kurs_id'] ? (int)$l['kurs_id'] : null, 'kurs' => $l['kurs'] ? $l['kurs'] . ($l['kfach'] ? ' ' . $l['kfach'] : '') : null, 'fach' => $l['fach'],
+                'n' => $l['sids'] === null ? null : count(json_decode($l['sids'], true) ?: []), 'sids' => $act || (int)$m['user_id'] === (int)$u['id'] ? json_decode((string)$l['sids'], true) : null], array_filter($L, fn($l) => (int)$l['member_id'] === (int)$m['id'])))], $M),
+        'paired' => $act ? $P->fetchAll(PDO::FETCH_KEY_PAIR) : count($P->fetchAll())]);
+}
+case 'sol_join': { // „Ich unterrichte hier“ (ohne Bestätigung; die Klassleitung kann widersprechen) – je Kurs eine Verbindung mit Fach und Teilgruppe
+    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time(); $me = sol_me((int)$c['id'], (int)$u['id']);
+    if ($me && $me['status'] !== 'aktiv') fail('Die Klassleitung hat dich aus diesem Lernplan ausgetragen. Wende dich an sie, wenn du doch hier unterrichtest.', 403);
+    $kid = (int)($in['kurs_id'] ?? 0) ?: null; $fach = str($in, 'fach', 60); $sids = sol_sids($in['sids'] ?? null);
+    if ($kid) { $k = own_class($u, $kid); if ($k['kind'] === 'sol') fail('Kurs ungültig'); if ($fach === '') $fach = (string)$k['fach']; }
+    $pdo->beginTransaction();
+    if (!$me) { $pdo->prepare("INSERT INTO sol_members (class_id, user_id, role, status, seen, created) VALUES (?, ?, 'fl', 'aktiv', 0, ?)")->execute([$c['id'], $u['id'], $now]); $mid = (int)$pdo->lastInsertId(); } else $mid = (int)$me['id'];
+    $lid = (int)($in['link_id'] ?? 0);
+    if (!$lid && $kid) { $q = $pdo->prepare('SELECT id FROM sol_links WHERE member_id = ? AND kurs_id = ?'); $q->execute([$mid, $kid]); $lid = (int)$q->fetchColumn(); }
+    if ($lid) { $q = $pdo->prepare('UPDATE sol_links SET kurs_id = ?, fach = ?, sids = ? WHERE id = ? AND member_id = ?'); $q->execute([$kid, $fach, $sids, $lid, $mid]); if (!$q->rowCount()) fail('Verbindung nicht gefunden', 404); }
+    else $pdo->prepare('INSERT INTO sol_links (member_id, kurs_id, fach, sids, created) VALUES (?,?,?,?,?)')->execute([$mid, $kid, $fach, $sids, $now]);
+    $pdo->commit(); out(['ok' => true]);
+}
+case 'sol_unlink': { // eigene Verbindung (Kurs) lösen; ohne Verbindung bin ich nicht mehr eingetragen (außer als Klassleitung)
+    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']) ?: fail('Nicht eingetragen', 404);
+    $pdo->prepare('DELETE FROM sol_links WHERE id = ? AND member_id = ?')->execute([(int)($in['link_id'] ?? 0), $me['id']]);
+    $n = $pdo->prepare('SELECT COUNT(*) FROM sol_links WHERE member_id = ?'); $n->execute([$me['id']]);
+    if (!(int)$n->fetchColumn() && $me['role'] !== 'kl' && $me['status'] === 'aktiv') $pdo->prepare('DELETE FROM sol_members WHERE id = ?')->execute([$me['id']]);
+    out([]);
+}
+case 'sol_member': { // Klassleitung: austragen (bleibt gesperrt, bis sie wieder freigibt), freigeben, zweite Klassleitung, gesehen
+    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); sol_kl($u, (int)$c['id']); $op = (string)($in['op'] ?? '');
+    if ($op === 'seen') { $pdo->prepare('UPDATE sol_members SET seen = 1 WHERE class_id = ?')->execute([$c['id']]); out([]); }
+    if ($op === 'add_kl') {
+        $x = user((int)($in['user_id'] ?? 0)); if (!$x || $x['is_demo'] || $x['must_setup'] || !$x['pub_key']) fail('Lehrkraft nicht gefunden', 404);
+        $m = sol_me((int)$c['id'], (int)$x['id']);
+        if ($m) $pdo->prepare("UPDATE sol_members SET role = 'kl', status = 'aktiv', seen = 1 WHERE id = ?")->execute([$m['id']]);
+        else $pdo->prepare("INSERT INTO sol_members (class_id, user_id, role, status, seen, created) VALUES (?, ?, 'kl', 'aktiv', 1, ?)")->execute([$c['id'], $x['id'], time()]);
+        out([]);
+    }
+    $st = $pdo->prepare('SELECT * FROM sol_members WHERE id = ? AND class_id = ?'); $st->execute([(int)($in['member_id'] ?? 0), $c['id']]); $m = $st->fetch() ?: fail('Lehrkraft nicht gefunden', 404);
+    if ((int)$m['user_id'] === (int)$u['id']) fail('Dich selbst kannst du hier nicht austragen.');
+    if ($op === 'sperren') $pdo->prepare("UPDATE sol_members SET status = 'gesperrt', role = 'fl', seen = 1 WHERE id = ?")->execute([$m['id']]);
+    elseif ($op === 'freigeben') { $pdo->prepare('DELETE FROM sol_members WHERE id = ? AND NOT EXISTS (SELECT 1 FROM sol_links WHERE member_id = ?)')->execute([$m['id'], $m['id']]); $pdo->prepare("UPDATE sol_members SET status = 'aktiv', seen = 1 WHERE id = ?")->execute([$m['id']]); }
+    else fail('Unbekannt');
+    out([]);
+}
+case 'sol_roster': { // Klassleitung: Namensliste ändern (für die Lehrkräfte und für die Eigentümerin der Kopplung verschlüsselt)
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); sol_kl($u, (int)$c['id']);
+    db()->prepare('UPDATE classes SET sol_roster_tk = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, name = COALESCE(?, name), updated = ? WHERE id = ?')
+        ->execute([blob($in, 'sol_roster_tk', 600_000) ?? fail('Namensliste fehlt'), blob($in, 'roster_enc', 600_000), max(0, min(200, (int)($in['roster_n'] ?? 0))), str($in, 'name', 20) ?: null, time(), $c['id']]);
+    out([]);
+}
+case 'sol_delete': { // nur die Klassleitung, der die Kopplung gehört
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); if ((int)$c['owner_id'] !== (int)$u['id']) fail('Nur die Klassleitung, die den Lernplan angelegt hat', 403);
+    db()->prepare('DELETE FROM classes WHERE id = ?')->execute([$c['id']]); out([]);
+}
+case 'sol_demo': { // Demo-Modus: erfundene Lehrkräfte mit Fach und Teilgruppe in einen eigenen Lernplan setzen
+    $u = teacher(); if (!$u['is_demo']) fail('Nur im Demo-Modus', 403); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time();
+    foreach (array_slice((array)($in['members'] ?? []), 0, 12) as $i => $x) {
+        $pdo->prepare('INSERT INTO sol_members (class_id, user_id, label, role, status, seen, created) VALUES (?, NULL, ?, ?, ?, ?, ?)')
+            ->execute([$c['id'], str($x, 'label', 40, true), ($x['role'] ?? '') === 'kl' ? 'kl' : 'fl', ($x['status'] ?? '') === 'gesperrt' ? 'gesperrt' : 'aktiv', !empty($x['seen']) ? 1 : 0, $now - 3600 * (12 - $i)]);
+        $mid = (int)$pdo->lastInsertId();
+        if (!empty($x['fach'])) $pdo->prepare('INSERT INTO sol_links (member_id, kurs_id, fach, sids, created) VALUES (?, NULL, ?, ?, ?)')->execute([$mid, str($x, 'fach', 60), sol_sids($x['sids'] ?? null), $now]);
+    }
+    out([]);
+}
 case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler und laufender Einheiten
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr();
     $st = db()->prepare("SELECT c.id, c.name, c.fach, c.roster_n, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired,
         (SELECT COUNT(*) FROM units n WHERE n.class_id = c.id AND n.status = 'laeuft') AS running, (SELECT COUNT(*) FROM units n WHERE n.class_id = c.id) AS units
-        FROM classes c WHERE c.owner_id = ? AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
+        FROM classes c WHERE c.owner_id = ? AND c.kind <> 'sol' AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
     $st->execute([$u['id'], $sj]); out(['schuljahr' => $sj, 'items' => $st->fetchAll()]);
 }
 case 'ut_class': {
@@ -1526,7 +1673,7 @@ case 'ut_class': {
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
     $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]);
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
-    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => $n->fetchAll(), 'now' => time()]);
+    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => $n->fetchAll(), 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -1773,7 +1920,7 @@ case 'ut_join': { // Tafel-QR-Code mit PIN einlösen → Geräteschlüssel; der 
     throttle('t', 120); $pdo = db(); $sec = str($in, 'secret', 80, true);
     $st = $pdo->prepare('SELECT c.*, u.pub_key, u.kuerzel FROM classes c JOIN users u ON u.id = c.owner_id WHERE c.id = ? AND c.tafel_hash = ?'); $st->execute([(int)($in['class'] ?? 0), hash('sha256', $sec)]); $c = $st->fetch();
     if (!$c || (int)$c['tafel_until'] < time()) { throttle_fail('t'); fail('Dieser Tafel-Code gilt nicht mehr. Bitte deine Lehrkraft, ihn neu zu zeigen.', 403); }
-    if ($a === 'ut_tafel_info') out(['class' => ['name' => $c['name'], 'fach' => $c['fach']], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key']]);
+    if ($a === 'ut_tafel_info') out(['class' => ['name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind']], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key']]);
     if (!hash_equals((string)$c['tafel_pin'], hash('sha256', $sec . '|' . str($in, 'pin', 12, true)))) {
         throttle_fail('t');
         $f = (int)$c['tafel_fails'] + 1; // zu viele falsche PINs: Code verfällt (die Lehrkraft zeigt einen neuen)
@@ -1820,7 +1967,7 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     if (!$exam) { $q = $pdo->prepare('SELECT app_id, doc_enc, updated FROM capps WHERE class_id = ?'); $q->execute([$k['class_id']]);
         foreach ($q->fetchAll() as $y) $A[] = ['id' => $y['app_id'], 'v' => (int)$y['updated']] + (in_array($y['app_id'] . ':' . $y['updated'], $ha, true) ? [] : ['doc_enc' => $y['doc_enc']]); }
     $q = $pdo->prepare("SELECT id, local_id, kind, status, decided, hash, reply_enc FROM ushare WHERE class_id = ? AND sid = ? AND created > ? ORDER BY id"); $q->execute([$k['class_id'], $k['sid'], time() - 120 * 86400]);
-    out(['class' => ['name' => $k['name'], 'fach' => $k['fach']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    out(['class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

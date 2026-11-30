@@ -45,3 +45,4 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 /* Ansage der Lehrkraft: springt von selbst auf, über allem (auch über JPad und Apps) */
 .u-annpop { z-index: 2000; }
 .u-annpop .u-anntext { font-size: 1.2em; line-height: 1.45; margin: 10px 0 6px; white-space: normal; }
+.u-sol { border-left: 4px solid var(--a1, #1d2a5c); }

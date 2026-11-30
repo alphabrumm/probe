@@ -119,14 +119,16 @@ const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
+const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
 async function drawHome(msg = '') {
   KL = await allK(); PL = await allP().catch(() => []);
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
-  if (k) return drawClass(k, msg);
+  if (k && !isSol(k)) return drawClass(k, msg);
   home.innerHTML = `${TITLE}${msg}
     ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${MOVE ? INSTALL : ''}
-    <div class="u-tiles">${KL.map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
+    ${KL.filter(isSol).map(k => { const I = INFO.get(k.c); return `<div class="u-cl u-sol"><h2>Mein Lernplan${I?.class ? ' · ' + esc(I.class.name) : ''}</h2><p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p></div>`; }).join('')}
+    <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
       return `<button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>`; }).join('')}</div>
@@ -586,7 +588,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
   else if (location.hash) history.replaceState(null, '', location.pathname);
   await prepMove();
   if (next?.c != null) { VIEW.c = next.c; history.replaceState(null, '', here()); history.pushState({ c: next.c }, '', here()); }
-  else if ((await allK()).length === 1) { /* eine Klasse: gleich hinein */ VIEW.c = (await allK())[0].c; history.replaceState(null, '', here()); history.pushState({ c: VIEW.c }, '', here()); }
+  else if ((await allK()).length === 1 && !isSol((await allK())[0])) { /* eine Klasse: gleich hinein */ VIEW.c = (await allK())[0].c; history.replaceState(null, '', here()); history.pushState({ c: VIEW.c }, '', here()); }
   await drawHome(msg); await pollAll(); await drawHome(msg); startPoll();
   if (next?.p) openProject(next.p);
 })();

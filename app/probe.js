@@ -56,7 +56,7 @@ async function boot() {
   if (!window.isSecureContext || !crypto?.subtle) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe braucht HTTPS</h2><p>Die Verschlüsselung funktioniert im Browser nur auf sicheren Seiten. Rufe probe mit <b>https://</b> auf${location.protocol === 'http:' ? ` – also <a href="${location.href.replace(/^http:/, 'https:')}">${location.href.replace(/^http:/, 'https:').replace(/[?#].*$/, '')}</a>` : ''}. Falls das nicht geht: beim Hoster für diese (Sub-)Domain ein SSL-Zertifikat einschalten.</p></div></div>`; return; }
   let st;
   try { st = await api('status'); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe ist nicht erreichbar</h2><p class="err">${esc(e.message)}</p></div></div>`; return; }
-  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0;
+  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.solReq = st.sol_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
   if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(); }
@@ -84,11 +84,11 @@ function drawNav() {
   const n = $('#topnav'); if (!n) return;
   if (!S.user || !S.priv) { n.innerHTML = ''; return; }
   const h = location.hash.replace(/^#/, '') || '/';
-  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
+  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
   const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`, sep = '<span class="nsep" aria-hidden="true"></span>';
   const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
   n.innerHTML = [
-    [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Klassen'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
+    [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
     <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
@@ -106,7 +106,7 @@ function drawWho() {
       <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'gelb') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
       <fieldset class="prefs mods"><legend>Module</legend>
         <p class="help" style="margin:2px 0 4px">Bereiche im oberen Menü – ein- oder ausschalten (Daten bleiben erhalten).</p>
-        ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
+        ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['sol', 'SOL', 'Lernpläne der Klassen: Aufträge aller Lehrkräfte für selbst organisiertes Lernen (für Klassleitungen und alle, die in einer Klasse unterrichten)'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges im Kurs starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
           ['coaching', 'Coaching', 'verschlüsselte Coaching-Gespräche und Fragebögen zu einzelnen Schülern']]
           .map(([k, t, h]) => `<label class="pref"><input type="checkbox" data-pref="${k}"${S.user.prefs?.[k] ? ' checked' : ''}><span><b>${t}</b><small>${h}</small></span></label>`).join('')}
         ${S.user.fachleitung?.length ? `<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Respizienz</b><small>gehört zur Fachleitung (${S.user.fachleitung.map(f => esc(f.name)).join(', ')}) – immer an</small></span></label>` : ''}
@@ -138,6 +138,7 @@ function route() {
   drawWho();
   const h = location.hash.replace(/^#/, '') || '/';
   let m;
+  if (!S.cHint) { import('./sol.js').then(M => M.keyTick(helpers())).catch(() => { }); } // SOL: Lehrkräfte-Schlüssel an neue Kolleg:innen weitergeben
   if (!S.cHint) { S.cHint = true; cleanLocal(); coachingHint(helpers()).then(() => talksHint(helpers())); } // nach der Anmeldung: Editor-Reste (Klartext mit Lösungen) entfernen, Coaching-Hinweise und -Zwischenstände // Coaching: ab 15. Juli bei jeder Anmeldung an Export/Löschen erinnern
   if (S.user.demo || S.demoTried || (S.user.prefs || {}).pruefungen === false) welcome(); // beim ersten Login erst nach den Beispielprüfungen
   if (h === '/admin' && S.user.is_admin) return viewAdmin();
@@ -145,6 +146,8 @@ function route() {
   if ((m = h.match(/^\/c\/(\d+)$/))) { stopLive(); return viewCoaching(helpers(), +m[1]); }
   if (h === '/berater' && (S.user.is_berater || S.user.is_demo)) { stopLive(); return viewBerater(helpers()); }
   if ((m = h.match(/^\/k\/(\d+)$/))) { stopLive(); return viewClass(helpers(), +m[1]); }
+  if (h === '/sol') { stopLive(); return import('./sol.js').then(M => M.viewSol(helpers())); }
+  if ((m = h.match(/^\/sol\/(\d+)$/))) { stopLive(); return import('./sol.js').then(M => M.viewPlan(helpers(), +m[1])); }
   if (h === '/klassen') { stopLive(); return import('./kmodul.js').then(M => M.viewKlassen(helpers())); }
   if (h === '/notizen' || h === '/gespraeche') { stopLive(); return viewTalks(helpers()); }
   if (h === '/umfragen') { stopLive(); return viewSurveyList(helpers()); }
@@ -170,7 +173,7 @@ function welcome(force = false) {
   const step = (ic, t, p) => `<div class="wk-step"><span class="ic">${ic}</span><div><b>${t}</b><p>${p}</p></div></div>`;
   const PAGES = [
     step('👋', 'Willkommen bei probe', 'probe ist deine Plattform für <b>digitale Prüfungen</b> und <b>interaktiven Unterricht</b> am iPad. Namen, Antworten und Noten werden in deinem Browser verschlüsselt – nur du kannst sie lesen.'),
-    step('🏫', 'Zuerst: deine Klassen', 'Lege unter <b>„Klassen“</b> deine Klassen an – Name, Fach und Namensliste (z. B. 8a Physik). Namen liest du aus der Schulverwaltung ein, auch aus mehreren Listen (Mischklassen). Oberstufenkurse kennzeichnest du mit einem Häkchen. Danach planst du für diese Klassen Prüfungen und Unterricht.'),
+    step('🏫', 'Zuerst: deine Kurse', 'Lege unter <b>„Kurse“</b> deine Kurse an – Klasse, Fach und Namensliste (z. B. 8a Physik). Namen liest du aus der Schulverwaltung ein, auch aus mehreren Listen (Mischklassen). Oberstufenkurse kennzeichnest du mit einem Häkchen. Danach planst du für diese Kurse Prüfungen und Unterricht.'),
     step('▶️', 'Unterricht', `Starte interaktive Lerneinheiten – Lernpfade und Challenges – in einer Klasse. Du siehst jederzeit live, wie weit jede:r ist, und kannst gezielt betreuen.${P.unterricht ? '' : ' <i>Das Modul „Unterricht“ schaltest du über deinen Namen oben rechts ein.</i>'}`)
       + step('📝', 'Prüfungen', 'Plane digitale Prüfungen für deine Klassen. Während der Prüfung gibt es keine Rückmeldung; bewertet wird nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von dir mit Erwartungshorizont.'),
     step('📱', 'Schüler brauchen keine Logins', 'Sie koppeln ihr iPad per <b>QR-Code</b>: an eine Prüfung oder einmal an ihre Fachklasse bzw. ihren Kurs für den Unterricht.')
@@ -181,7 +184,7 @@ function welcome(force = false) {
   const draw = () => {
     const last = i === PAGES.length - 1;
     $('#wk', d.el).innerHTML = `${PAGES[i]}<div class="wk-dots">${PAGES.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="btns">${i ? '<button class="btn" data-w="-1">‹ Zurück</button>' : ''}<span class="sp" style="flex:1"></span>${last ? '<button class="btn" data-w="look">Erst umsehen</button><button class="btn pri" data-w="klasse">＋ Erste Klasse anlegen</button>' : '<button class="btn pri" data-w="1">Weiter ›</button>'}</div>`;
+      <div class="btns">${i ? '<button class="btn" data-w="-1">‹ Zurück</button>' : ''}<span class="sp" style="flex:1"></span>${last ? '<button class="btn" data-w="look">Erst umsehen</button><button class="btn pri" data-w="klasse">＋ Ersten Kurs anlegen</button>' : '<button class="btn pri" data-w="1">Weiter ›</button>'}</div>`;
   };
   draw();
   d.el.addEventListener('click', async e => {
@@ -200,6 +203,7 @@ async function demos(force) {
     const { seedDemos } = await import('./demo.js');
     const made = await withBusy('Beispielprüfungen werden angelegt …', () => seedDemos({ api, K, S }, force));
     S.user.demo = true;
+    if (S.user.is_demo) try { await (await import('./sol.js')).seedSolDemo(helpers()); } catch (er) { } // Demo: Lernpläne 7d (du bist Klassleitung), 7a, 7b, 8c
     if (made) toast(force ? '✓ Beispielprüfungen 7d, 7p und 6a neu angelegt' : '👋 Zum Ausprobieren: drei Beispielprüfungen – Physik 7d (schon geschrieben), Physik 7p und Englisch 6a (vorbereitet)', 7000);
   } catch (er) { toast('⚠ Beispielprüfungen: ' + esc(er.message), 5000); }
 }
@@ -391,7 +395,7 @@ async function viewDashboard() {
   main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
     <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
     ${CL.length || lk.length ? cls + rest + (L.some(e => archivable(e) || e.resp) ? legendHtml() : '')
-      : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch keine Klasse und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Klassen“</a> zuerst deine Klassen an (Name, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
+      : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };
   $('#einl').onclick = () => importExams(helpers(), () => viewDashboard());
   $('#arch') && ($('#arch').onclick = async () => { if (await archiveExams(helpers(), L.filter(archivable), { label: `aus dem Schuljahr ${S.sj}` })) viewDashboard(); });
@@ -434,7 +438,7 @@ async function examForm(e, cls = null) {
   const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, skala: 'noten' };
   const d = dialog(e ? 'Rahmenbedingungen' : cls ? `Neue Prüfung · ${esc(cls.name)}` : 'Neue Prüfung', `
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
-    <div class="row">${field('Klasse', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
+    <div class="row">${field('Kurs', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
     <span id="faW">${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</span></div>
     <div class="row">${field('Datum', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
     <div class="row">${field('Bearbeitungszeit (Minuten)', `<input type="number" id="du" min="0" max="600" inputmode="numeric" value="${v.dauer || ''}" placeholder="20">`, 'Leer = ohne Countdown.')}

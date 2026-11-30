@@ -141,6 +141,26 @@ Konto-Menü → „Farbe“: Gelb (Standard, dunkelblau auf Gelb), Blau, Nachtbl
 und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, Tab und links im eingebauten PathFinder; Schülerseiten zeigen das gelbe Standard-Symbol). Gespeichert am Konto
 (`prefs.theme`); `app/theme-boot.js` merkt sich nur den Namen auf dem Gerät, damit beim Laden nichts aufflackert.
 
+## Modul SOL (selbst organisiertes Lernen) – Schritt 1: Grundgerüst
+
+`app/sol.js`, DB v38 (`classes.kind = 'sol'`, `sol_tkid`, `sol_tkey`, `sol_members`, `sol_links`), Aktionen `sol_*`. Im Konto-Menü unter „Module“ (Standard an).
+
+* **Begriffe:** *Klasse* = Schülergruppe (z. B. 7d) mit 1–2 Klassleitungen; *Kurs* = bisherige „Klasse“ in probe (z. B. 7d Physik) – das Modul heißt jetzt „Kurse“.
+  Je Klasse ein **Lernplan** (bei den Kindern „Mein Lernplan“ oben in PathFinder Play).
+* **Anlegen** nur durch die Klassleitung („＋ Lernplan anlegen“, Häkchen „Ich bin Klassleitung“, Namensliste wie bei Kursen; ein Lernplan je Klasse und Schuljahr).
+  Gekoppelt wird wie im Unterricht („▦ Kinder koppeln“ → persönliche QR-Codes oder Tafel-QR-Code); die Seite ist die Kursseite ohne Unterricht.
+  „＋ Zweite Klassleitung“ verwaltet mit (Namensliste, Lehrkräfte); die Kopplung bleibt bei der Klassleitung, die angelegt hat.
+* **Lehrkräfte tragen sich selbst ein** („Ich unterrichte hier“, ohne Bestätigung): je Kurs (oder Fach ohne Kurs) mit „alle Kinder“ oder einer Teilgruppe;
+  Kinder aus dem eigenen Kurs werden über gleiche Namen vorausgewählt. Die Klassleitung sieht „neu“ (Zähler an der Kachel und im Menü, `status` → `sol_req`)
+  und kann **widersprechen**: ausgetragen, bis sie wieder freigibt (selbst eintragen geht dann nicht).
+* **Schlüssel:** ein *Lehrkräfte-Schlüssel* für die ganze Schule – die erste Lehrkraft, die SOL öffnet, erzeugt ihn im Browser; weitergegeben wird er von Browser
+  zu Browser (jede angemeldete Lehrkraft mit Schlüssel verschlüsselt ihn für Kolleg:innen ohne Schlüssel mit deren öffentlichem Schlüssel; nach neuem
+  Startpasswort mit neuen Schlüsseln bekommt man ihn neu). Demo-Konten haben einen eigenen und sehen nur ihre eigenen Lernpläne. Je Lernplan: Klassenschlüssel
+  (wie im QR-Code der Kinder) und Namensliste, beide mit dem Lehrkräfte-Schlüssel verschlüsselt – die Namen nie mit dem Klassenschlüssel.
+* **Demo-Modus:** Lernplan 7d (Klassleitung = Demo-Lehrkraft) mit erfundenen Lehrkräften (Deutsch, Mathematik, Englisch, Religion als Teilgruppen, 2 „neu“),
+  dazu 7a, 7b und 8c anderer Klassleitungen.
+* Noch nicht: Aufträge (Schritt 2), Board der Kinder (Schritt 3), Vertretung/Wochenstreifen (Schritt 4).
+
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,
@@ -189,7 +209,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   nur für die Lehrkraft verschlüsselt an den Server (`ucouplings.name_enc`). Genaue Namenstreffer ordnet probe beim Öffnen der Klasse selbst
   zu, sonst „⇄ Namen zuordnen“ (Vorschläge wie bei Prüfungen, `names.js`) oder „in die Namensliste aufnehmen“; Kopplungen, Bearbeitungsstände
   und Empfängerlisten wandern mit (`ut_merge`). Datenbank v24.
-* **Unterrichtseinheit:** „＋ Lernpfad starten“ (ganze Klasse oder Auswahl) – der Lernpfad wird mit dem Klassenschlüssel verschlüsselt
+* **Unterrichtseinheit:** „▶ Unterricht starten“ (ganze Klasse oder Auswahl) – der Lernpfad wird mit dem Klassenschlüssel verschlüsselt
   und erscheint auf den gekoppelten Geräten (Abfrage alle 10 s). Er läuft über mehrere Stunden, bis die Lehrkraft „Beenden“ tippt
   (wieder öffnen möglich). Schüler senden ihren Stand nur bei Änderungen (gebündelt, für die Lehrkraft verschlüsselt) plus
   Lebenszeichen alle 45 s; „Abgeben“ markiert die Abgabe. PathFinder meldet den Stand über `host.onProgress` (Kurzfassung je Station).
