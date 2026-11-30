@@ -175,7 +175,7 @@ function solCol(t, now) { if (t.state === 'erledigt') return 'arch'; if (t.due *
 function solCard(k, t, now) {
   const d = SOLD.get(`${k.c}:${t.id}:${t.updated}`) || {}, over = t.due * 1000 < now, done = t.state === 'erledigt', lost = !done && over && !t.late_ok;
   const badge = done ? (t.at > t.due ? `<span class="u-sb late">✓ ${fmtLate(t.at - t.due)}</span>` : '<span class="u-sb ok">✓ erledigt</span>') : lost ? '<span class="u-sb bad">nicht erledigt</span>' : over ? '<span class="u-sb bad">überfällig</span>' : '';
-  return `<button class="u-sc${done || lost ? ' arch' : ''}" data-sol="${k.c}:${t.id}">${fachTag(d.f)}<b>${esc(d.t || 'Auftrag')}</b><span class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min</span>${badge}</button>`;
+  return `<button class="u-sc${done || lost ? ' arch' : ''}" data-sol="${k.c}:${t.id}">${fachTag(d.f)}<b>${esc(d.t || 'Auftrag')}</b>${t.unit ? '<span class="u-sb">▶ Lernpfad</span>' : ''}<span class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min</span>${badge}</button>`;
 }
 function solBoard(k) {
   const I = INFO.get(k.c), T = I?.sol || [], now = solNow(I), col = c => T.filter(t => solCol(t, now) === c);
@@ -197,10 +197,13 @@ function solOpen(c, id) {
     ${d.x ? `<p class="u-soltext">${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}
     ${(d.l || []).length ? `<div class="u-sollinks">${d.l.map(l => `<a class="btn alt" href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t || l.u)}</a>`).join('')}</div>` : ''}
     ${done ? `<p class="u-sb ${t.at > t.due ? 'late' : 'ok'}">✓ erledigt${t.at > t.due ? ' – ' + fmtLate(t.at - t.due) : ''}</p>` : locked ? '<p class="u-sb bad">nicht erledigt – die Fälligkeit ist vorbei</p>' : ''}
-    <div class="u-endbtns">${locked ? '' : done ? '<button data-st="arbeit" class="alt">Zurückholen</button>' : `${t.state === 'arbeit' ? '' : '<button data-st="arbeit" class="alt">Anfangen</button>'}<button data-st="erledigt">✓ Erledigt</button>`}<button data-e class="alt">Schließen</button></div></div>`;
+    ${t.unit ? `<p class="help">${done ? 'Abgegeben – damit ist der Auftrag erledigt.' : locked ? '' : 'Bearbeite den Lernpfad und tippe am Ende auf „Abgeben“ – dann ist der Auftrag erledigt.'}</p>` : ''}
+    <div class="u-endbtns">${t.unit ? `<button data-unit="${t.unit}" class="u-go">▶ ${locked || !I.units?.some(u => u.id === t.unit) ? 'Ansehen' : done ? 'Weiterarbeiten' : 'Öffnen'}</button>`
+      : locked ? '' : done ? '<button data-st="arbeit" class="alt">Zurückholen</button>' : `${t.state === 'arbeit' ? '' : '<button data-st="arbeit" class="alt">Anfangen</button>'}<button data-st="erledigt">✓ Erledigt</button>`}<button data-e class="alt">Schließen</button></div></div>`;
   document.body.appendChild(box);
   box.onclick = async ev => {
     if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
+    const un = ev.target.closest('[data-unit]'); if (un) { box.remove(); const id = +un.dataset.unit; openUnit(c, id, I.units?.some(u => u.id === id) ? 'live' : 'ro'); return; }
     const b = ev.target.closest('[data-st]'); if (!b) return; b.disabled = true;
     try { const r = await api('ut_sol_set', { token: k.token, task: t.id, state: b.dataset.st }); t.state = r.state; t.at = r.at; box.remove(); drawHome(); if (r.state === 'erledigt' && navigator.vibrate) try { navigator.vibrate(30); } catch (e) { } }
     catch (er) { b.disabled = false; alert(er.message); if (er.status === 409) { box.remove(); await pollAll(); drawHome(); } }
@@ -367,7 +370,7 @@ function drawP() {
 }
 function liveCheck(o) {
   if (o.mode !== 'live') return;
-  cur = { k: o.k, u: o.u, pub: o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
+  cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
   setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {

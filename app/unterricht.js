@@ -400,7 +400,9 @@ async function editLp(H, id, doc, start = {}) {
 }
 
 /* ---------- Ansagen an die Klasse (springen auf den Geräten von selbst auf) ---------- */
-const unitRows = (P, u) => { const M = P.prog.get(u.id) || new Map(); return P.roster.filter(r => forSid(u, r.sid) || M.has(r.sid)); };
+const rosterOf = (P, u) => u?.sol ? P.solRoster?.get(u.sol.plan) || [] : P.roster; // SOL-Einheit: Kinder aus dem Lernplan der Klasse
+const ukeyOf = async (H, P, u) => u?.sol ? P.solKey?.get(u.sol.plan) : classKey(H, P);
+const unitRows = (P, u) => { const M = P.prog.get(u.id) || new Map(); return rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid)); };
 /** gesendete Ansagen einer Einheit: Uhrzeit, an wen, gesehen x/y */
 function annList(H, P, u) {
   const A = (P.anns || []).filter(a => a.unit_id === u.id); if (!A.length) return '';
@@ -430,14 +432,14 @@ async function annDialog(H, P, uid) {
     const s = ev.target.closest('[data-asort]'); if (s) { const k = s.dataset.asort; srt = srt.k === k ? { k, d: -srt.d } : { k, d: 1 }; draw(); return; }
     const a = ev.target.closest('[data-aall]'); if (a) { sel.clear(); if (a.dataset.aall === '1') R.forEach(r => sel.add(r.sid)); draw(); return; }
     if (ev.target.closest('#go')) { const t = E('#at').value.trim(); if (!t) return; E('#go').disabled = true;
-      try { await api('ut_ann', { unit: u.id, text_enc: await K.sealExamDoc(await classKey(H, P), { t }), targets: some() ? [...sel] : null }); d.close(); toast(`📣 Ansage gesendet${some() ? ` an ${sel.size}` : ' an alle'}`); P.annSig = ''; await pull(H, P); drawLive(H, P); }
+      try { await api('ut_ann', { unit: u.id, text_enc: await K.sealExamDoc(await ukeyOf(H, P, u), { t }), targets: some() ? [...sel] : null }); d.close(); toast(`📣 Ansage gesendet${some() ? ` an ${sel.size}` : ' an alle'}`); P.annSig = ''; await pull(H, P); drawLive(H, P); }
       catch (er) { E('#err').textContent = er.message; upd(); } }
   });
 }
 /* ---------- laufende Einheit für die Klasse korrigieren (nur Lernpfad/Challenge, nie Prüfungen) ---------- */
 async function fixUnit(H, P, uid) {
   const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
-  let ck, old; try { ck = await classKey(H, P); old = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  let ck, old; try { ck = await ukeyOf(H, P, u); old = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
   const edit = start => editUnitDoc(H, start, async d => { if (d) await confirmFix(H, P, u, ck, old, d, edit); });
   edit(JSON.parse(JSON.stringify(old)));
 }
@@ -500,13 +502,21 @@ async function kiPromptDialog(H, id) {
   dl.el.querySelector('#go').onclick = async () => { try { await navigator.clipboard.writeText(d.prompt); toast('✓ Prompt kopiert'); dl.close(); } catch (er) { const t = dl.el.querySelector('textarea'); t.focus(); t.select(); toast('Markiert – jetzt kopieren (⌘C)'); } };
 }
 
+/** SOL-Einheiten im Kurs: Klassenschlüssel und Namensliste der Lernpläne (mit dem Lehrkräfte-Schlüssel) */
+async function solPlans(H, L) {
+  const solKey = new Map(), solRoster = new Map(), solName = new Map(); if (!L.length) return { solKey, solRoster, solName };
+  let tk = null; try { tk = await (await import('./sol.js')).teacherKey(H); } catch (e) { }
+  for (const p of L) { solName.set(p.id, p.name); if (!tk) continue; try { solKey.set(p.id, (await H.K.openExamDoc(tk, p.sol_key_tk)).k); solRoster.set(p.id, await H.K.openExamDoc(tk, p.sol_roster_tk)); } catch (e) { } }
+  return { solKey, solRoster, solName };
+}
 /* ---------- Klasse: laufende Einheiten (live), beendete, Bearbeitungsstatistik, Kopplung ---------- */
 export async function viewUClass(H, cid) {
   const { main, api, esc, S, K } = H;
   clearInterval(POLL); main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let D, R;
   try { [D, R] = await Promise.all([loadClass(H, cid), api('ut_class', { id: cid })]); } catch (er) { main.innerHTML = `<a class="back" href="#/unterricht">‹ Unterricht</a><p class="err">${esc(er.message)}</p>`; return; }
-  const P = { cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
+  const SOLP = await solPlans(H, R.sol_plans || []);
+  const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
@@ -553,7 +563,7 @@ async function pull(H, P) {
   }
   const sig = JSON.stringify((r.anns || []).map(a => [a.id, a.seen.length]));
   if (sig !== P.annSig) { P.annSig = sig; ch = true; P.anns = r.anns || []; P.annT = P.annT || new Map();
-    for (const a of P.anns) if (!P.annT.has(a.id)) try { P.annT.set(a.id, (await H.K.openExamDoc(await classKey(H, P), a.text_enc)).t || ''); } catch (er) { P.annT.set(a.id, '…'); } }
+    for (const a of P.anns) if (!P.annT.has(a.id)) try { P.annT.set(a.id, (await H.K.openExamDoc(await ukeyOf(H, P, P.units.find(u => u.id === a.unit_id)), a.text_enc)).t || ''); } catch (er) { P.annT.set(a.id, '…'); } }
   P.since = r.now - 1; return ch;
 }
 const ago = (now, t) => !t ? '–' : now - t < 75 ? 'gerade aktiv' : now - t < 3600 ? `vor ${Math.round((now - t) / 60)} min` : now - t < 86400 ? `vor ${Math.round((now - t) / 3600)} h` : new Date(t * 1000).toLocaleDateString('de-DE');
@@ -608,7 +618,7 @@ const UDONE_MAX = 10; // beendete Einheiten ohne „Ältere anzeigen“
 function unitInfo(P, u) {
   const M = P.prog.get(u.id) || new Map();
   if (u.form === 'jpad') return `${M.size} mit Code · ${[...M.values()].filter(x => x.run).length} ausgeführt`;
-  const n = P.roster.filter(r => forSid(u, r.sid)).length || M.size, sub = [...M.values()].filter(x => x.submitted).length, A = agg(P, u);
+  const n = rosterOf(P, u).filter(r => forSid(u, r.sid)).length || M.size, sub = [...M.values()].filter(x => x.submitted).length, A = agg(P, u);
   return `${sub}/${n} abgegeben${A ? ` · Ø ${A.avg} %` : ''}`;
 }
 const dShort = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
@@ -621,7 +631,7 @@ function unitCard(H, P, u) {
     : `<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
   return `<section class="card u-unit${live ? ' u-live' : ' u-done'}${open ? '' : ' u-closed'}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
-    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2><span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
+    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
     ${open ? `${annList(H, P, u)}${liveTable(H, P, u, !live)}` : ''}</section>`;
 }
 function runHtml(H, P) {
@@ -633,7 +643,7 @@ function runHtml(H, P) {
 }
 /** JPad-Einheit: wer arbeitet gerade, wie viel Code, letzter Programmlauf; 👁 Live-Ansicht */
 function jpadTable(H, P, u, frozen) {
-  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = P.roster.filter(r => forSid(u, r.sid) || M.has(r.sid));
+  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid));
   const act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, runs = [...M.values()].filter(x => x.run).length;
   const tm = t => t ? new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben Code geschrieben · ${runs} haben ihr Programm ausgeführt</p>
@@ -805,19 +815,19 @@ async function watchJPad(H, P, uid, sid) {
  *  Das Gerät zeigt solange „Deine Lehrkraft schaut zu“ und sendet schneller (ut_watch). */
 const DOCC = new Map(); // entschlüsselte Einheiten (nur im Speicher)
 async function watchApp(H, P, uid, sid) {
-  const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid), r = P.roster.find(x => x.sid === sid); if (!u || !r) return;
+  const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid), r = rosterOf(P, u).find(x => x.sid === sid); if (!u || !r) return;
   if (DOCC.uid !== H.S.user?.id) { DOCC.clear(); DOCC.uid = H.S.user?.id; } // nie Inhalte der vorigen Lehrkraft (Ab- und Anmelden ohne Neuladen)
-  let doc = DOCC.get(uid); if (!doc) try { doc = await K.openExamDoc(await classKey(H, P), (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); DOCC.set(uid, doc); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
-  const live = u.status === 'laeuft', ping = () => api('ut_watch', { id: P.cid, sid }).catch(() => { });
+  let doc = DOCC.get(uid); if (!doc) try { doc = await K.openExamDoc(await ukeyOf(H, P, u), (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); DOCC.set(uid, doc); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  const live = u.status === 'laeuft', wcid = u.sol ? u.sol.plan : P.cid, ping = () => api('ut_watch', { id: wcid, sid }).catch(() => { });
   if (live) ping();
   const iv = live ? setInterval(() => pull(H, P).catch(() => { }), 2000) : null, iw = live ? setInterval(ping, 15000) : null;
   const papp = u.form === 'papp', lp = papp ? doc.lernpfad : doc;
   // Kommentare wie bei JPad (uedit.comments_enc, Klassenschlüssel); „gelesen“ meldet das Gerät nicht – es zeigt den Punkt nur, bis die Person sie geöffnet hat
-  const ck = await classKey(H, P), loadCm = async () => { try { const E = await api('ut_edit', { unit: uid, sid, op: 'state' }); return E.comments_enc ? (await K.openExamDoc(ck, E.comments_enc)).list || [] : []; } catch (er) { return []; } };
+  const ck = await ukeyOf(H, P, u), loadCm = async () => { try { const E = await api('ut_edit', { unit: uid, sid, op: 'state' }); return E.comments_enc ? (await K.openExamDoc(ck, E.comments_enc)).list || [] : []; } catch (er) { return []; } };
   PA.watchLive(H, { title: `👁 ${r.v} ${r.n} · ${papp ? (doc.app?.m?.icon || '🧩') + ' ' : ''}${u.title || ''}`, live, app: papp ? doc.app : null, lernpfad: lp,
     get: () => P.prog.get(uid)?.get(sid), comments: loadCm,
     onComment: live ? async c => { const L = await loadCm(); L.push({ id: Math.random().toString(36).slice(2, 10), ...c, at: Date.now() }); await api('ut_edit', { unit: uid, sid, op: 'comments', comments_enc: await K.sealExamDoc(ck, { list: L.slice(-50) }) }); } : null,
-    onClose: () => { clearInterval(iv); clearInterval(iw); if (live) api('ut_watch', { id: P.cid, sid, off: 1 }).catch(() => { }); } });
+    onClose: () => { clearInterval(iv); clearInterval(iw); if (live) api('ut_watch', { id: wcid, sid, off: 1 }).catch(() => { }); } });
 }
 /** Kennzahlen einer Einheit über alle, die begonnen haben: Ø und bester Fortschritt, Ø Bearbeitungszeit */
 function agg(P, u) {
@@ -841,7 +851,7 @@ async function pubStats(H, P) {
 }
 function liveTable(H, P, u, frozen = false) {
   if (u.form === 'jpad') return jpadTable(H, P, u, frozen);
-  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = P.roster.filter(r => forSid(u, r.sid) || M.has(r.sid));
+  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid));
   const st = [...M.values()].find(x => x.sum?.st)?.sum.st || [];
   const sub = [...M.values()].filter(x => x.submitted).length, act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u);
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
@@ -871,7 +881,7 @@ function zeitDev(P, U, r) {
   return ` <span class="u-dt" title="Bearbeitungszeit im Schnitt im Vergleich zum Ø der Klasse">⏱ ${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)} %</span>`;
 }
 function statHtml(H, P) {
-  const { esc } = H, U = P.units.slice().reverse();
+  const { esc } = H, U = P.units.filter(u => !u.sol).slice().reverse();
   const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
   const avgOf = r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const RS = usorted(P.roster, 'stat', (r, k) => k === 'avg' ? avgOf(r) : k.startsWith('u:') ? pctOf(U.find(u => u.id === +k.slice(2)) || {}, r) : null);
@@ -912,7 +922,7 @@ async function onClick(H, P, ev) {
   if (b.dataset.uqr) return qrDialog(H, P, [b.dataset.uqr]);
   if (b.dataset.urev && confirm('Alle Geräte dieser Person abmelden? Sie braucht danach einen neuen QR-Code.')) { await api('ut_revoke', { id: P.cid, sid: b.dataset.urev }); return reload(H, P); }
 }
-async function reload(H, P) { const R = await H.api('ut_class', { id: P.cid }); Object.assign(P, { couplings: R.couplings, units: R.units, now: R.now, c: R.class }); if (!R.class.tafel_until) TAFEL.delete(P.cid); await loadSelfs(H, P, R); await pull(H, P); draw(H, P); }
+async function reload(H, P) { const R = await H.api('ut_class', { id: P.cid }); Object.assign(P, { couplings: R.couplings, units: R.units, now: R.now, c: R.class }, await solPlans(H, R.sol_plans || [])); if (!R.class.tafel_until) TAFEL.delete(P.cid); await loadSelfs(H, P, R); await pull(H, P); draw(H, P); }
 
 /* ---------- Tafel-QR-Code: gemeinsamer Code mit PIN (15 Minuten) für Schüler ohne persönlichen QR-Code ---------- */
 function tafelOn(P) {

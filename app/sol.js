@@ -106,8 +106,8 @@ export async function viewPlan(H, id) {
   main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let P, TK; try { [P, TK] = await Promise.all([getPlan(H, id), api('sol_tasks', { id })]); } catch (er) { main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a><p class="err">${esc(er.message)}</p>`; return; }
   await openTasks(H, P, TK);
-  const me = P.me, act = me?.status === 'aktiv', kl = act && me.role === 'kl', p = P.plan, paired = act ? P.paired : {};
-  const nPaired = act ? Object.keys(paired).length : P.paired, KL = P.members.filter(m => m.role === 'kl' && m.status === 'aktiv');
+  const me = P.me, act = me?.status === 'aktiv', kl = act && me.role === 'kl', p = P.plan, paired = P.names ? P.paired : {};
+  const nPaired = P.names ? Object.keys(paired).length : P.paired, KL = P.members.filter(m => m.role === 'kl' && m.status === 'aktiv');
   const sidName = new Map(P.roster.map(r => [r.sid, r])), names = sids => (sids || []).map(s => sidName.get(s)).filter(Boolean).sort(byName).map(r => `${r.v} ${r.n}`).join(', ');
   const group = l => l.n == null ? 'alle Kinder' : `<span title="${esc(names(l.sids))}">${plural(l.n, 'Kind', 'Kinder')}</span>`;
   const mrow = m => `<tr class="${m.status === 'gesperrt' ? 'sol-off' : ''}"><td><b>${esc(m.kuerzel || '?')}</b>${m.name ? ` <span class="help">${esc(m.name)}</span>` : ''}${m.self ? ' <span class="help">(du)</span>' : ''}${kl && !m.seen && m.role === 'fl' && m.status === 'aktiv' ? ' <span class="chip warn">neu</span>' : ''}</td>
@@ -121,11 +121,14 @@ export async function viewPlan(H, id) {
     ${overHint(H, P, TK)}
     ${!me ? `<section class="card"><p style="margin-top:0">Unterrichtest du in der ${esc(p.name)}? Dann trag dich ein – danach kannst du hier SOL-Aufträge stellen. Die Klassleitung bekommt einen Hinweis.</p><button class="btn pri" id="sJoin">Ich unterrichte hier</button></section>`
       : me.status === 'gesperrt' ? '<div class="c-hint">Die Klassleitung hat dich aus diesem Lernplan ausgetragen. Unterrichtest du doch in der Klasse, sprich sie bitte an – sie kann dich wieder freigeben.</div>' : ''}
+    ${!act && me?.status !== 'gesperrt' ? (TK.vertretung ? '<div class="c-hint sol-vt"><b>Vertretung heute:</b> Du siehst heute, wer was erledigt hat. Die Klassleitung kann sehen, wer „Vertretung heute“ genutzt hat.</div>'
+      : '<section class="card"><p style="margin-top:0">Hast du heute Vertretung oder Aufsicht in dieser Klasse? Dann siehst du für heute auch, wer welche Aufträge erledigt hat.</p><button class="btn" id="sVt">Vertretung heute</button></section>') : ''}
+    ${kl ? '<p class="help sol-vlog"><button class="linkbtn" id="sVlog">Wer hatte hier „Vertretung heute“?</button></p>' : ''}
     ${tasksHtml(H, P, TK, act)}
     <section class="card"><div class="bar"><h2 style="margin:0">Lehrkräfte der Klasse</h2><span class="sp"></span>${act ? '<button class="btn sm" id="sJoin2">＋ Weiteren Kurs verbinden</button>' : ''}</div>
       <p class="help">Lehrkräfte tragen sich selbst ein – mit ihrem Kurs und Fach, bei geteilten Fächern (z. B. Religion) nur mit einem Teil der Kinder. ${kl ? 'Gehört jemand nicht zur Klasse, widersprichst du – er ist dann ausgetragen, bis du ihn wieder freigibst.' : 'Die Klassleitung kann widersprechen.'}</p>
       <div class="scroll-x"><table class="t"><tr><th>Lehrkraft</th><th>Rolle</th><th>Fach · Kinder</th><th></th></tr>${P.members.map(mrow).join('')}</table></div></section>
-    <section class="card"><h2>Kinder</h2>${act ? `<div class="sol-kids">${kids.map(r => `<span class="chip${paired[r.sid] != null ? ' good' : ''}" title="${paired[r.sid] != null ? 'gekoppelt' : 'noch nicht gekoppelt'}">${esc(r.v)} ${esc(r.n)}</span>`).join('')}</div>
+    <section class="card"><h2>Kinder</h2>${P.names ? `<div class="sol-kids">${kids.map(r => `<span class="chip${paired[r.sid] != null ? ' good' : ''}" title="${paired[r.sid] != null ? 'gekoppelt' : 'noch nicht gekoppelt'}">${esc(r.v)} ${esc(r.n)}</span>`).join('')}</div>
       <p class="help">Grün = iPad gekoppelt. ${kl ? 'Koppeln: „▦ Kinder koppeln“ (persönliche QR-Codes oder der Tafel-QR-Code mit PIN).' : 'Die Kinder koppelt die Klassleitung.'}</p>` : `<p class="help" style="margin:0">${plural(p.roster_n, 'Kind', 'Kinder')} · die Namen sehen die Lehrkräfte der Klasse.</p>`}</section>`;
   const seenNew = kl && P.members.some(m => !m.seen) ? api('sol_member', { id, op: 'seen' }) : null, seenOver = TK.tasks.some(t => t.mine && t.over && !t.over_seen && t.done < t.n) ? api('sol_over_seen', { id }) : null;
   if (seenNew || seenOver) Promise.all([seenNew, seenOver]).then(() => api('status')).then(st => { H.S.solReq = st.sol_req || 0; H.drawWho?.(); }).catch(() => { });
@@ -135,6 +138,9 @@ export async function viewPlan(H, id) {
   $('#sTask') && ($('#sTask').onclick = safe(() => taskDialog(H, P, TK, null, null, go)));
   $('#sPer') && ($('#sPer').onclick = () => { const t = $('#perTab'); t.hidden = !t.hidden; });
   $('#sRoster') && ($('#sRoster').onclick = safe(() => rosterDialog(H, P, go)));
+  $('#sVt') && ($('#sVt').onclick = safe(async () => { if (!confirm(`Vertretung heute in der ${p.name}?\n\nDu siehst dann bis heute Abend, wer welche Aufträge erledigt hat. Die Klassleitung kann sehen, dass du „Vertretung heute“ genutzt hast.`)) return; await api('sol_vertretung', { id }); go(); }));
+  $('#sVlog') && ($('#sVlog').onclick = safe(async () => { const L = (await api('sol_vlog', { id })).items;
+    H.dialog('Vertretung heute – wer hat es genutzt?', `${L.length ? `<table class="t"><tr><th>Tag</th><th>Lehrkraft</th></tr>${L.map(x => `<tr><td>${esc(new Date(x.at * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(x.kuerzel)}${x.name ? ' · ' + esc(x.name) : ''}</td></tr>`).join('')}</table>` : '<p class="help">In den letzten 60 Tagen niemand.</p>'}<div class="btns"><button class="btn pri" data-close>OK</button></div>`); }));
   $('#sKl') && ($('#sKl').onclick = safe(() => klDialog(H, P, go)));
   $('#sDel') && ($('#sDel').onclick = safe(async () => {
     if (!confirm(`Lernplan ${p.name} löschen?\n\nAlle Kopplungen der Kinder und die Eintragungen der Lehrkräfte gehen verloren.`) || !confirm('Wirklich endgültig löschen?')) return;
@@ -143,7 +149,7 @@ export async function viewPlan(H, id) {
     const t = ev.target.closest('[data-tedit],[data-tdel]');
     if (t) { const x = TK.tasks.find(y => y.id === +(t.dataset.tedit || t.dataset.tdel)); if (!x) return;
       if (t.dataset.tedit) return taskDialog(H, P, TK, null, x, go);
-      if (!confirm(`Auftrag „${x.d?.t || ''}“ löschen?`)) return; await api('sol_task_del', { task_id: x.id }); toast('🗑 Auftrag gelöscht'); return go(); }
+      if (!confirm(`Auftrag „${x.d?.t || ''}“ löschen?${x.unit ? '\n\nDer Lernpfad mit dem Stand der Kinder wird mitgelöscht.' : ''}`)) return; await api('sol_task_del', { task_id: x.id }); toast('🗑 Auftrag gelöscht'); return go(); }
     const b = ev.target.closest('[data-ledit],[data-lrm],[data-mblock],[data-mfree]'); if (!b) return;
     if (b.dataset.ledit) { const l = P.members.find(m => m.self)?.links.find(x => x.id === +b.dataset.ledit); return joinDialog(H, P, l, go); }
     if (b.dataset.lrm) { if (!confirm('Diese Verbindung lösen? Ohne Verbindung bist du nicht mehr in diesem Lernplan eingetragen.')) return; await api('sol_unlink', { id, link_id: +b.dataset.lrm }); return go(); }
@@ -178,16 +184,16 @@ function tasksHtml(H, P, TK, act) {
     for (const s of t.targets || []) { const z = t.st[s]; if (z?.[0] === 'erledigt') D.push(`${esc(nm(s))}${z[1] > t.due ? ` <span class="sol-late">(${fmtLate(z[1] - t.due)})</span>` : ''}`); else if (z?.[0] === 'arbeit') W.push(esc(nm(s))); else O.push(esc(nm(s))); }
     return `<div class="sol-who-st"><div><b>✓ erledigt (${D.length})</b> ${D.join(', ') || '–'}</div><div><b>in Arbeit (${W.length})</b> ${W.join(', ') || '–'}</div><div class="${t.over && O.length ? 'sol-bad' : ''}"><b>${t.over ? 'nicht erledigt' : 'noch offen'} (${O.length})</b> ${O.join(', ') || '–'}</div></div>`; };
   const row = t => { const d = t.d || { t: '(nicht lesbar)' };
-    return `<details class="sol-task${t.over ? ' over' : ''}"><summary>${fachTag(d.f || t.fach)} <b>${esc(d.t || 'ohne Titel')}</b><span class="help"> · ${t.over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min · ${esc(t.kuerzel || '')}</span>
+    return `<details class="sol-task${t.over ? ' over' : ''}"><summary>${fachTag(d.f || t.fach)} <b>${esc(d.t || 'ohne Titel')}</b>${t.unit ? `<span class="chip" title="${esc(t.unit.title || '')}">▶ ${t.unit.form === 'challenge' ? 'Challenge' : 'Lernpfad'}</span>` : ''}<span class="help"> · ${t.over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min · ${esc(t.kuerzel || '')}</span>
       <span class="sp"></span><span class="chip${t.done === t.n ? ' good' : t.over ? ' warn' : ''}">${t.done}/${t.n} erledigt</span>${t.late ? `<span class="chip warn">${t.late} zu spät</span>` : ''}${t.late_ok ? '<span class="chip" title="Nach der Fälligkeit darf noch abgegeben werden">Nachreichen erlaubt</span>' : ''}</summary>
       <div class="sol-tbody">${d.x ? `<p class="sol-text">${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}${(d.l || []).length ? `<ul class="sol-links">${d.l.map(l => `<li><a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t || l.u)}</a></li>`).join('')}</ul>` : ''}
-      <p class="help">An ${plural(t.n, 'Kind', 'Kinder')}${t.late_ok ? ' · Nachreichen nach der Fälligkeit erlaubt' : ' · nach der Fälligkeit nicht mehr abzugeben'}</p>${act ? who(t) : ''}
+      <p class="help">An ${plural(t.n, 'Kind', 'Kinder')}${t.late_ok ? ' · Nachreichen nach der Fälligkeit erlaubt' : ' · nach der Fälligkeit nicht mehr abzugeben'}</p>${TK.names ? who(t) : ''}
       ${t.edit ? `<div class="btns"><button class="btn sm" data-tedit="${t.id}">✎ Ändern</button><button class="btn sm ghost danger" data-tdel="${t.id}">🗑 Löschen</button></div>` : ''}</div></details>`; };
   const per = L.per ? [...P.roster].map(r => ({ r, x: L.per[r.sid] || { open: 0, min: 0 } })).sort((a, b) => b.x.min - a.x.min || byName(a.r, b.r)) : [];
   return `<section class="card"><div class="bar"><h2 style="margin:0">Aufträge</h2><span class="sp"></span>${act ? '<button class="btn sol-btn" id="sTask">＋ SOL-Auftrag</button>' : ''}</div>
     <div class="sol-load">${weekStrip(L, true)}<div><b>Belastung der Kinder</b><div class="help">nächste 7 Tage: Ø <b>${L.avg_min} min</b> je Kind, höchstens ${L.max_min} min · offene Aufträge Ø ${fmt1(L.avg_open)}, höchstens ${L.max_open}</div>
-      ${act && per.length ? '<button class="linkbtn" id="sPer">je Kind anzeigen</button>' : ''}</div></div>
-    ${act && per.length ? `<div id="perTab" hidden><div class="scroll-x"><table class="t"><tr><th>Kind</th><th>offen</th><th>Minuten (7 Tage)</th></tr>${per.map(({ r, x }) => `<tr><td>${esc(r.n)}, ${esc(r.v)}</td><td>${x.open}</td><td>${x.min}</td></tr>`).join('')}</table></div></div>` : ''}
+      ${TK.names && per.length ? '<button class="linkbtn" id="sPer">je Kind anzeigen</button>' : ''}</div></div>
+    ${TK.names && per.length ? `<div id="perTab" hidden><div class="scroll-x"><table class="t"><tr><th>Kind</th><th>offen</th><th>Minuten (7 Tage)</th></tr>${per.map(({ r, x }) => `<tr><td>${esc(r.n)}, ${esc(r.v)}</td><td>${x.open}</td><td>${x.min}</td></tr>`).join('')}</table></div></div>` : ''}
     ${up.length ? up.map(row).join('') : '<p class="help">Gerade keine offenen Aufträge.</p>'}
     ${past.length ? `<details class="sol-past"><summary>Vergangene Aufträge (${past.length})</summary>${past.map(row).join('')}</details>` : ''}</section>`;
 }
@@ -200,13 +206,16 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   if (!link && task?.link_id) link = myLinks.find(l => l.id === task.link_id) || null;
   if (!link && !task && myLinks.length === 1) link = myLinks[0];
   if (!myLinks.length && !kl) throw new Error('Bitte trag dich zuerst ein („Ich unterrichte hier“).');
-  const C = await api('catalog'), d0 = task?.d || {}, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
+  const [C, LP] = await Promise.all([api('catalog'), task ? null : api('lp_list').catch(() => ({ items: [] }))]), d0 = task?.d || {},
+    LPS = (LP?.items || []).filter(x => (x.form === 'lernpfad' || x.form === 'challenge') && !x.meta?.ki), FN = { lernpfad: 'Lernpfad', challenge: 'Challenge' }, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
   const L = TK.load, kids = [...P.roster].sort(byName);
   const dlg = dialog(task ? 'SOL-Auftrag ändern' : `SOL-Auftrag · Lernplan ${esc(P.plan.name)}`, `
     ${!task && myLinks.length > 1 ? field('Für', `<select id="tl"><option value=""${link ? '' : ' selected'}>– bitte wählen –</option>${myLinks.map(l => `<option value="${l.id}"${link?.id === l.id ? ' selected' : ''}>${esc(l.fach || '–')}${l.kurs ? ' · Kurs ' + esc(l.kurs) : ''} · ${l.n == null ? 'alle Kinder' : plural(l.n, 'Kind', 'Kinder')}</option>`).join('')}${kl ? '<option value="0">Klassleitung · ganze Klasse</option>' : ''}</select>`) : ''}
     <div id="tfw">${field('Fach', `<select id="tf"><option value="">– Fach wählen –</option><option${(d0.f || '') === 'Klassenleitung' ? ' selected' : ''}>Klassenleitung</option>${(C.faecher || []).map(f => `<option${d0.f === f.name ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}</div>
     ${field('Titel', `<input type="text" id="tt" maxlength="120" value="${esc(d0.t || '')}" placeholder="z. B. Arbeitsheft S. 89 Nr. 37">`)}
     ${field('Arbeitsauftrag', `<textarea id="tx" rows="5" placeholder="Was genau ist zu tun?">${esc(d0.x || '')}</textarea>`)}
+    ${task ? (task.unit ? `<p class="help">Mit ${esc(FN[task.unit.form] || 'Lernpfad')} „${esc(task.unit.title || '')}“ – den Stand der Kinder siehst du im Kurs unter Unterricht.</p>` : '')
+      : field('Lernpfad oder Challenge (optional)', `<select id="tlp"><option value="">– keiner –</option>${LPS.map(x => `<option value="${x.id}">${esc(x.title || 'ohne Titel')} (${FN[x.form]})</option>`).join('')}</select>`, 'Die Kinder bearbeiten ihn im Lernplan; mit „Abgeben“ ist der Auftrag erledigt. Den Stand siehst du im Kurs unter Unterricht.')}
     <div><b>Links</b> <span class="help">(optional, z. B. Material oder Erklärvideo)</span><div id="tls">${(d0.l || []).map(l => linkRow(esc, l)).join('')}</div><button class="btn sm" id="tla">＋ Link</button></div>
     <div class="row">${field('Fällig am', `<input type="date" id="tdd" value="${dateVal(due0)}">`)}${field('um', `<input type="time" id="tdt" value="${task ? `${pad(due0.getHours())}:${pad(due0.getMinutes())}` : '08:30'}">`)}${field('Zeitbedarf (Minuten)', `<input type="number" id="tm" min="1" max="600" step="5" value="${task?.minutes || ''}" placeholder="z. B. 20">`, 'ungefähr, je Kind')}</div>
     <label class="ck"><input type="checkbox" id="tlo"${task?.late_ok ? ' checked' : ''}> Nach der Fälligkeit noch abgeben (wird als „zu spät“ markiert)</label>
@@ -250,7 +259,11 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
     if (!(m >= 1 && m <= 600)) return err('Bitte den ungefähren Zeitbedarf in Minuten angeben (1–600).');
     if (links.some(x => !/^https?:\/\//i.test(x.u))) return err('Links bitte mit http:// oder https:// beginnen.');
     const T = targets(); if (!T.length) return err('Bitte mindestens ein Kind wählen.');
-    try { await api('sol_task_save', { id: P.plan.id, task_id: task?.id || 0, link_id: task ? task.link_id || 0 : l?.id || 0, targets: T, due: dd, minutes: m, late_ok: q('#tlo').checked,
+    let unit; const lpid = +(q('#tlp')?.value || 0);
+    if (lpid) try { const { item } = await api('lp_get', { id: lpid }), doc = await K.open(H.S.priv, item.doc_enc);
+      doc.id = 'u-' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join(''); doc.srcLp = item.id; delete doc.versions;
+      unit = { title: item.title || title, form: item.form, doc_enc: await K.sealExamDoc(P.ck, doc) }; } catch (er) { return err('Der Lernpfad lässt sich nicht öffnen: ' + er.message); }
+    try { await api('sol_task_save', { unit, id: P.plan.id, task_id: task?.id || 0, link_id: task ? task.link_id || 0 : l?.id || 0, targets: T, due: dd, minutes: m, late_ok: q('#tlo').checked,
         data_enc: await K.sealExamDoc(P.ck, { t: title, x: q('#tx').value.trim(), f: fach, l: links }) });
       dlg.close(); toast(task ? '✓ Auftrag geändert' : `✓ Auftrag gestellt – ${plural(T.length, 'Kind sieht', 'Kinder sehen')} ihn im Lernplan`, 5000); done?.(); } catch (er) { err(er.message); }
   };

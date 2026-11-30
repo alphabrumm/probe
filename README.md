@@ -172,7 +172,12 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   im Archiv und gesperrt; mit Nachreichen „überfällig“, Abhaken zählt als „zu spät“ (Serverzeit).
 * **Für die Lehrkraft:** nach der Fälligkeit Hinweis „Fällig gewesen, nicht alle erledigt“ mit Namen im Lernplan, Zähler im Menü (`status` → `sol_req`,
   `sol_tasks.over_seen`) und an der Kachel; im Kurs (Unterricht) „SOL-Aufträge aus diesem Kurs“: je Kind erledigt / zu spät / nicht erledigt / in Arbeit.
-* Noch nicht: Lernpfad/Challenge als SOL-Einheit (Schritt 2b), Vertretung (Schritt 4).
+* **Lernpfad oder Challenge als SOL-Auftrag** (Schritt 2b, DB v41 `units.author_id`): im Auftrag-Dialog „Lernpfad oder Challenge (optional)“ aus „Meine Lernpfade“.
+  Die Einheit liegt im Lernplan der Klasse (mit dessen Klassenschlüssel), der Stand der Kinder ist für die Lehrkraft verschlüsselt, die den Auftrag gestellt hat.
+  Sie erscheint im Kurs unter Unterricht mit „SOL · fällig …“ (Live-Ansicht, Ansage, Korrigieren wie gewohnt; Namen aus dem Lernplan). In Play öffnet der Auftrag
+  den Lernpfad; erstes Speichern = „in Arbeit“, „Abgeben“ = erledigt. Ohne Nachreichen endet die Einheit zur Fälligkeit von selbst (`sol_autoend`).
+* **Vertretung heute** (Schritt 4, `sol_vertretung`): Lehrkräfte, die nicht zur Klasse gehören, sehen nach „Vertretung heute“ bis zum Abend die Namen beim
+  Erledigt-Stand (der Server gibt sie sonst nur an Lehrkräfte der Klasse); die Klassleitung sieht unter „Wer hatte hier ‚Vertretung heute‘?“, wer es genutzt hat.
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 

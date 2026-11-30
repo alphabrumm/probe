@@ -212,16 +212,23 @@ function sol_load(int $cid, int $n): array {
 }
 function sol_targets($x, ?array $allowed): string { $L = json_decode(sol_sids($x) ?? '[]', true); if (!$L) fail('Bitte mindestens ein Kind wählen.');
     if ($allowed !== null && array_diff($L, $allowed)) fail('Diese Kinder gehören nicht zu deiner Gruppe.'); return json_encode($L); }
+function sol_today(): string { return (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('Y-m-d'); }
+/** SOL-Einheiten ohne Nachreichen enden zur Fälligkeit von selbst */
+function sol_autoend(): void { $now = time();
+    db()->prepare("UPDATE units SET status = 'beendet', ended = (SELECT t.due FROM sol_tasks t WHERE t.unit_id = units.id) WHERE status = 'laeuft' AND id IN (SELECT unit_id FROM sol_tasks WHERE unit_id IS NOT NULL AND late_ok = 0 AND due < ?)")->execute([$now]); }
+/** Lehrkraft darf die Namen beim Erledigt-Stand sehen: eingetragen und aktiv – oder heute „Vertretung“ */
+function sol_names(array $u, int $cid, ?array $me): bool { if ($me && $me['status'] === 'aktiv') return true; if ($me && $me['status'] !== 'aktiv') return false;
+    $q = db()->prepare('SELECT 1 FROM sol_vertretung WHERE class_id = ? AND user_id = ? AND day = ?'); $q->execute([$cid, $u['id'], sol_today()]); return (bool)$q->fetchColumn(); }
 /** eigene Aufträge der letzten 14 Tage, die fällig waren, bei denen nicht alle erledigt haben und deren Hinweis noch nicht gesehen ist */
 function sol_over_count(int $uid, int $cid = 0): int { $now = time();
     $q = db()->prepare("SELECT COUNT(*) FROM sol_tasks t WHERE t.author_id = ? AND t.over_seen = 0" . ($cid ? ' AND t.class_id = ' . $cid : '') . "  AND t.due < ? AND t.due > ? AND EXISTS (SELECT 1 FROM json_each(t.targets) j WHERE NOT EXISTS (SELECT 1 FROM sol_status s WHERE s.task_id = t.id AND s.sid = j.value AND s.state = 'erledigt'))");
     $q->execute([$uid, $now, $now - 14 * 86400]); return (int)$q->fetchColumn(); }
 /** Aufträge eines Kindes (Lernplan-Kopplung): Inhalt verschlüsselt, Stand des Kindes; dieses Schuljahr, höchstens 11 Monate zurück */
 function sol_for_sid(int $cid, string $sid): array { $now = time();
-    $T = db()->prepare('SELECT t.id, t.due, t.minutes, t.late_ok, t.targets, t.data_enc, t.updated, s.state, s.at FROM sol_tasks t LEFT JOIN sol_status s ON s.task_id = t.id AND s.sid = ? WHERE t.class_id = ? AND t.due > ? ORDER BY t.due');
+    $T = db()->prepare('SELECT t.id, t.due, t.minutes, t.late_ok, t.targets, t.data_enc, t.updated, t.unit_id, s.state, s.at FROM sol_tasks t LEFT JOIN sol_status s ON s.task_id = t.id AND s.sid = ? WHERE t.class_id = ? AND t.due > ? ORDER BY t.due');
     $T->execute([$sid, $cid, $now - 330 * 86400]); $o = [];
     foreach ($T->fetchAll() as $t) { if (!in_array($sid, json_decode($t['targets'], true) ?: [], true)) continue;
-        $o[] = ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'data_enc' => $t['data_enc'], 'updated' => (int)$t['updated'], 'state' => $t['state'] ?: 'neu', 'at' => $t['at'] ? (int)$t['at'] : null]; }
+        $o[] = ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'data_enc' => $t['data_enc'], 'updated' => (int)$t['updated'], 'unit' => $t['unit_id'] ? (int)$t['unit_id'] : null, 'state' => $t['state'] ?: 'neu', 'at' => $t['at'] ? (int)$t['at'] : null]; }
     return $o; }
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
@@ -1628,7 +1635,7 @@ case 'sol_create': { // Klassleitung legt den Lernplan ihrer Klasse an (Schlüss
 }
 case 'sol_get': { // ein Lernplan: Schlüssel und Namensliste (Lehrkräfte-Schlüssel), Lehrkräfte mit Kursen und Teilgruppen, Kopplung
     $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']);
-    $act = $me && $me['status'] === 'aktiv';
+    $act = sol_names($u, (int)$c['id'], $me);
     $M = $pdo->prepare("SELECT m.id, m.user_id, m.role, m.status, m.seen, m.created, COALESCE(x.kuerzel, m.label) AS kuerzel, x.name FROM sol_members m LEFT JOIN users x ON x.id = m.user_id WHERE m.class_id = ? ORDER BY m.role DESC, m.created"); $M->execute([$c['id']]); $M = $M->fetchAll();
     $L = $pdo->prepare('SELECT l.id, l.member_id, l.kurs_id, l.fach, l.sids, k.name AS kurs, k.fach AS kfach FROM sol_links l JOIN sol_members m ON m.id = l.member_id LEFT JOIN classes k ON k.id = l.kurs_id WHERE m.class_id = ? ORDER BY l.created'); $L->execute([$c['id']]); $L = $L->fetchAll();
     $P = $pdo->prepare('SELECT sid, MAX(last_seen) AS seen FROM ucouplings WHERE class_id = ? AND token_hash IS NOT NULL AND revoked = 0 GROUP BY sid'); $P->execute([$c['id']]);
@@ -1637,7 +1644,7 @@ case 'sol_get': { // ein Lernplan: Schlüssel und Namensliste (Lehrkräfte-Schl�
         'members' => array_map(fn($m) => ['id' => (int)$m['id'], 'kuerzel' => $m['kuerzel'], 'name' => $m['name'], 'role' => $m['role'], 'status' => $m['status'], 'seen' => (bool)$m['seen'], 'created' => (int)$m['created'], 'self' => (int)$m['user_id'] === (int)$u['id'],
             'links' => array_values(array_map(fn($l) => ['id' => (int)$l['id'], 'kurs_id' => $l['kurs_id'] ? (int)$l['kurs_id'] : null, 'kurs' => $l['kurs'] ? $l['kurs'] . ($l['kfach'] ? ' ' . $l['kfach'] : '') : null, 'fach' => $l['fach'],
                 'n' => $l['sids'] === null ? null : count(json_decode($l['sids'], true) ?: []), 'sids' => $act || (int)$m['user_id'] === (int)$u['id'] ? json_decode((string)$l['sids'], true) : null], array_filter($L, fn($l) => (int)$l['member_id'] === (int)$m['id'])))], $M),
-        'paired' => $act ? $P->fetchAll(PDO::FETCH_KEY_PAIR) : count($P->fetchAll())]);
+        'paired' => $act ? $P->fetchAll(PDO::FETCH_KEY_PAIR) : count($P->fetchAll()), 'names' => $act]);
 }
 case 'sol_join': { // „Ich unterrichte hier“ (ohne Bestätigung; die Klassleitung kann widersprechen) – je Kurs eine Verbindung mit Fach und Teilgruppe
     $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time(); $me = sol_me((int)$c['id'], (int)$u['id']);
@@ -1687,8 +1694,9 @@ case 'sol_delete': { // nur die Klassleitung, der die Kopplung gehört
     db()->prepare('DELETE FROM classes WHERE id = ?')->execute([$c['id']]); out([]);
 }
 case 'sol_tasks': { // Aufträge eines Lernplans (Inhalt mit dem Klassenschlüssel), Erledigt-Stand und Belastung; Namen-genau nur für die Lehrkräfte der Klasse
-    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']); $act = $me && $me['status'] === 'aktiv'; $kl = $act && $me['role'] === 'kl'; $now = time();
-    $T = $pdo->prepare('SELECT t.*, COALESCE(x.kuerzel, m.label) AS kuerzel, l.fach AS lfach FROM sol_tasks t LEFT JOIN sol_members m ON m.id = t.member_id LEFT JOIN users x ON x.id = t.author_id LEFT JOIN sol_links l ON l.id = t.link_id WHERE t.class_id = ? ORDER BY t.due, t.id');
+    $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']); $kl = $me && $me['status'] === 'aktiv' && $me['role'] === 'kl'; $now = time(); sol_autoend();
+    $act = sol_names($u, (int)$c['id'], $me); // Namen: Lehrkräfte der Klasse – andere nur mit „Vertretung heute“
+    $T = $pdo->prepare('SELECT t.*, COALESCE(x.kuerzel, m.label) AS kuerzel, l.fach AS lfach, n.form AS uform, n.title AS utitle FROM sol_tasks t LEFT JOIN units n ON n.id = t.unit_id LEFT JOIN sol_members m ON m.id = t.member_id LEFT JOIN users x ON x.id = t.author_id LEFT JOIN sol_links l ON l.id = t.link_id WHERE t.class_id = ? ORDER BY t.due, t.id');
     $T->execute([$c['id']]); $T = $T->fetchAll(); $S = [];
     if ($T) foreach ($pdo->query('SELECT task_id, sid, state, at FROM sol_status WHERE task_id IN (' . implode(',', array_map(fn($t) => (int)$t['id'], $T)) . ')') as $r) $S[$r['task_id']][$r['sid']] = [$r['state'], (int)$r['at']];
     $load = sol_load((int)$c['id'], (int)$c['roster_n']); if (!$act) unset($load['per']);
@@ -1698,8 +1706,8 @@ case 'sol_tasks': { // Aufträge eines Lernplans (Inhalt mit dem Klassenschlüss
         $mine = (int)$t['author_id'] === (int)$u['id'];
         return ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'kuerzel' => $t['kuerzel'], 'fach' => $t['lfach'], 'link_id' => $t['link_id'] ? (int)$t['link_id'] : null,
             'data_enc' => $t['data_enc'], 'n' => count($tg), 'done' => $done, 'late' => $late, 'over' => $t['due'] < $now, 'over_seen' => (bool)$t['over_seen'], 'mine' => $mine, 'edit' => $mine || $kl, 'created' => (int)$t['created'],
-            'targets' => $act ? $tg : null, 'st' => $act ? $st : null];
-    }, $T), 'load' => $load, 'now' => $now]);
+            'targets' => $act ? $tg : null, 'st' => $act ? $st : null, 'unit' => $t['unit_id'] ? ['id' => (int)$t['unit_id'], 'form' => $t['uform'], 'title' => $t['utitle']] : null];
+    }, $T), 'load' => $load, 'now' => $now, 'names' => $act, 'vertretung' => $act && !($me && $me['status'] === 'aktiv')]);
 }
 case 'sol_task_save': { // Auftrag stellen oder ändern (nur Lehrkräfte der Klasse; ändern nur die Verfasserin oder die Klassleitung)
     $u = teacher(); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']); $now = time();
@@ -1715,10 +1723,15 @@ case 'sol_task_save': { // Auftrag stellen oder ändern (nur Lehrkräfte der Kla
         $q = $pdo->prepare('SELECT * FROM sol_tasks WHERE id = ? AND class_id = ?'); $q->execute([$tid, $c['id']]); $t = $q->fetch() ?: fail('Auftrag nicht gefunden', 404);
         if ((int)$t['author_id'] !== (int)$u['id'] && $me['role'] !== 'kl') fail('Ändern kann nur, wer den Auftrag gestellt hat (oder die Klassleitung).', 403);
         $pdo->prepare('UPDATE sol_tasks SET due = ?, minutes = ?, late_ok = ?, targets = ?, data_enc = ?, updated = ? WHERE id = ?')->execute([$due, $min, !empty($in['late_ok']) ? 1 : 0, $tg, $data, $now, $tid]);
+        if ($t['unit_id']) $pdo->prepare("UPDATE units SET targets = ?, status = CASE WHEN ? > ? OR ? THEN 'laeuft' ELSE status END, ended = CASE WHEN ? > ? OR ? THEN NULL ELSE ended END WHERE id = ?")
+            ->execute([$tg, $due, $now, !empty($in['late_ok']) ? 1 : 0, $due, $now, !empty($in['late_ok']) ? 1 : 0, $t['unit_id']]); // neue Fälligkeit oder Nachreichen: läuft wieder
     } else {
         $pdo->prepare('INSERT INTO sol_tasks (class_id, member_id, link_id, author_id, kurs_id, due, minutes, late_ok, targets, data_enc, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$c['id'], $me['id'], $link ? $link['id'] : null, $u['id'], $link ? $link['kurs_id'] : null, $due, $min, !empty($in['late_ok']) ? 1 : 0, $tg, $data, $now, $now]);
         $tid = (int)$pdo->lastInsertId();
+        if (!empty($in['unit']) && is_array($in['unit'])) { $x = $in['unit']; $form = in_array($x['form'] ?? '', ['lernpfad', 'challenge'], true) ? $x['form'] : 'lernpfad'; // Lernpfad/Challenge: Einheit im Lernplan, Stand für mich
+            $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, author_id) VALUES (?,?,?,?,?,'laeuft',?,?)")->execute([$c['id'], str($x, 'title', 200), $form, str($x, 'doc_enc', 40_000_000, true), $tg, $now, $u['id']]);
+            $pdo->prepare('UPDATE sol_tasks SET unit_id = ? WHERE id = ?')->execute([(int)$pdo->lastInsertId(), $tid]); }
     }
     out(['id' => $tid]);
 }
@@ -1726,7 +1739,7 @@ case 'sol_task_del': {
     $u = teacher(); $pdo = db(); $q = $pdo->prepare('SELECT * FROM sol_tasks WHERE id = ?'); $q->execute([(int)($in['task_id'] ?? 0)]); $t = $q->fetch() ?: fail('Auftrag nicht gefunden', 404);
     $c = sol_plan($u, (int)$t['class_id']); $me = sol_me((int)$c['id'], (int)$u['id']);
     if ((int)$t['author_id'] !== (int)$u['id'] && !($me && $me['role'] === 'kl' && $me['status'] === 'aktiv')) fail('Löschen kann nur, wer den Auftrag gestellt hat (oder die Klassleitung).', 403);
-    $pdo->prepare('DELETE FROM sol_tasks WHERE id = ?')->execute([$t['id']]); out([]);
+    $pdo->prepare('DELETE FROM sol_tasks WHERE id = ?')->execute([$t['id']]); if ($t['unit_id']) $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$t['unit_id']]); out([]);
 }
 case 'sol_kurs': { // „＋ SOL-Auftrag“ im Kurs: mit welchem Lernplan ist der Kurs verbunden – sonst die Lernpläne des Schuljahres zur Auswahl
     $u = teacher(); $pdo = db(); $k = own_class($u, (int)($in['kurs_id'] ?? 0)); if ($k['kind'] === 'sol') fail('Kurs ungültig');
@@ -1757,6 +1770,16 @@ case 'sol_kurs_stat': { // Kursstatistik: SOL-Aufträge aus diesem Kurs mit dem 
     $plans = []; foreach (array_unique(array_map(fn($t) => (int)$t['class_id'], $T)) as $pid) { $c = sol_plan($u, $pid); $plans[] = ['id' => $pid, 'name' => $c['name'], 'sol_key_tk' => $c['sol_key_tk'], 'sol_roster_tk' => $c['sol_roster_tk']]; }
     out(['tasks' => array_map(fn($t) => ['id' => (int)$t['id'], 'plan' => (int)$t['class_id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'targets' => json_decode($t['targets'], true), 'data_enc' => $t['data_enc'], 'st' => $S[$t['id']] ?? []], $T), 'plans' => $plans, 'now' => time()]);
 }
+case 'sol_vertretung': { // „Vertretung heute“: Lehrkraft, die nicht zur Klasse gehört, sieht heute die Namen beim Erledigt-Stand (wird protokolliert)
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']);
+    if ($me && $me['status'] !== 'aktiv') fail('Die Klassleitung hat dich aus diesem Lernplan ausgetragen.', 403);
+    db()->prepare('INSERT OR IGNORE INTO sol_vertretung (class_id, user_id, day, at) VALUES (?,?,?,?)')->execute([$c['id'], $u['id'], sol_today(), time()]); out([]);
+}
+case 'sol_vlog': { // Klassleitung: wer hat „Vertretung heute“ genutzt (letzte 60 Tage)
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); sol_kl($u, (int)$c['id']);
+    $q = db()->prepare('SELECT v.day, v.at, x.kuerzel, x.name FROM sol_vertretung v JOIN users x ON x.id = v.user_id WHERE v.class_id = ? AND v.at > ? ORDER BY v.at DESC LIMIT 100'); $q->execute([$c['id'], time() - 60 * 86400]);
+    out(['items' => $q->fetchAll()]);
+}
 case 'sol_demo': { // Demo-Modus: erfundene Lehrkräfte mit Fach und Teilgruppe in einen eigenen Lernplan setzen
     $u = teacher(); if (!$u['is_demo']) fail('Nur im Demo-Modus', 403); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time();
     foreach (array_slice((array)($in['members'] ?? []), 0, 12) as $i => $x) {
@@ -1783,9 +1806,12 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
-    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]);
+    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
+    $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
+    $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
+    $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
-    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => $n->fetchAll(), 'now' => time()]);
+    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -1835,7 +1861,7 @@ case 'ut_merge': { // selbst eingetragene Person (Tafel-QR-Code) einem Namen der
 }
 case 'ut_edit': { // JPad: Lehrkraft übernimmt den Code einer Person (lock → Gerät sperrt und bestätigt mit ack), schickt ihren Stand (files),
                  // gibt zurück (release, mit Dateien) oder verwirft (cancel); comments = Kommentare. Inhalte mit dem Klassenschlüssel verschlüsselt.
-    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND c.owner_id = ?"); $st->execute([(int)($in['unit'] ?? 0), $u['id']]);
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $n = $st->fetch() ?: fail('Einheit nicht gefunden', 404); $sid = str($in, 'sid', 40, true); $op = (string)($in['op'] ?? 'state');
     $pdo->prepare('INSERT OR IGNORE INTO uedit (unit_id, sid) VALUES (?,?)')->execute([$n['id'], $sid]);
     $g = function () use ($pdo, $n, $sid) { $q = $pdo->prepare('SELECT lock, v, ack, files_enc, comments_enc, cupd FROM uedit WHERE unit_id = ? AND sid = ?'); $q->execute([$n['id'], $sid]); return $q->fetch(); };
@@ -1947,12 +1973,13 @@ case 'ut_share': { // Schüler: private Kopie „an die Lehrkraft schicken“ (k
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_stats': { // Lehrkraft (Dashboard): Kennzahlen der Klasse für die Fortschrittsleiste der Schüler – Ø, Bester, Anzahl
-    $u = teacher(); $st = db()->prepare("SELECT n.id FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND c.owner_id = ? AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id']]);
+    $u = teacher(); $st = db()->prepare("SELECT n.id FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?) AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $id = $st->fetchColumn() ?: fail('Einheit nicht gefunden', 404); $c = fn($k) => max(0, min(100, (int)round((float)($in[$k] ?? 0))));
     db()->prepare('UPDATE units SET stats = ? WHERE id = ?')->execute([json_encode(['avg' => $c('avg'), 'max' => $c('max'), 'n' => max(0, (int)($in['n'] ?? 0)), 't' => time()]), $id]); out([]);
 }
 case 'ut_watch': { // Lehrkraft schaut live zu (JPad): das Gerät sendet Änderungen schneller und zeigt „Lehrkraft schaut zu“
-    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $sid = str($in, 'sid', 40, true);
+    $u = teacher(); $sid = str($in, 'sid', 40, true); $q = db()->prepare("SELECT class_id AS id FROM units WHERE class_id = ? AND author_id = ? AND status = 'laeuft' LIMIT 1"); $q->execute([(int)($in['id'] ?? 0), $u['id']]);
+    $c = $q->fetch() ?: own_class($u, (int)($in['id'] ?? 0));
     db()->prepare('UPDATE ucouplings SET watch_until = ? WHERE class_id = ? AND sid = ?')->execute([empty($in['off']) ? time() + 25 : null, $c['id'], $sid]); out([]);
 }
 case 'ut_revoke': { // alle Geräte eines Schülers sperren (und offene QR-Codes ungültig machen)
@@ -1967,7 +1994,7 @@ case 'ut_start': { // Unterrichtseinheit starten: Lernpfad, mit dem Klassenschl�
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen
-    $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND c.owner_id = ?'); $st->execute([(int)($in['unit'] ?? 0), $u['id']]);
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $n = $st->fetch() ?: fail('Einheit nicht gefunden', 404); $op = (string)($in['op'] ?? '');
     if ($op === 'end') $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]);
     elseif ($op === 'reopen') $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL WHERE id = ?")->execute([$n['id']]);
@@ -1985,14 +2012,17 @@ case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen
 }
 case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearbeitungsstände seit „since“
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $since = max(0, (int)($in['since'] ?? 0));
-    $k = $pdo->prepare('SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired FROM ucouplings WHERE class_id = ? GROUP BY sid'); $k->execute([$c['id']]);
-    $p = $pdo->prepare('SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE n.class_id = ? AND p.updated >= ?'); $p->execute([$c['id'], $since]);
-    $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY a.created DESC");
+    // SOL-Einheiten aus diesem Kurs (liegen im Lernplan der Klasse, Stand für mich verschlüsselt): ihre Geräte und Stände kommen dazu
+    $sq = $pdo->prepare('SELECT n.id, n.class_id FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ?'); $sq->execute([$c['id'], $u['id']]); $SU = $sq->fetchAll();
+    $cls = implode(',', array_unique(array_merge([(int)$c['id']], array_map(fn($x) => (int)$x['class_id'], $SU)))); $uids = implode(',', array_map(fn($x) => (int)$x['id'], $SU) ?: [0]);
+    $k = $pdo->query("SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired FROM ucouplings WHERE class_id IN ($cls) GROUP BY sid");
+    $p = $pdo->prepare("SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND p.updated >= ?"); $p->execute([$c['id'], $since]);
+    $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND n.status = 'laeuft' ORDER BY a.created DESC");
     $a->execute([$c['id']]);
     out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
 }
 case 'ut_ann': { // Ansage an die Klasse (alle oder einzelne) in einer laufenden Einheit – springt auf den Geräten von selbst auf
-    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND c.owner_id = ? AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id']]);
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?) AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $n = $st->fetch() ?: fail('Die Einheit läuft nicht (mehr).', 404);
     $t = isset($in['targets']) && is_array($in['targets']) ? array_values(array_slice(array_map(fn($x) => substr((string)$x, 0, 40), $in['targets']), 0, 200)) : null;
     if ($t !== null && !$t) fail('Niemand ausgewählt.');
@@ -2044,17 +2074,17 @@ case 'ut_join': { // Tafel-QR-Code mit PIN einlösen → Geräteschlüssel; der 
     out(['token' => $tok]);
 }
 case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn noch nicht vorhanden), öffentlicher Schlüssel der Lehrkraft
-    $pdo = db(); $k = ucoupling($in);
+    $pdo = db(); $k = ucoupling($in); if ($k['kind'] === 'sol') sol_autoend();
     $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
-    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, p.submitted, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
+    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
         FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY n.started DESC");
     $n->execute([$k['sid'], $k['sid'], $k['class_id']]); $L = [];
     foreach ($n->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
         $sx = $x['stats'] ? json_decode($x['stats'], true) : null; // Ø und Bester erst ab 3 Personen (sonst ließe sich zurückrechnen)
-        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v']]
+        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v']]
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
             + ($x['e_v'] !== null ? ['edit' => ['lock' => (int)$x['e_lock'], 'v' => (int)$x['e_v'], 'files_enc' => $x['e_files'], 'comments_enc' => $x['e_cm'], 'cupd' => (int)$x['e_cupd']]] : []);
     }
@@ -2090,7 +2120,7 @@ case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung)
     out(['mine_enc' => $r['mine_enc'] ?? null]);
 }
 case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); submit = Abgabe
-    $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0);
+    $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0); if ($k['kind'] === 'sol') sol_autoend();
     $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND status = 'laeuft'"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch() ?: fail('Diese Einheit ist beendet.', 409);
     if ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
     $d = str($in, 'data_enc', 400_000, true); $sub = !empty($in['submit']) ? time() : null;
@@ -2098,6 +2128,9 @@ case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); subm
     $m = isset($in['mine_enc']) ? str($in, 'mine_enc', 400_000, true) : null; // Sicherung für das Gerät selbst (Klassenschlüssel)
     $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted, mine_enc) VALUES (?,?,?,?,?,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, submitted = COALESCE(excluded.submitted, uprogress.submitted), mine_enc = COALESCE(excluded.mine_enc, uprogress.mine_enc)')
         ->execute([$uid, $k['sid'], $d, time(), $sub, $m]);
+    if ($k['kind'] === 'sol') { $q = $pdo->prepare('SELECT id FROM sol_tasks WHERE unit_id = ?'); $q->execute([$uid]); // SOL-Auftrag: Abgabe = erledigt, erstes Speichern = in Arbeit
+        if ($tid = (int)$q->fetchColumn()) { if ($sub) $pdo->prepare("INSERT INTO sol_status (task_id, sid, state, at) VALUES (?,?,'erledigt',?) ON CONFLICT(task_id, sid) DO UPDATE SET state = 'erledigt', at = excluded.at WHERE sol_status.state <> 'erledigt'")->execute([$tid, $k['sid'], $sub]);
+            else $pdo->prepare("INSERT OR IGNORE INTO sol_status (task_id, sid, state, at) VALUES (?,?,'arbeit',?)")->execute([$tid, $k['sid'], time()]); } }
     $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
     out(['saved' => time(), 'submitted' => $sub]);
 }

@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 40;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 41;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -605,6 +605,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE sol_tasks ADD COLUMN over_seen INTEGER NOT NULL DEFAULT 0;
         PRAGMA user_version = 40;
+        SQL);
+    }
+    if ($v < 41) { // SOL-Einheiten (Lernpfad/Challenge eines SOL-Auftrags): Verfasserin der Einheit (Stand für sie verschlüsselt); Vertretung heute
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN author_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+        CREATE TABLE sol_vertretung (class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (class_id, user_id, day));
+        PRAGMA user_version = 41;
         SQL);
     }
 }
