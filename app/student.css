@@ -85,6 +85,7 @@ html.ps-on body:has(#home:not([hidden])) { background: var(--ps-bg); background-
 html.ps-on .u-home { color: var(--ps-head); font-family: var(--ps-font); }
 html.ps-on .u-home::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--ps-bgimg); pointer-events: none; }
 html.ps-on .u-home h1 { color: var(--ps-head); }
+html.ps-on .u-cl h2, html.ps-on .u-cl h3 { color: var(--ps-text); } /* „Mein Lernplan“ und Klassen-Überschriften auf der Karte: Schriftfarbe des Styles (auch im dunklen Modus) */
 html.ps-on .u-cl, html.ps-on .u-tile, html.ps-on .u-un, html.ps-on .u-sc, html.ps-on .u-endin { background: var(--ps-card); color: var(--ps-text); border-radius: var(--ps-r); border-color: var(--ps-line); font-family: var(--ps-font); }
 html.ps-on .u-cl .help, html.ps-on .u-tile .help, html.ps-on .u-sc .help, html.ps-on .u-tile .u-tk, html.ps-on .u-home > .help { color: var(--ps-muted); }
 html.ps-on .u-home > .help { color: var(--ps-head); opacity: .8; }
