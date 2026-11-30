@@ -441,7 +441,7 @@ async function examForm(e, cls = null) {
     ${field('Erwartete Teilnehmer', `<input type="number" id="er" min="0" max="200" inputmode="numeric" value="${v.erwartet || ''}" placeholder="z. B. 28">`, 'Mit Klassenliste automatisch.')}</div>
     ${field('Bewertung', `<select id="sk"><option value="noten"${v.skala !== 'punkte' ? ' selected' : ''}>Noten 1–6</option><option value="punkte"${v.skala === 'punkte' ? ' selected' : ''}>Punkte 0–15 (Oberstufe)</option></select>`)}
     <label class="ck"><input type="checkbox" id="pin"${v.pin_on ? ' checked' : ''}>Einlass-PIN: Schüler geben zusätzlich zum QR-Code eine PIN ein, die nur am Beamer steht.</label>
-    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">${e ? 'Speichern' : 'Anlegen und Inhalt bauen'}</button></div>`);
+    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">${e ? 'Speichern' : 'Prüfung anlegen'}</button></div>`);
   const kc = $('#kc', d.el), clOf = () => CLs.find(c => c.id === +kc.value);
   const syncC = first => { const c = clOf(); $('#faW', d.el).hidden = !!c?.fach_id; if (c?.fach_id) $('#fa', d.el).value = String(c.fach_id); if (!e && !first) $('#sk', d.el).value = c?.oberstufe ? 'punkte' : 'noten'; };
   kc.onchange = () => syncC(false); syncC(true); if (!e && clOf()?.oberstufe) $('#sk', d.el).value = 'punkte';
@@ -453,7 +453,7 @@ async function examForm(e, cls = null) {
       const r = await api('exam_save', data); d.close(); S.catalog = null;
       if (e) { toast('✓ gespeichert'); viewExam(e.id); }
       else {
-        S.sj = r.exam.schuljahr; location.hash = '#/p/' + r.exam.id; openEditor(r.exam, null);
+        S.sj = r.exam.schuljahr; location.hash = '#/p/' + r.exam.id; toast('✓ Prüfung angelegt – jetzt die Inhalte bauen'); // erst die Übersicht der Prüfung; „Prüfungsinhalte bauen“ pulsiert
       }
     } catch (er) { $('#err', d.el).textContent = er.message; }
   };
@@ -494,8 +494,7 @@ async function viewExam(id) {
         ${e.draft ? `<div class="stat"><div><b>${e.aufgaben}</b><span>Aufgaben</span></div><div><b>${fmtPts(e.punkte)}</b><span>Punkte</span></div><div><b>${e.fertig ? '✓' : '…'}</b><span>${e.fertig ? 'bereit' : 'Entwurf'}</span></div></div><p><b>${esc(e.titel || 'ohne Titel')}</b></p>`
           : '<p class="help">Noch kein Inhalt. Baue die Prüfung mit PathFinder – aus einem Lernpfad, mit KI oder von Grund auf.</p>'}
         ${e.draft ? `<p class="help">${e.fertig ? 'Übernommen' : 'Zwischengespeichert'} am ${new Date(e.updated * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}.${e.fertig ? '' : ' Im Editor oben rechts auf „✓ Fertig – zurück zu probe“ tippen, dann ist die Prüfung bereit.'}</p>` : ''}
-        <div class="btns"><button class="btn pri" id="edit">✎ ${e.draft ? 'Prüfung bearbeiten' : 'Inhalt bauen'}</button></div>
-        <details class="help" style="margin-top:12px"><summary>Prüfung woanders gebaut?</summary><p>Hast du die Prüfung im normalen PathFinder gebaut (nicht hier in probe), speichere sie dort unter ⋯ → Export → „Prüfungsdatei für probe“ und lade die Datei hier.</p><button class="btn sm" id="imp">⤒ Prüfungsdatei laden</button></details></section>
+        <div class="btns"><button class="btn pri${e.draft ? '' : ' pulse'}" id="edit">✎ ${e.draft ? 'Prüfung bearbeiten' : 'Prüfungsinhalte bauen'}</button></div></section>
       <section class="card"><h2>Klassenliste${e.class_id ? ` <a class="help" href="#/k/${e.class_id}">aus der Klasse ›</a>` : ''}</h2>
         ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s => `<li>${esc(s.n)}, ${esc(s.v)}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
         <div class="btns" style="margin-top:10px"><button class="btn" id="csv">⤒ Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${RCL.length ? `<select id="rfrom" style="width:auto" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${RCL.map(c => `<option value="${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''} · ${esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}${e.class_id ? '<button class="btn" id="fromcl">⟳ aus der Klasse übernehmen</button>' : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
@@ -524,16 +523,6 @@ async function viewExam(id) {
   };
   $('#qrgen') && ($('#qrgen').onclick = () => qrCodes(e));
   $('#chk').onclick = () => checklist(e, $('#chk'));
-  $('#imp').onclick = () => pickFile('.json,application/json', async f => {
-    try {
-      const d = JSON.parse(await f.text());
-      if (!Array.isArray(d?.stations)) throw new Error('Das ist keine Prüfungsdatei aus PathFinder.');
-      if (d.form !== 'pruefung') throw new Error('Die Datei ist ein Lernpfad, keine Prüfung. Öffne sie über „Inhalt bauen“ → Aus einem Lernpfad.');
-      if (e.draft && !confirm('Den bisherigen Inhalt durch die Datei ersetzen?')) return;
-      await withBusy('Prüfung wird übernommen …', () => saveDraft(e, d, true));
-      toast('✓ Prüfungsdatei übernommen'); viewExam(e.id);
-    } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
-  });
   // Namen ergänzen (Mischklassen: mehrere Listen nacheinander) – alle oder ausgewählte
   const nk = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
   const addR = async (L, from, direkt = false) => { const { pickNames } = await import('./kmodul.js'), N = direkt ? L.filter(r => !R.some(x => nk(x) === nk(r))) : await pickNames(helpers(), L, R, from); if (N?.length) saveRoster(e, [...R.map(x => ({ ...x })), ...N]); else if (direkt) toast(L.length ? 'Diese Namen stehen schon in der Liste.' : '⚠ Keine Namen erkannt'); };

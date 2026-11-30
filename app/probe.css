@@ -494,3 +494,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .adm-pb { display: grid; gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
 .adm-pb .pb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .adm-pb .pb-run { font-weight: 700; }
+/* „Prüfungsinhalte bauen“: pulsiert, solange die Prüfung noch keinen Inhalt hat */
+.btn.pulse { animation: btn-pulse 1.8s ease-out infinite; }
+@keyframes btn-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a1) 55%, transparent); } 70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--a1) 0%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .btn.pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 45%, transparent); } }
