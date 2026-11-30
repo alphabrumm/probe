@@ -152,6 +152,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
   Hash des Geheimnisses). Beim Scannen bekommt das Gerät einen Geräteschlüssel (IndexedDB); der Code ist danach verbraucht. Neuer
   QR-Code je Person (z. B. zweites Gerät), „Abmelden“ sperrt alle Geräte der Person. Der Server kennt nur die Kennung (sid), keine Namen.
+* **Für die Klasse korrigieren** (laufende Einheit, nur Lernpfad/Challenge – nie Prüfungen): „✎ Für die Klasse korrigieren“ öffnet die Kopie der
+  Einheit in PathFinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
+  „Für die Klasse übernehmen“ (auf Wunsch auch unter „Meine Lernpfade“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten
+  Abgleich (`units.doc_v`, `ut_poll` mit `have_v`), der Stand bleibt (Kennungen der Bausteine). „↶ Vorige Fassung“ (`prev_doc_enc`) – DB v35.
 * **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Meine Lernpfade“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
   (Angaben des Dialogs und Prompt verschlüsselt; `meta.ki`). „✎ Antwort einfügen“ setzt den Dialog bei Schritt 4 fort – auch nach dem Abmelden oder
   auf einem anderen Gerät; aus dem Entwurf wird derselbe Lernpfad. Solange der Editor offen ist, hält probe die Anmeldung aktiv; Sitzungen liegen in

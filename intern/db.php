@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 34;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 35;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -542,6 +542,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         );
         ALTER TABLE lpshares ADD COLUMN updated_by INTEGER;            -- wer die geteilte Fassung zuletzt geändert hat (Besitzerin oder App-Admin)
         PRAGMA user_version = 34;
+        SQL);
+    }
+    if ($v < 35) { // laufende Einheit für die Klasse korrigieren (Lernpfad/Challenge): Fassung zählen, vorige Fassung zum Zurücknehmen
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN doc_v INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE units ADD COLUMN prev_doc_enc TEXT;
+        PRAGMA user_version = 35;
         SQL);
     }
 }

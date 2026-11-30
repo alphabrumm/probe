@@ -399,6 +399,54 @@ async function editLp(H, id, doc, start = {}) {
   addEventListener('message', onMsg); addEventListener('pagehide', flush, { once: true });
 }
 
+/* ---------- laufende Einheit für die Klasse korrigieren (nur Lernpfad/Challenge, nie Prüfungen) ---------- */
+async function fixUnit(H, P, uid) {
+  const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  let ck, old; try { ck = await classKey(H, P); old = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  const edit = start => editUnitDoc(H, start, async d => { if (d) await confirmFix(H, P, u, ck, old, d, edit); });
+  edit(JSON.parse(JSON.stringify(old)));
+}
+/** PathFinder wie gewohnt, aber ohne laufendes Speichern: erst „Fertig“ zeigt, was sich ändert */
+function editUnitDoc(H, doc, onDone) {
+  const w = document.createElement('div'); w.className = 'editor';
+  w.innerHTML = '<iframe src="editor.html" title="Lernpfad für die Klasse korrigieren"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
+  const fr = $('iframe', w), keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); let last = doc;
+  const onMsg = ev => {
+    if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
+    fr.contentWindow.probeEdit({ doc, startDialog: false, forms: [doc.form === 'challenge' ? 'challenge' : 'lernpfad'],
+      host: { saved: d => { last = d; }, done: d => { last = d || last; clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; onDone(last); },
+        doneLabel: 'Fertig – Änderungen prüfen', doneTitle: 'Zeigt, was sich für die Klasse ändert – erst danach bekommen die Kinder die neue Fassung' } });
+  };
+  addEventListener('message', onMsg);
+}
+const blocksOf = d => new Map((d?.stations || []).flatMap(s => (s.blocks || []).map(b => [b.id, JSON.stringify(b)])));
+/** Zusammenfassung, dann für die Klasse übernehmen (und auf Wunsch auch unter „Meine Lernpfade“) */
+async function confirmFix(H, P, u, ck, old, d, edit) {
+  const { api, esc, toast, dialog, K, S } = H, A = blocksOf(old), B = blocksOf(d);
+  const ch = [...B].filter(([id, j]) => A.has(id) && A.get(id) !== j).length, neu = [...B.keys()].filter(id => !A.has(id)).length, weg = [...A.keys()].filter(id => !B.has(id));
+  const other = JSON.stringify({ ...old, stations: [] }) !== JSON.stringify({ ...d, stations: [] }) || JSON.stringify(old.stations.map(s => [s.id, s.title])) !== JSON.stringify(d.stations.map(s => [s.id, s.title]));
+  const M = P.prog.get(u.id) || new Map(), hit = weg.length ? [...M.values()].filter(x => weg.some(id => x.prog?.solved?.[id])).length : 0;
+  // gleicher Lernpfad unter „Meine Lernpfade“ (gleiche Kennung des Dokuments)
+  let lp = null; try { // Herkunft (srcLp), bei älteren Einheiten derselbe Titel
+    const L = (await api('lp_list')).items.filter(x => x.form === u.form && !x.meta?.ki), x = L.find(y => y.id === old.srcLp) || (!old.srcLp ? L.find(y => plain(y.title) === plain(old.title)) : null);
+    if (x) { const { item } = await api('lp_get', { id: x.id }); lp = { id: x.id, doc: await K.open(S.priv, item.doc_enc) }; } } catch (er) { }
+  if (!ch && !neu && !weg.length && !other) { toast('Keine Änderungen – die Klasse behält ihre Fassung.'); return; }
+  const dl = dialog(`✎ „${esc(plain(d.title) || u.title)}“ für die Klasse übernehmen?`, `<ul class="help" style="margin:0 0 8px 18px">
+      ${ch ? `<li><b>${ch}</b> Baustein${ch === 1 ? '' : 'e'} geändert</li>` : ''}${neu ? `<li><b>${neu}</b> neu</li>` : ''}${weg.length ? `<li><b>${weg.length}</b> gelöscht${hit ? ` – <b>${hit}</b> Kind${hit === 1 ? ' hatte ihn' : 'er hatten sie'} schon gelöst (zählt nicht mehr)` : ''}</li>` : ''}${other ? '<li>Titel, Stationen oder Gestaltung geändert</li>' : ''}</ul>
+    <p class="help">Die Kinder bekommen die neue Fassung beim nächsten Abgleich (wenige Sekunden) – ihr Stand bleibt: Gelöstes bleibt gelöst, auch wenn sich eine Lösung geändert hat. Die vorige Fassung lässt sich mit „↶ Vorige Fassung“ wiederherstellen.</p>
+    ${lp ? '<label class="pref"><input type="checkbox" id="fxLp" checked><span>Auch unter „Meine Lernpfade“ übernehmen (beim nächsten Start schon korrigiert)</span></label>' : ''}
+    <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="fxNo">Verwerfen</button><button class="btn" id="fxMore">Weiter bearbeiten</button><button class="btn pri" id="go">Für die Klasse übernehmen</button></div>`);
+  const E = s => dl.el.querySelector(s);
+  E('#fxNo').onclick = () => { if (confirm('Deine Änderungen verwerfen? Die Klasse behält ihre Fassung.')) dl.close(); };
+  E('#fxMore').onclick = () => { dl.close(); edit(d); };
+  E('#go').onclick = async () => { E('#go').disabled = true;
+    try {
+      await api('ut_unit', { unit: u.id, op: 'docupd', doc_enc: await K.sealExamDoc(ck, d), title: plain(d.title) || u.title });
+      if (lp && E('#fxLp')?.checked) { const nd = { ...lp.doc, ...d, id: lp.doc.id, meta: lp.doc.meta || d.meta }; delete nd.srcLp; await saveLp(H, lp.id, nd); }
+      DOCC.delete(u.id); dl.close(); toast('✓ Für die Klasse übernommen – die Kinder bekommen die neue Fassung gleich'); reload(H, P);
+    } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
+  };
+}
 /** Kachel eines KI-Entwurfs: Prompt ist erstellt, die Antwort der KI fehlt noch */
 function kiDraftTile(H, x) {
   const { esc } = H;
@@ -517,6 +565,7 @@ function runHtml(H, P, run) {
   const { esc } = H;
   if (!run.length) return '<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. „＋ Lernpfad starten“ schickt einen Lernpfad an die Klasse – er erscheint auf den gekoppelten iPads von selbst.</p></section>';
   return run.map(u => `<section class="card u-live"><div class="bar"><h2 style="margin:0">▶ ${esc(u.title || 'ohne Titel')}</h2><span class="help">${esc(FORM[u.form] || '')} · seit ${new Date(u.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''}</span><span class="sp"></span>
+    ${u.form === 'lernpfad' || u.form === 'challenge' ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button></div>${liveTable(H, P, u)}</section>`).join('');
 }
 /** JPad-Einheit: wer arbeitet gerade, wie viel Code, letzter Programmlauf; 👁 Live-Ansicht */
@@ -791,7 +840,10 @@ function couplingHtml(H, P) {
 }
 async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-ufix],[data-uundo],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
+  if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
+    try { await api('ut_unit', { unit: +b.dataset.uundo, op: 'docundo' }); DOCC.delete(+b.dataset.uundo); toast('↶ Vorige Fassung gilt wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.usort) { const [tab, k] = b.dataset.usort.split('|'); usortSet(tab, k); return drawLive(H, P); }
   if (b.dataset.ureopen || b.dataset.udel) { const del = !!b.dataset.udel; if (!confirm(del ? ASK_DEL : ASK_REOPEN)) return;
     try { await api('ut_unit', { unit: +(b.dataset.udel || b.dataset.ureopen), op: del ? 'del' : 'reopen' }); toast(del ? '🗑 Einheit gelöscht' : '▶ Einheit läuft wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
@@ -923,6 +975,7 @@ async function startDialog(H, P) {
       await withBusy('Lernpfad wird gestartet …', async () => {
         const { item } = await api('lp_get', { id: +$('#lp', d.el).value }), doc = await K.open(S.priv, item.doc_enc);
         doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
+        doc.srcLp = item.id; // Herkunft unter „Meine Lernpfade“ (Korrektur für die Klasse auch dort übernehmen)
         delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
         await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}) });
       });

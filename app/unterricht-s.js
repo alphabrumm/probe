@@ -171,8 +171,9 @@ async function pollAll() {
     try {
       const have = [...DOCS.keys()].filter(x => x.startsWith(k.c + ':')).map(x => +x.split(':')[1]);
       const haveApps = [...APPD.entries()].filter(([x]) => x.startsWith(k.c + ':')).map(([, a]) => `${a.id}:${a.v}`);
-      const r = await api('ut_poll', { token: k.token, have, have_apps: haveApps });
-      for (const u of [...r.units, ...(r.ended || [])]) if (u.doc_enc) DOCS.set(`${k.c}:${u.id}`, { enc: u.doc_enc });
+      const have_v = Object.fromEntries(have.map(id => [id, DOCS.get(`${k.c}:${id}`)?.v || 0])); // korrigiert die Lehrkraft eine Einheit, kommt die neue Fassung
+      const r = await api('ut_poll', { token: k.token, have, have_v, have_apps: haveApps });
+      for (const u of [...r.units, ...(r.ended || [])]) if (u.doc_enc) DOCS.set(`${k.c}:${u.id}`, { enc: u.doc_enc, v: u.doc_v || 0 });
       // freigegebene Apps (mit dem Klassenschlüssel verschlüsselt); bei laufender Prüfung liefert der Server keine
       const ids = new Set((r.capps || []).map(a => a.id));
       for (const key of [...APPD.keys()]) if (key.startsWith(k.c + ':') && !ids.has(key.split(':')[1])) APPD.delete(key);
@@ -270,12 +271,19 @@ function liveCheck(o) {
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
     try {
-      const r = await api('ut_poll', { token: o.k.token, have: [o.u.id] }), uu = r.units.find(x => x.id === o.u.id);
+      const key = `${o.k.c}:${o.u.id}`, D = DOCS.get(key);
+      const r = await api('ut_poll', { token: o.k.token, have: [o.u.id], have_v: { [o.u.id]: D?.v || 0 } }), uu = r.units.find(x => x.id === o.u.id);
       if (!uu) { setWatch(false); ended(); return; }
+      if (uu.doc_enc && (o.u.form === 'lernpfad' || o.u.form === 'challenge')) try { // die Lehrkraft hat den Lernpfad für die Klasse korrigiert – Stand bleibt
+        const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
+        PF?.replaceDoc?.(nd); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
+      } catch (er) { }
       setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }
   }, 8000);
 }
+/** kurzer Hinweis: der Lernpfad wurde von der Lehrkraft korrigiert */
+function updNote() { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✎ Deine Lehrkraft hat den Lernpfad aktualisiert – dein Stand bleibt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 6000); }
 function setWatch(on) { WATCH = on; $('#sbW').hidden = !on; if (on && dirty) { clearTimeout(sendT); sendT = setTimeout(() => send(false), 300); } }
 /** Kommentare der Lehrkraft (mit dem Klassenschlüssel verschlüsselt): grüner Punkt blinkt, bis sie geöffnet wurden */
 const seenCm = () => { try { return new Set(JSON.parse(localStorage.getItem(CM.key) || '[]')); } catch (e) { return new Set(); } };
