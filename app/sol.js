@@ -195,7 +195,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   const C = await api('catalog'), d0 = task?.d || {}, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
   const L = TK.load, kids = [...P.roster].sort(byName);
   const dlg = dialog(task ? 'SOL-Auftrag ändern' : `SOL-Auftrag · Lernplan ${esc(P.plan.name)}`, `
-    ${!task && myLinks.length > 1 ? field('Für', `<select id="tl">${myLinks.map(l => `<option value="${l.id}"${link?.id === l.id ? ' selected' : ''}>${esc(l.fach || '–')}${l.kurs ? ' · Kurs ' + esc(l.kurs) : ''} · ${l.n == null ? 'alle Kinder' : plural(l.n, 'Kind', 'Kinder')}</option>`).join('')}${kl ? '<option value="0">Klassleitung · ganze Klasse</option>' : ''}</select>`) : ''}
+    ${!task && myLinks.length > 1 ? field('Für', `<select id="tl"><option value=""${link ? '' : ' selected'}>– bitte wählen –</option>${myLinks.map(l => `<option value="${l.id}"${link?.id === l.id ? ' selected' : ''}>${esc(l.fach || '–')}${l.kurs ? ' · Kurs ' + esc(l.kurs) : ''} · ${l.n == null ? 'alle Kinder' : plural(l.n, 'Kind', 'Kinder')}</option>`).join('')}${kl ? '<option value="0">Klassleitung · ganze Klasse</option>' : ''}</select>`) : ''}
     <div id="tfw">${field('Fach', `<select id="tf"><option value="">– Fach wählen –</option><option${(d0.f || '') === 'Klassenleitung' ? ' selected' : ''}>Klassenleitung</option>${(C.faecher || []).map(f => `<option${d0.f === f.name ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}</div>
     ${field('Titel', `<input type="text" id="tt" maxlength="120" value="${esc(d0.t || '')}" placeholder="z. B. Arbeitsheft S. 89 Nr. 37">`)}
     ${field('Arbeitsauftrag', `<textarea id="tx" rows="5" placeholder="Was genau ist zu tun?">${esc(d0.x || '')}</textarea>`)}
@@ -207,6 +207,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
     <p class="sol-prev" id="tpv"></p>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${task ? 'Speichern' : 'Auftrag stellen'}</button></div>`, { wide: true });
   const el = dlg.el, q = s => $(s, el), cur = () => { const v = q('#tl') ? +q('#tl').value : (link?.id || 0); return myLinks.find(l => l.id === v) || null; };
+  const unpicked = () => q('#tl') && q('#tl').value === ''; // mehrere Kurse/Fächer: bewusst wählen
   const group = () => { const l = cur(); return l?.sids ? kids.filter(r => l.sids.includes(r.sid)) : kids; };
   const sel = new Set(task?.targets || []);
   const drawWho = (keep = false) => { const G = group(); q('#twa').textContent = `alle ${G.length === kids.length ? `Kinder der ${P.plan.name}` : `${G.length} Kinder meiner Gruppe`} (${G.length})`;
@@ -222,7 +223,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
     const after = [...base].map(([s, v]) => v + (inWeek && T.has(s) ? m : 0)), n = Math.max(after.length, 1);
     q('#tpv').innerHTML = m ? `Mit diesem Auftrag: Ø <b>${Math.round(after.reduce((a, b) => a + b, 0) / n)} min</b> je Kind, höchstens <b>${Math.max(0, ...after)} min</b> in den nächsten 7 Tagen <span class="help">(bisher Ø ${L.avg_min}, höchstens ${L.max_min})</span>${inWeek ? '' : ' <span class="help">– dieser Auftrag ist erst danach fällig</span>'}` : '';
   }
-  const fachVis = () => { const l = cur(); q('#tfw').hidden = !!l?.fach && !task; };
+  const fachVis = () => { const l = cur(); q('#tfw').hidden = unpicked() || (!!l?.fach && !task); };
   q('#tl') && (q('#tl').onchange = () => { fachVis(); drawWho(); });
   el.querySelectorAll('[name=tw]').forEach(r => r.onchange = () => { q('#twl').hidden = !el.querySelector('[name=tw][value=some]').checked; prev(); });
   q('[data-all]').onclick = () => { boxes().forEach(b => b.checked = true); cnt(); }; q('[data-none]').onclick = () => { boxes().forEach(b => b.checked = false); cnt(); };
@@ -235,6 +236,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   q('#go').onclick = async () => {
     const err = t => { q('#err').textContent = t; }, l = cur(), title = q('#tt').value.trim(), m = +q('#tm').value, dd = due(), fach = l?.fach && q('#tfw').hidden ? l.fach : q('#tf').value;
     const links = [...el.querySelectorAll('.sol-lrow')].map(r => ({ t: r.querySelector('[data-lt]').value.trim(), u: r.querySelector('[data-lu]').value.trim() })).filter(x => x.u);
+    if (unpicked()) return err('Bitte oben wählen, für welchen Kurs bzw. welches Fach der Auftrag ist.');
     if (!title) return err('Bitte einen Titel eintragen.'); if (!fach) return err('Bitte das Fach wählen.');
     if (!dd) return err('Bitte die Fälligkeit wählen.'); if (!task && dd < Date.now() / 1000) return err('Die Fälligkeit liegt in der Vergangenheit.');
     if (!(m >= 1 && m <= 600)) return err('Bitte den ungefähren Zeitbedarf in Minuten angeben (1–600).');
