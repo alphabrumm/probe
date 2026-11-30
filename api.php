@@ -1669,8 +1669,9 @@ case 'ut_share_decide': { // übernehmen (Stand wird der Stand des Schülers in 
     if ($s['status'] === 'ersetzt') fail('Inzwischen gibt es eine neuere Fassung.', 409);
     if ($op === 'uebernehmen') {
         if (!$s['unit_id']) fail('Diese Anfrage gehört zu keiner Einheit.');
-        $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted) VALUES (?,?,?,?,NULL) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated')
-            ->execute([$s['unit_id'], $s['sid'], $s['data_enc'], time()]);
+        $m = isset($in['mine_enc']) ? str($in, 'mine_enc', 400_000, true) : null; // übernommener Stand auch als Sicherung für das Gerät
+        $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted, mine_enc) VALUES (?,?,?,?,NULL,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, mine_enc = COALESCE(excluded.mine_enc, uprogress.mine_enc)')
+            ->execute([$s['unit_id'], $s['sid'], $s['data_enc'], time(), $m]);
     }
     $pdo->prepare('UPDATE ushare SET status = ?, decided = ?, reply_enc = COALESCE(?, reply_enc) WHERE id = ?')->execute([$to, time(), isset($in['reply_enc']) ? str($in, 'reply_enc', 200_000) : null, $s['id']]);
     out(['status' => $to]);
@@ -1821,14 +1822,22 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $q = $pdo->prepare("SELECT id, local_id, kind, status, decided, hash, reply_enc FROM ushare WHERE class_id = ? AND sid = ? AND created > ? ORDER BY id"); $q->execute([$k['class_id'], $k['sid'], time() - 120 * 86400]);
     out(['class' => ['name' => $k['name'], 'fach' => $k['fach']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
+case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
+    $pdo = db(); $k = ucoupling($in);
+    $st = $pdo->prepare('SELECT n.targets, p.mine_enc FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? WHERE n.id = ? AND n.class_id = ?');
+    $st->execute([$k['sid'], (int)($in['unit'] ?? 0), $k['class_id']]); $r = $st->fetch() ?: fail('Einheit nicht gefunden', 404);
+    if ($r['targets'] !== null && !in_array($k['sid'], json_decode($r['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
+    out(['mine_enc' => $r['mine_enc'] ?? null]);
+}
 case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); submit = Abgabe
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0);
     $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND status = 'laeuft'"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch() ?: fail('Diese Einheit ist beendet.', 409);
     if ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
     $d = str($in, 'data_enc', 400_000, true); $sub = !empty($in['submit']) ? time() : null;
     if (isset($in['ack'])) $pdo->prepare('UPDATE uedit SET ack = MAX(ack, ?) WHERE unit_id = ? AND sid = ?')->execute([(int)$in['ack'], $uid, $k['sid']]); // Gerät hat gesperrt
-    $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted) VALUES (?,?,?,?,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, submitted = COALESCE(excluded.submitted, uprogress.submitted)')
-        ->execute([$uid, $k['sid'], $d, time(), $sub]);
+    $m = isset($in['mine_enc']) ? str($in, 'mine_enc', 400_000, true) : null; // Sicherung für das Gerät selbst (Klassenschlüssel)
+    $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted, mine_enc) VALUES (?,?,?,?,?,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, submitted = COALESCE(excluded.submitted, uprogress.submitted), mine_enc = COALESCE(excluded.mine_enc, uprogress.mine_enc)')
+        ->execute([$uid, $k['sid'], $d, time(), $sub, $m]);
     $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
     out(['saved' => time(), 'submitted' => $sub]);
 }

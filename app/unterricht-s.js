@@ -221,11 +221,21 @@ async function unitCtx(c, id) {
   try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { alert('Die Einheit lässt sich mit deiner Kopplung nicht öffnen. Bitte deine Lehrkraft um einen neuen QR-Code.'); return null; }
   return { k, I, u, doc: D.doc };
 }
+/** Kein eigener Stand auf diesem iPad (z. B. Symbol gelöscht, neu gekoppelt): Sicherung vom Server holen (mit dem Klassenschlüssel verschlüsselt) */
+async function restoreU(k, uid, key) {
+  try {
+    const r = await api('ut_mine', { token: k.token, unit: uid }); if (!r.mine_enc) return null;
+    const x = { ...(await K.openExamDoc(k.k, r.mine_enc)), id: key }; delete x.at; if (!x.prog && !x.app && !x.files) return null; await putU(x);
+    const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✓ Dein Stand wurde wiederhergestellt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 5000);
+    return x;
+  } catch (er) { return null; }
+}
+const mineEnc = (k, x) => K.sealExamDoc(k.k, { ...(x || {}), at: Date.now() }).catch(() => undefined); // Sicherung für das Gerät selbst
 async function openUnit(c, id, mode = 'live') {
   const x = await unitCtx(c, id); if (!x) return; const { k, I, u, doc } = x;
   if (mode === 'live' && !I.units.some(y => y.id === id)) mode = 'ro';
   if (u.form === 'jpad') return mode === 'live' ? openJPad(k, u, doc, I) : openEnded(k, u, doc, I);
-  const key = `${c}:${id}`, U = await getU(key).catch(() => null);
+  const key = `${c}:${id}`, U = (await getU(key).catch(() => null)) || await restoreU(k, id, key);
   if (u.form === 'papp') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
   openLp({ k, I, u, doc, mode, data: U || {}, key });
 }
@@ -403,7 +413,7 @@ const LOCK_TEXT = 'Deine Lehrkraft bearbeitet gerade deinen Code – du bekommst
 async function openJPad(k, u, doc, I) {
   clearInterval(homeT);
   const A = await import('../vendor/pathfinder/core/pfapp.js');
-  const key = `${k.c}:${u.id}`, saved = await getU(key).catch(() => null), e0 = u.edit || null;
+  const key = `${k.c}:${u.id}`, saved = (await getU(key).catch(() => null)) || await restoreU(k, u.id, key), e0 = u.edit || null;
   J = { k, u, A, pub: I.pub_key, key, last: saved || null, dirty: false, t: null, sending: false, watch: !!I.watch, locked: !!e0?.lock, ev: saved?.ev || 0, ef: null, cupd: null };
   let comments = []; try { if (e0?.comments_enc) comments = (await K.openExamDoc(k.k, e0.comments_enc)).list || []; J.cupd = e0?.cupd ?? null; } catch (er) { }
   A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🟢 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: J.locked, closeLabel: '‹ Übersicht',
@@ -506,7 +516,7 @@ function endedDialog(j, doc, I) {
 }
 /** Beendete JPad-Einheit aus der Übersicht öffnen: eigener Stand aus dem Gerät, schreibgeschützt */
 async function openEnded(k, u, doc, I) {
-  const saved = await getU(`${k.c}:${u.id}`).catch(() => null);
+  const saved = (await getU(`${k.c}:${u.id}`).catch(() => null)) || await restoreU(k, u.id, `${k.c}:${u.id}`);
   if (!saved?.files?.length && !confirm('Auf diesem iPad ist kein eigener Stand gespeichert. Trotzdem den Startcode ansehen?')) return;
   clearInterval(homeT);
   const A = await import('../vendor/pathfinder/core/pfapp.js'), p = projectOf(u.title, saved?.files || [], doc);
@@ -532,7 +542,7 @@ async function sendJ(ack) {
   const L = J.last || { files: [] }, lines = (L.files || []).reduce((a, f) => a + (f.text ? f.text.split('\n').length : 0), 0);
   try {
     const data_enc = await K.seal(J.pub, { files: L.files, run: L.run, sum: { files: (L.files || []).length, lines }, at: Date.now() });
-    await api('ut_save', { token: J.k.token, unit: J.u.id, data_enc, ...(ack != null ? { ack } : {}) }); J.dirty = false;
+    await api('ut_save', { token: J.k.token, unit: J.u.id, data_enc, ...(J.last?.files ? { mine_enc: await mineEnc(J.k, J.last) } : {}), ...(ack != null ? { ack } : {}) }); J.dirty = false;
   } catch (er) { if (er.offline) J.t = setTimeout(() => sendJ(ack), 15000); }
   finally { if (J) J.sending = false; }
 }
@@ -547,7 +557,7 @@ async function send(submit) {
   sending = true; clearTimeout(sendT); const sub = subWanted, g = gen;
   try {
     const data_enc = await K.seal(cur.pub, { ...(last || {}), at: Date.now() });
-    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, submit: sub ? 1 : 0 });
+    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(last && (last.prog || last.app) ? { mine_enc: await mineEnc(cur.k, last) } : {}), submit: sub ? 1 : 0 });
     if (gen === g) dirty = false; label('✓ gespeichert');
     if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
   } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }

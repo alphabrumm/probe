@@ -660,7 +660,7 @@ async function sharesDialog(H, P) {
   const data = new Map(), get = async s => { if (!data.has(s.id)) data.set(s.id, await K.open(S.priv, s.data_enc)); return data.get(s.id); };
   for (const s of rows) get(s).then(x => { const e = $(`[data-sum="${s.id}"]`, d.el); if (e) e.textContent = x.sum?.pct != null ? `Lernpfad ${x.sum.pct} %` : x.files ? `${x.files.length} Datei(en)` : x.summary?.text || x.app?.summary?.text || ''; }).catch(() => { });
   const comment = async (s, t) => { let list = []; try { if (s.reply_enc) list = (await K.openExamDoc(ck, s.reply_enc)).list || []; } catch (er) { } list.push({ t, at: Date.now() }); return K.sealExamDoc(ck, { list }); };
-  const decide = async (s, op, t) => { await api('ut_share_decide', { share: s.id, op, ...(t ? { reply_enc: await comment(s, t) } : {}) }); };
+  const decide = async (s, op, t) => { await api('ut_share_decide', { share: s.id, op, ...(t ? { reply_enc: await comment(s, t) } : {}), ...(op === 'uebernehmen' ? { mine_enc: await K.sealExamDoc(ck, { ...(await get(s)), at: Date.now() }) } : {}) }); }; // übernommen: auch Sicherung fürs Gerät
   d.el.onclick = async ev => {
     const b = ev.target.closest('[data-sv],[data-sok],[data-sno],[data-scm]'); if (!b) return;
     const s = rows.find(x => x.id === +(b.dataset.sv || b.dataset.sok || b.dataset.sno || b.dataset.scm)); if (!s) return;

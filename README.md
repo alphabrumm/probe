@@ -207,6 +207,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   getestet). Deshalb schreibt der Player in Safari je Kopplung ein Übergabe-Geheimnis hinter „#“ in die Adresse (`ut_move`, eine Stunde
   gültig, bei jedem Laden neu; der Teil hinter „#“ geht nie an den Server). Das Symbol übernimmt beim ersten Start die Kopplung
   (`ut_take`: neuer Geräteschlüssel; der von Safari gilt danach nicht mehr und zeigt einen Hinweis aufs Symbol). Datenbank v29.
+* **Stand nach neuer Kopplung:** Das Gerät schickt seinen Stand zusätzlich mit dem Klassenschlüssel verschlüsselt (`uprogress.mine_enc`, DB v37;
+  beim „Übernehmen“ einer Kopie schreibt die Lehrkraft ihn mit). Fehlt auf dem iPad der Stand einer Einheit (Symbol gelöscht, neues Gerät, neu
+  gekoppelt), holt Play ihn mit `ut_mine` zurück – auch für beendete Einheiten und JPad – und zeigt „Dein Stand wurde wiederhergestellt“.
 * **Live-Ansicht für Lernpfad, Challenge und Lernpfad + App:** 👁 neben dem Namen öffnet den Stand der Person (`lv.html`: PathFinder
   schreibgeschützt mit `setProgress`, bei Lernpfad + App links die App mit ihrem Stand), alle 2 s neu; „📍 mitgehen“ springt zur Station,
   in der die Person gerade ist (`prog.here`). Das iPad zeigt „👁 Deine Lehrkraft schaut zu“ und sendet schneller (`ut_watch`, Abfrage alle 8 s).

@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 36;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 37;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -560,6 +560,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE INDEX uannounce_u ON uannounce(unit_id);
         CREATE TABLE uannounce_seen (ann_id INTEGER NOT NULL REFERENCES uannounce(id) ON DELETE CASCADE, sid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ann_id, sid));
         PRAGMA user_version = 36;
+        SQL);
+    }
+    if ($v < 37) { // Sicherung des eigenen Stands für das Gerät (Klassenschlüssel): nach einer neuen Kopplung holt das iPad seinen Stand zurück
+        $pdo->exec(<<<SQL
+        ALTER TABLE uprogress ADD COLUMN mine_enc TEXT;
+        PRAGMA user_version = 37;
         SQL);
     }
 }
