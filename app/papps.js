@@ -150,7 +150,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
   const close = async () => { await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
-    fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, vorlagen: mat.app.m?.vorlagen || '' },
+    fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, icon: mat.app.m?.icon, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return { id: mat.app.id, name: m?.name || mat.app.m?.name, rules: m ? appPromptRules(m) : '', ...(m?.theme ? { theme: m.theme } : {}) }; })(), // jeder KI-Prompt im Editor kennt die App – und ihr Design
       host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
@@ -175,7 +175,7 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   const sp = doc ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split', appName: a.name }) : null;
   window.pappTask = t => { sp?.show('app'); app.task(t); }; window.pappStation = info => sp ? sp.station(info) : false;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg);
-    fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, vorlagen: a.m?.vorlagen || '' }); };
+    fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, icon: a.icon || a.m?.icon, vorlagen: a.m?.vorlagen || '' }); };
   addEventListener('message', onMsg);
   const close = () => { removeEventListener('message', onMsg); app.destroy(); sp?.destroy(); window.pappTask = window.pappStation = null; w.remove(); document.body.style.overflow = ''; try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-demo')) localStorage.removeItem(k); } catch (e) { } };
   w.onclick = ev => { if (ev.target.closest('[data-x]')) return close(); const b = ev.target.closest('[data-b]'); if (b) { close(); onBuild(b.dataset.b); } };
@@ -476,7 +476,7 @@ export function watchLive(H, { title, live, app, lernpfad, get, comments, onComm
   const A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null;
   const sp = app && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app.m?.name || 'App' }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
-    const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, follow: true }); };
+    const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, icon: app?.m?.icon, follow: true }); };
   addEventListener('message', onMsg);
   const stName = id => plain(lernpfad?.stations?.find(s => s.id === id)?.title) || '';
   const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text, x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
