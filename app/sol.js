@@ -50,7 +50,7 @@ export async function viewSol(H) {
   const tile = p => { const kl = p.me.role === 'kl';
     return `<a class="tile sol-tile" href="#/sol/${p.id}"><span class="k">${kl ? 'Klassleitung' : esc(p.me.links.map(l => l.fach || l.kurs || '').filter(Boolean).join(', ') || 'Lehrkraft')}</span><span class="t">Lernplan ${esc(p.name)}</span>
       <span class="m">${p.kl.length ? 'Klassleitung ' + esc(p.kl.join(', ')) + ' · ' : ''}${plural(p.roster_n, 'Kind', 'Kinder')} · ${p.paired} gekoppelt</span>
-      <span class="s">${p.new ? `<span class="chip warn" title="Lehrkräfte, die sich neu eingetragen haben – du kannst widersprechen">${p.new} neu</span>` : ''}${p.me.links.filter(l => l.part).map(l => `<span class="chip">${esc(l.fach || 'Teilgruppe')} · ${plural(l.n, 'Kind', 'Kinder')}</span>`).join('')}${loadChips(p.load)}</span>${weekStrip(p.load)}</a>`; };
+      <span class="s">${p.new ? `<span class="chip warn" title="Lehrkräfte, die sich neu eingetragen haben – du kannst widersprechen">${p.new} neu</span>` : ''}${p.over ? `<span class="chip warn" title="Deine Aufträge, die fällig waren und nicht alle erledigt haben">${plural(p.over, 'Auftrag', 'Aufträge')}: nicht erledigt</span>` : ''}${p.me.links.filter(l => l.part).map(l => `<span class="chip">${esc(l.fach || 'Teilgruppe')} · ${plural(l.n, 'Kind', 'Kinder')}</span>`).join('')}${loadChips(p.load)}</span>${weekStrip(p.load)}</a>`; };
   const row = p => `<div class="sol-line"><a href="#/sol/${p.id}"><b>${esc(p.name)}</b></a><span class="help">${p.kl.length ? 'Klassleitung ' + esc(p.kl.join(', ')) : ''} · ${plural(p.roster_n, 'Kind', 'Kinder')} · ${plural(p.teachers, 'Lehrkraft', 'Lehrkräfte')}${p.load?.avg_open ? ` · <b>${fmt1(p.load.avg_open)} offen · Ø ${p.load.avg_min} min</b> in 7 Tagen` : ''}</span><span class="sp"></span>
     ${p.me?.status === 'gesperrt' ? '<span class="chip" title="Die Klassleitung hat dich ausgetragen">ausgetragen</span>' : `<button class="btn sm" data-join="${p.id}">Ich unterrichte hier</button>`}</div>`;
   main.innerHTML = `<h1>SOL</h1><p class="sub">Selbst organisiertes Lernen · Schuljahr ${esc(S.sj)} · je Klasse ein Lernplan, in den alle Lehrkräfte der Klasse Aufträge stellen <span class="c-lock">🔒 verschlüsselt</span></p>
@@ -118,6 +118,7 @@ export async function viewPlan(H, id) {
   main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a>
     <h1>Lernplan ${esc(p.name)}</h1><p class="sub">Schuljahr ${esc(p.schuljahr)} · Klassleitung ${esc(KL.map(m => m.kuerzel).join(', ') || '–')} · ${plural(p.roster_n, 'Kind', 'Kinder')} · ${nPaired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>
     ${kl ? `<div class="bar">${p.owner ? `<a class="btn pri" href="#/uk/${p.id}">▦ Kinder koppeln</a>` : ''}<button class="btn" id="sRoster">✎ Namensliste</button><button class="btn" id="sKl" title="Eine zweite Klassleitung, die den Lernplan mitverwaltet">＋ Zweite Klassleitung</button><span class="sp"></span>${p.owner ? '<button class="btn ghost danger" id="sDel">🗑 Lernplan löschen</button>' : ''}</div>` : ''}
+    ${overHint(H, P, TK)}
     ${!me ? `<section class="card"><p style="margin-top:0">Unterrichtest du in der ${esc(p.name)}? Dann trag dich ein – danach kannst du hier SOL-Aufträge stellen. Die Klassleitung bekommt einen Hinweis.</p><button class="btn pri" id="sJoin">Ich unterrichte hier</button></section>`
       : me.status === 'gesperrt' ? '<div class="c-hint">Die Klassleitung hat dich aus diesem Lernplan ausgetragen. Unterrichtest du doch in der Klasse, sprich sie bitte an – sie kann dich wieder freigeben.</div>' : ''}
     ${tasksHtml(H, P, TK, act)}
@@ -126,7 +127,8 @@ export async function viewPlan(H, id) {
       <div class="scroll-x"><table class="t"><tr><th>Lehrkraft</th><th>Rolle</th><th>Fach · Kinder</th><th></th></tr>${P.members.map(mrow).join('')}</table></div></section>
     <section class="card"><h2>Kinder</h2>${act ? `<div class="sol-kids">${kids.map(r => `<span class="chip${paired[r.sid] != null ? ' good' : ''}" title="${paired[r.sid] != null ? 'gekoppelt' : 'noch nicht gekoppelt'}">${esc(r.v)} ${esc(r.n)}</span>`).join('')}</div>
       <p class="help">Grün = iPad gekoppelt. ${kl ? 'Koppeln: „▦ Kinder koppeln“ (persönliche QR-Codes oder der Tafel-QR-Code mit PIN).' : 'Die Kinder koppelt die Klassleitung.'}</p>` : `<p class="help" style="margin:0">${plural(p.roster_n, 'Kind', 'Kinder')} · die Namen sehen die Lehrkräfte der Klasse.</p>`}</section>`;
-  if (kl && P.members.some(m => !m.seen)) api('sol_member', { id, op: 'seen' }).then(() => { H.S.solReq = 0; H.drawWho?.(); }).catch(() => { });
+  const seenNew = kl && P.members.some(m => !m.seen) ? api('sol_member', { id, op: 'seen' }) : null, seenOver = TK.tasks.some(t => t.mine && t.over && !t.over_seen && t.done < t.n) ? api('sol_over_seen', { id }) : null;
+  if (seenNew || seenOver) Promise.all([seenNew, seenOver]).then(() => api('status')).then(st => { H.S.solReq = st.sol_req || 0; H.drawWho?.(); }).catch(() => { });
   const go = () => viewPlan(H, id), safe = fn => async (...a) => { try { await fn(...a); } catch (er) { toast('⚠ ' + esc(er.message), 5000); } };
   $('#sJoin') && ($('#sJoin').onclick = safe(() => joinDialog(H, P, null, go)));
   $('#sJoin2') && ($('#sJoin2').onclick = safe(() => joinDialog(H, P, null, go)));
@@ -161,6 +163,12 @@ function loadChips(L) { if (!L) return ''; return L.avg_open ? `<span class="chi
 function weekStrip(L, big = false) {
   if (!L?.days) return ''; const mx = Math.max(FULL, ...L.days), now = new Date();
   return `<span class="sol-week${big ? ' big' : ''}" title="Ø Minuten je Kind an den nächsten 7 Tagen (fällige Aufträge)">${L.days.map((m, i) => `<span class="d${m >= FULL ? ' full' : ''}"><i style="height:${Math.max(4, Math.round(m / mx * 100))}%"></i><b>${WD[(now.getDay() + i) % 7]}</b>${big ? `<small>${m || ''}</small>` : ''}</span>`).join('')}</span>`;
+}
+/** Hinweis nach der Fälligkeit: eigene Aufträge, bei denen Kinder nicht erledigt haben (einmal sichtbar, danach in der Liste) */
+function overHint(H, P, TK) {
+  const { esc } = H, sidName = new Map(P.roster.map(r => [r.sid, r])), L = TK.tasks.filter(t => t.mine && t.over && !t.over_seen && t.done < t.n); if (!L.length) return '';
+  return `<div class="c-hint sol-overhint"><b>Fällig gewesen, nicht alle erledigt:</b>${L.map(t => { const miss = (t.targets || []).filter(s => t.st?.[s]?.[0] !== 'erledigt').map(s => sidName.get(s)).filter(Boolean).sort(byName);
+    return `<div>${fachTag(t.d?.f || t.fach)} <b>${esc(t.d?.t || 'Auftrag')}</b> <span class="help">(${fmtDue(t.due)})</span> – ${miss.length ? miss.map(r => esc(`${r.v} ${r.n}`)).join(', ') : plural(t.n - t.done, 'Kind', 'Kinder')}</div>`; }).join('')}</div>`;
 }
 async function openTasks(H, P, TK) { for (const t of TK.tasks) { try { t.d = P.ck ? await H.K.openExamDoc(P.ck, t.data_enc) : null; } catch (e) { t.d = null; } } }
 function tasksHtml(H, P, TK, act) {
@@ -248,6 +256,25 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   };
 }
 const linkRow = (esc, l) => `<div class="row sol-lrow"><input type="text" data-lt placeholder="Beschriftung" value="${esc(l.t || '')}"><input type="text" inputmode="url" autocapitalize="off" data-lu placeholder="https://…" value="${esc(l.u || '')}"><button class="btn sm ghost" data-lx aria-label="Link entfernen">✕</button></div>`;
+/** Kursstatistik: SOL-Aufträge aus diesem Kurs, je Kind erledigt / zu spät / nicht erledigt */
+export async function kursSolStat(H, kid, el) {
+  const { api, esc, K } = H; let R; try { R = await api('sol_kurs_stat', { kurs_id: kid }); } catch (e) { return; } if (!R.tasks.length) { el.innerHTML = ''; return; }
+  const names = new Map(); let tk = null; try { tk = await teacherKey(H); } catch (e) { }
+  for (const p of R.plans) try { const ck = (await K.openExamDoc(tk, p.sol_key_tk)).k; p.ck = ck; for (const r of await K.openExamDoc(tk, p.sol_roster_tk)) names.set(`${p.id}|${r.sid}`, r); } catch (e) { }
+  for (const t of R.tasks) { const p = R.plans.find(x => x.id === t.plan); try { t.d = p?.ck ? await K.openExamDoc(p.ck, t.data_enc) : {}; } catch (e) { t.d = {}; } }
+  const kids = new Map(); for (const t of R.tasks) for (const s of t.targets) { const key = `${t.plan}|${s}`; if (!kids.has(key)) kids.set(key, names.get(key) || { n: '?', v: '' }); }
+  const cell = (t, key) => { const s = key.split('|')[1]; if (t.plan !== +key.split('|')[0] || !t.targets.includes(s)) return '<td></td>'; const z = t.st[s], over = t.due < R.now;
+    if (z?.[0] === 'erledigt') return z[1] > t.due ? `<td class="u-st half" title="${esc(fmtLate(z[1] - t.due))}">✓</td>` : '<td class="u-st ok" title="erledigt">✓</td>';
+    if (over && !t.late_ok) return '<td class="u-st sol-no" title="nicht erledigt">✗</td>';
+    return `<td class="u-st${z?.[0] === 'arbeit' ? ' seen' : ''}" title="${z?.[0] === 'arbeit' ? 'in Arbeit' : over ? 'überfällig' : 'offen'}">${z?.[0] === 'arbeit' ? '◐' : over ? '!' : ''}</td>`; };
+  const sum = key => { let a = 0, l = 0, n = 0; for (const t of R.tasks) { const s = key.split('|')[1]; if (t.plan !== +key.split('|')[0] || !t.targets.includes(s)) continue; const z = t.st[s];
+    if (z?.[0] === 'erledigt') { a++; if (z[1] > t.due) l++; } else if (t.due < R.now && !t.late_ok) n++; } return `${a} ✓${l ? ` · ${l} zu spät` : ''}${n ? ` · <b class="sol-bad">${n} nicht erledigt</b>` : ''}`; };
+  const rows = [...kids].sort((a, b) => byName(a[1], b[1]));
+  el.innerHTML = `<section class="card"><h2>SOL-Aufträge aus diesem Kurs</h2><p class="help">✓ erledigt · gelb = zu spät · ✗ nicht erledigt (Fälligkeit vorbei) · ◐ in Arbeit · ! überfällig (Nachreichen erlaubt)</p>
+    <div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${R.tasks.map((t, i) => `<th class="u-st" title="${esc(t.d?.t || '')} – fällig ${esc(fmtDue(t.due))}">${i + 1}</th>`).join('')}<th>Summe</th></tr>
+    ${rows.map(([key, r]) => `<tr><td>${esc(r.n)}, ${esc(r.v)}</td>${R.tasks.map(t => cell(t, key)).join('')}<td class="nowrap help">${sum(key)}</td></tr>`).join('')}</table></div>
+    <p class="help">${R.tasks.map((t, i) => `${i + 1}: ${esc(t.d?.t || 'Auftrag')} (${esc(fmtDue(t.due))})`).join(' · ')}</p></section>`;
+}
 /** „＋ SOL-Auftrag“ im Kurs: verbundenen Lernplan nehmen – sonst Lernplan wählen und eintragen */
 export async function taskFromKurs(H, kid) {
   const { api, dialog, esc, toast } = H;

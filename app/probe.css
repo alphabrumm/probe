@@ -555,3 +555,5 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .sol-prev { min-height: 1.2em; margin: 8px 0 0; }
 .sol-lrow { gap: 6px; margin: 4px 0; align-items: center; } .sol-lrow input { flex: 1; }
 .sol-past > summary { cursor: pointer; margin: 10px 0 4px; font-weight: 600; color: var(--ink-2); }
+.u-st.sol-no { color: #b3261e; font-weight: 700; }
+.sol-overhint > div { margin-top: 4px; }

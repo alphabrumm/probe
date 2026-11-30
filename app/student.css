@@ -45,4 +45,27 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 /* Ansage der Lehrkraft: springt von selbst auf, über allem (auch über JPad und Apps) */
 .u-annpop { z-index: 2000; }
 .u-annpop .u-anntext { font-size: 1.2em; line-height: 1.45; margin: 10px 0 6px; white-space: normal; }
-.u-sol { border-left: 4px solid var(--a1, #1d2a5c); }
+/* Mein Lernplan (SOL) in PathFinder Play */
+.u-sol h2 { margin-bottom: 10px !important; }
+.u-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .u-board { grid-template-columns: 1fr; } }
+.u-bc { background: #f3f5fa; border-radius: 12px; padding: 10px; min-height: 80px; }
+.u-bc h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: #4a5573; display: flex; gap: 6px; align-items: center; }
+.u-bc h3 span { background: #dfe4f0; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+.u-bc.u-arch { opacity: .62; }
+.u-bc details summary { cursor: pointer; color: #556; font-size: 13px; margin: 6px 0; }
+.u-sc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; border: 1px solid #d6dbe8; background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font: inherit; font-size: 15px; color: inherit; cursor: pointer; min-height: 44px; }
+.u-sc b { font-size: 15.5px; line-height: 1.3; }
+.u-sc .help { font-size: 13px !important; }
+.u-sc.arch { background: #f8f9fc; }
+.u-sb { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 6px; padding: 1px 7px; }
+.u-sb.ok { background: #dcf3e5; color: #1d6b3d; } .u-sb.late { background: #fff0cf; color: #8a5a00; } .u-sb.bad { background: #fde2df; color: #a1261b; }
+.fach-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.u-solpop { position: fixed !important; z-index: 50 !important; }
+.u-solpop .u-endin { width: min(560px, 100%); max-height: 86vh; overflow: auto; }
+.u-solpop .fach-tag { margin-bottom: 6px; }
+.u-soltext { margin: 10px 0; white-space: normal; }
+.u-sollinks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.u-sollinks .btn { min-height: 42px; display: inline-flex; align-items: center; text-decoration: none; font: 600 15px system-ui, sans-serif; background: #eef0f7; color: #1d2a8c; border-radius: 10px; padding: 0 14px; }
+.u-endbtns button[data-st="erledigt"] { background: #2f9e5b; color: #fff; border-color: #2f9e5b; }
+@media (prefers-color-scheme: dark) { .u-bc { background: #20263a; } .u-sc { background: #1d2233; border-color: #343c55; } .u-sc.arch { background: #1a1f2e; } .u-bc h3 { color: #b8c0d8; } .u-bc h3 span { background: #2c3450; } }

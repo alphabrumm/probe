@@ -8,6 +8,7 @@ import './icons.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
 import { openScanner } from './qrscan.js';
+import { fachTag } from './fach.js';
 
 const $ = s => document.querySelector(s), home = $('#home');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,6 +121,47 @@ let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPL
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
+/* ---------- Mein Lernplan (SOL): Board „Neu“, „In Arbeit“, Archiv ---------- */
+const SOLD = new Map(), WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const solNow = I => Date.now() + (I?.skew || 0);
+const fmtDue = t => { const d = new Date(t * 1000); return `${WDS[d.getDay()]} ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
+const fmtLate = s => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min zu spät` : s < 48 * 3600 ? `${Math.round(s / 3600)} h zu spät` : `${Math.round(s / 86400)} Tage zu spät`;
+/** Spalte eines Auftrags: erledigt → Archiv; fällig ohne Nachreichen → Archiv („nicht erledigt“); sonst Neu bzw. In Arbeit */
+function solCol(t, now) { if (t.state === 'erledigt') return 'arch'; if (t.due * 1000 < now && !t.late_ok) return 'arch'; return t.state === 'arbeit' ? 'work' : 'new'; }
+function solCard(k, t, now) {
+  const d = SOLD.get(`${k.c}:${t.id}:${t.updated}`) || {}, over = t.due * 1000 < now, done = t.state === 'erledigt', lost = !done && over && !t.late_ok;
+  const badge = done ? (t.at > t.due ? `<span class="u-sb late">✓ ${fmtLate(t.at - t.due)}</span>` : '<span class="u-sb ok">✓ erledigt</span>') : lost ? '<span class="u-sb bad">nicht erledigt</span>' : over ? '<span class="u-sb bad">überfällig</span>' : '';
+  return `<button class="u-sc${done || lost ? ' arch' : ''}" data-sol="${k.c}:${t.id}">${fachTag(d.f)}<b>${esc(d.t || 'Auftrag')}</b><span class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min</span>${badge}</button>`;
+}
+function solBoard(k) {
+  const I = INFO.get(k.c), T = I?.sol || [], now = solNow(I), col = c => T.filter(t => solCol(t, now) === c);
+  const nw = col('new'), wk = col('work'), ar = col('arch').sort((a, b) => (b.at || b.due) - (a.at || a.due));
+  return `<div class="u-cl u-sol"><h2>Mein Lernplan${I?.class ? ' · ' + esc(I.class.name) : ''}</h2>
+    ${T.length ? `<div class="u-board"><div class="u-bc"><h3>Neu <span>${nw.length}</span></h3>${nw.map(t => solCard(k, t, now)).join('') || '<p class="help">nichts Neues</p>'}</div>
+      <div class="u-bc"><h3>In Arbeit <span>${wk.length}</span></h3>${wk.map(t => solCard(k, t, now)).join('') || '<p class="help">Tippe auf einen Auftrag und dann auf „Anfangen“.</p>'}</div>
+      <div class="u-bc u-arch"><h3>Archiv <span>${ar.length}</span></h3>${ar.slice(0, 3).map(t => solCard(k, t, now)).join('') || '<p class="help">noch leer</p>'}
+        ${ar.length > 3 ? `<details><summary>ältere (${ar.length - 3})</summary>${ar.slice(3).map(t => solCard(k, t, now)).join('')}</details>` : ''}</div></div>`
+      : '<p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p>'}</div>`;
+}
+/** Auftrag öffnen: Arbeitsauftrag, Links, Knöpfe je nach Stand */
+function solOpen(c, id) {
+  const k = KL.find(x => x.c === c), I = INFO.get(c), t = I?.sol?.find(x => x.id === id); if (!k || !t) return;
+  const d = SOLD.get(`${c}:${t.id}:${t.updated}`) || {}, now = solNow(I), over = t.due * 1000 < now, locked = over && !t.late_ok, done = t.state === 'erledigt';
+  const box = document.createElement('div'); box.className = 'u-endbox u-solpop';
+  box.innerHTML = `<div class="u-endin">${fachTag(d.f)}<h2>${esc(d.t || 'Auftrag')}</h2>
+    <p class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · etwa ${t.minutes} Minuten${t.late_ok ? ' · Nachreichen erlaubt (zählt als „zu spät“)' : ''}</p>
+    ${d.x ? `<p class="u-soltext">${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}
+    ${(d.l || []).length ? `<div class="u-sollinks">${d.l.map(l => `<a class="btn alt" href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t || l.u)}</a>`).join('')}</div>` : ''}
+    ${done ? `<p class="u-sb ${t.at > t.due ? 'late' : 'ok'}">✓ erledigt${t.at > t.due ? ' – ' + fmtLate(t.at - t.due) : ''}</p>` : locked ? '<p class="u-sb bad">nicht erledigt – die Fälligkeit ist vorbei</p>' : ''}
+    <div class="u-endbtns">${locked ? '' : done ? '<button data-st="arbeit" class="alt">Zurückholen</button>' : `${t.state === 'arbeit' ? '' : '<button data-st="arbeit" class="alt">Anfangen</button>'}<button data-st="erledigt">✓ Erledigt</button>`}<button data-e class="alt">Schließen</button></div></div>`;
+  document.body.appendChild(box);
+  box.onclick = async ev => {
+    if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
+    const b = ev.target.closest('[data-st]'); if (!b) return; b.disabled = true;
+    try { const r = await api('ut_sol_set', { token: k.token, task: t.id, state: b.dataset.st }); t.state = r.state; t.at = r.at; box.remove(); drawHome(); if (r.state === 'erledigt' && navigator.vibrate) try { navigator.vibrate(30); } catch (e) { } }
+    catch (er) { b.disabled = false; alert(er.message); if (er.status === 409) { box.remove(); await pollAll(); drawHome(); } }
+  };
+}
 async function drawHome(msg = '') {
   KL = await allK(); PL = await allP().catch(() => []);
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
@@ -127,13 +169,13 @@ async function drawHome(msg = '') {
   home.innerHTML = `${TITLE}${msg}
     ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${MOVE ? INSTALL : ''}
-    ${KL.filter(isSol).map(k => { const I = INFO.get(k.c); return `<div class="u-cl u-sol"><h2>Mein Lernplan${I?.class ? ' · ' + esc(I.class.name) : ''}</h2><p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p></div>`; }).join('')}
+    ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
       return `<button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
-    <p class="help" style="margin-top:24px">Deine Lehrkraft sieht nur, wie weit du in den gestarteten Einheiten bist – verschlüsselt, nur für sie lesbar.</p>`;
+    <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
 }
 const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>Play</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
 function drawClass(k, msg = '') {
@@ -181,6 +223,8 @@ async function pollAll() {
       for (const key of [...APPD.keys()]) if (key.startsWith(k.c + ':') && !ids.has(key.split(':')[1])) APPD.delete(key);
       for (const a of r.capps || []) if (a.doc_enc) try { APPD.set(`${k.c}:${a.id}`, { ...(await K.openExamDoc(k.k, a.doc_enc)), id: a.id, v: a.v }); } catch (er) { }
       for (const s of r.shares || []) if (s.reply_enc && !REPLY.has(+s.id)) try { REPLY.set(+s.id, (await K.openExamDoc(k.k, s.reply_enc)).list || []); } catch (er) { }
+      for (const t of r.sol || []) { const key = `${k.c}:${t.id}:${t.updated}`; if (!SOLD.has(key)) try { SOLD.set(key, await K.openExamDoc(k.k, t.data_enc)); } catch (er) { SOLD.set(key, { t: '(nicht lesbar)' }); } }
+      if (r.sol) r.skew = (r.now || 0) * 1000 - Date.now(); // Uhr des iPads kann abweichen: Fälligkeit nach der Serverzeit
       INFO.set(k.c, r);
       await mergeTaken(k, r);
     } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, units: [] }); }
@@ -198,6 +242,7 @@ async function mergeTaken(k, r) {
   }
 }
 home.onclick = async ev => {
+  const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
   const t = ev.target.closest('[data-class],[data-home],[data-open],[data-forget],[data-p],[data-psend],[data-pdel],[data-newp],[data-scan]'); if (!t) return;
   const D = t.dataset;
   if (D.scan != null) { scan(); return; }

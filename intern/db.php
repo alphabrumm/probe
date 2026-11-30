@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 39;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 40;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -599,6 +599,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE INDEX sol_tasks_c ON sol_tasks(class_id, due);
         CREATE TABLE sol_status (task_id INTEGER NOT NULL REFERENCES sol_tasks(id) ON DELETE CASCADE, sid TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (task_id, sid)); -- neu | arbeit | erledigt
         PRAGMA user_version = 39;
+        SQL);
+    }
+    if ($v < 40) { // SOL: Hinweis an die Lehrkraft nach der Fälligkeit (wer nicht erledigt hat) – gesehen merken
+        $pdo->exec(<<<SQL
+        ALTER TABLE sol_tasks ADD COLUMN over_seen INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version = 40;
         SQL);
     }
 }

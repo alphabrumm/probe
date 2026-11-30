@@ -212,6 +212,17 @@ function sol_load(int $cid, int $n): array {
 }
 function sol_targets($x, ?array $allowed): string { $L = json_decode(sol_sids($x) ?? '[]', true); if (!$L) fail('Bitte mindestens ein Kind wählen.');
     if ($allowed !== null && array_diff($L, $allowed)) fail('Diese Kinder gehören nicht zu deiner Gruppe.'); return json_encode($L); }
+/** eigene Aufträge der letzten 14 Tage, die fällig waren, bei denen nicht alle erledigt haben und deren Hinweis noch nicht gesehen ist */
+function sol_over_count(int $uid, int $cid = 0): int { $now = time();
+    $q = db()->prepare("SELECT COUNT(*) FROM sol_tasks t WHERE t.author_id = ? AND t.over_seen = 0" . ($cid ? ' AND t.class_id = ' . $cid : '') . "  AND t.due < ? AND t.due > ? AND EXISTS (SELECT 1 FROM json_each(t.targets) j WHERE NOT EXISTS (SELECT 1 FROM sol_status s WHERE s.task_id = t.id AND s.sid = j.value AND s.state = 'erledigt'))");
+    $q->execute([$uid, $now, $now - 14 * 86400]); return (int)$q->fetchColumn(); }
+/** Aufträge eines Kindes (Lernplan-Kopplung): Inhalt verschlüsselt, Stand des Kindes; dieses Schuljahr, höchstens 11 Monate zurück */
+function sol_for_sid(int $cid, string $sid): array { $now = time();
+    $T = db()->prepare('SELECT t.id, t.due, t.minutes, t.late_ok, t.targets, t.data_enc, t.updated, s.state, s.at FROM sol_tasks t LEFT JOIN sol_status s ON s.task_id = t.id AND s.sid = ? WHERE t.class_id = ? AND t.due > ? ORDER BY t.due');
+    $T->execute([$sid, $cid, $now - 330 * 86400]); $o = [];
+    foreach ($T->fetchAll() as $t) { if (!in_array($sid, json_decode($t['targets'], true) ?: [], true)) continue;
+        $o[] = ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'data_enc' => $t['data_enc'], 'updated' => (int)$t['updated'], 'state' => $t['state'] ?: 'neu', 'at' => $t['at'] ? (int)$t['at'] : null]; }
+    return $o; }
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
 function class_for(array $u, string $sj, string $klasse, int $fid): ?array {
@@ -398,7 +409,8 @@ case 'status': {
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
     $ro = 0; $cr = 0; $sr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
         $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); // „Mir zuteilen“-Anfragen an mich
-        $q = db()->prepare("SELECT COUNT(*) FROM sol_members m JOIN sol_members k ON k.class_id = m.class_id AND k.user_id = ? AND k.role = 'kl' AND k.status = 'aktiv' WHERE m.seen = 0 AND m.role = 'fl' AND m.status = 'aktiv'"); $q->execute([$u['id']]); $sr = (int)$q->fetchColumn(); } // SOL: neu eingetragene Lehrkräfte (für Klassleitungen)
+        $q = db()->prepare("SELECT COUNT(*) FROM sol_members m JOIN sol_members k ON k.class_id = m.class_id AND k.user_id = ? AND k.role = 'kl' AND k.status = 'aktiv' WHERE m.seen = 0 AND m.role = 'fl' AND m.status = 'aktiv'"); $q->execute([$u['id']]); $sr = (int)$q->fetchColumn(); // SOL: neu eingetragene Lehrkräfte (für Klassleitungen)
+        $sr += sol_over_count((int)$u['id']); } // und eigene Aufträge, die fällig waren und nicht alle erledigt haben
     out(['resp_open' => $ro, 'c_req' => $cr, 'sol_req' => $sr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
         'https' => $GLOBALS['https']]);
 }
@@ -1596,7 +1608,7 @@ case 'sol_list': { // Lernpläne des Schuljahres mit Klassleitungen, Zahl der Ki
             'kl' => array_values(array_map(fn($m) => $m['kuerzel'], array_filter($mm, fn($m) => $m['role'] === 'kl' && $m['status'] === 'aktiv'))),
             'teachers' => count(array_filter($mm, fn($m) => $m['status'] === 'aktiv')), 'me' => $me ? ['role' => $me['role'], 'status' => $me['status'], 'links' => $mine] : null,
             'new' => $kl ? count(array_filter($mm, fn($m) => $m['role'] === 'fl' && $m['status'] === 'aktiv' && !(int)$m['seen'])) : 0,
-            'load' => array_diff_key(sol_load((int)$c['id'], (int)$c['roster_n']), ['per' => 1])];
+            'load' => array_diff_key(sol_load((int)$c['id'], (int)$c['roster_n']), ['per' => 1]), 'over' => sol_over_count((int)$u['id'], (int)$c['id'])];
     }, $C)]);
 }
 case 'sol_create': { // Klassleitung legt den Lernplan ihrer Klasse an (Schlüssel und Namensliste kommen verschlüsselt aus dem Browser)
@@ -1685,7 +1697,7 @@ case 'sol_tasks': { // Aufträge eines Lernplans (Inhalt mit dem Klassenschlüss
         foreach ($tg as $sid) if (($st[$sid][0] ?? '') === 'erledigt') { $done++; if ($st[$sid][1] > $t['due']) $late++; }
         $mine = (int)$t['author_id'] === (int)$u['id'];
         return ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'kuerzel' => $t['kuerzel'], 'fach' => $t['lfach'], 'link_id' => $t['link_id'] ? (int)$t['link_id'] : null,
-            'data_enc' => $t['data_enc'], 'n' => count($tg), 'done' => $done, 'late' => $late, 'over' => $t['due'] < $now, 'mine' => $mine, 'edit' => $mine || $kl, 'created' => (int)$t['created'],
+            'data_enc' => $t['data_enc'], 'n' => count($tg), 'done' => $done, 'late' => $late, 'over' => $t['due'] < $now, 'over_seen' => (bool)$t['over_seen'], 'mine' => $mine, 'edit' => $mine || $kl, 'created' => (int)$t['created'],
             'targets' => $act ? $tg : null, 'st' => $act ? $st : null];
     }, $T), 'load' => $load, 'now' => $now]);
 }
@@ -1723,6 +1735,27 @@ case 'sol_kurs': { // „＋ SOL-Auftrag“ im Kurs: mit welchem Lernplan ist de
     $vis = $u['is_demo'] ? 'c.owner_id = ' . (int)$u['id'] : 'o.is_demo = 0';
     $P = $pdo->prepare("SELECT c.id, c.name FROM classes c JOIN users o ON o.id = c.owner_id WHERE c.kind = 'sol' AND c.schuljahr = ? AND $vis ORDER BY c.name COLLATE NOCASE"); $P->execute([$k['schuljahr']]);
     out(['links' => $L, 'plans' => $P->fetchAll(), 'kurs' => ['id' => (int)$k['id'], 'name' => $k['name'], 'fach' => $k['fach'], 'schuljahr' => $k['schuljahr']]]);
+}
+case 'ut_sol_set': { // Kind: Auftrag anfangen, abhaken oder zurückholen; nach der Fälligkeit nur, wenn Nachreichen erlaubt ist
+    $pdo = db(); $k = ucoupling($in); if ($k['kind'] !== 'sol') fail('Das ist kein Lernplan.', 400); $now = time();
+    $q = $pdo->prepare('SELECT * FROM sol_tasks WHERE id = ? AND class_id = ?'); $q->execute([(int)($in['task'] ?? 0), $k['class_id']]); $t = $q->fetch() ?: fail('Auftrag nicht gefunden', 404);
+    if (!in_array($k['sid'], json_decode($t['targets'], true) ?: [], true)) fail('Dieser Auftrag ist nicht für dich.', 403);
+    $st = (string)($in['state'] ?? ''); if (!in_array($st, ['neu', 'arbeit', 'erledigt'], true)) fail('Ungültig');
+    if ($t['due'] < $now && !$t['late_ok']) fail('Die Fälligkeit ist vorbei – dieser Auftrag lässt sich nicht mehr ändern.', 409);
+    $pdo->prepare('INSERT INTO sol_status (task_id, sid, state, at) VALUES (?,?,?,?) ON CONFLICT(task_id, sid) DO UPDATE SET state = excluded.state, at = excluded.at')->execute([$t['id'], $k['sid'], $st, $now]);
+    $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([$now, $k['id']]);
+    out(['state' => $st, 'at' => $now]);
+}
+case 'sol_over_seen': { // Lehrkraft hat die Übersicht „nicht erledigt“ ihrer fälligen Aufträge gesehen
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0));
+    db()->prepare('UPDATE sol_tasks SET over_seen = 1 WHERE class_id = ? AND author_id = ? AND due < ?')->execute([$c['id'], $u['id'], time()]); out(['n' => sol_over_count((int)$u['id'])]);
+}
+case 'sol_kurs_stat': { // Kursstatistik: SOL-Aufträge aus diesem Kurs mit dem Stand je Kind (Namen aus der Namensliste des Lernplans)
+    $u = teacher(); $pdo = db(); $k = own_class($u, (int)($in['kurs_id'] ?? 0));
+    $T = $pdo->prepare('SELECT t.id, t.class_id, t.due, t.minutes, t.late_ok, t.targets, t.data_enc FROM sol_tasks t WHERE t.kurs_id = ? AND t.author_id = ? ORDER BY t.due'); $T->execute([$k['id'], $u['id']]); $T = $T->fetchAll();
+    $S = []; if ($T) foreach ($pdo->query('SELECT task_id, sid, state, at FROM sol_status WHERE task_id IN (' . implode(',', array_map(fn($t) => (int)$t['id'], $T)) . ')') as $r) $S[$r['task_id']][$r['sid']] = [$r['state'], (int)$r['at']];
+    $plans = []; foreach (array_unique(array_map(fn($t) => (int)$t['class_id'], $T)) as $pid) { $c = sol_plan($u, $pid); $plans[] = ['id' => $pid, 'name' => $c['name'], 'sol_key_tk' => $c['sol_key_tk'], 'sol_roster_tk' => $c['sol_roster_tk']]; }
+    out(['tasks' => array_map(fn($t) => ['id' => (int)$t['id'], 'plan' => (int)$t['class_id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'targets' => json_decode($t['targets'], true), 'data_enc' => $t['data_enc'], 'st' => $S[$t['id']] ?? []], $T), 'plans' => $plans, 'now' => time()]);
 }
 case 'sol_demo': { // Demo-Modus: erfundene Lehrkräfte mit Fach und Teilgruppe in einen eigenen Lernplan setzen
     $u = teacher(); if (!$u['is_demo']) fail('Nur im Demo-Modus', 403); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time();
@@ -2046,7 +2079,8 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     if (!$exam) { $q = $pdo->prepare('SELECT app_id, doc_enc, updated FROM capps WHERE class_id = ?'); $q->execute([$k['class_id']]);
         foreach ($q->fetchAll() as $y) $A[] = ['id' => $y['app_id'], 'v' => (int)$y['updated']] + (in_array($y['app_id'] . ':' . $y['updated'], $ha, true) ? [] : ['doc_enc' => $y['doc_enc']]); }
     $q = $pdo->prepare("SELECT id, local_id, kind, status, decided, hash, reply_enc FROM ushare WHERE class_id = ? AND sid = ? AND created > ? ORDER BY id"); $q->execute([$k['class_id'], $k['sid'], time() - 120 * 86400]);
-    out(['class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    $SOLT = $k['kind'] === 'sol' ? sol_for_sid((int)$k['class_id'], (string)$k['sid']) : null;
+    out(['sol' => $SOLT, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

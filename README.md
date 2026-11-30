@@ -166,7 +166,13 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   „zu spät“ (z. B. 12 min) und – für die Lehrkräfte der Klasse – Namen je Status; vergangene Aufträge eingeklappt. Ändern/Löschen: wer gestellt hat, und die Klassleitung.
 * **Belastung** (`sol_load`): je Kind offene Aufträge und Minuten in den nächsten 7 Tagen, Ø und Maximum; Wochenstreifen (Ø Minuten je Kalendertag, ab 90 min gelb)
   auf der Kachel und im Lernplan; „je Kind“ nur für Lehrkräfte der Klasse. Kurs-Kachel (Kurse): „SOL 7/21“, solange ein SOL-Auftrag aus dem Kurs läuft.
-* Noch nicht: Lernpfad/Challenge als SOL-Einheit (Schritt 2b), Board der Kinder (Schritt 3), Vertretung (Schritt 4).
+* **Mein Lernplan** (Schritt 3, DB v40): oben in PathFinder Play ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
+  `ut_poll` liefert die Aufträge des Kindes (höchstens 11 Monate zurück), Play entschlüsselt sie mit dem Klassenschlüssel und fragt alle 10 s nach.
+  Antippen: Arbeitsauftrag, Links, „Anfangen“, „✓ Erledigt“, im Archiv „Zurückholen“ (`ut_sol_set`). Nach der Fälligkeit: ohne Nachreichen „nicht erledigt“
+  im Archiv und gesperrt; mit Nachreichen „überfällig“, Abhaken zählt als „zu spät“ (Serverzeit).
+* **Für die Lehrkraft:** nach der Fälligkeit Hinweis „Fällig gewesen, nicht alle erledigt“ mit Namen im Lernplan, Zähler im Menü (`status` → `sol_req`,
+  `sol_tasks.over_seen`) und an der Kachel; im Kurs (Unterricht) „SOL-Aufträge aus diesem Kurs“: je Kind erledigt / zu spät / nicht erledigt / in Arbeit.
+* Noch nicht: Lernpfad/Challenge als SOL-Einheit (Schritt 2b), Vertretung (Schritt 4).
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
