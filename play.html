@@ -38,7 +38,7 @@
   .sbar { min-height: 34px; padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); padding-top: calc(env(safe-area-inset-top) + 4px); font-size: 13px; gap: 6px; }
   /* iPadOS 26 auf großen iPads (13″): unter der Statusleiste liegt ein Unschärfe-Streifen – dann (html.pf-win, per Skript erkannt)
      beginnt die Leiste erst darunter; der Streifen liegt über einfarbiger Fläche. Auf 10–11″-iPads tritt er nicht auf. */
-  html.pf-win .sbar { padding-top: calc(env(safe-area-inset-top) + 30px); }
+  html.pf-win .sbar { padding-top: calc(env(safe-area-inset-top) + 34px); padding-bottom: 4px; } /* unter dem Streifen oben und unten gleich viel Luft */
   html.pf-win body.pf-player::before { height: calc(env(safe-area-inset-top) + 30px); }
   html.pf-win .u-home, html.pf-win .screen { padding-top: calc(48px + env(safe-area-inset-top)); }
   /* Fenster-App (iPadOS 26) auf 10–11″: die Fenster-Knöpfe (Schließen, Minimieren, Vergrößern) liegen oben links über der Leiste –
