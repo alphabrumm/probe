@@ -213,7 +213,7 @@ const goNext = x => { try { sessionStorage.setItem('pfp-next', JSON.stringify(x)
 const backHome = () => goNext({ c: VIEW.c ?? cur?.k?.c ?? J?.k?.c ?? null });
 
 /* ---------- Einheit öffnen: live (grün), nur ansehen (rot) oder private Kopie (gelb) ---------- */
-let cur = null, sendT = null, last = null, dirty = false, sending = false;
+let cur = null, sendT = null, last = null, dirty = false, sending = false, subWanted = false, gen = 0; // gen: zählt Änderungen (eine während des Sendens bleibt „dirty“); subWanted: Abgabe gewünscht – geht nie verloren, auch wenn gerade gespeichert wird
 async function unitCtx(c, id) {
   const k = KL.find(x => x.c === c), I = INFO.get(c), u = I?.units?.find(x => x.id === id) || I?.ended?.find(x => x.id === id), D = DOCS.get(`${c}:${id}`);
   if (!k || !u || !D) return null;
@@ -241,7 +241,7 @@ const X = {}; // Aktionen der Kopfleiste (je nach Ansicht belegt)
 /** Daten der Ansicht: live → an die Lehrkraft (gebündelt) und ins Gerät; Kopie → nur ins Gerät */
 function sink(o) {
   return data => {
-    if (o.mode === 'live') { if (data?.sum && typeof data.sum.pct === 'number') { MYP = data.sum.pct; drawP(); } last = data; dirty = true; putU({ ...clone(data), id: o.key }).catch(() => { }); clearTimeout(sendT); sendT = setTimeout(() => send(false), WATCH ? 800 : 3000); label('…'); }
+    if (o.mode === 'live') { if (data?.sum && typeof data.sum.pct === 'number') { MYP = data.sum.pct; drawP(); subHint(data.sum); } last = data; dirty = true; gen++; putU({ ...clone(data), id: o.key }).catch(() => { }); clearTimeout(sendT); sendT = setTimeout(() => send(false), WATCH ? 800 : 3000); label('…'); }
     else if (o.mode === 'copy') { o.p.data = clone(data); saveP(o.p).catch(() => { }); label('✓ auf dem iPad'); }
   };
 }
@@ -264,7 +264,7 @@ function drawP() {
 }
 function liveCheck(o) {
   if (o.mode !== 'live') return;
-  cur = { k: o.k, u: o.u, pub: o.I.pub_key }; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
+  cur = { k: o.k, u: o.u, pub: o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
   setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
@@ -302,7 +302,7 @@ function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
-    host: { onProgress: (sum, prog) => sink(o)({ sum, prog }) } });
+    host: { onProgress: (sum, prog) => sink(o)({ sum, prog }), ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) } });
   liveCheck(o);
 }
 /** Lernpfad + App: links die App, rechts der Lernpfad; Ereignisse der App lösen App-Aufgaben */
@@ -320,7 +320,7 @@ async function openPapp(o) {
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
-      host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); } }) });
+      host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
 }
@@ -518,20 +518,26 @@ addEventListener('pagehide', () => { if (J?.dirty) sendJ(); });
 /* ---------- Stand senden (Lernpfad, Lernpfad + App) ---------- */
 function label(t) { $('#sbSave').textContent = t; }
 async function send(submit) {
-  if (!cur || (!dirty && !submit) || sending) return; sending = true; clearTimeout(sendT);
+  if (submit) subWanted = true;
+  if (!cur || (!dirty && !subWanted) || sending) return; // läuft gerade eine Speicherung, holt sie die Abgabe danach nach (finally)
+  sending = true; clearTimeout(sendT); const sub = subWanted, g = gen;
   try {
     const data_enc = await K.seal(cur.pub, { ...(last || {}), at: Date.now() });
-    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, submit: submit ? 1 : 0 });
-    dirty = false; label('✓ gespeichert');
-    if (submit) { cur.u.submitted = 1; $('#sbSub').hidden = true; alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
-  } catch (er) { label(er.offline ? '⚠ offline – wird nachgeholt' : '⚠ ' + er.message); if (er.status === 409) ended(); else if (er.offline) sendT = setTimeout(() => send(submit), 15000); }
-  finally { sending = false; }
+    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, submit: sub ? 1 : 0 });
+    if (gen === g) dirty = false; label('✓ gespeichert');
+    if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
+  } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
+  finally { sending = false; if (cur && ((subWanted && !sub) || (dirty && gen !== g))) { clearTimeout(sendT); sendT = setTimeout(() => send(false), subWanted ? 0 : 1500); } } // Abgabe kam während dieser Speicherung: gleich hinterher
 }
+/** alles gelöst, aber noch nicht abgegeben: Knopf „Abgeben“ in der Statusleiste hervorheben */
+function subHint(sum) { const b = $('#sbSub'); if (!b || b.hidden) return; b.classList.toggle('pulse', !cur?.u?.submitted && sum.total > 0 && sum.solved >= sum.total); }
+/** Abgeben (Statusleiste oder Knopf am Ziel des Lernpfads) */
+function askSubmit() { if (!cur || cur.u.submitted) return; if (confirm('Bearbeitung jetzt abgeben?\n\nDeine Lehrkraft sieht dann, dass du fertig bist. Weiterarbeiten kannst du trotzdem.')) { dirty = true; send(true); } }
 function ended(msg) {
   const e = $('#uEnd'); e.hidden = false; e.textContent = msg || 'Deine Lehrkraft hat diese Einheit beendet. Dein letzter Stand ist gespeichert – über die Übersicht kannst du ihn ansehen oder als private Kopie weiterbearbeiten.';
   $('#sbSub').hidden = true; $('#sbSt').textContent = '🔴 beendet'; cur = null;
 }
-$('#sbSub').onclick = () => { if (confirm('Bearbeitung jetzt abgeben?')) { dirty = true; send(true); } };
+$('#sbSub').onclick = askSubmit;
 $('#sbBack').onclick = () => { if (dirty) send(false); setTimeout(backHome, dirty ? 800 : 0); };
 addEventListener('pagehide', () => { if (dirty && cur) send(false); });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && cur) send(false); });

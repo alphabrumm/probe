@@ -36,3 +36,7 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 .me { margin: 6px 0 4px; padding: 12px 14px; border-radius: 12px; background: #eef4ff; font-size: 19px; text-align: center; }
 @media (prefers-color-scheme: dark) { .me { background: #1d2a44; } }
 .screen .ic, .sbar img { border-radius: 0; }
+/* alles gelöst, noch nicht abgegeben: „Abgeben“ hervorheben */
+.sbar #sbSub.pulse { background: #2e9e5b; border-color: #7be0a4; animation: sb-pulse 1.8s ease-out infinite; }
+@keyframes sb-pulse { 0% { box-shadow: 0 0 0 0 rgba(123, 224, 164, .7); } 70% { box-shadow: 0 0 0 10px rgba(123, 224, 164, 0); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .sbar #sbSub.pulse { animation: none; box-shadow: 0 0 0 3px rgba(123, 224, 164, .7); } }
