@@ -64,7 +64,7 @@ async function boot() {
   if (!S.priv) return viewUnlock();
   route();
 }
-/** Menüband: PathFinder | Prüfungen Respizienz | Notizen | Umfragen … rechts (Schulberatung) Coaching + Eule Lumi */
+/** Menüband: Prüfungen Respizienz | Notizen | Umfragen … rechts (Schulberatung) Coaching + Eule Lumi */
 /* ---------- Farbschemata: app/themes/<k>.css (nur Farben) und <k>.svg (Symbol); '' = Standard ---------- */
 const THEMES = [['blau', 'Blau (Standard)'], ['nacht', 'Nachtblau'], ['weiss', 'Weiß'], ['gold', 'Nachtblau und Gold'], ['gelb', 'Gelb'], ['sepia', 'Sepia'], ['bunt', 'Bunt']];
 const themeIcon = k => k === 'bunt' ? 'app/icon.svg' : `app/themes/${k}.svg`;
@@ -87,7 +87,7 @@ function drawNav() {
   const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
   const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`, sep = '<span class="nsep" aria-hidden="true"></span>';
   const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
-  n.innerHTML = [P.pathfinder && '<a href="https://pathfinder.pandapy.de" target="_blank" rel="noopener" title="PathFinder in neuem Tab öffnen">PathFinder</a>',
+  n.innerHTML = [
     [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Klassen'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
     <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
@@ -106,7 +106,7 @@ function drawWho() {
       <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'blau') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
       <fieldset class="prefs mods"><legend>Module</legend>
         <p class="help" style="margin:2px 0 4px">Bereiche im oberen Menü – ein- oder ausschalten (Daten bleiben erhalten).</p>
-        ${[['pathfinder', 'PathFinder', 'Lernpfade, Challenges und Prüfungen gestalten (öffnet in neuem Tab)'], ['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
+        ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
           ['coaching', 'Coaching', 'verschlüsselte Coaching-Gespräche und Fragebögen zu einzelnen Schülern']]
           .map(([k, t, h]) => `<label class="pref"><input type="checkbox" data-pref="${k}"${S.user.prefs?.[k] ? ' checked' : ''}><span><b>${t}</b><small>${h}</small></span></label>`).join('')}
         ${S.user.fachleitung?.length ? `<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Respizienz</b><small>gehört zur Fachleitung (${S.user.fachleitung.map(f => esc(f.name)).join(', ')}) – immer an</small></span></label>` : ''}
@@ -669,11 +669,23 @@ function cleanLocal() { try { for (const k of Object.keys(localStorage)) if (/^p
 
 /* ---------- Admin ---------- */
 let adminTab = 'lk';
+/** Admin: läuft gerade eine Prüfung, wann stehen welche an – nur Anzahlen (vor Updates und Wartung niemandem in eine Prüfung fahren) */
+let pbTimer = null;
+async function drawPruefbetrieb() {
+  const el = $('#admPb'); if (!el) { clearInterval(pbTimer); pbTimer = null; return; }
+  let P; try { P = await api('adm_pruefbetrieb'); } catch (e) { el.innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  const tag = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }), heute = new Date().toLocaleDateString('sv-SE');
+  el.innerHTML = `<div class="pb-row">${P.laeuft ? `<span class="chip warn pb-run">● ${P.laeuft === 1 ? 'Eine Prüfung läuft' : P.laeuft + ' Prüfungen laufen'} gerade${P.geraete ? ` · ${P.geraete} Schüler-Gerät${P.geraete === 1 ? '' : 'e'} verbunden` : ''}</span><span class="help">Bitte jetzt kein Update und keine Wartung.</span>`
+      : '<span class="chip good">✓ Gerade läuft keine Prüfung</span>'}<span class="sp"></span><span class="help">Stand ${new Date(P.jetzt * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · aktualisiert sich jede Minute</span></div>
+    <div class="pb-row"><b>Demnächst</b> ${P.demnaechst.length ? P.demnaechst.map(x => `<span class="chip${x.datum === heute ? ' warn' : ''}">${x.datum === heute ? 'heute' : tag(x.datum)}: ${x.n}</span>`).join('') : '<span class="help">in den nächsten 14 Tagen keine Prüfung geplant</span>'}</div>
+    <p class="help" style="margin:4px 0 0">Nur Anzahlen – ohne Lehrkraft, Klasse, Fach und Titel.</p>`;
+}
 async function viewAdmin() {
   let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
   const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['si', 'Sicherheit']];
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
+    <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
   if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Status</th><th></th></tr>
     ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td>
@@ -699,7 +711,7 @@ async function viewAdmin() {
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut. Die letzten Sicherungen bleiben, ältere werden gelöscht.
     Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>`;
-  main.innerHTML = h + '</section>';
+  main.innerHTML = h + '</section>'; drawPruefbetrieb(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
   main.onclick = async ev => {
     const t = ev.target.closest('button'); if (!t) return;
     const d = t.dataset;

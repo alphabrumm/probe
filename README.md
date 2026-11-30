@@ -256,7 +256,8 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung un
 
 ## Module
 
-Die Einträge im oberen Menü sind **Module**: PathFinder, Prüfungen, Notizen, Umfragen und Coaching. Jede Lehrkraft schaltet
+Die Einträge im oberen Menü sind **Module**: Prüfungen, Unterricht, Notizen, Umfragen und Coaching (Lernpfade, Challenges und
+Prüfungen baut probe mit dem eingebauten PathFinder – kein eigenes Modul, damit nichts nur im Browser des freien PathFinder landet). Jede Lehrkraft schaltet
 sie im Konto-Menü (Kürzel ▾ oben rechts) unter „Module“ ein oder aus (`users.prefs`, Aktion `set_prefs`). Ohne eigene Wahl
 sind Prüfungen und Coaching an, der Rest aus (`PREFS_ON`). Ausschalten blendet nur aus – Daten bleiben. Ist „Prüfungen“ aus,
 startet probe im ersten eingeschalteten Modul. **Respizienz** (Fachleitung) und **Schulberatung** gehören zur Rolle und sind

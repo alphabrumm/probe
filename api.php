@@ -115,7 +115,7 @@ function ufields(array $u): array {
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
-const PREFS = ['pathfinder', 'pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS = ['pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
 const THEMES = ['blau', 'nacht', 'weiss', 'gold', 'gelb', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: blau
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'blau'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
@@ -459,6 +459,14 @@ case 'change_password': {
 }
 
 /* ---------- Admin ---------- */
+case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tagen Prüfungen anstehen – nur Anzahlen, ohne Lehrkraft, Klasse, Fach, Titel
+    admin(); $pdo = db(); $real = 'JOIN users o ON o.id = e.owner_id AND o.is_demo = 0';
+    $run = (int)$pdo->query("SELECT COUNT(*) FROM exams e $real WHERE e.status IN ('offen', 'geschlossen')")->fetchColumn();
+    $dev = $pdo->prepare("SELECT COUNT(*) FROM participants p JOIN exams e ON e.id = p.exam_id $real WHERE e.status IN ('offen', 'geschlossen') AND p.status = 'aktiv' AND p.last_seen > ?"); $dev->execute([time() - 120]);
+    $tz = new DateTimeZone('Europe/Berlin'); $d0 = (new DateTime('now', $tz))->format('Y-m-d'); $d1 = (new DateTime('+13 days', $tz))->format('Y-m-d');
+    $nx = $pdo->prepare("SELECT e.datum, COUNT(*) AS n FROM exams e $real WHERE e.status = 'entwurf' AND e.datum BETWEEN ? AND ? GROUP BY e.datum ORDER BY e.datum"); $nx->execute([$d0, $d1]);
+    out(['laeuft' => $run, 'geraete' => (int)$dev->fetchColumn(), 'demnaechst' => array_map(fn($r) => ['datum' => $r['datum'], 'n' => (int)$r['n']], $nx->fetchAll()), 'jetzt' => time()]);
+}
 case 'admin_list': {
     admin(); $pdo = db();
     $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();

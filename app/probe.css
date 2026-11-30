@@ -491,3 +491,6 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 @media (prefers-reduced-motion: reduce) { .pa-busy .pa-hg, .pa-busy .pa-dots::after { animation: none; } }
 .pa-global { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--accent, #4e81ba) 6%, transparent); }
 .pa-global .btns { margin-top: 4px; }
+.adm-pb { display: grid; gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
+.adm-pb .pb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.adm-pb .pb-run { font-weight: 700; }
