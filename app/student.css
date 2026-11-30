@@ -100,3 +100,10 @@ html.ps-on .sbar button { background: var(--ps-soft); color: var(--ps-onsoft); b
 html.ps-on .u-stylepop textarea { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); }
 .u-dim { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #556; margin-top: 8px; } .u-dim input { flex: 1; }
 .u-stylepop .help { color: #667; font-size: 13px; margin: 0 0 4px; }
+/* Karten im Lernplan ziehen */
+.u-sc[data-sol] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.u-ghost { position: fixed; z-index: 80; pointer-events: none; margin: 0; transform: rotate(-2deg) scale(1.04); box-shadow: 0 14px 32px rgba(0,0,0,.28); opacity: .96; }
+.u-dragsrc { opacity: .3; }
+.u-bc.u-drop { outline: 3px dashed #2b46b5; outline-offset: -3px; opacity: 1 !important; }
+html.ps-on .u-bc.u-drop { outline-color: var(--ps-acc); }
+body.u-dragging { cursor: grabbing; }

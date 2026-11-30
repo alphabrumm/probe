@@ -185,12 +185,53 @@ function solBoard(k) {
   const I = INFO.get(k.c), T = I?.sol || [], now = solNow(I), col = c => T.filter(t => solCol(t, now) === c);
   const nw = col('new'), wk = col('work'), ar = col('arch').sort((a, b) => (b.at || b.due) - (a.at || a.due));
   return `<div class="u-cl u-sol"><h2>Mein Lernplan${I?.class ? ' · ' + esc(I.class.name) : ''}</h2>
-    ${T.length ? `<div class="u-board"><div class="u-bc"><h3>Neu <span>${nw.length}</span></h3>${nw.map(t => solCard(k, t, now)).join('') || '<p class="help">nichts Neues</p>'}</div>
-      <div class="u-bc"><h3>In Arbeit <span>${wk.length}</span></h3>${wk.map(t => solCard(k, t, now)).join('') || '<p class="help">Tippe auf einen Auftrag und dann auf „Anfangen“.</p>'}</div>
-      <div class="u-bc u-arch"><h3>Archiv <span>${ar.length}</span></h3>${ar.slice(0, 3).map(t => solCard(k, t, now)).join('') || '<p class="help">noch leer</p>'}
+    ${T.length ? `<div class="u-board"><div class="u-bc" data-col="new" data-c="${k.c}"><h3>Neu <span>${nw.length}</span></h3>${nw.map(t => solCard(k, t, now)).join('') || '<p class="help">nichts Neues</p>'}</div>
+      <div class="u-bc" data-col="work" data-c="${k.c}"><h3>In Arbeit <span>${wk.length}</span></h3>${wk.map(t => solCard(k, t, now)).join('') || '<p class="help">Tippe auf einen Auftrag und dann auf „Anfangen“.</p>'}</div>
+      <div class="u-bc u-arch" data-col="arch" data-c="${k.c}"><h3>Archiv <span>${ar.length}</span></h3>${ar.slice(0, 3).map(t => solCard(k, t, now)).join('') || '<p class="help">noch leer</p>'}
         ${ar.length > 3 ? `<details><summary>ältere (${ar.length - 3})</summary>${ar.slice(3).map(t => solCard(k, t, now)).join('')}</details>` : ''}</div></div>`
       : '<p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p>'}</div>`;
 }
+/* Karten ziehen: kurz gedrückt halten (Finger) bzw. ziehen (Maus) → Spalte wechseln = Anfangen / Erledigt / Zurückholen */
+const solNote = t => { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = t; document.body.appendChild(n); setTimeout(() => n.remove(), 3500); };
+let DRAG = null, DRAG_CLICK = 0;
+const solTask = el => { const [c, id] = (el?.dataset.sol || '').split(':').map(Number), I = INFO.get(c); return { c, I, t: I?.sol?.find(x => x.id === id) }; };
+const STATE_OF = { new: 'neu', work: 'arbeit', arch: 'erledigt' };
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest?.('.u-sc[data-sol]'); if (!el || ev.button > 0) return;
+  const { c, I, t } = solTask(el); if (!t) return; const now = solNow(I);
+  if (t.due * 1000 < now && !t.late_ok) return; // nach der Fälligkeit ohne Nachreichen: fest
+  const D = DRAG = { el, c, t, x: ev.clientX, y: ev.clientY, id: ev.pointerId, on: false, mouse: ev.pointerType === 'mouse', from: el.closest('.u-bc')?.dataset.col };
+  if (!D.mouse) D.timer = setTimeout(() => { if (DRAG === D) start(D, ev.clientX, ev.clientY); }, 260);
+});
+function start(D, x, y) {
+  D.on = true; const r = D.el.getBoundingClientRect(); D.dx = x - r.left; D.dy = y - r.top;
+  const g = D.ghost = D.el.cloneNode(true); g.classList.add('u-ghost'); g.style.width = r.width + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; document.body.appendChild(g);
+  D.el.classList.add('u-dragsrc'); document.body.classList.add('u-dragging'); try { navigator.vibrate?.(15); } catch (e) { }
+}
+const colAt = (D, x, y) => { const e = document.elementFromPoint(x, y)?.closest?.('.u-bc[data-col]'); return e && +e.dataset.c === D.c ? e : null; };
+document.addEventListener('pointermove', ev => {
+  const D = DRAG; if (!D || ev.pointerId !== D.id) return;
+  const moved = Math.hypot(ev.clientX - D.x, ev.clientY - D.y);
+  if (!D.on) { if (D.mouse && moved > 6) start(D, ev.clientX, ev.clientY); else if (!D.mouse && moved > 10) { clearTimeout(D.timer); DRAG = null; } return; } // Finger bewegt sich vorher: scrollen
+  D.ghost.style.left = ev.clientX - D.dx + 'px'; D.ghost.style.top = ev.clientY - D.dy + 'px';
+  const col = colAt(D, ev.clientX, ev.clientY); document.querySelectorAll('.u-bc.u-drop').forEach(e => e !== col && e.classList.remove('u-drop')); col?.classList.add('u-drop');
+});
+document.addEventListener('touchmove', ev => { if (DRAG?.on) ev.preventDefault(); }, { passive: false }); // beim Ziehen nicht scrollen
+const endDrag = async (ev, cancel) => {
+  const D = DRAG; if (!D || (ev && ev.pointerId !== D.id)) return; DRAG = null; clearTimeout(D.timer); if (!D.on) return;
+  DRAG_CLICK = Date.now(); const col = !cancel && ev ? colAt(D, ev.clientX, ev.clientY) : null;
+  D.ghost.remove(); D.el.classList.remove('u-dragsrc'); document.body.classList.remove('u-dragging'); document.querySelectorAll('.u-bc.u-drop').forEach(e => e.classList.remove('u-drop'));
+  const to = col?.dataset.col; if (!to || to === D.from) return;
+  const t = D.t, k = KL.find(x => x.c === D.c); if (!k) return;
+  if (t.unit && (to === 'arch' || D.from === 'arch')) { solNote(to === 'arch' ? 'Lernpfad-Aufträge sind erledigt, sobald du im Lernpfad auf „Abgeben“ tippst.' : 'Dieser Lernpfad ist abgegeben.'); return; }
+  const prev = { state: t.state, at: t.at }; t.state = STATE_OF[to]; drawHome(); // sofort zeigen, bei Fehler zurück
+  try { const r = await api('ut_sol_set', { token: k.token, task: t.id, state: STATE_OF[to] }); t.state = r.state; t.at = r.at; try { navigator.vibrate?.(to === 'arch' ? [20, 40, 20] : 20); } catch (e) { } drawHome(); }
+  catch (er) { Object.assign(t, prev); drawHome(); solNote(er.message || 'Das hat nicht geklappt – bitte noch einmal.'); }
+};
+document.addEventListener('pointerup', ev => endDrag(ev, false));
+document.addEventListener('pointercancel', ev => endDrag(ev, true));
+document.addEventListener('click', ev => { if (Date.now() - DRAG_CLICK < 400 && ev.target.closest?.('.u-sc')) { ev.stopPropagation(); ev.preventDefault(); } }, true); // nach dem Ziehen nicht öffnen
+document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.u-sc[data-sol]')) ev.preventDefault(); });
 /** Auftrag öffnen: Arbeitsauftrag, Links, Knöpfe je nach Stand */
 function solOpen(c, id) {
   const k = KL.find(x => x.c === c), I = INFO.get(c), t = I?.sol?.find(x => x.id === id); if (!k || !t) return;

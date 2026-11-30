@@ -168,7 +168,8 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   auf der Kachel und im Lernplan; „je Kind“ nur für Lehrkräfte der Klasse. Kurs-Kachel (Kurse): „SOL 7/21“, solange ein SOL-Auftrag aus dem Kurs läuft.
 * **Mein Lernplan** (Schritt 3, DB v40): oben in PathFinder Play ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
   `ut_poll` liefert die Aufträge des Kindes (höchstens 11 Monate zurück), Play entschlüsselt sie mit dem Klassenschlüssel und fragt alle 10 s nach.
-  Antippen: Arbeitsauftrag, Links, „Anfangen“, „✓ Erledigt“, im Archiv „Zurückholen“ (`ut_sol_set`). Nach der Fälligkeit: ohne Nachreichen „nicht erledigt“
+  Antippen: Arbeitsauftrag, Links, „Anfangen“, „✓ Erledigt“, im Archiv „Zurückholen“ (`ut_sol_set`). **Ziehen:** Karte kurz gedrückt halten (Maus: einfach ziehen)
+  und in eine andere Spalte legen = Anfangen / Erledigt / Zurückholen; Lernpfad-Aufträge nur zwischen Neu und In Arbeit, nach der Fälligkeit ohne Nachreichen fest. Nach der Fälligkeit: ohne Nachreichen „nicht erledigt“
   im Archiv und gesperrt; mit Nachreichen „überfällig“, Abhaken zählt als „zu spät“ (Serverzeit).
 * **Für die Lehrkraft:** nach der Fälligkeit Hinweis „Fällig gewesen, nicht alle erledigt“ mit Namen im Lernplan, Zähler im Menü (`status` → `sol_req`,
   `sol_tasks.over_seen`) und an der Kachel; im Kurs (Unterricht) „SOL-Aufträge aus diesem Kurs“: je Kind erledigt / zu spät / nicht erledigt / in Arbeit.
