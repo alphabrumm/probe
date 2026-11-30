@@ -40,6 +40,10 @@
      beginnt die Leiste erst darunter; der Streifen liegt über einfarbiger Fläche. Auf 10–11″-iPads tritt er nicht auf. */
   html.pf-win .sbar { padding-top: calc(env(safe-area-inset-top) + 34px); padding-bottom: 4px; } /* unter dem Streifen oben und unten gleich viel Luft */
   html.pf-win body.pf-player::before { height: calc(env(safe-area-inset-top) + 30px); }
+  /* Symbol vom Home-Bildschirm mit durchsichtiger Statusleiste: 100 % ist dort um die Statusleiste zu niedrig – unten blieb ein heller Streifen */
+  html.pf-sa, html.pf-sa body.pf-player { height: 100vh; }
+  /* Streifen hinter Statusleiste und Unschärfe in der Farbe der Kopfleiste: oben wirkt es wie eine Leiste statt wie ein grauer Balken */
+  html.ps-on body.pf-player::before { background: var(--ps-acc); }
   html.pf-win .u-home, html.pf-win .screen { padding-top: calc(48px + env(safe-area-inset-top)); }
   /* Fenster-App (iPadOS 26) auf 10–11″: die Fenster-Knöpfe (Schließen, Minimieren, Vergrößern) liegen oben links über der Leiste –
      „‹ Übersicht“ rückt nach rechts – sobald das Fenster in Breite ODER Höhe kleiner ist als der Bildschirm, auf allen iPads */
@@ -130,6 +134,7 @@
   (function () {
     var sa = !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone), H = document.documentElement;
     H.classList.toggle('pf-win', sa && Math.max(screen.width, screen.height) >= 1300);
+    H.classList.toggle('pf-sa', sa);
     var f = function () {
       var land = innerWidth > innerHeight, sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
       var W = land ? sh : sw, Hh = land ? sw : sh; // Bildschirm in der aktuellen Lage
