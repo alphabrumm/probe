@@ -498,3 +498,6 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .btn.pulse { animation: btn-pulse 1.8s ease-out infinite; }
 @keyframes btn-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a1) 55%, transparent); } 70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--a1) 0%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .btn.pulse { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 45%, transparent); } }
+/* beendete Unterrichtseinheiten: wieder aufnehmen oder löschen direkt auf der Kachel und in der Statistik */
+.u-dtile .u-tbtns { margin-top: auto; justify-content: flex-start; gap: 6px; }
+.u-sdel { padding: 0 4px; min-height: 0; font-size: .8em; line-height: 1.4; }

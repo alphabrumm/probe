@@ -469,6 +469,7 @@ function draw(H, P) {
   $('#uWhat').onclick = () => { const t = $('#uTip'), o = t.hidden; t.hidden = !o; $('#uWhat').setAttribute('aria-expanded', String(o)); };
   $('#uMerge') && ($('#uMerge').onclick = () => mergeDialog(H, P));
   main.onclick = ev => onClick(H, P, ev);
+  main.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('.u-dtile[data-uopen]')) { ev.preventDefault(); ev.target.click(); } };
   const old = $('.u-old', main); if (old) old.ontoggle = () => { P.showOld = old.open; };
 }
 function runHtml(H, P, run) {
@@ -704,12 +705,16 @@ function drawLive(H, P) { const el = $('#uRun'); if (el) el.innerHTML = runHtml(
 function drawSeen(H, P) { drawLive(H, P); }
 function unitTile(H, P, u) {
   if (u.form === 'jpad') { const M = P.prog.get(u.id) || new Map(), esc = H.esc;
-    return `<button type="button" class="tile" data-uopen="${u.id}"><span class="k">${esc(FORM.jpad)}</span><span class="t">${esc(u.title || 'ohne Titel')}</span>
-      <span class="m">${new Date(u.started * 1000).toLocaleDateString('de-DE')} – ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : ''}</span><span class="s"><span class="chip">${M.size} mit Code</span><span class="chip">${[...M.values()].filter(x => x.run).length} ausgeführt</span></span></button>`; }
+    return `<div class="tile u-dtile" data-uopen="${u.id}" role="button" tabindex="0"><span class="k">${esc(FORM.jpad)}</span><span class="t">${esc(u.title || 'ohne Titel')}</span>
+      <span class="m">${new Date(u.started * 1000).toLocaleDateString('de-DE')} – ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : ''}</span><span class="s"><span class="chip">${M.size} mit Code</span><span class="chip">${[...M.values()].filter(x => x.run).length} ausgeführt</span></span>${doneBtns(u)}</div>`; }
   const { esc } = H, M = P.prog.get(u.id) || new Map(), n = P.roster.filter(r => forSid(u, r.sid)).length || M.size, pct = M.size ? Math.round([...M.values()].reduce((a, x) => a + (x.sum?.pct || 0), 0) / Math.max(n, 1)) : 0;
-  return `<button type="button" class="tile" data-uopen="${u.id}"><span class="k">${esc(FORM[u.form] || 'Lernpfad')}</span><span class="t">${esc(u.title || 'ohne Titel')}</span>
-    <span class="m">${new Date(u.started * 1000).toLocaleDateString('de-DE')} – ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : ''}</span><span class="s"><span class="chip">Ø ${pct} %</span><span class="chip">${[...M.values()].filter(x => x.submitted).length} Abgaben</span></span></button>`;
+  return `<div class="tile u-dtile" data-uopen="${u.id}" role="button" tabindex="0"><span class="k">${esc(FORM[u.form] || 'Lernpfad')}</span><span class="t">${esc(u.title || 'ohne Titel')}</span>
+    <span class="m">${new Date(u.started * 1000).toLocaleDateString('de-DE')} – ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : ''}</span><span class="s"><span class="chip">Ø ${pct} %</span><span class="chip">${[...M.values()].filter(x => x.submitted).length} Abgaben</span></span>${doneBtns(u)}</div>`;
 }
+/** beendete Einheit: wieder aufnehmen (falls versehentlich beendet) oder löschen (verschwindet auch aus der Statistik) */
+const doneBtns = u => `<span class="btns u-tbtns"><button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button></span>`;
+const ASK_REOPEN = 'Einheit wieder aufnehmen?\n\nDie Einheit läuft wieder. Die Schüler sehen sie grün und können weiterarbeiten, ihr bisheriger Stand bleibt.';
+const ASK_DEL = 'Einheit mit allen Bearbeitungsständen löschen?\n\nSie verschwindet auch aus der Statistik. Das lässt sich nicht rückgängig machen.';
 /** Ø der Abweichungen der Bearbeitungszeit vom Klassen-Ø über alle Einheiten einer Person */
 function zeitDev(P, U, r) {
   const d = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => { const x = P.prog.get(u.id)?.get(r.sid), A = agg(P, u); return x?.sum && A && A.n >= 2 && A.mins >= 1 ? (x.sum.mins || 0) / A.mins - 1 : null; }).filter(x => x != null);
@@ -718,7 +723,7 @@ function zeitDev(P, U, r) {
 }
 function statHtml(H, P) {
   const { esc } = H, U = P.units.slice().reverse();
-  return `<div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${U.map(u => `<th class="k-ex" title="${esc(u.title)}">${esc((u.title || '–').slice(0, 14))}${(u.title || '').length > 14 ? '…' : ''}<br><span class="help">${new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</span></th>`).join('')}<th>Ø</th></tr>
+  return `<div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${U.map(u => `<th class="k-ex" title="${esc(u.title)}">${esc((u.title || '–').slice(0, 14))}${(u.title || '').length > 14 ? '…' : ''}<br><span class="help">${new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</span>${u.status === 'beendet' ? ` <button type="button" class="btn sm ghost danger u-sdel" data-udel="${u.id}" title="Einheit „${esc(u.title || '')}“ löschen – mit allen Bearbeitungsständen" aria-label="Einheit löschen">🗑</button>` : ''}</th>`).join('')}<th>Ø</th></tr>
     ${P.roster.map(r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0);
       return `<tr><td>${nameCell(esc, r)}</td>${U.map(u => { if (!forSid(u, r.sid)) return '<td class="help">–</td>'; const x = P.prog.get(u.id)?.get(r.sid);
         if (u.form !== 'jpad' && x?.sum) { const A = agg(P, u); return `<td class="nowrap${rowCls(A, x.sum.pct) ? ' ' + rowCls(A, x.sum.pct).slice(8, -1) : ''}">${x.sum.pct} %${x.submitted ? ' ✓' : ''}${tdev(x.sum.mins || 0, A)}</td>`; }
@@ -737,7 +742,9 @@ function couplingHtml(H, P) {
 }
 async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  if (b.dataset.ureopen || b.dataset.udel) { const del = !!b.dataset.udel; if (!confirm(del ? ASK_DEL : ASK_REOPEN)) return;
+    try { await api('ut_unit', { unit: +(b.dataset.udel || b.dataset.ureopen), op: del ? 'del' : 'reopen' }); toast(del ? '🗑 Einheit gelöscht' : '▶ Einheit läuft wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.uwatch) { const [uid, sid] = b.dataset.uwatch.split('|'); return watchJPad(H, P, +uid, sid); }
   if (b.dataset.pwatch) { const [uid, sid] = b.dataset.pwatch.split('|'); return watchApp(H, P, +uid, sid); }
   if (b.dataset.tshow) return showBoard(H, P);
@@ -748,9 +755,9 @@ async function onClick(H, P, ev) {
   if (b.dataset.uopen) {
     const u = P.units.find(x => x.id === +b.dataset.uopen); if (!u) return;
     const d = dialog(`${esc(u.title || 'Einheit')}`, `<p class="help">${esc(FORM[u.form] || '')} · ${new Date(u.started * 1000).toLocaleDateString('de-DE')} bis ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : '–'}</p>${liveTable(H, P, u, true)}
-      <div class="btns"><button class="btn" data-op="reopen">▶ Wieder öffnen</button><button class="btn ghost danger" data-op="del">🗑 Einheit löschen</button></div>`, { wide: true });
+      <div class="btns"><button class="btn" data-op="reopen">▶ Wieder aufnehmen</button><button class="btn ghost danger" data-op="del">🗑 Einheit löschen</button></div>`, { wide: true });
     d.el.onclick = async e2 => { const o = e2.target.closest('[data-op]')?.dataset.op; if (!o) return;
-      if (o === 'del' && !confirm('Einheit mit allen Bearbeitungsständen löschen?')) return;
+      if (!confirm(o === 'del' ? ASK_DEL : ASK_REOPEN)) return;
       try { await api('ut_unit', { unit: u.id, op: o }); d.close(); reload(H, P); } catch (er) { toast('⚠ ' + esc(er.message)); } };
   }
 }
