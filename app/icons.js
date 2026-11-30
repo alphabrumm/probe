@@ -68,7 +68,10 @@ export const PATHS = {
   upload: "M12 20V9.5M7.5 14L12 9.5 16.5 14M5 4.5h14",
   info: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM12 11v5.5M12 7.8v.1",
   link2: "M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5",
-  rotate: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"
+  rotate: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4",
+  megaphone: "M4 10v4a1 1 0 0 0 1 1h3l7.5 4.5v-15L8 9H5a1 1 0 0 0-1 1zM8 9v6M18.5 9.5a3.5 3.5 0 0 1 0 5M9.5 15.5l1 4h2l-.8-3.4",
+  flag: "M5.5 20.5V4M5.5 4.5h12.5l-2.8 4.25 2.8 4.25H5.5",
+  new: "M11 3.5l1.8 4.7 4.7 1.8-4.7 1.8L11 16.5l-1.8-4.7L4.5 10l4.7-1.8zM18.5 15v5M16 17.5h5"
 };
 /** Status: Farbe UND Form (Kreis, Quadrat, Raute), damit sie auch ohne Farbsehen unterscheidbar sind */
 const STATUS = {
@@ -82,7 +85,7 @@ export const LABEL = { eye: 'Ansehen', comment: 'Kommentar', apps: 'Apps', inbox
   bolt: 'Challenge', print: 'Drucken', clip: 'Kopieren', x: 'Schließen', file: 'Datei', share: 'Teilen', folder: 'Öffnen', box: 'Archiv', chart: 'Statistik',
   pause: 'Pause', alarm: 'Zeit', shield: 'Geschützt', note: 'Notiz', down: 'Aufklappen', up: 'Zuklappen', mail: 'Nachricht', hourglass: 'Warten', timer: 'Zeit',
   link: 'Link', user: 'Person', users: 'Personen', full: 'Vollbild', board: 'Tafel', db: 'Datenbank', search: 'Suchen', flow: 'Flussdiagramm', camera: 'Foto',
-  phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen',
+  phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen', megaphone: 'Ansage', flag: 'Ziel', new: 'Neu',
   live: 'läuft', ended: 'beendet', copy_: 'private Kopie' };
 /** Icon als SVG-Text; label = Bezeichnung für Screenreader (sonst nur Schmuck) */
 export function ic(name, label = '') {
@@ -97,7 +100,7 @@ export const EMOJI = {
   '■': 'stop', '🔐': 'shield', '📥': 'inbox', '📝': 'note', '📋': 'clip', '▼': 'down', '▾': 'down', '▲': 'up', '🔓': 'unlock', '🔑': 'key', '📨': 'mail',
   '📘': 'book', '📍': 'pin', '⏳': 'hourglass', '⏱': 'timer', '🔗': 'link', '👤': 'user', '🧑': 'user', '✍': 'edit', '⛶': 'full', '▣': 'board', '🗄': 'db',
   '🔎': 'search', '🔍': 'search', '🔀': 'flow', '📸': 'camera', '📷': 'camera', '📲': 'phone', '👪': 'users', '👥': 'users', '👋': 'hand', '🏆': 'trophy',
-  '🎟': 'ticket', '🎓': 'cap', '⚡': 'bolt', '⚙': 'sliders', '☰': 'menu', '☑': 'checkbox', '↻': 'refresh', '↺': 'rotate', '⤒': 'upload', '⤓': 'download', 'ℹ': 'info', '↔': 'link2',
+  '🎟': 'ticket', '🎓': 'cap', '⚡': 'bolt', '⚙': 'sliders', '☰': 'menu', '☑': 'checkbox', '↻': 'refresh', '↺': 'rotate', '⤒': 'upload', '⤓': 'download', 'ℹ': 'info', '↔': 'link2', '📣': 'megaphone', '📢': 'megaphone', '🏁': 'flag', '🆕': 'new',
 };
 STATUS.copy_ = STATUS.copy; delete STATUS.copy;
 const RX = new RegExp('(' + Object.keys(EMOJI).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
