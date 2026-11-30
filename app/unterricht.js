@@ -399,6 +399,41 @@ async function editLp(H, id, doc, start = {}) {
   addEventListener('message', onMsg); addEventListener('pagehide', flush, { once: true });
 }
 
+/* ---------- Ansagen an die Klasse (springen auf den Geräten von selbst auf) ---------- */
+const unitRows = (P, u) => { const M = P.prog.get(u.id) || new Map(); return P.roster.filter(r => forSid(u, r.sid) || M.has(r.sid)); };
+/** gesendete Ansagen einer Einheit: Uhrzeit, an wen, gesehen x/y */
+function annList(H, P, u) {
+  const A = (P.anns || []).filter(a => a.unit_id === u.id); if (!A.length) return '';
+  const { esc } = H, all = unitRows(P, u).map(r => r.sid);
+  return `<div class="u-anns">${A.map(a => { const to = a.targets || all, seen = a.seen.filter(s => to.includes(s)).length, t = P.annT?.get(a.id) || '';
+    return `<div class="u-ann"><span class="u-annic">📣</span><span class="u-annt">${esc(t.length > 140 ? t.slice(0, 139) + '…' : t)}</span><span class="help">${new Date(a.created * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · ${a.targets ? `an ${a.targets.length}` : 'an alle'} · gesehen ${seen}/${to.length}</span></div>`; }).join('')}</div>`;
+}
+async function annDialog(H, P, uid) {
+  const { api, esc, toast, dialog, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  const M = P.prog.get(u.id) || new Map(), R = unitRows(P, u), pctOf = r => { const x = M.get(r.sid); return u.form === 'jpad' ? (x ? 1 : -1) : x ? x.sum?.pct ?? 0 : -1; };
+  const sel = new Set(); let srt = { k: 'name', d: 1 };
+  const rows = () => [...R].sort((a, b) => (srt.k === 'pct' ? pctOf(a) - pctOf(b) : `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de')) * srt.d || `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de'));
+  const th = (k, l) => `<th class="u-sort${srt.k === k ? ' on' : ''}" data-asort="${k}" role="button" tabindex="0">${l}<i class="u-arr" aria-hidden="true">${srt.k === k ? (srt.d > 0 ? '▲' : '▼') : '↕'}</i></th>`;
+  const tab = () => `<table class="t u-tab"><tr><th></th>${th('name', 'Name')}${th('pct', 'Fortschritt')}</tr>${rows().map(r => { const p = pctOf(r);
+    return `<tr><td><input type="checkbox" data-asid="${esc(r.sid)}"${sel.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.v + ' ' + r.n)}"></td><td>${esc(r.n)}, ${esc(r.v)}</td><td>${p < 0 ? '<span class="help">noch nicht begonnen</span>' : u.form === 'jpad' ? 'begonnen' : p + ' %'}</td></tr>`; }).join('')}</table>`;
+  const d = dialog(`📣 Ansage – ${esc(u.title || 'Einheit')}`, `<label>Ansage<textarea id="at" rows="3" maxlength="1000" placeholder="z. B. In Station 2 muss es 5 kg heißen."></textarea></label>
+    <div class="stack" style="gap:4px;margin:10px 0"><label class="pref"><input type="radio" name="aw" value="all" checked><span>An alle Schüler:innen</span></label><label class="pref"><input type="radio" name="aw" value="some"><span>Nur an einzelne</span></label></div>
+    <div id="asome" hidden><div class="btns" style="justify-content:flex-start"><button class="btn sm" data-aall="1">alle anhaken</button><button class="btn sm" data-aall="0">keine</button><span class="help" id="an"></span></div><div class="scroll-x" id="atab" style="max-height:320px;overflow:auto"></div></div>
+    <p class="help">Die Ansage springt auf den iPads beim nächsten Abgleich von selbst auf – wer die Einheit gerade nicht offen hat, sieht sie beim nächsten Öffnen.</p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go" disabled>📣 Senden</button></div>`);
+  const E = s => d.el.querySelector(s), some = () => E('[name=aw][value=some]').checked;
+  const upd = () => { E('#asome').hidden = !some(); E('#an').textContent = `${sel.size} ausgewählt`; E('#go').disabled = !E('#at').value.trim() || (some() && !sel.size); };
+  const draw = () => { E('#atab').innerHTML = tab(); upd(); };
+  draw(); E('#at').focus();
+  d.el.addEventListener('input', upd); d.el.addEventListener('change', ev => { const c = ev.target.closest('[data-asid]'); if (c) { if (c.checked) sel.add(c.dataset.asid); else sel.delete(c.dataset.asid); } upd(); });
+  d.el.addEventListener('click', async ev => {
+    const s = ev.target.closest('[data-asort]'); if (s) { const k = s.dataset.asort; srt = srt.k === k ? { k, d: -srt.d } : { k, d: 1 }; draw(); return; }
+    const a = ev.target.closest('[data-aall]'); if (a) { sel.clear(); if (a.dataset.aall === '1') R.forEach(r => sel.add(r.sid)); draw(); return; }
+    if (ev.target.closest('#go')) { const t = E('#at').value.trim(); if (!t) return; E('#go').disabled = true;
+      try { await api('ut_ann', { unit: u.id, text_enc: await K.sealExamDoc(await classKey(H, P), { t }), targets: some() ? [...sel] : null }); d.close(); toast(`📣 Ansage gesendet${some() ? ` an ${sel.size}` : ' an alle'}`); P.annSig = ''; await pull(H, P); drawLive(H, P); }
+      catch (er) { E('#err').textContent = er.message; upd(); } }
+  });
+}
 /* ---------- laufende Einheit für die Klasse korrigieren (nur Lernpfad/Challenge, nie Prüfungen) ---------- */
 async function fixUnit(H, P, uid) {
   const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
@@ -516,6 +551,9 @@ async function pull(H, P) {
     if (!P.prog.has(+x.unit_id)) P.prog.set(+x.unit_id, new Map());
     P.prog.get(+x.unit_id).set(x.sid, { ...d, updated: +x.updated, submitted: x.submitted ? +x.submitted : null }); ch = true;
   }
+  const sig = JSON.stringify((r.anns || []).map(a => [a.id, a.seen.length]));
+  if (sig !== P.annSig) { P.annSig = sig; ch = true; P.anns = r.anns || []; P.annT = P.annT || new Map();
+    for (const a of P.anns) if (!P.annT.has(a.id)) try { P.annT.set(a.id, (await H.K.openExamDoc(await classKey(H, P), a.text_enc)).t || ''); } catch (er) { P.annT.set(a.id, '…'); } }
   P.since = r.now - 1; return ch;
 }
 const ago = (now, t) => !t ? '–' : now - t < 75 ? 'gerade aktiv' : now - t < 3600 ? `vor ${Math.round((now - t) / 60)} min` : now - t < 86400 ? `vor ${Math.round((now - t) / 3600)} h` : new Date(t * 1000).toLocaleDateString('de-DE');
@@ -565,8 +603,9 @@ function runHtml(H, P, run) {
   const { esc } = H;
   if (!run.length) return '<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. „＋ Lernpfad starten“ schickt einen Lernpfad an die Klasse – er erscheint auf den gekoppelten iPads von selbst.</p></section>';
   return run.map(u => `<section class="card u-live"><div class="bar"><h2 style="margin:0">▶ ${esc(u.title || 'ohne Titel')}</h2><span class="help">${esc(FORM[u.form] || '')} · seit ${new Date(u.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''}</span><span class="sp"></span>
-    ${u.form === 'lernpfad' || u.form === 'challenge' ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
-    <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button></div>${liveTable(H, P, u)}</section>`).join('');
+    <button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+    ${u.form === 'lernpfad' || u.form === 'challenge' ? `<button class="btn sm" data-ufix=""${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
+    <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button></div>${annList(H, P, u)}${liveTable(H, P, u)}</section>`).join('');
 }
 /** JPad-Einheit: wer arbeitet gerade, wie viel Code, letzter Programmlauf; 👁 Live-Ansicht */
 function jpadTable(H, P, u, frozen) {
@@ -840,7 +879,8 @@ function couplingHtml(H, P) {
 }
 async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-ufix],[data-uundo],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-ufix],[data-uundo],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
   if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
   if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
     try { await api('ut_unit', { unit: +b.dataset.uundo, op: 'docundo' }); DOCC.delete(+b.dataset.uundo); toast('↶ Vorige Fassung gilt wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }

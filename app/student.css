@@ -42,3 +42,6 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 @media (prefers-reduced-motion: reduce) { .sbar #sbSub.pulse { animation: none; box-shadow: 0 0 0 3px rgba(123, 224, 164, .7); } }
 /* Lernpfad von der Lehrkraft korrigiert */
 .u-updnote { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60; background: #1f2a44; color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 15px; max-width: 90vw; }
+/* Ansage der Lehrkraft: springt von selbst auf, über allem (auch über JPad und Apps) */
+.u-annpop { z-index: 2000; }
+.u-annpop .u-anntext { font-size: 1.2em; line-height: 1.45; margin: 10px 0 6px; white-space: normal; }

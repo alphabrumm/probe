@@ -1727,9 +1727,24 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $since = max(0, (int)($in['since'] ?? 0));
     $k = $pdo->prepare('SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired FROM ucouplings WHERE class_id = ? GROUP BY sid'); $k->execute([$c['id']]);
     $p = $pdo->prepare('SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE n.class_id = ? AND p.updated >= ?'); $p->execute([$c['id'], $since]);
-    out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll()]);
+    $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY a.created DESC");
+    $a->execute([$c['id']]);
+    out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
+}
+case 'ut_ann': { // Ansage an die Klasse (alle oder einzelne) in einer laufenden Einheit – springt auf den Geräten von selbst auf
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND c.owner_id = ? AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id']]);
+    $n = $st->fetch() ?: fail('Die Einheit läuft nicht (mehr).', 404);
+    $t = isset($in['targets']) && is_array($in['targets']) ? array_values(array_slice(array_map(fn($x) => substr((string)$x, 0, 40), $in['targets']), 0, 200)) : null;
+    if ($t !== null && !$t) fail('Niemand ausgewählt.');
+    $pdo->prepare('INSERT INTO uannounce (unit_id, text_enc, targets, created) VALUES (?,?,?,?)')->execute([$n['id'], str($in, 'text_enc', 20000, true), $t !== null ? json_encode($t) : null, time()]);
+    out(['id' => (int)$pdo->lastInsertId()]);
 }
 /* ---------- Modul Unterricht (Schüler-Gerät; ohne Anmeldung, über den Geräteschlüssel) ---------- */
+case 'ut_ann_seen': { // Gerät: Ansage gesehen (erscheint nicht wieder; die Lehrkraft sieht „gesehen: x/y“)
+    $pdo = db(); $k = ucoupling($in); $id = (int)($in['ann'] ?? 0);
+    $ok = $pdo->prepare('SELECT 1 FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE a.id = ? AND n.class_id = ?'); $ok->execute([$id, $k['class_id']]); if (!$ok->fetchColumn()) fail('Ansage nicht gefunden', 404);
+    $pdo->prepare('INSERT OR IGNORE INTO uannounce_seen (ann_id, sid, at) VALUES (?,?,?)')->execute([$id, $k['sid'], time()]); out([]);
+}
 case 'ut_pair': { // Einmal-QR-Code einlösen → Geräteschlüssel
     throttle('u', 30); $pdo = db(); $sec = str($in, 'secret', 80, true);
     $st = $pdo->prepare('SELECT k.*, c.name, c.fach, c.owner_id FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.class_id = ? AND k.qr_hash = ? AND k.token_hash IS NULL AND k.revoked = 0');
@@ -1783,6 +1798,12 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
             + ($x['e_v'] !== null ? ['edit' => ['lock' => (int)$x['e_lock'], 'v' => (int)$x['e_v'], 'files_enc' => $x['e_files'], 'comments_enc' => $x['e_cm'], 'cupd' => (int)$x['e_cupd']]] : []);
     }
+    // Ansagen der Lehrkraft, die dieses Gerät noch nicht gesehen hat (je laufende Einheit)
+    $an = $pdo->prepare('SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created FROM uannounce a WHERE a.unit_id = ? AND NOT EXISTS (SELECT 1 FROM uannounce_seen s WHERE s.ann_id = a.id AND s.sid = ?) ORDER BY a.created');
+    foreach ($L as &$lu) { $an->execute([$lu['id'], $k['sid']]); $A = [];
+        foreach ($an->fetchAll() as $a) if ($a['targets'] === null || in_array($k['sid'], json_decode($a['targets'], true) ?: [], true)) $A[] = ['id' => (int)$a['id'], 'text_enc' => $a['text_enc'], 'created' => (int)$a['created']];
+        if ($A) $lu['anns'] = $A; }
+    unset($lu);
     $o = $pdo->prepare('SELECT u.pub_key, u.kuerzel FROM users u WHERE u.id = ?'); $o->execute([$k['owner_id']]); $ow = $o->fetch();
     // beendete Einheiten (dieses Schuljahr): auf dem Gerät nur ansehen bzw. als eigenes Projekt übernehmen
     $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");

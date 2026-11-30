@@ -152,6 +152,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
   Hash des Geheimnisses). Beim Scannen bekommt das Gerät einen Geräteschlüssel (IndexedDB); der Code ist danach verbraucht. Neuer
   QR-Code je Person (z. B. zweites Gerät), „Abmelden“ sperrt alle Geräte der Person. Der Server kennt nur die Kennung (sid), keine Namen.
+* **📣 Ansage** (laufende Einheit): Text an alle oder an einzelne (Liste mit Name und Fortschritt, sortierbar); springt auf den Geräten beim
+  nächsten Abgleich von selbst auf (anders als Kommentare), jede nur einmal; mit dem Klassenschlüssel verschlüsselt (`uannounce`,
+  `uannounce_seen`, DB v36). Unter der Einheit: Uhrzeit, Empfänger, „gesehen x/y“.
 * **Für die Klasse korrigieren** (laufende Einheit, nur Lernpfad/Challenge – nie Prüfungen): „✎ Für die Klasse korrigieren“ öffnet die Kopie der
   Einheit in PathFinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
   „Für die Klasse übernehmen“ (auf Wunsch auch unter „Meine Lernpfade“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten

@@ -509,3 +509,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-tab th.k-ex.u-sort { white-space: normal; }
 /* KI-Entwurf: Prompt erstellt, Antwort fehlt noch */
 .lp-kidraft { border-style: dashed; }
+/* Ansagen an die Klasse (unter dem Kopf einer laufenden Einheit) */
+.u-anns { display: grid; gap: 4px; margin: 6px 0 8px; }
+.u-ann { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--a1) 8%, transparent); }
+.u-ann .u-annt { flex: 1 1 240px; }

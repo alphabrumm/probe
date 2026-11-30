@@ -266,7 +266,7 @@ function drawP() {
 function liveCheck(o) {
   if (o.mode !== 'live') return;
   cur = { k: o.k, u: o.u, pub: o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
-  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit);
+  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
@@ -278,9 +278,25 @@ function liveCheck(o) {
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
         PF?.replaceDoc?.(nd); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
-      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); STATS = uu.stats || null; drawP();
+      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }
   }, 8000);
+}
+/* ---------- Ansagen der Lehrkraft: springen von selbst auf (anders als Kommentare), jede nur einmal ---------- */
+const ANN = { shown: new Set(), q: [], open: false };
+async function annShow(k, list) {
+  for (const a of list || []) { if (ANN.shown.has(a.id)) continue; ANN.shown.add(a.id);
+    let t = ''; try { t = (await K.openExamDoc(k.k, a.text_enc)).t || ''; } catch (er) { continue; } ANN.q.push({ k, a, t }); }
+  annNext();
+}
+function annNext() {
+  if (ANN.open || !ANN.q.length) return; const { k, a, t } = ANN.q.shift(); ANN.open = true;
+  const box = document.createElement('div'); box.className = 'u-endbox u-annpop'; box.setAttribute('role', 'alertdialog');
+  box.innerHTML = `<div class="u-endin"><h2>📣 Ansage deiner Lehrkraft</h2><div class="u-anntext">${esc(t).replace(/\n/g, '<br>')}</div>
+    <div class="help">${new Date(a.created * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</div><div class="u-endbtns"><button data-e="ok">OK</button></div></div>`;
+  document.body.appendChild(box); if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (er) { }
+  box.querySelector('[data-e]').focus();
+  box.onclick = ev => { if (!ev.target.closest('[data-e]')) return; box.remove(); ANN.open = false; api('ut_ann_seen', { token: k.token, ann: a.id }).catch(() => { }); annNext(); };
 }
 /** kurzer Hinweis: der Lernpfad wurde von der Lehrkraft korrigiert */
 function updNote() { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✎ Deine Lehrkraft hat den Lernpfad aktualisiert – dein Stand bleibt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 6000); }
@@ -407,7 +423,7 @@ async function openJPad(k, u, doc, I) {
       J.watch = !!r.watch;
       const uu = r.units.find(x => x.id === u.id);
       if (!uu) { await A.flushApp(800); const j = J; J = null; endedDialog(j, doc, I); return; } // Server nimmt nichts mehr an; der letzte Stand liegt im Gerät
-      await applyEdit(uu.edit); badge();
+      await applyEdit(uu.edit); badge(); if (uu.anns) annShow(k, uu.anns);
     } catch (er) { if (er.status === 401) { alert(er.message); return; } }
     if (J) J.pt = setTimeout(tick, J.watch || J.locked ? 3000 : 8000);
   };
