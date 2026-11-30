@@ -445,6 +445,20 @@ async function pull(H, P) {
 }
 const ago = (now, t) => !t ? '–' : now - t < 75 ? 'gerade aktiv' : now - t < 3600 ? `vor ${Math.round((now - t) / 60)} min` : now - t < 86400 ? `vor ${Math.round((now - t) / 3600)} h` : new Date(t * 1000).toLocaleDateString('de-DE');
 const forSid = (u, sid) => !u.targets || (JSON.parse(u.targets) || []).includes(sid);
+/* ---------- Tabellen sortieren (Live-Ansicht, beendete Einheit, Bearbeitungsstatistik): Überschrift antippen, nochmal = andersherum; auf dem Gerät gemerkt ---------- */
+let USORT = (() => { try { return JSON.parse(localStorage.getItem('probe.usort') || '{}') || {}; } catch (e) { return {}; } })(); // { live: {k, d}, stat: {k, d} }
+const usortSet = (tab, k) => { const c = USORT[tab]; USORT[tab] = c?.k === k ? { k, d: -c.d } : { k, d: 1 }; try { localStorage.setItem('probe.usort', JSON.stringify(USORT)); } catch (e) { } };
+const rName = r => `${r.n || ''} ${r.v || ''}`.toLowerCase();
+/** sortiert nach val(r) (Zahl oder Text); ohne Wert (null: noch nicht begonnen) immer unten, nach Namen */
+function usorted(R, tab, val) {
+  const c = USORT[tab]; if (!c?.k) return R;
+  const has = [], none = []; for (const r of R) { const v = c.k === 'name' ? rName(r) : val(r, c.k); (v == null ? none : has).push([r, v]); }
+  has.sort((a, b) => (typeof a[1] === 'string' ? a[1].localeCompare(b[1], 'de') : a[1] - b[1]) * c.d || rName(a[0]).localeCompare(rName(b[0]), 'de'));
+  return [...has, ...none.sort((a, b) => rName(a[0]).localeCompare(rName(b[0]), 'de'))].map(x => x[0]);
+}
+/** antippbare Überschrift mit ▲/▼ */
+const sth = (tab, k, label, attrs = '', cls = '') => { const c = USORT[tab], on = c?.k === k;
+  return `<th${attrs} class="u-sort${cls ? ' ' + cls : ''}${on ? ' on' : ''}" data-usort="${tab}|${k}" role="button" tabindex="0" aria-sort="${on ? (c.d > 0 ? 'ascending' : 'descending') : 'none'}"${/title=/.test(attrs) ? '' : ' title="Sortieren"'}>${label}<i class="u-arr" aria-hidden="true">${on ? (c.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
 function draw(H, P) {
   const { main, esc } = H, run = P.units.filter(u => u.status === 'laeuft'), done = P.units.filter(u => u.status !== 'laeuft');
   const paired = P.roster.filter(r => P.dev.get(r.sid)?.paired).length, open = P.base.filter(r => !P.dev.get(r.sid)?.paired).length, T = tafelOn(P);
@@ -469,7 +483,7 @@ function draw(H, P) {
   $('#uWhat').onclick = () => { const t = $('#uTip'), o = t.hidden; t.hidden = !o; $('#uWhat').setAttribute('aria-expanded', String(o)); };
   $('#uMerge') && ($('#uMerge').onclick = () => mergeDialog(H, P));
   main.onclick = ev => onClick(H, P, ev);
-  main.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('.u-dtile[data-uopen]')) { ev.preventDefault(); ev.target.click(); } };
+  main.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('.u-dtile[data-uopen],th[data-usort]')) { ev.preventDefault(); ev.target.click(); } };
   const old = $('.u-old', main); if (old) old.ontoggle = () => { P.showOld = old.open; };
 }
 function runHtml(H, P, run) {
@@ -693,8 +707,13 @@ function liveTable(H, P, u, frozen = false) {
   const sub = [...M.values()].filter(x => x.submitted).length, act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u);
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
     ${A ? `<p class="help u-leg"><span class="u-pbar"><i style="width:60%"></i><b class="avg" style="left:45%"></b><b class="best" style="left:85%"></b></span> eigener Stand · <span class="u-tick avg"></span> Ø der Klasse · <span class="u-tick best"></span> Beste:r (so sehen es die Schüler, anonym) · <span class="u-key slow"></span> mehr als 20 % hinter dem Ø · <span class="u-key fast"></span> mehr als 20 % vor dem Ø</p>` : ''}
-    <div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${frozen ? '' : '<th>zuletzt</th>'}<th>Fortschritt</th>${u.form === 'papp' ? '<th>App</th>' : ''}${st.map((s, i) => `<th class="u-st" title="${esc(s.t)}">${i + 1}</th>`).join('')}<th title="geöffnete Tipps">Tipps</th><th title="aktive Bearbeitungszeit">Zeit</th><th>Abgabe</th></tr>
-    ${R.map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen;
+    <div class="scroll-x"><table class="t u-tab"><tr>${sth('live', 'name', 'Name')}${frozen ? '' : sth('live', 'seen', 'zuletzt')}${sth('live', 'pct', 'Fortschritt')}${u.form === 'papp' ? sth('live', 'app', 'App') : ''}${st.map((s, i) => sth('live', 'st:' + s.id, String(i + 1), ` title="${esc(s.t)} – sortieren"`, 'u-st')).join('')}${sth('live', 'tips', 'Tipps')}${sth('live', 'mins', 'Zeit')}${sth('live', 'sub', 'Abgabe')}</tr>
+    ${usorted(R, 'live', (r, k) => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen;
+      if (k === 'seen') return seen ? P.now - seen : null; if (!x) return null;
+      if (k === 'pct') return s?.pct ?? 0; if (k === 'app') return x.app?.summary?.pct ?? null; if (k === 'tips') return s ? s.st.reduce((a, z) => a + (z.tips || 0), 0) : 0;
+      if (k === 'mins') return s?.mins ?? 0; if (k === 'sub') return x.submitted ? 0 : 1; // abgegeben zuerst
+      if (k.startsWith('st:')) { const y = s?.st?.find(z => z.id === k.slice(3)); return !y ? 0 : y.of ? y.n / y.of + (y.v ? .001 : 0) : y.v ? 1 : 0; }
+      return null; }).map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen;
       return `<tr${s ? rowCls(A, s.pct) : ''}><td>${nameCell(esc, r)} <button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button></td>${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
         <td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : '<span class="help">nicht begonnen</span>'}</td>
         ${u.form === 'papp' ? `<td class="help" title="meldet die App selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : ''}
@@ -723,8 +742,11 @@ function zeitDev(P, U, r) {
 }
 function statHtml(H, P) {
   const { esc } = H, U = P.units.slice().reverse();
-  return `<div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${U.map(u => `<th class="k-ex" title="${esc(u.title)}">${esc((u.title || '–').slice(0, 14))}${(u.title || '').length > 14 ? '…' : ''}<br><span class="help">${new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</span>${u.status === 'beendet' ? ` <button type="button" class="btn sm ghost danger u-sdel" data-udel="${u.id}" title="Einheit „${esc(u.title || '')}“ löschen – mit allen Bearbeitungsständen" aria-label="Einheit löschen">🗑</button>` : ''}</th>`).join('')}<th>Ø</th></tr>
-    ${P.roster.map(r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0);
+  const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
+  const avgOf = r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const RS = usorted(P.roster, 'stat', (r, k) => k === 'avg' ? avgOf(r) : k.startsWith('u:') ? pctOf(U.find(u => u.id === +k.slice(2)) || {}, r) : null);
+  return `<div class="scroll-x"><table class="t u-tab"><tr>${sth('stat', 'name', 'Name')}${U.map(u => `<th class="k-ex u-sort${USORT.stat?.k === 'u:' + u.id ? ' on' : ''}" data-usort="stat|u:${u.id}" role="button" tabindex="0" title="${esc(u.title)} – sortieren">${esc((u.title || '–').slice(0, 14))}${(u.title || '').length > 14 ? '…' : ''}<br><span class="help">${new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</span>${u.status === 'beendet' ? ` <button type="button" class="btn sm ghost danger u-sdel" data-udel="${u.id}" title="Einheit „${esc(u.title || '')}“ löschen – mit allen Bearbeitungsständen" aria-label="Einheit löschen">🗑</button>` : ''}<i class="u-arr" aria-hidden="true">${USORT.stat?.k === 'u:' + u.id ? (USORT.stat.d > 0 ? '▲' : '▼') : '↕'}</i></th>`).join('')}${sth('stat', 'avg', 'Ø')}</tr>
+    ${RS.map(r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0);
       return `<tr><td>${nameCell(esc, r)}</td>${U.map(u => { if (!forSid(u, r.sid)) return '<td class="help">–</td>'; const x = P.prog.get(u.id)?.get(r.sid);
         if (u.form !== 'jpad' && x?.sum) { const A = agg(P, u); return `<td class="nowrap${rowCls(A, x.sum.pct) ? ' ' + rowCls(A, x.sum.pct).slice(8, -1) : ''}">${x.sum.pct} %${x.submitted ? ' ✓' : ''}${tdev(x.sum.mins || 0, A)}</td>`; }
         if (u.form === 'jpad') return `<td>${x ? (x.run ? (x.run.error ? '<span title="letzter Lauf mit Fehler">⚠</span>' : '<span title="Programm ausgeführt">▶</span>') : '<span title="Code geschrieben">✎</span>') : '<span class="help">–</span>'}</td>`; return `<td>${x ? `${x.sum?.pct ?? 0} %${x.submitted ? ' ✓' : ''}` : '<span class="help">0 %</span>'}</td>`; }).join('')}<td class="nowrap"><b>${v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) + ' %' : ''}</b>${zeitDev(P, U, r)}</td></tr>`; }).join('')}</table></div>
@@ -742,7 +764,8 @@ function couplingHtml(H, P) {
 }
 async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uopen],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  if (b.dataset.usort) { const [tab, k] = b.dataset.usort.split('|'); usortSet(tab, k); return drawLive(H, P); }
   if (b.dataset.ureopen || b.dataset.udel) { const del = !!b.dataset.udel; if (!confirm(del ? ASK_DEL : ASK_REOPEN)) return;
     try { await api('ut_unit', { unit: +(b.dataset.udel || b.dataset.ureopen), op: del ? 'del' : 'reopen' }); toast(del ? '🗑 Einheit gelöscht' : '▶ Einheit läuft wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.uwatch) { const [uid, sid] = b.dataset.uwatch.split('|'); return watchJPad(H, P, +uid, sid); }
@@ -754,9 +777,10 @@ async function onClick(H, P, ev) {
   if (b.dataset.urev && confirm('Alle Geräte dieser Person abmelden? Sie braucht danach einen neuen QR-Code.')) { await api('ut_revoke', { id: P.cid, sid: b.dataset.urev }); return reload(H, P); }
   if (b.dataset.uopen) {
     const u = P.units.find(x => x.id === +b.dataset.uopen); if (!u) return;
-    const d = dialog(`${esc(u.title || 'Einheit')}`, `<p class="help">${esc(FORM[u.form] || '')} · ${new Date(u.started * 1000).toLocaleDateString('de-DE')} bis ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : '–'}</p>${liveTable(H, P, u, true)}
+    const d = dialog(`${esc(u.title || 'Einheit')}`, `<p class="help">${esc(FORM[u.form] || '')} · ${new Date(u.started * 1000).toLocaleDateString('de-DE')} bis ${u.ended ? new Date(u.ended * 1000).toLocaleDateString('de-DE') : '–'}</p><div class="u-ltab">${liveTable(H, P, u, true)}</div>
       <div class="btns"><button class="btn" data-op="reopen">▶ Wieder aufnehmen</button><button class="btn ghost danger" data-op="del">🗑 Einheit löschen</button></div>`, { wide: true });
-    d.el.onclick = async e2 => { const o = e2.target.closest('[data-op]')?.dataset.op; if (!o) return;
+    d.el.onclick = async e2 => { const so = e2.target.closest('[data-usort]'); if (so) { const [tab, k] = so.dataset.usort.split('|'); usortSet(tab, k); d.el.querySelector('.u-ltab').innerHTML = liveTable(H, P, u, true); drawLive(H, P); return; }
+      const o = e2.target.closest('[data-op]')?.dataset.op; if (!o) return;
       if (!confirm(o === 'del' ? ASK_DEL : ASK_REOPEN)) return;
       try { await api('ut_unit', { unit: u.id, op: o }); d.close(); reload(H, P); } catch (er) { toast('⚠ ' + esc(er.message)); } };
   }
