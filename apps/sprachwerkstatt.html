@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprach-Werkstatt</title>
+<script type="application/json" id="probe-app">
+{
+  "name": "Sprach-Werkstatt",
+  "icon": "🗣️",
+  "beschreibung": "Werkstatt für Englisch, Französisch, Spanisch und Italienisch: Vokabeln üben (Karten, Schreiben, Hören), Sätze bauen, Lücken füllen, Hörtexte mit der Stimme des iPads hören (Tempo, Fragen, Diktat), Sätze nachsprechen und sich selbst aufnehmen, Texte schreiben (Checkliste, Redemittel) und Sprachmittlung.",
+  "fach": "Englisch, Französisch, Spanisch, Italienisch",
+  "jg": "5-13",
+  "version": "1",
+  "mikrofon": true,
+  "summary": "Bei einer App-Aufgabe: 100 %, wenn ihre Prüfung erfüllt ist; sonst der Anteil des Erledigten in der Einheit (Wörter, Sätze, Lücken, Fragen, Diktat, Sprechen, Schreiben)",
+  "layout": "geteilt",
+  "events": [
+    {
+      "name": "vokabel-richtig",
+      "text": "ein Wort wurde richtig geschrieben (Schreiben oder Hören)"
+    },
+    {
+      "name": "wortschatz-komplett",
+      "text": "jedes Wort der Einheit wurde mindestens einmal richtig geschrieben"
+    },
+    {
+      "name": "satz-richtig",
+      "text": "ein Satz wurde aus den Bausteinen richtig gebaut"
+    },
+    {
+      "name": "luecke-richtig",
+      "text": "eine Lücke (Grammatik oder Hörtext) wurde richtig gefüllt"
+    },
+    {
+      "name": "gehoert",
+      "text": "der Hörtext wurde einmal ganz angehört"
+    },
+    {
+      "name": "hoerfrage-richtig",
+      "text": "eine Frage zum Hörtext wurde richtig beantwortet"
+    },
+    {
+      "name": "diktat-richtig",
+      "text": "ein Diktatsatz wurde fehlerfrei geschrieben"
+    },
+    {
+      "name": "nachgesprochen",
+      "text": "ein Satz wurde nachgesprochen, aufgenommen und die eigene Aufnahme angehört"
+    },
+    {
+      "name": "text-geschrieben",
+      "text": "die Schreibaufgabe hat die Mindestzahl an Wörtern und alle Punkte der Checkliste sind abgehakt"
+    },
+    {
+      "name": "mittlung-geschrieben",
+      "text": "die Sprachmittlung hat die Mindestzahl an Wörtern und mindestens eine markierte Kernaussage"
+    }
+  ],
+  "regeln": "Die App arbeitet mit EINER Einheit (Wortschatz, Sätze, Hörtext … einer Unit), die die App-Aufgabe als Vorlage mitbringt. Aufgaben mit GENAU derselben Vorlage teilen sich den Fortschritt (die Zeile „Station:“ zählt dabei nicht mit) – für aufeinander aufbauende Aufgaben also dieselbe Vorlage verwenden und nur „Station:“ ändern, oder die Vorlage weglassen (dann bleibt die zuletzt geöffnete Einheit). Ohne Vorlage gibt es Beispiel-Einheiten auf Englisch, Französisch und Spanisch.\nStationen (oben als Reiter, nur die mit Inhalt): Wörter (Karten umdrehen; deutsches Wort → Wort schreiben; Wort hören → schreiben), Sätze (Bausteine antippen und in die richtige Reihenfolge bringen; Lücken mit der richtigen Form füllen), Hören (Hörtext von der Stimme des iPads, ganz oder Satz für Satz, Tempo einstellbar, Text erst verdeckt; Lücken im Hörtext; Fragen mit Auswahl), Diktat (Satz hören, schreiben, Fehler werden markiert), Sprechen (Mustersatz hören, sich aufnehmen, eigene Aufnahme anhören und vergleichen – die Aufnahme bleibt nur, solange die Station offen ist, und wird nirgends gespeichert), Schreiben (Aufgabe, Wortzähler, Checkliste zum Abhaken, Redemittel und Konnektoren zum Antippen), Mittlung (deutscher Text, Kernaussagen antippen, Wiedergabe in der Fremdsprache).\nAussprache bewertet die App NICHT (keine Spracherkennung): Beim Sprechen vergleichen die Schüler selbst. Vorlesen braucht die Stimmen des iPads (in den Einstellungen → Bedienungshilfen → Gesprochene Inhalte lassen sich bessere Stimmen laden).\nDie Vorlage enthält die Lösungen (z. B. Diktat, Lücken) – die App eignet sich deshalb nicht für Prüfungen, nur für Lernpfade und Challenges.\nGut geeignet für: Vokabeln einer Unit, Zeitformen und Satzbau (simple past, present perfect, if-clauses, Konjugation, Wortstellung), Hörverstehen, Diktat, Aussprache üben, E-Mails, Blogeinträge, Beschreibungen, Mediation. Die Erklärungen (Grammatikregel, Textsorte) stehen im Lernpfad. Arbeitsanweisungen auf Deutsch, Inhalte in der Fremdsprache, passend zur Jahrgangsstufe.",
+  "vorlagen": "Text mit Kopf und Abschnitten. Kopf: „Titel: …“, „Sprache: en-GB“ (en-GB, en-US, fr-FR, es-ES, it-IT; bestimmt Stimme und Hilfen), optional „Station: woerter | saetze | hoeren | diktat | sprechen | schreiben | mittlung“ (öffnet diese Station). Dann Abschnitte, jeder beginnt mit einer Zeile in eckigen Klammern; nur vorhandene Abschnitte erscheinen als Station:\n[Wörter] je Zeile „Wort | deutsche Bedeutung | Beispielsatz (optional)“; mehrere richtige Schreibweisen im Wort mit „ / “ trennen (z. B. „cher / chère“).\n[Sätze] je Zeile „Baustein / Baustein / Baustein. | deutscher Satz | Ablenker, Ablenker (optional)“ – die Bausteine mit „ / “ in der richtigen Reihenfolge, Satzzeichen am letzten Baustein; ohne „ / “ ist jedes Wort ein Baustein.\n[Lücken] je Zeile ein Satz, die Lösung in Sternchen: „Yesterday we (visit) *visited* the Tower.“ – mehrere Lücken pro Satz möglich, mehrere richtige Antworten mit „|“: *didn't have|did not have*. Die Grundform in Klammern bleibt als Hinweis stehen.\n[Hörtext] der Text, den das iPad vorliest (Absätze erlaubt); Wörter in Sternchen werden beim Lückentext zu Lücken (*visited*), beim Vorlesen normal gesprochen.\n[Fragen] je Zeile „Frage | Antwort | Antwort | Antwort“, die richtige mit * davor.\n[Diktat] je Zeile ein Satz (fehlt der Abschnitt, nimmt das Diktat die ersten Sätze des Hörtexts).\n[Sprechen] je Zeile ein Satz zum Nachsprechen.\n[Schreiben] Zeilen „Aufgabe: …“, „Textsorte: …“, „Wörter: 60“ (Mindestzahl), „Checkliste: Punkt; Punkt; Punkt“, „Redemittel: …; …; …“.\n[Mittlung] Zeilen „Aufgabe: …“, „Wörter: 40“, „Redemittel: …; …“, alle übrigen Zeilen sind der deutsche Ausgangstext (ein Satz pro Zeile).\nFolgeaufgaben derselben Unit dürfen als Vorlage NUR „Station: …“ haben (ohne Abschnitte): Dann bleibt die zuletzt geöffnete Einheit und nur die Station wechselt – die erste App-Aufgabe des Lernpfads bringt die ganze Einheit mit.",
+  "vorlageBeispiel": "Titel: My weekend\nSprache: en-GB\nStation: woerter\n[Wörter]\nexpensive | teuer | The sandwiches were really expensive.\ncrowded | überfüllt | The market was very crowded.\n[Sätze]\nWe / took / the Tube / to Camden Market. | Wir sind mit der U-Bahn zum Camden Market gefahren. | take\n[Lücken]\nLast summer we (go) *went* to London.\n[Hörtext]\nHi, I'm Mia. Last weekend I *visited* my aunt in London.\n[Fragen]\nWho did Mia visit? | her grandma | *her aunt\n[Sprechen]\nCould I have a ticket, please?",
+  "pruefung": "Bedingungen mit „;“ getrennt, alle müssen in der Einheit der Vorlage erfüllt sein: „vokabeln: 5“ bzw. „vokabeln: alle“ (so viele verschiedene Wörter mindestens einmal richtig geschrieben), „saetze: 3|alle“, „luecken: alle|n“ (Lücken aus [Lücken]), „gehoert: 1“ (Hörtext so oft ganz gehört), „hoerluecken: alle|n“, „fragen: alle|n“, „diktat: alle|n“, „nachgesprochen: alle|n“, „text: 60“ (Schreiben: mindestens so viele Wörter), „checkliste: alle“, „enthaelt: Last weekend“ (der geschriebene Text enthält die Wendung), „mittlung: 40“ (Wörter), „kernaussagen: 3“ (markierte Sätze im deutschen Text).",
+  "pruefungBeispiel": "vokabeln: alle",
+  "pruefungsmodus": false,
+  "theme": {
+    "farben": {
+      "hell": {
+        "hintergrund": "#f3f5fb",
+        "flaeche": "#ffffff",
+        "schrift": "#1c2540",
+        "linien": "#d6ddeb",
+        "akzent1": "#2b55c4",
+        "akzent2": "#b8400e",
+        "knoepfe": "#2b55c4",
+        "kopf": [
+          "#e5ecfb",
+          "#fbe7dc",
+          "#e3f3ea"
+        ],
+        "kopfschrift": "#1c2540"
+      },
+      "dunkel": {
+        "hintergrund": "#121726",
+        "flaeche": "#1b2235",
+        "schrift": "#e9edf8",
+        "linien": "#323c58",
+        "akzent1": "#8fb0ff",
+        "akzent2": "#ffa477",
+        "knoepfe": "#4f74e0",
+        "kopf": [
+          "#1f2a4a",
+          "#3a2518",
+          "#16322a"
+        ],
+        "kopfschrift": "#e9edf8"
+      }
+    },
+    "stationen": "rund",
+    "bausteine": "rund, dünn, Fläche",
+    "knoepfe": "Pille, gefüllt",
+    "schrift": "schlicht",
+    "trenner": "Punkte",
+    "muster": "Punkte",
+    "deko": "Sprechblasen mit Hello, Bonjour, Hola und Ciao, Kopfhörer, kleine Wimpel und Briefumschläge, die an Fäden vom Baustein herabhängen – in Blau, Orange und Grün"
+  },
+  "demo": "# Demo: Sprach-Werkstatt\nUntertitel: Wörter, Sätze, Hören, Sprechen, Schreiben – eine Unit für Englisch, Klasse 7\nArt: Lernpfad\nKopfzeile: probe-App · Fremdsprachen\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Wörter und Sätze | Unit: A weekend in London\nStations-Deko: anhang:wimpel | rechts\nLinks ist die **Sprach-Werkstatt**. Oben wählst du eine **Station**. Alle Aufgaben dieses Lernpfads gehören zu derselben Unit – was du schon geschafft hast, bleibt erhalten.\n\n### App-Aufgabe: Die Vokabeln der Unit\nLerne zuerst mit den **Karten**: Wort laut sagen, umdrehen, ehrlich „Wusste ich“ oder „Nochmal üben“ antippen. Wechsle dann zu **Schreiben** und schreib jedes der zehn Wörter einmal richtig. Mit ▶ hörst du, wie man es ausspricht.\n```vorlage\nTitel: A weekend in London\nSprache: en-GB\nStation: woerter\n[Wörter]\nthe Tube | die Londoner U-Bahn | We took the Tube to Camden.\na ticket | eine Fahrkarte | I bought a ticket for the boat trip.\nexpensive | teuer | The sandwiches were really expensive.\nto explore | erkunden | We wanted to explore the city.\na tourist attraction | eine Sehenswürdigkeit | Big Ben is a famous tourist attraction.\ncrowded | überfüllt | The market was very crowded.\nto recommend | empfehlen | Can you recommend a good café?\na souvenir | ein Andenken | I bought a souvenir for my sister.\nthe weather | das Wetter | The weather was sunny and warm.\namazing | toll, großartig | The view from the London Eye was amazing.\n[Sätze]\nLast weekend / I / visited / my aunt / in London. | Letztes Wochenende habe ich meine Tante in London besucht. | visit, have\nWe / took / the Tube / to Camden Market. | Wir sind mit der U-Bahn zum Camden Market gefahren. | take\nThe market / was / very crowded. | Der Markt war sehr voll. | were\nDid / you / buy / a souvenir? | Hast du ein Andenken gekauft? | bought\nI / have never seen / such a big city. | Ich habe noch nie so eine große Stadt gesehen. | never saw\n[Lücken]\nLast summer we (go) *went* to London.\nMy aunt (show) *showed* us Tower Bridge.\nWe (not / have) *didn't have|did not have* much time.\n(you / like) *Did you like* the London Eye?\nI (buy) *bought* a T-shirt and two postcards.\n[Hörtext]\nHi, I'm Mia and I live in Leeds. Last weekend I *visited* my aunt in London. On Saturday we took the Tube to Camden Market. It was very *crowded*, but the food was amazing. In the afternoon we went on the London Eye. The view was fantastic! On Sunday it was *rainy*, so we went to the Science Museum. I bought a souvenir for my little brother: a red bus. I can't wait to go back!\n[Fragen]\nWhere does Mia live? | *in Leeds | in London | in Camden\nWho did she visit? | her grandma | *her aunt | her brother\nWhat was the weather like on Sunday? | sunny | *rainy | windy\nWhat did she buy for her brother? | a T-shirt | a postcard | *a red bus\n[Diktat]\nLast weekend I visited my aunt in London.\nIt was very crowded, but the food was amazing.\nOn Sunday we went to the Science Museum.\n[Sprechen]\nExcuse me, how do I get to the London Eye?\nCould I have a ticket for the boat trip, please?\nThe view was absolutely amazing!\nHow much is this souvenir?\n[Schreiben]\nAufgabe: Write an email to your English pen friend about your last weekend. Say where you went, what you did and how you liked it.\nTextsorte: E-Mail\nWörter: 60\nCheckliste: Begrüßung (Hi … / Dear …); mindestens drei Dinge, die du gemacht hast; simple past; deine Meinung (I liked …, It was …); Schluss und Gruß\nRedemittel: Hi …,; Last weekend I …; First we …; After that …; It was really …; What about you?; Best wishes,\n[Mittlung]\nAufgabe: Your English friend Tom wants to visit the Deutsches Museum in Munich. Tell him in English the most important information from the German text.\nWörter: 40\nRedemittel: The museum is …; It is open …; Students pay …; You should …; Don't forget to …\nDas Deutsche Museum liegt auf einer Insel in der Isar.\nEs ist täglich von 9 bis 17 Uhr geöffnet.\nSchüler zahlen 8 Euro, Kinder unter sechs Jahren kommen kostenlos hinein.\nBesonders beliebt sind die Ausstellungen zu Luftfahrt und Bergbau.\nAm Wochenende ist es oft sehr voll, deshalb sollte man die Karten vorher online kaufen.\nIm Museum gibt es ein Café mit Blick auf den Fluss.\n```\nPrüfung: vokabeln: alle\nTipp: Bei „Hören“ liest dir das iPad das Wort vor – du schreibst, was du hörst.\nXP: 15\n\n### App-Aufgabe: Sätze bauen\nTippe die Bausteine in der richtigen Reihenfolge an. Achtung: Einige Bausteine passen nicht – sie stehen in der falschen Zeitform.\n```vorlage\nStation: saetze\n```\nPrüfung: saetze: 3\nXP: 10\n\n[Merke] Simple past: regelmäßige Verben bekommen -ed (visit → visited), unregelmäßige muss man lernen (go → went, buy → bought). Fragen und Verneinung mit did: Did you like …? We didn't have …\n\n### App-Aufgabe: Lücken im simple past\nWechsle zu **Lücken füllen** und setz die Verben in Klammern ins simple past.\n```vorlage\nStation: saetze\n```\nPrüfung: luecken: alle\nXP: 10\n\n## Station: Hören und Diktat | Mias Wochenende\nStations-Deko: anhang:kopfhoerer | rechts\nDas iPad liest dir einen Text vor. Hör ihn zuerst **mit verdecktem Text** – erst danach darfst du mitlesen. Mit dem Regler stellst du das **Tempo** ein.\n\n### App-Aufgabe: Hörverstehen\nHör den ganzen Text einmal an und beantworte die Fragen darunter.\n```vorlage\nStation: hoeren\n```\nPrüfung: gehoert: 1; fragen: alle\nXP: 15\n\n### App-Aufgabe: Hörlücken\nStell auf **Lückentext** und füll die Lücken, während du den Text noch einmal hörst. Tippe auf einen Satz, um nur ihn zu hören.\n```vorlage\nStation: hoeren\n```\nPrüfung: hoerluecken: alle\nXP: 10\n\n### App-Aufgabe: Diktat\nHör jeden Satz (auch langsam) und schreib ihn auf. Die App zeigt dir, welche Wörter fehlen oder falsch sind.\n```vorlage\nStation: diktat\n```\nPrüfung: diktat: 2\nXP: 10\n\n## Station: Sprechen und Schreiben | Nachsprechen, E-Mail, Mittlung\nStations-Deko: anhang:wimpel | rechts\nBeim **Sprechen** nimmst du dich selbst auf und vergleichst dich mit dem Muster. Die Aufnahme bleibt nur in der App, solange die Station offen ist – sie wird nicht gespeichert.\n\n### App-Aufgabe: Nachsprechen\nHör jeden Satz, nimm dich auf und hör dir an: „Ich, dann Muster“. Klingt es ähnlich? Sprich mindestens zwei Sätze nach.\n```vorlage\nStation: sprechen\n```\nPrüfung: nachgesprochen: 2\nXP: 10\n\n### App-Aufgabe: Eine E-Mail an Tom\nSchreib die E-Mail in der Station **Schreiben**. Hake die Checkliste ab, wenn du einen Punkt erledigt hast. Redemittel und Verbindungswörter fügst du mit einem Tipp ein.\n```vorlage\nStation: schreiben\n```\nPrüfung: text: 60; checkliste: alle; enthaelt: Last weekend\nXP: 20\n\n### App-Aufgabe: Sprachmittlung\nTom will ins Deutsche Museum. Markiere im deutschen Text die wichtigen Sätze und schreib Tom auf Englisch, was er wissen muss – nicht Wort für Wort!\n```vorlage\nStation: mittlung\n```\nPrüfung: mittlung: 40; kernaussagen: 3\nXP: 15\n\n## Station: Andere Sprachen | Französisch\nDieselbe Werkstatt funktioniert für **Französisch, Spanisch und Italienisch** – die Vorlage legt die Sprache fest, das iPad spricht dann mit französischer Stimme.\n\n### App-Aufgabe: Au marché\nBau den französischen Satz.\n```vorlage\nTitel: Au marché\nSprache: fr-FR\nStation: saetze\n[Sätze]\nJe / voudrais / un kilo / de tomates. | Ich hätte gern ein Kilo Tomaten. | veux\nNous / allons / au marché / le samedi. | Wir gehen samstags auf den Markt. | allez\n[Hörtext]\nLe samedi matin, Léa va au marché avec sa mère. Elles achètent des fraises et du fromage.\n[Sprechen]\nBonjour, je voudrais un kilo de pommes, s'il vous plaît.\n```\nEreignis: satz-richtig\nXP: 5\n\n### App-Aufgabe: Ein Wort richtig\nSchreib in der englischen Unit noch ein Wort richtig (Station Wörter, Schreiben).\nEreignis: vokabel-richtig\nXP: 5\n\n### App-Aufgabe: Alle Wörter\nEreignis: wortschatz-komplett\nXP: 5\n\n### App-Aufgabe: Eine Lücke\nEreignis: luecke-richtig\nXP: 5\n\n### App-Aufgabe: Einmal gehört\nEreignis: gehoert\nXP: 5\n\n### App-Aufgabe: Eine Frage\nEreignis: hoerfrage-richtig\nXP: 5\n\n### App-Aufgabe: Ein Diktatsatz\nEreignis: diktat-richtig\nXP: 5\n\n### App-Aufgabe: Einmal nachgesprochen\nEreignis: nachgesprochen\nXP: 5\n\n### App-Aufgabe: E-Mail fertig\nEreignis: text-geschrieben\nXP: 5\n\n### App-Aufgabe: Mittlung fertig\nEreignis: mittlung-geschrieben\nXP: 5\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"36\" fill=\"#e5ecfb\"/><path d=\"M22 34h92a14 14 0 0 1 14 14v34a14 14 0 0 1-14 14H62l-22 18v-18H22A14 14 0 0 1 8 82V48a14 14 0 0 1 14-14z\" fill=\"#2b55c4\"/><text x=\"68\" y=\"73\" font-family=\"Arial, sans-serif\" font-size=\"24\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">Hello!<\/text><path d=\"M86 104h88a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-14v18l-22-18H86a14 14 0 0 1-14-14v-30a14 14 0 0 1 14-14z\" fill=\"#b8400e\"/><text x=\"130\" y=\"140\" font-family=\"Arial, sans-serif\" font-size=\"21\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">Bonjour!<\/text><path d=\"M30 132a26 26 0 0 1 52 0\" fill=\"none\" stroke=\"#1c2540\" stroke-width=\"7\" stroke-linecap=\"round\"/><rect x=\"22\" y=\"130\" width=\"14\" height=\"26\" rx=\"6\" fill=\"#1f7a46\"/><rect x=\"76\" y=\"130\" width=\"14\" height=\"26\" rx=\"6\" fill=\"#1f7a46\"/><text x=\"160\" y=\"40\" font-family=\"Arial, sans-serif\" font-size=\"20\" font-weight=\"700\" fill=\"#1f7a46\" text-anchor=\"middle\">¡Hola!<\/text><\/svg>\nwimpel: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 240\"><path d=\"M36 0v200\" stroke=\"#9aa6c2\" stroke-width=\"2\"/><path d=\"M36 14l26 10-26 10z\" fill=\"#2b55c4\"/><path d=\"M36 56l26 10-26 10z\" fill=\"#b8400e\"/><path d=\"M36 98l26 10-26 10z\" fill=\"#1f7a46\"/><path d=\"M36 140l26 10-26 10z\" fill=\"#2b55c4\"/><rect x=\"18\" y=\"196\" width=\"36\" height=\"26\" rx=\"4\" fill=\"#fff\" stroke=\"#9aa6c2\" stroke-width=\"2\"/><path d=\"M18 198l18 13 18-13\" fill=\"none\" stroke=\"#9aa6c2\" stroke-width=\"2\"/><\/svg>\nkopfhoerer: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 240\"><path d=\"M36 0v120\" stroke=\"#9aa6c2\" stroke-width=\"2\"/><path d=\"M14 158a22 22 0 0 1 44 0\" fill=\"none\" stroke=\"#1c2540\" stroke-width=\"6\" stroke-linecap=\"round\"/><rect x=\"8\" y=\"154\" width=\"12\" height=\"24\" rx=\"5\" fill=\"#b8400e\"/><rect x=\"52\" y=\"154\" width=\"12\" height=\"24\" rx=\"5\" fill=\"#b8400e\"/><path d=\"M36 120v16\" stroke=\"#1c2540\" stroke-width=\"3\"/><circle cx=\"36\" cy=\"214\" r=\"12\" fill=\"none\" stroke=\"#2b55c4\" stroke-width=\"3\"/><path d=\"M30 214h12M36 208v12\" stroke=\"#2b55c4\" stroke-width=\"3\" stroke-linecap=\"round\"/><\/svg>\n"
+}
+</script>
+<style>
+  :root { --bg: #f3f5fb; --card: #fff; --card2: #eef2fa; --ink: #1c2540; --ink2: #56607a; --line: #d6ddeb; --acc: #2b55c4; --acc2: #b8400e; --ok: #1f7a46; --okbg: #e2f4e9; --bad: #b3261e; --badbg: #fbe6e4; --warn: #8a5a00; --warnbg: #fff3d0; --mk: #ffe28a;
+    --sans: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121726; --card: #1b2235; --card2: #232c45; --ink: #e9edf8; --ink2: #a8b2cc; --line: #323c58; --acc: #8fb0ff; --acc2: #ffa477; --ok: #6fd39b; --okbg: #183526; --bad: #ff9b8f; --badbg: #3d1f1d; --warn: #f6d27a; --warnbg: #3a3020; --mk: #6b5a1c; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px 4px; }
+  h1 { font-size: 18px; margin: 0 4px 0 0; white-space: nowrap; }
+  .unit { min-height: 40px; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 4px 8px; font-weight: 600; }
+  .lang { font: 700 12px var(--sans); letter-spacing: .06em; background: var(--acc2); color: #fff; border-radius: 6px; padding: 2px 6px; }
+  @media (prefers-color-scheme: dark) { .lang { color: #1b1208; } }
+  .sp { flex: 1; }
+  .reset { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink2); font-weight: 600; font-size: 14px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 2px 10px 6px; }
+  nav button { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; }
+  nav button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+  @media (prefers-color-scheme: dark) { nav button[aria-pressed="true"] { color: #0d1430; } }
+  nav .n { font-weight: 500; font-size: 12px; opacity: .8; }
+  main { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 4px 10px 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 16px; margin: 0 0 8px; }
+  .help { color: var(--ink2); font-size: 14px; margin: 4px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn { min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 0; background: var(--acc); color: #fff; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  @media (prefers-color-scheme: dark) { .btn { color: #0d1430; } }
+  .btn.alt { background: var(--card2); color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.rec { background: #b3261e; color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .ico { min-width: 44px; min-height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card2); display: inline-grid; place-items: center; padding: 0; }
+  .ico svg, .btn svg { width: 20px; height: 20px; }
+  .seg { display: inline-flex; background: var(--card2); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; min-height: 38px; padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  input.ans, textarea.ans { width: 100%; min-height: 46px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); font-size: 18px; -webkit-user-select: text; user-select: text; }
+  textarea.ans { min-height: 160px; font-size: 17px; line-height: 1.5; resize: vertical; }
+  input.ans:focus, textarea.ans:focus { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .fb { border-radius: 10px; padding: 8px 12px; margin-top: 8px; font-size: 15px; }
+  .fb.ok { background: var(--okbg); color: var(--ok); } .fb.bad { background: var(--badbg); color: var(--bad); } .fb.warn { background: var(--warnbg); color: var(--warn); }
+  .big { font-size: clamp(24px, 5vw, 34px); font-weight: 700; margin: 6px 0; }
+  .flash { min-height: 190px; display: grid; place-items: center; text-align: center; border-radius: 16px; background: var(--card2); border: 1.5px dashed var(--line); padding: 16px; cursor: pointer; }
+  .flash .ex { color: var(--ink2); font-style: italic; }
+  .boxes { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; }
+  .boxes span { flex: 1 1 54px; text-align: center; border-radius: 8px; background: var(--card2); padding: 4px; font-size: 12px; color: var(--ink2); }
+  .boxes b { display: block; font-size: 18px; color: var(--ink); }
+  .tiles { display: flex; gap: 8px; flex-wrap: wrap; min-height: 56px; padding: 8px; border-radius: 12px; }
+  .tiles.ans { background: var(--card2); border: 1.5px dashed var(--line); }
+  .tile { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; font-size: 17px; box-shadow: 0 2px 0 var(--line); }
+  .tile.used { visibility: hidden; }
+  .tile.badpos { border-color: var(--bad); color: var(--bad); }
+  .gapline { font-size: 18px; line-height: 2.3; margin: 4px 0; }
+  .gap { display: inline-block; width: 9.5em; max-width: 60vw; min-height: 40px; border: 0; border-bottom: 2px solid var(--acc); background: var(--card2); border-radius: 6px 6px 0 0; padding: 2px 6px; font-size: 17px; -webkit-user-select: text; user-select: text; }
+  .gap.ok { border-color: var(--ok); background: var(--okbg); color: var(--ok); } .gap.bad { border-color: var(--bad); background: var(--badbg); }
+  .mark { margin-left: 4px; font-weight: 700; }
+  .mark.ok { color: var(--ok); } .mark.bad { color: var(--bad); }
+  .text { font-size: 18px; line-height: 1.7; }
+  .text .s { border-radius: 4px; padding: 1px 0; }
+  .text .s.now { background: var(--mk); }
+  .text.hid .s { color: transparent; background: repeating-linear-gradient(90deg, var(--line) 0 70%, transparent 70% 100%); background-size: 1.1em 100%; border-radius: 3px; }
+  .text.hid .s.now { background-color: var(--mk); }
+  .q { margin: 12px 0 4px; font-weight: 700; }
+  .opt { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-height: 44px; margin: 4px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); padding: 6px 12px; }
+  .opt.ok { border-color: var(--ok); background: var(--okbg); color: var(--ok); font-weight: 700; } .opt.bad { border-color: var(--bad); background: var(--badbg); color: var(--bad); }
+  .diff .w { border-radius: 4px; padding: 0 2px; } .diff .w.bad { background: var(--badbg); color: var(--bad); text-decoration: line-through; } .diff .w.miss { background: var(--warnbg); color: var(--warn); }
+  .ttsbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--ink2); margin-bottom: 10px; }
+  .ttsbar label { display: inline-flex; align-items: center; gap: 6px; }
+  .ttsbar select { max-width: 220px; min-height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+  input[type=range] { width: 130px; accent-color: var(--acc); }
+  .spk { display: flex; flex-direction: column; gap: 8px; }
+  .spk .say { font-size: 19px; font-weight: 600; }
+  .done { color: var(--ok); font-weight: 700; font-size: 14px; }
+  .chk { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; text-align: left; border: 0; background: none; padding: 4px 0; }
+  .chk i { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; }
+  .chk[aria-pressed="true"] i { background: var(--ok); border-color: var(--ok); }
+  @media (prefers-color-scheme: dark) { .chk[aria-pressed="true"] i { color: #0b1a12; } }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { min-height: 38px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card2); font-size: 14.5px; }
+  .count { font-weight: 700; } .count.ok { color: var(--ok); }
+  .src .s { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 8px; font-size: 16.5px; line-height: 1.45; min-height: 44px; }
+  .src .s[aria-pressed="true"] { background: var(--mk); }
+  .two { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+  .msg { min-height: 26px; padding: 4px 12px 8px; color: var(--ink2); font-size: 14.5px; }
+  .msg.ok { color: var(--ok); font-weight: 600; } .msg.bad { color: var(--bad); }
+  .sure { background: var(--badbg) !important; color: var(--bad) !important; border-color: var(--bad) !important; }
+  body.ro main button, body.ro main input, body.ro main textarea, body.ro .reset, body.ro .unit { pointer-events: none; }
+  body.ro main .btn, body.ro main .tile, body.ro .reset { opacity: .55; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sprach-Werkstatt</h1>
+  <select class="unit" id="unit" aria-label="Einheit"></select><span class="lang" id="lang"></span>
+  <span class="sp"></span><button class="reset" id="reset">↺ Neu beginnen</button>
+</header>
+<nav id="tabs" aria-label="Stationen"></nav>
+<main id="main"></main>
+<div class="msg" id="msg" role="status"></div>
+<script>
+(function () {
+  'use strict';
+  /* ---------- Beispiel-Einheiten (ohne Vorlage) ---------- */
+  var SAMPLES = [
+'Titel: A weekend in London\nSprache: en-GB\n[Wörter]\nthe Tube | die Londoner U-Bahn | We took the Tube to Camden.\na ticket | eine Fahrkarte | I bought a ticket for the boat trip.\nexpensive | teuer | The sandwiches were really expensive.\nto explore | erkunden | We wanted to explore the city.\na tourist attraction | eine Sehenswürdigkeit | Big Ben is a famous tourist attraction.\ncrowded | überfüllt | The market was very crowded.\nto recommend | empfehlen | Can you recommend a good café?\na souvenir | ein Andenken | I bought a souvenir for my sister.\nthe weather | das Wetter | The weather was sunny and warm.\namazing | toll, großartig | The view from the London Eye was amazing.\n[Sätze]\nLast weekend / I / visited / my aunt / in London. | Letztes Wochenende habe ich meine Tante in London besucht. | visit, have\nWe / took / the Tube / to Camden Market. | Wir sind mit der U-Bahn zum Camden Market gefahren. | take\nThe market / was / very crowded. | Der Markt war sehr voll. | were\nDid / you / buy / a souvenir? | Hast du ein Andenken gekauft? | bought\nI / have never seen / such a big city. | Ich habe noch nie so eine große Stadt gesehen. | never saw\n[Lücken]\nLast summer we (go) *went* to London.\nMy aunt (show) *showed* us Tower Bridge.\nWe (not / have) *didn\'t have|did not have* much time.\n(you / like) *Did you like* the London Eye?\nI (buy) *bought* a T-shirt and two postcards.\n[Hörtext]\nHi, I\'m Mia and I live in Leeds. Last weekend I *visited* my aunt in London. On Saturday we took the Tube to Camden Market. It was very *crowded*, but the food was amazing. In the afternoon we went on the London Eye. The view was fantastic! On Sunday it was *rainy*, so we went to the Science Museum. I bought a souvenir for my little brother: a red bus. I can\'t wait to go back!\n[Fragen]\nWhere does Mia live? | *in Leeds | in London | in Camden\nWho did she visit? | her grandma | *her aunt | her brother\nWhat was the weather like on Sunday? | sunny | *rainy | windy\nWhat did she buy for her brother? | a T-shirt | a postcard | *a red bus\n[Diktat]\nLast weekend I visited my aunt in London.\nIt was very crowded, but the food was amazing.\nOn Sunday we went to the Science Museum.\n[Sprechen]\nExcuse me, how do I get to the London Eye?\nCould I have a ticket for the boat trip, please?\nThe view was absolutely amazing!\nHow much is this souvenir?\n[Schreiben]\nAufgabe: Write an email to your English pen friend about your last weekend. Say where you went, what you did and how you liked it.\nTextsorte: E-Mail\nWörter: 60\nCheckliste: Begrüßung (Hi … / Dear …); mindestens drei Dinge, die du gemacht hast; simple past; deine Meinung (I liked …, It was …); Schluss und Gruß\nRedemittel: Hi …,; Last weekend I …; First we …; After that …; It was really …; What about you?; Best wishes,\n[Mittlung]\nAufgabe: Your English friend Tom wants to visit the Deutsches Museum in Munich. Tell him in English the most important information from the German text.\nWörter: 40\nRedemittel: The museum is …; It is open …; Students pay …; You should …; Don\'t forget to …\nDas Deutsche Museum liegt auf einer Insel in der Isar.\nEs ist täglich von 9 bis 17 Uhr geöffnet.\nSchüler zahlen 8 Euro, Kinder unter sechs Jahren kommen kostenlos hinein.\nBesonders beliebt sind die Ausstellungen zu Luftfahrt und Bergbau.\nAm Wochenende ist es oft sehr voll, deshalb sollte man die Karten vorher online kaufen.\nIm Museum gibt es ein Café mit Blick auf den Fluss.',
+'Titel: Au marché\nSprache: fr-FR\n[Wörter]\nle marché | der Markt | Le samedi, nous allons au marché.\nles fraises | die Erdbeeren | Les fraises sont délicieuses.\nun kilo de | ein Kilo | Je voudrais un kilo de pommes.\ncombien | wie viel | C\'est combien ?\ncher / chère | teuer | Le fromage est cher.\nla boulangerie | die Bäckerei | La boulangerie est à côté du marché.\n[Sätze]\nJe / voudrais / un kilo / de tomates. | Ich hätte gern ein Kilo Tomaten. | veux\nNous / allons / au marché / le samedi. | Wir gehen samstags auf den Markt. | allez\n[Lücken]\nNous (aller) *allons* au marché.\nTu (vouloir) *veux* des fraises ?\nElle (acheter) *achète* du fromage.\n[Hörtext]\nLe samedi matin, Léa va au marché avec sa mère. Elles achètent des *fraises*, des tomates et du fromage. Le marchand est très sympa. À la fin, Léa achète un croissant à la *boulangerie*.\n[Fragen]\nQuand est-ce que Léa va au marché ? | *le samedi matin | le dimanche | le soir\nQu\'est-ce que Léa achète à la boulangerie ? | une baguette | *un croissant | un gâteau\n[Sprechen]\nBonjour, je voudrais un kilo de pommes, s\'il vous plaît.\nC\'est combien ?',
+'Titel: En la cafetería\nSprache: es-ES\n[Wörter]\nla cafetería | das Café | Vamos a la cafetería después de clase.\nel bocadillo | das belegte Brötchen | Quiero un bocadillo de queso.\nel zumo | der Saft | Un zumo de naranja, por favor.\nla cuenta | die Rechnung | La cuenta, por favor.\nbarato | billig | El café es barato.\n[Sätze]\n¿Qué / quieres / tomar? | Was möchtest du nehmen? | quiere\nYo / tomo / un zumo / de naranja. | Ich nehme einen Orangensaft. | toma\n[Hörtext]\nHola, me llamo Pablo. Después de clase voy a la cafetería con mi amiga Lucía. Yo tomo un *bocadillo* de queso y ella toma un *zumo* de naranja. Todo cuesta seis euros.\n[Fragen]\n¿Qué toma Lucía? | un bocadillo | *un zumo de naranja | un café\n¿Cuánto cuesta todo? | cuatro euros | *seis euros | diez euros\n[Sprechen]\nHola, quiero un bocadillo de queso, por favor.\nLa cuenta, por favor.'
+  ];
+  var LANGS = { en: 'Englisch', fr: 'Französisch', es: 'Spanisch', it: 'Italienisch' };
+  var KONN = {
+    en: ['First of all', 'Then', 'After that', 'However', 'Moreover', 'Because', 'That\'s why', 'Finally'],
+    fr: ['D\'abord', 'Ensuite', 'Après', 'Mais', 'Pourtant', 'En plus', 'Parce que', 'Enfin'],
+    es: ['Primero', 'Luego', 'Después', 'Pero', 'Sin embargo', 'Además', 'Porque', 'Por último'],
+    it: ['Prima', 'Poi', 'Dopo', 'Ma', 'Però', 'Inoltre', 'Perché', 'Infine']
+  };
+  var MITTEL = {
+    en: ['The text is about …', 'It says that …', 'The most important thing is …', 'You can …', 'You should …'],
+    fr: ['Le texte parle de …', 'On dit que …', 'Le plus important, c\'est …', 'On peut …', 'Il faut …'],
+    es: ['El texto trata de …', 'Dice que …', 'Lo más importante es …', 'Se puede …', 'Hay que …'],
+    it: ['Il testo parla di …', 'Dice che …', 'La cosa più importante è …', 'Si può …', 'Bisogna …']
+  };
+  var ST = [['woerter', 'Wörter'], ['saetze', 'Sätze'], ['hoeren', 'Hören'], ['diktat', 'Diktat'], ['sprechen', 'Sprechen'], ['schreiben', 'Schreiben'], ['mittlung', 'Mittlung']];
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    slow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c0-4 3.5-7 8-7s7 3 7 6v1H4z"/><path d="M19 13h2"/><circle cx="20" cy="11" r="1.4"/><path d="M7 16v2M15 16v2"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 0 1 4 0"/></svg>'
+  };
+
+  var S = null, readonly = false, exam = false, loaded = false, T = null, CAPS = { tts: false, mic: false }, CARD = { flip: false, i: -1 };
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var post = function (m) { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'u' + (h >>> 0).toString(36); }
+  var deacc = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  function norm(s) { return String(s || '').toLowerCase().replace(/[’‘`´]/g, '\'').replace(/[“”«»„]/g, '"').replace(/\s+([?!:;])/g, '$1').replace(/\s+/g, ' ').trim().replace(/[.!?;:,]+$/, '').replace(/^[¿¡]/, '').trim(); }
+  var words = function (s) { return (String(s || '').match(/[\p{L}\p{N}'’-]+/gu) || []); };
+  var shuffle = function (a, seed) { var r = seed || 1; a = a.slice(); for (var i = a.length - 1; i > 0; i--) { r = (r * 9301 + 49297) % 233280; var j = Math.floor(r / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var sentences = function (t) { return String(t).replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+(?=[^\s])/).filter(Boolean); };
+  var plain = function (t) { return String(t).replace(/\*([^*]+)\*/g, function (m, x) { return x.split('|')[0]; }); };
+
+  /* ---------- Vorlage lesen ---------- */
+  function parse(v) {
+    var U = { titel: '', sprache: 'en-GB', station: '', w: [], s: [], l: [], hoer: '', f: [], d: [], sp: [], sch: null, m: null };
+    var sec = '', lines = String(v || '').replace(/\r/g, '').split('\n'), hoer = [], sch = [], mit = [];
+    lines.forEach(function (raw) {
+      var l = raw.trim(), h = l.match(/^\[(.+)\]$/);
+      if (h) { sec = deacc(h[1].toLowerCase()).replace(/[^a-z]/g, ''); return; }
+      if (!sec) { var k = l.match(/^(Titel|Sprache|Station)\s*:\s*(.*)$/i); if (k) { var key = k[1].toLowerCase(); if (key === 'titel') U.titel = k[2]; else if (key === 'sprache') U.sprache = k[2].trim() || 'en-GB'; else U.station = deacc(k[2].toLowerCase()).replace(/[^a-z]/g, ''); } return; }
+      if (sec === 'hortext' || sec === 'hoertext') { hoer.push(raw); return; }
+      if (sec === 'schreiben') { if (l) sch.push(l); return; }
+      if (sec === 'mittlung' || sec === 'sprachmittlung' || sec === 'mediation') { if (l) mit.push(l); return; }
+      if (!l) return;
+      var p = l.split(/\s*\|\s*/);
+      if (sec === 'worter' || sec === 'woerter' || sec === 'wortschatz' || sec === 'vokabeln') U.w.push({ t: p[0], de: p[1] || '', ex: p[2] || '' });
+      else if (sec === 'satze' || sec === 'saetze') { var parts = p[0].indexOf(' / ') >= 0 || p[0].indexOf('/') >= 0 && /\s\/|\/\s/.test(p[0]) ? p[0].split(/\s+\/\s+/) : p[0].split(/\s+/); U.s.push({ c: parts.map(function (x) { return x.trim(); }).filter(Boolean), de: p[1] || '', x: (p[2] || '').split(/\s*,\s*/).filter(Boolean) }); }
+      else if (sec === 'lucken' || sec === 'luecken' || sec === 'grammatik') { if (/\*[^*]+\*/.test(l)) U.l.push(l); }
+      else if (sec === 'fragen') { var opts = p.slice(1).map(function (o) { return { t: o.replace(/^\*\s*/, ''), ok: /^\*/.test(o) }; }); if (opts.length >= 2) U.f.push({ q: p[0], o: opts }); }
+      else if (sec === 'diktat') U.d.push(l);
+      else if (sec === 'sprechen' || sec === 'nachsprechen') U.sp.push(l);
+    });
+    U.hoer = hoer.join('\n').trim();
+    if (!U.d.length && U.hoer) U.d = sentences(plain(U.hoer)).slice(0, 6);
+    if (sch.length) { var o = { auf: '', art: '', min: 0, chk: [], red: [] }; sch.forEach(function (l) { var k = l.match(/^(Aufgabe|Textsorte|Wörter|Woerter|Checkliste|Redemittel)\s*:\s*(.*)$/i); if (!k) { o.auf += (o.auf ? ' ' : '') + l; return; } var n = deacc(k[1].toLowerCase()); if (n === 'aufgabe') o.auf += (o.auf ? ' ' : '') + k[2]; else if (n === 'textsorte') o.art = k[2]; else if (n.indexOf('wo') === 0) o.min = parseInt(k[2], 10) || 0; else if (n === 'checkliste') o.chk = k[2].split(/\s*;\s*/).filter(Boolean); else o.red = k[2].split(/\s*;\s*/).filter(Boolean); }); U.sch = o; }
+    if (mit.length) { var m = { auf: '', min: 0, red: [], src: [] }; mit.forEach(function (l) { var k = l.match(/^(Aufgabe|Wörter|Woerter|Redemittel)\s*:\s*(.*)$/i); if (!k) { m.src.push(l); return; } var n = deacc(k[1].toLowerCase()); if (n === 'aufgabe') m.auf = k[2]; else if (n.indexOf('wo') === 0) m.min = parseInt(k[2], 10) || 0; else m.red = k[2].split(/\s*;\s*/).filter(Boolean); }); if (m.src.length === 1) m.src = sentences(m.src[0]); U.m = m; }
+    U.w = U.w.slice(0, 60); U.s = U.s.slice(0, 30); U.l = U.l.slice(0, 40); U.f = U.f.slice(0, 20); U.d = U.d.slice(0, 20); U.sp = U.sp.slice(0, 20);
+    return U;
+  }
+  var lang2 = function (U) { var l = String(U.sprache || 'en').slice(0, 2).toLowerCase(); return LANGS[l] ? l : 'en'; };
+  var stripStation = function (v) { return String(v || '').replace(/\r/g, '').split('\n').filter(function (l) { return !/^\s*Station\s*:/i.test(l); }).join('\n').trim(); };
+  function stations(U) { var has = { woerter: U.w.length, saetze: U.s.length + U.l.length, hoeren: U.hoer ? 1 : 0, diktat: U.d.length, sprechen: U.sp.length, schreiben: U.sch ? 1 : 0, mittlung: U.m ? 1 : 0 }; return ST.filter(function (x) { return has[x[0]]; }); }
+  function gapsOf(line) { var out = [], re = /\*([^*]+)\*/g, m; while ((m = re.exec(line))) out.push(m[1].split('|').map(function (x) { return x.trim(); })); return out; }
+  var lueckenTotal = function (U) { return U.l.reduce(function (n, l) { return n + gapsOf(l).length; }, 0); };
+
+  /* ---------- Stand ---------- */
+  function newUnit(src) { return { src: src, st: '', wm: 'karten', sm: '', w: {}, s: {}, l: {}, h: { n: 0, g: {}, a: {} }, d: {}, sp: {}, sch: { text: '', chk: [] }, m: { text: '', mk: [] }, ev: {} }; }
+  function fresh() { var s = { v: 1, cur: '', units: {}, geloest: {}, rate: .9, voice: '' }; var src = stripStation(SAMPLES[0]); s.cur = hash(src); s.units[s.cur] = newUnit(src); return s; }
+  var Ucache = { key: '', U: null };
+  function U() { var u = S.units[S.cur]; if (Ucache.key !== S.cur + u.src.length) Ucache = { key: S.cur + u.src.length, U: parse(u.src) }; return Ucache.U; }
+  var N = function () { return S.units[S.cur]; };
+  function useUnit(src, station) {
+    var k = hash(src); if (!S.units[k]) { S.units[k] = newUnit(src); var ks = Object.keys(S.units); if (ks.length > 12) delete S.units[ks.find(function (x) { return x !== k; })]; }
+    if (S.cur !== k) { stopAll(); REC = {}; CARD = { flip: false, i: -1 }; }
+    S.cur = k; var u = U(), list = stations(u).map(function (x) { return x[0]; });
+    if (station && list.indexOf(station) >= 0) N().st = station; if (list.indexOf(N().st) < 0) N().st = list[0] || 'woerter';
+  }
+  function save() { if (!readonly) post({ action: 'state', state: S, summary: summary() }); }
+  function ev(name, key) { var n = N(); if (key) { if (n.ev[key]) return; n.ev[key] = 1; } if (!readonly && !exam) post({ action: 'event', name: name }); }
+  function say(t, c) { var m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); }
+
+  /* ---------- Zählen (Prüfung, Zusammenfassung) ---------- */
+  function counts() {
+    var u = U(), n = N(), c = {};
+    c.vokabeln = [Object.keys(n.w).filter(function (k) { return n.w[k].ok > 0 && +k < u.w.length; }).length, u.w.length];
+    c.saetze = [Object.keys(n.s).filter(function (k) { return n.s[k].ok && +k < u.s.length; }).length, u.s.length];
+    c.luecken = [Object.keys(n.l).filter(function (k) { return n.l[k].ok; }).length, lueckenTotal(u)];
+    c.hoerluecken = [Object.keys(n.h.g).filter(function (k) { return n.h.g[k].ok; }).length, gapsOf(u.hoer).length];
+    c.fragen = [Object.keys(n.h.a).filter(function (k) { return n.h.a[k].ok; }).length, u.f.length];
+    c.gehoert = [n.h.n || 0, u.hoer ? 1 : 0];
+    c.diktat = [Object.keys(n.d).filter(function (k) { return n.d[k].ok && +k < u.d.length; }).length, u.d.length];
+    c.nachgesprochen = [Object.keys(n.sp).filter(function (k) { return n.sp[k] > 0 && +k < u.sp.length; }).length, u.sp.length];
+    c.text = [words(n.sch.text).length, u.sch ? u.sch.min : 0];
+    c.checkliste = [(n.sch.chk || []).filter(Boolean).length, u.sch ? u.sch.chk.length : 0];
+    c.mittlung = [words(n.m.text).length, u.m ? u.m.min : 0];
+    c.kernaussagen = [(n.m.mk || []).length, u.m ? u.m.src.length : 0];
+    return c;
+  }
+  function test(item) {
+    var m = String(item).match(/^\s*([a-zäöüß]+)\s*:\s*(.+?)\s*$/i); if (!m) return { ok: false, part: 0 };
+    var k = deacc(m[1].toLowerCase()).replace('ae', 'ae'), v = m[2], c = counts();
+    if (k === 'enthaelt' || k === 'enthalt') { var ok = norm(N().sch.text).indexOf(norm(v)) >= 0 || norm(N().m.text).indexOf(norm(v)) >= 0; return { ok: ok, part: ok ? 1 : 0 }; }
+    var x = c[k]; if (!x) return { ok: false, part: 0 };
+    var need = /^alle?$/i.test(v) ? x[1] : parseInt(v, 10) || 1; if (!need) return { ok: false, part: 0 };
+    return { ok: x[0] >= need, part: Math.min(1, x[0] / need) };
+  }
+  var items = function (p) { return String(p || '').split(/\s*;\s*|\n/).filter(function (x) { return x.trim(); }); };
+  function checkTask() {
+    if (!T || !T.pruefung || readonly || exam || S.geloest[T.id] || T.unit !== S.cur) return;
+    if (items(T.pruefung).every(function (i) { return test(i).ok; })) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst – weiter im Lernpfad!', 'ok'); }
+  }
+  function summary() {
+    if (T && T.pruefung && T.unit === S.cur) { var P = items(T.pruefung).map(function (i) { return test(i).part; }), s = P.reduce(function (a, b) { return a + b; }, 0) / (P.length || 1); return { pct: S.geloest[T.id] ? 100 : Math.round(s * 100), text: (T.title || 'Aufgabe') + (S.geloest[T.id] ? ': gelöst' : ': ' + Math.round(s * 100) + ' %') }; }
+    var c = counts(), parts = [['Wörter', c.vokabeln], ['Sätze', c.saetze], ['Lücken', c.luecken], ['Fragen', c.fragen], ['Diktat', c.diktat], ['Sprechen', c.nachgesprochen]].filter(function (x) { return x[1][1]; });
+    var pct = parts.length ? Math.round(parts.reduce(function (a, x) { return a + x[1][0] / x[1][1]; }, 0) / parts.length * 100) : 0;
+    return { pct: pct, text: parts.map(function (x) { return x[0] + ' ' + x[1][0] + '/' + x[1][1]; }).join(' · ').slice(0, 118) };
+  }
+  function changed() { save(); checkTask(); }
+
+  /* ---------- Vorlesen: erst selbst, sonst über den Player ---------- */
+  var TTS = { id: 0, local: 'unknown', wait: {}, hostVoices: null };
+  var hasLocal = function () { return typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'; };
+  var NOV = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Junior|Ralph|Fred|Kathy)\b/i;
+  function localVoices(lang) {
+    if (!hasLocal()) return []; var L = lang.toLowerCase(), b = L.slice(0, 2);
+    var sc = function (v) { return (v.lang.toLowerCase().replace('_', '-') === L ? 4 : 0) + (/premium|enhanced|erweitert|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0); };
+    return speechSynthesis.getVoices().filter(function (v) { return !NOV.test(v.name) && v.lang.toLowerCase().slice(0, 2) === b; }).sort(function (a, c) { return sc(c) - sc(a); });
+  }
+  function speakHost(text, lang, rate, id) { return new Promise(function (ok) { TTS.wait[id] = ok; post({ action: 'tts', cmd: 'speak', id: id, text: text, lang: lang, rate: rate, voice: S.voice || '' }); setTimeout(function () { if (TTS.wait[id]) { delete TTS.wait[id]; ok(false); } }, 4000 + text.length * 160 / rate); }); }
+  function speak(text, rate) {
+    text = plain(text); var u = U(), lang = u.sprache, id = ++TTS.id; rate = rate || S.rate || .9;
+    if (!text.trim()) return Promise.resolve(true);
+    if (TTS.local === 'bad' || !hasLocal()) { if (CAPS.tts) return speakHost(text, lang, rate, id); say('Dieses Gerät kann hier leider nicht vorlesen.', 'bad'); return Promise.resolve(false); }
+    return new Promise(function (ok) {
+      var started = false, fin = false, done = function (r) { if (fin) return; fin = true; ok(r); };
+      var ut = new SpeechSynthesisUtterance(text), vs = localVoices(lang); ut.lang = lang; ut.rate = rate; ut.voice = vs.find(function (v) { return v.name === S.voice; }) || vs[0] || null;
+      ut.onstart = function () { started = true; TTS.local = 'ok'; };
+      ut.onend = function () { done(true); }; ut.onerror = function (e) { done(e && (e.error === 'interrupted' || e.error === 'canceled') ? false : !!started); };
+      try { speechSynthesis.cancel(); speechSynthesis.speak(ut); } catch (e) { started = false; }
+      setTimeout(function () { if (!started && !fin && id === TTS.id) { try { speechSynthesis.cancel(); } catch (e) { } if (CAPS.tts) { TTS.local = 'bad'; fin = true; speakHost(text, lang, rate, id).then(ok); } else { done(false); say('Das iPad liest gerade nicht vor – ist der Ton an?', 'bad'); } } }, 1600);
+      setTimeout(function () { done(started); }, 6000 + text.length * 170 / rate);
+    });
+  }
+  function stopSpeak() { TTS.id++; Object.keys(TTS.wait).forEach(function (k) { TTS.wait[k](false); delete TTS.wait[k]; }); try { if (hasLocal()) speechSynthesis.cancel(); } catch (e) { } if (CAPS.tts) post({ action: 'tts', cmd: 'stop' }); }
+  function voiceList(cb) {
+    var lang = U().sprache, l = localVoices(lang);
+    if (l.length && TTS.local !== 'bad') return cb(l.map(function (v) { return v.name; }));
+    if (!CAPS.tts) return cb([]);
+    var req = 'v' + Math.random().toString(36).slice(2); TTS.wait[req] = function (list) { cb(list || []); }; post({ action: 'tts', cmd: 'voices', lang: lang, req: req });
+  }
+  if (hasLocal()) try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', function () { var sel = $('#voice'); if (sel && sel.options.length < 2) fillVoices(); }); } catch (e) { }
+
+  /* ---------- Aufnehmen über den Player (nur im Arbeitsspeicher) ---------- */
+  var REC = {}, RECNOW = null, AUDIO = null;
+  function stopAll() { stopSpeak(); if (RECNOW != null) { post({ action: 'mic', cmd: 'cancel' }); RECNOW = null; } if (AUDIO) { try { AUDIO.pause(); } catch (e) { } AUDIO = null; } PLAY.on = false; }
+  function playRec(i, then) { var r = REC[i]; if (!r) return; if (AUDIO) try { AUDIO.pause(); } catch (e) { } AUDIO = new Audio(r.url); AUDIO.onended = function () { AUDIO = null; if (!N().sp[i]) { N().sp[i] = 1; changed(); ev('nachgesprochen', 'sp' + i); draw(); } else N().sp[i]++; if (then) then(); }; AUDIO.play().catch(function () { say('Die Aufnahme lässt sich nicht abspielen.', 'bad'); }); }
+
+  /* ---------- Ansicht ---------- */
+  var PLAY = { on: false, cur: -1 };
+  function draw() {
+    var u = U(), n = N(), list = stations(u), sel = $('#unit');
+    document.body.classList.toggle('ro', readonly);
+    var keys = Object.keys(S.units), opts = keys.map(function (k) { var p = parse(S.units[k].src); return '<option value="' + k + '"' + (k === S.cur ? ' selected' : '') + '>' + esc(p.titel || 'Einheit') + '</option>'; });
+    SAMPLES.forEach(function (src, i) { var k = hash(stripStation(src)); if (!S.units[k]) { var p = parse(src); opts.push('<option value="sample' + i + '">' + esc(p.titel) + ' (' + LANGS[lang2(p)] + ', Beispiel)</option>'); } });
+    sel.innerHTML = opts.join(''); $('#lang').textContent = lang2(u).toUpperCase(); $('#lang').title = LANGS[lang2(u)];
+    var c = counts(), badge = { woerter: c.vokabeln, saetze: [c.saetze[0] + c.luecken[0], c.saetze[1] + c.luecken[1]], hoeren: [c.fragen[0] + c.hoerluecken[0], c.fragen[1] + c.hoerluecken[1]], diktat: c.diktat, sprechen: c.nachgesprochen };
+    $('#tabs').innerHTML = list.map(function (x) { var b = badge[x[0]]; return '<button data-st="' + x[0] + '" aria-pressed="' + (n.st === x[0]) + '">' + x[1] + (b && b[1] ? ' <span class="n">' + b[0] + '/' + b[1] + '</span>' : '') + '</button>'; }).join('');
+    var f = { woerter: drawWoerter, saetze: drawSaetze, hoeren: drawHoeren, diktat: drawDiktat, sprechen: drawSprechen, schreiben: drawSchreiben, mittlung: drawMittlung }[n.st];
+    $('#main').innerHTML = f ? f(u, n) : '<p class="help">Diese Einheit hat noch keinen Inhalt.</p>';
+    if (n.st === 'hoeren' || n.st === 'diktat' || n.st === 'sprechen') fillVoices();
+  }
+  function ttsBar() { return '<div class="ttsbar"><label>Tempo <input type="range" id="rate" min="0.6" max="1.15" step="0.05" value="' + (S.rate || .9) + '"></label><label>Stimme <select id="voice"><option value="">automatisch</option></select></label></div>'; }
+  function fillVoices() { var sel = $('#voice'); if (!sel) return; voiceList(function (list) { sel = $('#voice'); if (!sel) return; sel.innerHTML = '<option value="">automatisch</option>' + list.map(function (n) { return '<option' + (n === S.voice ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); if (!list.length) sel.innerHTML = '<option value="">' + (CAPS.tts || hasLocal() ? 'Standard' : 'keine Stimme') + '</option>'; }); }
+  var spk = function (attr, slow) { return slow ? '<button class="btn alt" ' + attr + '>Langsam</button>' : '<button class="ico" ' + attr + ' aria-label="Vorlesen">' + IC.play + '</button>'; };
+
+  /* Wörter */
+  function nextCard(u, n) { var best = null; u.w.forEach(function (w, i) { var b = (n.w[i] || {}).b || 0, sc = b * 10 + ((i * 7 + (n.w[i] || {}).seen || 0) % 10); if (i === CARD.i && u.w.length > 1) sc += 100; if (best == null || sc < best.sc) best = { i: i, sc: sc }; }); return best ? best.i : 0; }
+  function drawWoerter(u, n) {
+    if (CARD.i < 0 || CARD.i >= u.w.length) CARD.i = nextCard(u, n);
+    var w = u.w[CARD.i], m = n.wm || 'karten', h = '<div class="card"><div class="row" style="justify-content:space-between"><span class="seg" role="tablist">' + [['karten', 'Karten'], ['schreiben', 'Schreiben'], ['hoeren', 'Hören']].map(function (x) { return '<button data-wm="' + x[0] + '" aria-pressed="' + (m === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span><span class="help">' + counts().vokabeln[0] + ' von ' + u.w.length + ' Wörtern schon richtig geschrieben</span></div>';
+    if (m === 'karten') {
+      h += '<p class="help">Sag das Wort laut, dann dreh die Karte um. Ehrlich sein!</p><div class="flash" data-flip>' + (CARD.flip ? '<div><div class="big">' + esc(w.de) + '</div><div>' + esc(w.t) + '</div>' + (w.ex ? '<p class="ex">' + esc(w.ex) + '</p>' : '') + '</div>' : '<div><div class="big">' + esc(w.t) + '</div><p class="help">Tippe zum Umdrehen</p></div>') + '</div>';
+      h += '<div class="row" style="margin-top:10px">' + spk('data-say="w"') + (CARD.flip ? '<button class="btn" data-know="1">Wusste ich</button><button class="btn alt" data-know="0">Nochmal üben</button>' : '<button class="btn alt" data-flip>Umdrehen</button>') + '</div>';
+    } else {
+      var ask = m === 'hoeren' ? '<div class="row">' + spk('data-say="w"') + spk('data-say="w" data-slow', true) + '<span class="help">Hör zu und schreib das Wort.</span></div>' : '<div class="big">' + esc(w.de) + '</div>' + (w.ex ? '<p class="help">' + esc(w.ex.replace(new RegExp(w.t.split(/\s*\/\s*/)[0].replace(/^(to|a|an|the|le|la|les|l'|un|une|el|los|las|il|lo|gli)\s+/i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '_____')) + '</p>' : '');
+      h += ask + '<div class="row" style="margin-top:8px"><input class="ans" id="wa" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="' + esc(u.sprache) + '" placeholder="' + (m === 'hoeren' ? 'Was hast du gehört?' : 'Auf ' + LANGS[lang2(u)] + ' …') + '" style="flex:1;min-width:180px"><button class="btn" data-wcheck>Prüfen</button></div><div id="wfb"></div>';
+    }
+    var bx = [0, 0, 0, 0, 0, 0]; u.w.forEach(function (x, i) { bx[Math.min(5, (n.w[i] || {}).b || 0)]++; });
+    h += '<div class="boxes" aria-label="Lernkartei">' + bx.map(function (v, i) { return '<span><b>' + v + '</b>' + (i === 0 ? 'neu' : 'Fach ' + i) + '</span>'; }).join('') + '</div></div>';
+    return h;
+  }
+  function checkWord() {
+    var u = U(), n = N(), w = u.w[CARD.i], v = $('#wa').value, fb = $('#wfb'); if (!v.trim()) return;
+    var alts = w.t.split(/\s*\/\s*/), ok = alts.some(function (a) { return norm(a) === norm(v); }), near = !ok && alts.some(function (a) { return deacc(norm(a)) === deacc(norm(v)); });
+    var arts = /^(to|a|an|the|le|la|les|l'|un|une|des|el|los|las|il|lo|gli|i)\s+/i, noArt = !ok && !near && alts.some(function (a) { return norm(a.replace(arts, '')) === norm(v.replace(arts, '')); });
+    var r = n.w[CARD.i] = n.w[CARD.i] || { b: 0, ok: 0, seen: 0 }; r.seen = (r.seen || 0) + 1;
+    if (ok) { r.ok++; r.b = Math.min(5, r.b + 1); fb.innerHTML = '<div class="fb ok">✓ Richtig: <b>' + esc(w.t) + '</b></div>'; speak(w.t); ev('vokabel-richtig'); if (u.w.every(function (x, i) { return (n.w[i] || {}).ok > 0; })) ev('wortschatz-komplett', 'wk'); CARD.next = true; }
+    else if (near) fb.innerHTML = '<div class="fb warn">Fast – achte auf die Akzente.</div>';
+    else if (noArt) fb.innerHTML = '<div class="fb warn">Fast – schau dir den Begleiter (Artikel, „to“) noch einmal an.</div>';
+    else { r.b = 0; fb.innerHTML = '<div class="fb bad">Richtig wäre: <b>' + esc(w.t) + '</b></div>'; CARD.next = true; }
+    if (CARD.next) { var b = $('[data-wcheck]'); b.textContent = 'Weiter'; b.setAttribute('data-wnext', ''); b.removeAttribute('data-wcheck'); }
+    changed(); refreshTabs();
+  }
+  function refreshTabs() { var st = N().st; var u = U(), c = counts(), badge = { woerter: c.vokabeln, saetze: [c.saetze[0] + c.luecken[0], c.saetze[1] + c.luecken[1]], hoeren: [c.fragen[0] + c.hoerluecken[0], c.fragen[1] + c.hoerluecken[1]], diktat: c.diktat, sprechen: c.nachgesprochen };
+    $('#tabs').innerHTML = stations(u).map(function (x) { var b = badge[x[0]]; return '<button data-st="' + x[0] + '" aria-pressed="' + (st === x[0]) + '">' + x[1] + (b && b[1] ? ' <span class="n">' + b[0] + '/' + b[1] + '</span>' : '') + '</button>'; }).join(''); }
+
+  /* Sätze: Bausteine und Lücken */
+  function drawSaetze(u, n) {
+    var m = n.sm || (u.s.length ? 'bauen' : 'luecken'); if (!u.s.length) m = 'luecken'; if (!u.l.length) m = 'bauen';
+    var h = '<div class="card">' + (u.s.length && u.l.length ? '<span class="seg" role="tablist" style="margin-bottom:8px"><button data-sm="bauen" aria-pressed="' + (m === 'bauen') + '">Sätze bauen</button><button data-sm="luecken" aria-pressed="' + (m === 'luecken') + '">Lücken füllen</button></span>' : '');
+    if (m === 'bauen') {
+      var i = n.si || 0; if (i >= u.s.length) i = 0; var s = u.s[i], r = n.s[i] || {}, pool = s.c.concat(s.x), order = shuffle(pool.map(function (x, k) { return k; }), i * 31 + pool.length + 7), cur = r.cur || [];
+      h += '<p class="help">Satz ' + (i + 1) + ' von ' + u.s.length + (r.ok ? ' · <span class="done">✓ gelöst</span>' : '') + '</p><div class="big" style="font-size:20px">' + esc(s.de) + '</div>';
+      h += '<div class="tiles ans" aria-label="Dein Satz">' + (cur.length ? cur.map(function (k, p) { return '<button class="tile' + (r.bad === p ? ' badpos' : '') + '" data-out="' + p + '">' + esc(pool[k]) + '</button>'; }).join('') : '<span class="help">Tippe die Bausteine in der richtigen Reihenfolge an.</span>') + '</div>';
+      h += '<div class="tiles">' + order.map(function (k) { return '<button class="tile' + (cur.indexOf(k) >= 0 ? ' used' : '') + '" data-in="' + k + '">' + esc(pool[k]) + '</button>'; }).join('') + '</div>';
+      h += '<div class="row">' + (r.ok ? spk('data-say="satz"') : '') + '<button class="btn" data-scheck' + (cur.length ? '' : ' disabled') + '>Prüfen</button><button class="btn alt" data-snav="-1">‹</button><button class="btn alt" data-snav="1">Nächster Satz ›</button></div><div id="sfb">' + (r.msg ? '<div class="fb ' + (r.ok ? 'ok' : 'bad') + '">' + esc(r.msg) + '</div>' : '') + '</div>';
+    } else {
+      var gi = 0; h += '<p class="help">Setz die richtige Form ein. Prüfen mit ↵ oder beim Weitertippen.</p>';
+      u.l.forEach(function (line, li) {
+        var parts = line.split(/\*[^*]+\*/), gs = gapsOf(line), out = '';
+        parts.forEach(function (p, k) { out += esc(p); if (k < gs.length) { var id = gi++, r = n.l[id] || {}; out += '<input class="gap' + (r.ok ? ' ok' : r.v ? ' bad' : '') + '" data-gap="' + id + '" value="' + esc(r.v || '') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lücke ' + (id + 1) + '">' + (r.ok ? '<span class="mark ok">✓</span>' : r.v ? '<span class="mark bad">✗</span>' : ''); } });
+        h += '<div class="gapline">' + (li + 1) + '. ' + out + '</div>';
+      });
+      h += '<div class="row" style="margin-top:8px"><button class="btn" data-lcheck>Alle prüfen</button><span class="help">' + counts().luecken[0] + ' von ' + lueckenTotal(u) + ' richtig</span></div>';
+    }
+    return h + '</div>';
+  }
+  function gapAnswer(i) { var u = U(), k = 0, r = null; u.l.forEach(function (l) { gapsOf(l).forEach(function (g) { if (k++ === i) r = g; }); }); return r; }
+  function checkGap(inp, quiet) {
+    var id = +inp.dataset.gap, v = inp.value, n = N(), sol = inp.closest('.text') ? hoerGap(id) : gapAnswer(id), store = inp.closest('.text') ? n.h.g : n.l;
+    if (!sol) return; var prev = store[id] || {};
+    if (!v.trim()) { delete store[id]; return; }
+    var ok = sol.some(function (a) { return norm(a) === norm(v); }); store[id] = { v: v, ok: ok };
+    if (ok && !prev.ok) ev('luecke-richtig');
+    if (!quiet) { inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); var mk = inp.nextElementSibling && inp.nextElementSibling.classList.contains('mark') ? inp.nextElementSibling : null; if (!mk) { mk = document.createElement('span'); inp.after(mk); } mk.className = 'mark ' + (ok ? 'ok' : 'bad'); mk.textContent = ok ? '✓' : '✗';
+      if (!ok && sol.some(function (a) { return deacc(norm(a)) === deacc(norm(v)); })) say('Fast – achte auf die Akzente.'); }
+  }
+  function checkSentence() {
+    var u = U(), n = N(), i = n.si || 0, s = u.s[i], r = n.s[i] = n.s[i] || {}, pool = s.c.concat(s.x), cur = r.cur || [];
+    var got = cur.map(function (k) { return pool[k]; }), want = s.c, bad = -1;
+    for (var p = 0; p < Math.max(got.length, want.length); p++) if (norm(got[p] || '') !== norm(want[p] || '')) { bad = p; break; }
+    if (bad < 0) { if (!r.ok) { r.ok = true; ev('satz-richtig'); } r.msg = '✓ Richtig! ' + want.join(' '); r.bad = null; speak(want.join(' ')); }
+    else { r.bad = bad < got.length ? bad : null; r.msg = bad < got.length ? 'Ab dem markierten Baustein stimmt es noch nicht.' : 'Es fehlt noch etwas.'; r.tries = (r.tries || 0) + 1; }
+    changed(); draw();
+  }
+
+  /* Hören */
+  function hoerGap(id) { var g = gapsOf(U().hoer); return g[id]; }
+  function drawHoeren(u, n) {
+    var show = n.h.show || 'aus', sents = sentences(u.hoer), gi = 0;
+    var h = '<div class="card"><h2>Hörtext</h2>' + ttsBar() + '<div class="row">' + (PLAY.on ? '<button class="btn" data-hstop>' + IC.stop + ' Stopp</button>' : '<button class="btn" data-hplay>' + IC.play + ' Ganzen Text hören</button>') + '<span class="seg">' + [['aus', 'Text verdeckt'], ['an', 'Text zeigen'], ['luecken', 'Lückentext']].filter(function (x) { return x[0] !== 'luecken' || gapsOf(u.hoer).length; }).map(function (x) { return '<button data-hshow="' + x[0] + '" aria-pressed="' + (show === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
+    h += '<p class="help">' + (n.h.n ? '✓ ' + n.h.n + '× ganz gehört. ' : '') + 'Tippe auf einen Satz, um nur ihn zu hören.</p><div class="text' + (show === 'aus' ? ' hid' : '') + '">';
+    h += sents.map(function (s, k) {
+      var inner = show === 'luecken' ? s.split(/\*[^*]+\*/).map(function (p, j, arr) { var o = esc(p); if (j < arr.length - 1) { var id = gi++, r = n.h.g[id] || {}; o += '<input class="gap' + (r.ok ? ' ok' : r.v ? ' bad' : '') + '" data-gap="' + id + '" value="' + esc(r.v || '') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lücke">' + (r.ok ? '<span class="mark ok">✓</span>' : r.v ? '<span class="mark bad">✗</span>' : ''); } return o; }).join('') : esc(plain(s));
+      return '<span class="s' + (PLAY.cur === k ? ' now' : '') + '" data-sent="' + k + '">' + inner + '</span> ';
+    }).join('') + '</div>';
+    if (show === 'luecken') h += '<div class="row" style="margin-top:8px"><button class="btn alt" data-hgcheck>Lücken prüfen</button><span class="help">' + counts().hoerluecken[0] + ' von ' + gapsOf(u.hoer).length + ' richtig</span></div>';
+    h += '</div>';
+    if (u.f.length) {
+      h += '<div class="card"><h2>Fragen zum Text</h2>' + u.f.map(function (q, qi) { var a = n.h.a[qi]; return '<div class="q">' + (qi + 1) + '. ' + esc(q.q) + '</div>' + q.o.map(function (o, oi) { var cls = a && a.c === oi ? (o.ok ? ' ok' : ' bad') : a && a.ok && o.ok ? ' ok' : ''; return '<button class="opt' + cls + '" data-qa="' + qi + ':' + oi + '">' + esc(o.t) + (cls === ' ok' ? ' ✓' : cls === ' bad' ? ' ✗' : '') + '</button>'; }).join(''); }).join('') + '</div>';
+    }
+    return h;
+  }
+  function playAll() {
+    var sents = sentences(U().hoer), my = ++PLAYTOK; PLAY.on = true; PLAY.cur = 0; draw();
+    (function step(k) {
+      if (my !== PLAYTOK) return; if (k >= sents.length) { PLAY.on = false; PLAY.cur = -1; var n = N(); n.h.n = (n.h.n || 0) + 1; ev('gehoert'); changed(); draw(); return; }
+      PLAY.cur = k; markNow(k); speak(sents[k]).then(function (ok) { if (my !== PLAYTOK) return; if (!ok && TTS.local === 'unknown' && !CAPS.tts) { PLAY.on = false; PLAY.cur = -1; draw(); return; } setTimeout(function () { step(k + 1); }, 250); });
+    })(0);
+  }
+  var PLAYTOK = 0;
+  function markNow(k) { document.querySelectorAll('.text .s').forEach(function (e) { e.classList.toggle('now', +e.dataset.sent === k); }); }
+  function stopPlay() { PLAYTOK++; PLAY.on = false; PLAY.cur = -1; stopSpeak(); draw(); }
+
+  /* Diktat */
+  function drawDiktat(u, n) {
+    var i = n.di || 0; if (i >= u.d.length) i = 0; var r = n.d[i] || {};
+    var h = '<div class="card"><h2>Diktat – Satz ' + (i + 1) + ' von ' + u.d.length + (r.ok ? ' <span class="done">✓</span>' : '') + '</h2>' + ttsBar();
+    h += '<div class="row">' + '<button class="btn" data-dsay>' + IC.play + ' Satz hören</button><button class="btn alt" data-dsay data-slow>Langsam</button></div>';
+    h += '<textarea class="ans" id="da" rows="2" style="min-height:70px;margin-top:10px" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" lang="' + esc(u.sprache) + '" placeholder="Schreib den Satz, den du hörst.">' + esc(r.v || '') + '</textarea>';
+    h += '<div class="row" style="margin-top:8px"><button class="btn" data-dcheck>Prüfen</button><button class="btn alt" data-dnav="-1">‹</button><button class="btn alt" data-dnav="1">Nächster Satz ›</button></div><div id="dfb">' + (r.v != null && r.checked ? diffHtml(u.d[i], r.v) : '') + '</div></div>';
+    return h;
+  }
+  function diffHtml(want, got) {
+    var W = words(want), G = words(got), m = W.length, k = G.length, L = [];
+    for (var a = 0; a <= m; a++) { L[a] = []; for (var b = 0; b <= k; b++) L[a][b] = a && b ? (norm(W[a - 1]) === norm(G[b - 1]) ? L[a - 1][b - 1] + 1 : Math.max(L[a - 1][b], L[a][b - 1])) : 0; }
+    var out = [], x = m, y = k; while (x > 0 || y > 0) { if (x && y && norm(W[x - 1]) === norm(G[y - 1])) { out.unshift('<span class="w">' + esc(G[y - 1]) + '</span>'); x--; y--; } else if (y && (!x || L[x][y - 1] >= L[x - 1][y])) { out.unshift('<span class="w bad">' + esc(G[y - 1]) + '</span>'); y--; } else { out.unshift('<span class="w miss">' + esc(W[x - 1]) + '</span>'); x--; } }
+    var ok = L[m][k] === m && m === k;
+    return '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ Fehlerfrei!' : 'Noch nicht ganz: durchgestrichen = falsch, gelb = fehlt.') + '</div><p class="diff text" style="font-size:17px">' + out.join(' ') + '</p>' + (ok ? '' : '<p class="help">Richtig: ' + esc(want) + '</p>');
+  }
+
+  /* Sprechen */
+  function drawSprechen(u, n) {
+    var h = '<div class="card"><h2>Nachsprechen</h2>' + ttsBar() + '<p class="help">' + (CAPS.mic ? 'Hör den Satz, sprich ihn nach und nimm dich auf. Dann vergleiche: Klingt es ähnlich? Deine Aufnahme bleibt nur hier und wird nicht gespeichert.' : readonly ? 'Aufnahmen bleiben nur auf dem Gerät der Schüler.' : 'Aufnehmen geht hier nicht – hör den Satz an und sprich ihn laut nach.') + '</p></div>';
+    h += u.sp.map(function (s, i) {
+      var rec = REC[i], now = RECNOW === i, done = n.sp[i] > 0;
+      return '<div class="card spk"><div class="say">' + esc(s) + (done ? ' <span class="done">✓</span>' : '') + '</div><div class="row">' + '<button class="btn alt" data-psay="' + i + '">' + IC.play + ' Muster</button><button class="btn alt" data-psay="' + i + '" data-slow>Langsam</button>'
+        + (CAPS.mic ? (now ? '<button class="btn rec" data-rstop="' + i + '">' + IC.stop + ' Stopp</button>' : '<button class="btn" data-rec="' + i + '"' + (RECNOW != null ? ' disabled' : '') + '>' + IC.mic + (rec ? ' Nochmal aufnehmen' : ' Aufnehmen') + '</button>') : '')
+        + (rec ? '<button class="btn alt" data-rplay="' + i + '">' + IC.ear + ' Ich</button><button class="btn alt" data-rcomp="' + i + '">Ich, dann Muster</button>' : '') + '</div></div>';
+    }).join('');
+    return h;
+  }
+
+  /* Schreiben */
+  function drawSchreiben(u, n) {
+    var o = u.sch, c = words(n.sch.text).length, L = lang2(u);
+    var h = '<div class="two"><div class="card"><h2>' + esc(o.art || 'Schreibaufgabe') + '</h2><p>' + esc(o.auf) + '</p>';
+    if (o.chk.length) h += '<h2 style="margin-top:12px">Checkliste</h2>' + o.chk.map(function (x, i) { return '<button class="chk" data-chk="' + i + '" aria-pressed="' + !!(n.sch.chk || [])[i] + '"><i>' + ((n.sch.chk || [])[i] ? '✓' : '') + '</i>' + esc(x) + '</button>'; }).join('');
+    if (o.red.length) h += '<h2 style="margin-top:12px">Redemittel</h2><div class="chips">' + o.red.map(function (x) { return '<button class="chip" data-ins="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+    h += '<h2 style="margin-top:12px">Verbindungswörter</h2><div class="chips">' + KONN[L].map(function (x) { return '<button class="chip" data-ins="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Dein Text</h2><span class="count' + (o.min && c >= o.min ? ' ok' : '') + '" id="wc">' + c + (o.min ? ' / ' + o.min : '') + ' Wörter</span></div><textarea class="ans" id="ta" data-tx="sch" lang="' + esc(u.sprache) + '" spellcheck="false" placeholder="Schreib hier …" style="margin-top:8px;min-height:260px">' + esc(n.sch.text) + '</textarea><div class="row" style="margin-top:8px"><button class="btn alt" data-readown="sch">' + IC.play + ' Vorlesen lassen</button></div></div></div>';
+    return h;
+  }
+  /* Mittlung */
+  function drawMittlung(u, n) {
+    var o = u.m, c = words(n.m.text).length, mk = n.m.mk || [], red = o.red.length ? o.red : MITTEL[lang2(u)];
+    var h = '<div class="two"><div class="card"><h2>Aufgabe</h2><p>' + esc(o.auf) + '</p><h2 style="margin-top:10px">Deutscher Text</h2><p class="help">Tippe die Sätze an, die für deine Aufgabe wichtig sind (Kernaussagen).</p><div class="src">' + o.src.map(function (s, i) { return '<button class="s" data-mk="' + i + '" aria-pressed="' + (mk.indexOf(i) >= 0) + '">' + esc(s) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Auf ' + esc(LANGS[lang2(u)]) + '</h2><span class="count' + (o.min && c >= o.min ? ' ok' : '') + '" id="wc">' + c + (o.min ? ' / ' + o.min : '') + ' Wörter</span></div><p class="help">Nicht Wort für Wort übersetzen – sag das Wichtige mit einfachen Worten.</p><div class="chips">' + red.map(function (x) { return '<button class="chip" data-ins="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div><textarea class="ans" id="ta" data-tx="m" lang="' + esc(u.sprache) + '" spellcheck="false" placeholder="Schreib hier …" style="margin-top:8px;min-height:220px">' + esc(n.m.text) + '</textarea><div class="row" style="margin-top:8px"><button class="btn alt" data-readown="m">' + IC.play + ' Vorlesen lassen</button></div></div></div>';
+    return h;
+  }
+  function textDone() {
+    var u = U(), n = N();
+    if (u.sch && (!u.sch.min || words(n.sch.text).length >= u.sch.min) && words(n.sch.text).length >= 5 && u.sch.chk.every(function (x, i) { return (n.sch.chk || [])[i]; })) ev('text-geschrieben', 'tx');
+    if (u.m && (!u.m.min || words(n.m.text).length >= u.m.min) && words(n.m.text).length >= 5 && (n.m.mk || []).length) ev('mittlung-geschrieben', 'mt');
+  }
+
+  /* ---------- Bedienung ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, [data-flip]'); if (!t || !S) return;
+    if (t.id === 'reset') { if (readonly) return; if (!t.classList.contains('sure')) { t.classList.add('sure'); t.textContent = 'Wirklich alles löschen?'; setTimeout(function () { t.classList.remove('sure'); t.textContent = '↺ Neu beginnen'; }, 3500); return; }
+      stopAll(); var src = N().src, st = N().st; S.units[S.cur] = newUnit(src); N().st = st; Object.keys(S.geloest).forEach(function (k) { if (T && k === T.id) delete S.geloest[k]; }); REC = {}; CARD = { flip: false, i: -1 }; t.classList.remove('sure'); t.textContent = '↺ Neu beginnen'; changed(); draw(); say('Diese Einheit beginnt von vorn.'); return; }
+    if (readonly) return;
+    var n = N(), u = U(), d = t.dataset;
+    if (d.st) { stopAll(); PLAYTOK++; n.st = d.st; save(); draw(); $('#main').scrollTop = 0; return; }
+    if (d.wm) { n.wm = d.wm; CARD.flip = false; CARD.next = false; save(); draw(); return; }
+    if (d.say === 'w') { speak(u.w[CARD.i].t.split(/\s*\/\s*/)[0], d.slow != null ? .65 : null); return; }
+    if (d.flip != null) { CARD.flip = !CARD.flip; draw(); return; }
+    if (d.know) { var r = n.w[CARD.i] = n.w[CARD.i] || { b: 0, ok: 0, seen: 0 }; r.seen = (r.seen || 0) + 1; r.b = d.know === '1' ? Math.min(5, r.b + 1) : 0; CARD.flip = false; CARD.i = nextCard(u, n); changed(); draw(); return; }
+    if (d.wcheck != null) { checkWord(); return; }
+    if (d.wnext != null) { CARD.next = false; CARD.i = nextCard(u, n); draw(); var a = $('#wa'); if (a) { a.focus(); if (n.wm === 'hoeren') speak(u.w[CARD.i].t.split(/\s*\/\s*/)[0]); } return; }
+    if (d.sm) { n.sm = d.sm; save(); draw(); return; }
+    if (d['in'] != null) { var r2 = n.s[n.si || 0] = n.s[n.si || 0] || {}; r2.cur = (r2.cur || []).concat(+d['in']); r2.msg = ''; r2.bad = null; save(); draw(); return; }
+    if (d.out != null) { var r3 = n.s[n.si || 0]; r3.cur.splice(+d.out, 1); r3.msg = ''; r3.bad = null; save(); draw(); return; }
+    if (d.scheck != null) { checkSentence(); return; }
+    if (d.snav) { n.si = ((n.si || 0) + +d.snav + u.s.length) % u.s.length; save(); draw(); return; }
+    if (d.say === 'satz') { speak(u.s[n.si || 0].c.join(' ')); return; }
+    if (d.lcheck != null || d.hgcheck != null) { document.querySelectorAll('input.gap').forEach(function (g) { checkGap(g, true); }); changed(); draw(); return; }
+    if (d.hplay != null) { playAll(); return; }
+    if (d.hstop != null) { stopPlay(); return; }
+    if (d.hshow) { n.h.show = d.hshow; save(); draw(); return; }
+    if (d.qa) { var p = d.qa.split(':'), qi = +p[0], oi = +p[1], q = u.f[qi], prev = n.h.a[qi] || {}; if (prev.ok) return; n.h.a[qi] = { c: oi, ok: q.o[oi].ok }; if (q.o[oi].ok) { ev('hoerfrage-richtig'); say('✓ Richtig!', 'ok'); } else say('Hör noch einmal genau hin.', 'bad'); changed(); draw(); return; }
+    if (d.dsay != null) { speak(u.d[n.di || 0], d.slow != null ? .65 : null); return; }
+    if (d.dcheck != null) { var i = n.di || 0, v = $('#da').value, rr = n.d[i] = { v: v, checked: true, ok: (n.d[i] || {}).ok || false }; var W = words(u.d[i]).map(norm), G = words(v).map(norm), ok = W.length === G.length && W.every(function (w, k) { return w === G[k]; }); if (ok && !rr.ok) { rr.ok = true; ev('diktat-richtig'); } changed(); draw(); return; }
+    if (d.dnav) { n.di = ((n.di || 0) + +d.dnav + u.d.length) % u.d.length; save(); draw(); return; }
+    if (d.psay != null) { speak(u.sp[+d.psay], d.slow != null ? .65 : null); return; }
+    if (d.rec != null) { stopSpeak(); RECNOW = +d.rec; post({ action: 'mic', cmd: 'start', max: 20 }); draw(); say('Gleich geht es los – sprich den Satz.'); return; }
+    if (d.rstop != null) { post({ action: 'mic', cmd: 'stop' }); return; }
+    if (d.rplay != null) { playRec(+d.rplay); return; }
+    if (d.rcomp != null) { var j = +d.rcomp; playRec(j, function () { speak(u.sp[j]); }); return; }
+    if (d.chk != null) { var ck = n.sch.chk = n.sch.chk || []; ck[+d.chk] = !ck[+d.chk]; textDone(); changed(); draw(); return; }
+    if (d.ins != null) { var ta = $('#ta'); if (!ta) return; var a0 = ta.selectionStart != null ? ta.selectionStart : ta.value.length, x = d.ins.replace(/\s*…\s*$/, ' ').replace(/^…\s*/, ''), pre = ta.value.slice(0, a0), sep = pre && !/\s$/.test(pre) ? ' ' : ''; ta.value = pre + sep + x + ta.value.slice(ta.selectionEnd || a0); var pos = (pre + sep + x).length; ta.focus(); ta.setSelectionRange(pos, pos); typed(ta); return; }
+    if (d.mk != null) { var mk = n.m.mk = n.m.mk || [], k2 = +d.mk, at = mk.indexOf(k2); if (at >= 0) mk.splice(at, 1); else mk.push(k2); t.setAttribute('aria-pressed', String(at < 0)); textDone(); changed(); return; }
+    if (d.readown) { speak(n[d.readown].text); return; }
+  });
+  function typed(ta) { var n = N(), u = U(), key = ta.dataset.tx; n[key].text = ta.value.slice(0, 6000); var o = key === 'sch' ? u.sch : u.m, c = words(ta.value).length, wc = $('#wc'); if (wc) { wc.textContent = c + (o && o.min ? ' / ' + o.min : '') + ' Wörter'; wc.classList.toggle('ok', !!(o && o.min && c >= o.min)); } textDone(); deb(); }
+  var dt = null; function deb() { clearTimeout(dt); dt = setTimeout(changed, 700); }
+  document.addEventListener('input', function (e) { if (readonly || !S) return; var t = e.target; if (t.dataset.tx) typed(t); if (t.id === 'rate') { S.rate = +t.value; deb(); } if (t.id === 'da') { var n = N(), i = n.di || 0; n.d[i] = { v: t.value, ok: (n.d[i] || {}).ok || false }; deb(); } });
+  document.addEventListener('change', function (e) {
+    if (readonly || !S) return; var t = e.target;
+    if (t.id === 'voice') { S.voice = t.value; save(); speak(U().sp[0] || U().d[0] || U().titel); }
+    if (t.classList.contains('gap')) { checkGap(t); changed(); refreshTabs(); }
+    if (t.id === 'unit') { var v = t.value; if (v.indexOf('sample') === 0) { useUnit(stripStation(SAMPLES[+v.slice(6)]), ''); } else if (S.units[v]) { stopAll(); REC = {}; CARD = { flip: false, i: -1 }; S.cur = v; } save(); draw(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || readonly) return; var t = e.target;
+    if (t.id === 'wa') { e.preventDefault(); var b = $('[data-wcheck]') || $('[data-wnext]'); if (b) b.click(); }
+    if (t.classList && t.classList.contains('gap')) { e.preventDefault(); checkGap(t); changed(); refreshTabs(); var all = [].slice.call(document.querySelectorAll('input.gap')), nx = all[all.indexOf(t) + 1]; if (nx) nx.focus(); }
+    if (t.id === 'da' && !e.shiftKey) { e.preventDefault(); $('[data-dcheck]').click(); }
+  });
+  document.addEventListener('click', function (e) { var s = e.target.closest('.text .s'); if (!s || readonly || e.target.closest('input') || PLAY.on) return; var k = +s.dataset.sent; markNow(k); speak(sentences(U().hoer)[k]).then(function () { markNow(-1); }); });
+
+  /* ---------- Protokoll ---------- */
+  function valid(s) { return s && typeof s === 'object' && s.units && typeof s.units === 'object' && s.units[s.cur] && typeof s.units[s.cur].src === 'string'; }
+  addEventListener('message', function (e) {
+    var m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'load') {
+      loaded = true; readonly = !!m.readonly; exam = !!m.exam; CAPS = m.caps && typeof m.caps === 'object' ? { tts: !!m.caps.tts, mic: !!m.caps.mic } : { tts: false, mic: false };
+      stopAll(); REC = {};
+      if (valid(m.state)) { S = m.state; S.geloest = S.geloest || {}; Object.keys(S.units).forEach(function (k) { var x = S.units[k], b = newUnit(x.src); Object.keys(b).forEach(function (f) { if (x[f] == null) x[f] = b[f]; }); x.h.g = x.h.g || {}; x.h.a = x.h.a || {}; }); }
+      else S = fresh();
+      Ucache = { key: '', U: null }; CARD = { flip: false, i: -1 }; useUnit(N().src, N().st); draw();
+    }
+    if (m.action === 'task' && m.task && !readonly) {
+      T = { id: String(m.task.id), title: m.task.title || '', pruefung: m.task.pruefung || '' };
+      var v = String(m.task.vorlage || '').trim();
+      if (v) { var st = (v.match(/^\s*Station\s*:\s*(.+)$/im) || [])[1], stn = st ? deacc(st.toLowerCase()).replace(/[^a-z]/g, '') : '';
+        if (/^\s*\[/m.test(v)) useUnit(stripStation(v), stn); else if (stn) { stopAll(); useUnit(N().src, stn); } } // nur „Station: …“: Einheit bleibt
+      T.unit = S.cur; draw(); $('#main').scrollTop = 0;
+      say(S.geloest[T.id] ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] ? 'ok' : ''); save(); checkTask();
+    }
+    if (m.action === 'check') post({ action: 'checked', req: m.req, ok: false, score: 0, note: 'Die Sprach-Werkstatt hat keinen Prüfungsmodus.' });
+    if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+    if (m.action === 'tts') {
+      if (m.event === 'voices' && m.req && TTS.wait[m.req]) { var w = TTS.wait[m.req]; delete TTS.wait[m.req]; w((m.voices || []).map(function (v) { return v.name; })); return; }
+      if ((m.event === 'end' || m.event === 'error') && TTS.wait[m.id]) { var f = TTS.wait[m.id]; delete TTS.wait[m.id]; f(m.event === 'end'); if (m.event === 'error' && m.msg) say(m.msg, 'bad'); }
+    }
+    if (m.action === 'mic') {
+      if (m.event === 'start') say('● Aufnahme läuft – tippe auf Stopp, wenn du fertig bist.');
+      if (m.event === 'data' && RECNOW != null && m.blob) { var i = RECNOW; if (REC[i]) try { URL.revokeObjectURL(REC[i].url); } catch (er) { } REC[i] = { url: URL.createObjectURL(m.blob), ms: m.ms }; RECNOW = null; say('Hör dir deine Aufnahme an: „Ich“ oder „Ich, dann Muster“.'); draw(); }
+      if (m.event === 'stop') { RECNOW = null; draw(); }
+      if (m.event === 'error') { RECNOW = null; say(m.msg || 'Die Aufnahme hat nicht geklappt.', 'bad'); draw(); }
+    }
+  });
+  S = fresh(); useUnit(N().src, ''); draw(); say('Wähle oben eine Station.');
+  post({ action: 'ready', v: 4 });
+  var iv = setInterval(function () { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 4 }); }, 1000);
+})();
+</script>
+</body></html>

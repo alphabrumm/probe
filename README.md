@@ -274,7 +274,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   sieht sie unabhängig vom Fach; ✕ blendet sie fürs Konto aus, Nutzermenü „Beispiel-Apps einblenden“ holt sie zurück, `prefs.apps_aus`;
   Freigaben des Admins gelten weiter): **Zellaufbau** (`apps/zellaufbau.html`, Natur und Technik/Biologie), **Textwerkstatt** (Deutsch:
   Text auf Sepia-Blatt markieren, gliedern, zitieren, Randnotizen), **Quellen-Werkbank** (Geschichte: Karikatur mit Symbolen deuten,
-  Karteikarte zur Quellenkritik, Aussage aus Bausteinen), **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren) und
+  Karteikarte zur Quellenkritik, Aussage aus Bausteinen), **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren),
+  **Sprach-Werkstatt** (`apps/sprachwerkstatt.html`, Englisch/Französisch/Spanisch/Italienisch: Vokabeln mit Karten, Schreiben und Hören, Sätze bauen,
+  Lücken, Hörtext mit der Stimme des iPads samt Fragen und Diktat, Nachsprechen mit eigener Aufnahme, Schreiben mit Checkliste, Sprachmittlung;
+  Vorlesen und Aufnehmen über den Player – die Aufnahme bleibt im Arbeitsspeicher, nichts wird gespeichert; keine Aussprache-Bewertung) und
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
   mit `node tools/build-inspector.js` → `inspector/app.html`, für ein Update einfach hierher kopieren) – jede mit eigenem Design, Deko und Demo.
   Eingebaute Apps reisen in Lernpfaden und Prüfungen nur als Verweis auf ihre Datei (`fileAppHtml`), sonst sprengen große Apps die

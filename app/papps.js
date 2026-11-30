@@ -22,6 +22,7 @@ export const BUILTIN = [
   { id: 'textwerkstatt', kind: 'html', file: 'apps/textwerkstatt.html', ready: true, beispiel: true },
   { id: 'quellenwerkbank', kind: 'html', file: 'apps/quellenwerkbank.html', ready: true, beispiel: true },
   { id: 'skillbox', kind: 'html', file: 'apps/skillbox.html', ready: true, beispiel: true },
+  { id: 'sprachwerkstatt', kind: 'html', file: 'apps/sprachwerkstatt.html', ready: true, beispiel: true }, // Fremdsprachen; Vorlesen und Aufnehmen über den Player (mikrofon: true)
   { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true }, // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
 ];
 
