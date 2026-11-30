@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 38;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 39;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -585,6 +585,20 @@ function migrate_steps(PDO $pdo, int $v): void {
             fach TEXT NOT NULL DEFAULT '', sids TEXT, created INTEGER NOT NULL   -- sids: JSON-Liste (Teilgruppe) oder NULL = alle Kinder
         );
         PRAGMA user_version = 38;
+        SQL);
+    }
+    if ($v < 39) { // SOL-Aufträge: Inhalt mit dem Klassenschlüssel; im Klartext nur Fälligkeit, Minuten, Empfänger-Kennungen und Status (zum Zählen der Belastung)
+        $pdo->exec(<<<SQL
+        CREATE TABLE sol_tasks (
+            id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+            member_id INTEGER REFERENCES sol_members(id) ON DELETE SET NULL, link_id INTEGER REFERENCES sol_links(id) ON DELETE SET NULL,
+            author_id INTEGER REFERENCES users(id) ON DELETE SET NULL, kurs_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+            due INTEGER NOT NULL, minutes INTEGER NOT NULL, late_ok INTEGER NOT NULL DEFAULT 0, targets TEXT NOT NULL,   -- targets: JSON-Liste der Kennungen
+            data_enc TEXT NOT NULL, unit_id INTEGER REFERENCES units(id) ON DELETE SET NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL
+        );
+        CREATE INDEX sol_tasks_c ON sol_tasks(class_id, due);
+        CREATE TABLE sol_status (task_id INTEGER NOT NULL REFERENCES sol_tasks(id) ON DELETE CASCADE, sid TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (task_id, sid)); -- neu | arbeit | erledigt
+        PRAGMA user_version = 39;
         SQL);
     }
 }

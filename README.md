@@ -159,7 +159,14 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   (wie im QR-Code der Kinder) und Namensliste, beide mit dem Lehrkräfte-Schlüssel verschlüsselt – die Namen nie mit dem Klassenschlüssel.
 * **Demo-Modus:** Lernplan 7d (Klassleitung = Demo-Lehrkraft) mit erfundenen Lehrkräften (Deutsch, Mathematik, Englisch, Religion als Teilgruppen, 2 „neu“),
   dazu 7a, 7b und 8c anderer Klassleitungen.
-* Noch nicht: Aufträge (Schritt 2), Board der Kinder (Schritt 3), Vertretung/Wochenstreifen (Schritt 4).
+* **Aufträge** (Schritt 2a, DB v39 `sol_tasks`, `sol_status`): „＋ SOL-Auftrag“ im Lernplan und gelb im Kurs (Unterricht); ein noch nicht verbundener Kurs
+  wird dabei einmal mit dem Lernplan verbunden. Titel, Arbeitsauftrag, Links, Fach (aus dem Kurs), Fälligkeit (Datum, Standard 8:30 Uhr), Zeitbedarf in Minuten,
+  „Nach der Fälligkeit noch abgeben“ (Standard aus), an die ganze Gruppe oder einzelne Kinder; Vorschau der Belastung. Inhalt mit dem Klassenschlüssel verschlüsselt,
+  im Klartext nur Fälligkeit, Minuten, Empfänger-Kennungen und Status. Liste im Lernplan mit Fach-Label (`app/fach.js`, Standardfarben der Fächer), erledigt x/y,
+  „zu spät“ (z. B. 12 min) und – für die Lehrkräfte der Klasse – Namen je Status; vergangene Aufträge eingeklappt. Ändern/Löschen: wer gestellt hat, und die Klassleitung.
+* **Belastung** (`sol_load`): je Kind offene Aufträge und Minuten in den nächsten 7 Tagen, Ø und Maximum; Wochenstreifen (Ø Minuten je Kalendertag, ab 90 min gelb)
+  auf der Kachel und im Lernplan; „je Kind“ nur für Lehrkräfte der Klasse. Kurs-Kachel (Kurse): „SOL 7/21“, solange ein SOL-Auftrag aus dem Kurs läuft.
+* Noch nicht: Lernpfad/Challenge als SOL-Einheit (Schritt 2b), Board der Kinder (Schritt 3), Vertretung (Schritt 4).
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 

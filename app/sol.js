@@ -6,6 +6,7 @@
 // Lehrkräfte-Schlüssel verschlüsselt. Die Namensliste ist ebenfalls mit dem Lehrkräfte-Schlüssel verschlüsselt, nie mit dem Klassenschlüssel.
 import { keepSids, loadClass } from './klassen.js';
 import { otherClasses, namesToolsHtml, namesTools, classLabel } from './kmodul.js';
+import { fachTag } from './fach.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -49,8 +50,8 @@ export async function viewSol(H) {
   const tile = p => { const kl = p.me.role === 'kl';
     return `<a class="tile sol-tile" href="#/sol/${p.id}"><span class="k">${kl ? 'Klassleitung' : esc(p.me.links.map(l => l.fach || l.kurs || '').filter(Boolean).join(', ') || 'Lehrkraft')}</span><span class="t">Lernplan ${esc(p.name)}</span>
       <span class="m">${p.kl.length ? 'Klassleitung ' + esc(p.kl.join(', ')) + ' · ' : ''}${plural(p.roster_n, 'Kind', 'Kinder')} · ${p.paired} gekoppelt</span>
-      <span class="s">${p.new ? `<span class="chip warn" title="Lehrkräfte, die sich neu eingetragen haben – du kannst widersprechen">${p.new} neu</span>` : ''}${p.me.links.filter(l => l.part).map(l => `<span class="chip">${esc(l.fach || 'Teilgruppe')} · ${plural(l.n, 'Kind', 'Kinder')}</span>`).join('')}<span class="chip">noch keine Aufträge</span></span></a>`; };
-  const row = p => `<div class="sol-line"><a href="#/sol/${p.id}"><b>${esc(p.name)}</b></a><span class="help">${p.kl.length ? 'Klassleitung ' + esc(p.kl.join(', ')) : ''} · ${plural(p.roster_n, 'Kind', 'Kinder')} · ${plural(p.teachers, 'Lehrkraft', 'Lehrkräfte')}</span><span class="sp"></span>
+      <span class="s">${p.new ? `<span class="chip warn" title="Lehrkräfte, die sich neu eingetragen haben – du kannst widersprechen">${p.new} neu</span>` : ''}${p.me.links.filter(l => l.part).map(l => `<span class="chip">${esc(l.fach || 'Teilgruppe')} · ${plural(l.n, 'Kind', 'Kinder')}</span>`).join('')}${loadChips(p.load)}</span>${weekStrip(p.load)}</a>`; };
+  const row = p => `<div class="sol-line"><a href="#/sol/${p.id}"><b>${esc(p.name)}</b></a><span class="help">${p.kl.length ? 'Klassleitung ' + esc(p.kl.join(', ')) : ''} · ${plural(p.roster_n, 'Kind', 'Kinder')} · ${plural(p.teachers, 'Lehrkraft', 'Lehrkräfte')}${p.load?.avg_open ? ` · <b>${fmt1(p.load.avg_open)} offen · Ø ${p.load.avg_min} min</b> in 7 Tagen` : ''}</span><span class="sp"></span>
     ${p.me?.status === 'gesperrt' ? '<span class="chip" title="Die Klassleitung hat dich ausgetragen">ausgetragen</span>' : `<button class="btn sm" data-join="${p.id}">Ich unterrichte hier</button>`}</div>`;
   main.innerHTML = `<h1>SOL</h1><p class="sub">Selbst organisiertes Lernen · Schuljahr ${esc(S.sj)} · je Klasse ein Lernplan, in den alle Lehrkräfte der Klasse Aufträge stellen <span class="c-lock">🔒 verschlüsselt</span></p>
     ${tk ? '' : '<div class="c-hint">⏳ <b>SOL wird für dich freigeschaltet.</b> Den Schlüssel dafür gibt dir eine Kollegin oder ein Kollege, sobald sie probe öffnen – meist in wenigen Minuten. Schau einfach später noch einmal vorbei.</div>'}
@@ -97,13 +98,14 @@ async function createPlan(H) {
 /* ---------- ein Lernplan ---------- */
 async function getPlan(H, id) {
   const r = await H.api('sol_get', { id });
-  let roster = []; try { roster = (await openTk(H, r.sol_roster_tk)) || []; } catch (e) { }
-  return { ...r, roster };
+  let roster = [], ck = null; try { roster = (await openTk(H, r.sol_roster_tk)) || []; ck = (await openTk(H, r.sol_key_tk))?.k || null; } catch (e) { }
+  return { ...r, roster, ck };
 }
 export async function viewPlan(H, id) {
   const { api, main, esc, toast } = H;
   main.innerHTML = '<p class="help">entschlüsselt …</p>';
-  let P; try { P = await getPlan(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a><p class="err">${esc(er.message)}</p>`; return; }
+  let P, TK; try { [P, TK] = await Promise.all([getPlan(H, id), api('sol_tasks', { id })]); } catch (er) { main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a><p class="err">${esc(er.message)}</p>`; return; }
+  await openTasks(H, P, TK);
   const me = P.me, act = me?.status === 'aktiv', kl = act && me.role === 'kl', p = P.plan, paired = act ? P.paired : {};
   const nPaired = act ? Object.keys(paired).length : P.paired, KL = P.members.filter(m => m.role === 'kl' && m.status === 'aktiv');
   const sidName = new Map(P.roster.map(r => [r.sid, r])), names = sids => (sids || []).map(s => sidName.get(s)).filter(Boolean).sort(byName).map(r => `${r.v} ${r.n}`).join(', ');
@@ -118,7 +120,7 @@ export async function viewPlan(H, id) {
     ${kl ? `<div class="bar">${p.owner ? `<a class="btn pri" href="#/uk/${p.id}">▦ Kinder koppeln</a>` : ''}<button class="btn" id="sRoster">✎ Namensliste</button><button class="btn" id="sKl" title="Eine zweite Klassleitung, die den Lernplan mitverwaltet">＋ Zweite Klassleitung</button><span class="sp"></span>${p.owner ? '<button class="btn ghost danger" id="sDel">🗑 Lernplan löschen</button>' : ''}</div>` : ''}
     ${!me ? `<section class="card"><p style="margin-top:0">Unterrichtest du in der ${esc(p.name)}? Dann trag dich ein – danach kannst du hier SOL-Aufträge stellen. Die Klassleitung bekommt einen Hinweis.</p><button class="btn pri" id="sJoin">Ich unterrichte hier</button></section>`
       : me.status === 'gesperrt' ? '<div class="c-hint">Die Klassleitung hat dich aus diesem Lernplan ausgetragen. Unterrichtest du doch in der Klasse, sprich sie bitte an – sie kann dich wieder freigeben.</div>' : ''}
-    <section class="card"><h2>Aufträge</h2><p class="help" style="margin:0">Noch keine Aufträge.</p></section>
+    ${tasksHtml(H, P, TK, act)}
     <section class="card"><div class="bar"><h2 style="margin:0">Lehrkräfte der Klasse</h2><span class="sp"></span>${act ? '<button class="btn sm" id="sJoin2">＋ Weiteren Kurs verbinden</button>' : ''}</div>
       <p class="help">Lehrkräfte tragen sich selbst ein – mit ihrem Kurs und Fach, bei geteilten Fächern (z. B. Religion) nur mit einem Teil der Kinder. ${kl ? 'Gehört jemand nicht zur Klasse, widersprichst du – er ist dann ausgetragen, bis du ihn wieder freigibst.' : 'Die Klassleitung kann widersprechen.'}</p>
       <div class="scroll-x"><table class="t"><tr><th>Lehrkraft</th><th>Rolle</th><th>Fach · Kinder</th><th></th></tr>${P.members.map(mrow).join('')}</table></div></section>
@@ -128,12 +130,18 @@ export async function viewPlan(H, id) {
   const go = () => viewPlan(H, id), safe = fn => async (...a) => { try { await fn(...a); } catch (er) { toast('⚠ ' + esc(er.message), 5000); } };
   $('#sJoin') && ($('#sJoin').onclick = safe(() => joinDialog(H, P, null, go)));
   $('#sJoin2') && ($('#sJoin2').onclick = safe(() => joinDialog(H, P, null, go)));
+  $('#sTask') && ($('#sTask').onclick = safe(() => taskDialog(H, P, TK, null, null, go)));
+  $('#sPer') && ($('#sPer').onclick = () => { const t = $('#perTab'); t.hidden = !t.hidden; });
   $('#sRoster') && ($('#sRoster').onclick = safe(() => rosterDialog(H, P, go)));
   $('#sKl') && ($('#sKl').onclick = safe(() => klDialog(H, P, go)));
   $('#sDel') && ($('#sDel').onclick = safe(async () => {
     if (!confirm(`Lernplan ${p.name} löschen?\n\nAlle Kopplungen der Kinder und die Eintragungen der Lehrkräfte gehen verloren.`) || !confirm('Wirklich endgültig löschen?')) return;
     await api('sol_delete', { id }); toast('🗑 Lernplan gelöscht'); location.hash = '#/sol'; }));
   main.onclick = safe(async ev => {
+    const t = ev.target.closest('[data-tedit],[data-tdel]');
+    if (t) { const x = TK.tasks.find(y => y.id === +(t.dataset.tedit || t.dataset.tdel)); if (!x) return;
+      if (t.dataset.tedit) return taskDialog(H, P, TK, null, x, go);
+      if (!confirm(`Auftrag „${x.d?.t || ''}“ löschen?`)) return; await api('sol_task_del', { task_id: x.id }); toast('🗑 Auftrag gelöscht'); return go(); }
     const b = ev.target.closest('[data-ledit],[data-lrm],[data-mblock],[data-mfree]'); if (!b) return;
     if (b.dataset.ledit) { const l = P.members.find(m => m.self)?.links.find(x => x.id === +b.dataset.ledit); return joinDialog(H, P, l, go); }
     if (b.dataset.lrm) { if (!confirm('Diese Verbindung lösen? Ohne Verbindung bist du nicht mehr in diesem Lernplan eingetragen.')) return; await api('sol_unlink', { id, link_id: +b.dataset.lrm }); return go(); }
@@ -143,13 +151,128 @@ export async function viewPlan(H, id) {
   });
 }
 
+/* ---------- Aufträge: Liste, Belastung, Stellen/Ändern ---------- */
+const fmt1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const fmtDue = t => { const d = new Date(t * 1000); return `${WD[d.getDay()]} ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
+export const fmtLate = s => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min zu spät` : s < 48 * 3600 ? `${Math.round(s / 3600)} h zu spät` : `${Math.round(s / 86400)} Tage zu spät`;
+const FULL = 90; // Minuten je Kind und Tag, ab denen ein Tag im Wochenstreifen „voll“ (gelb) ist
+function loadChips(L) { if (!L) return ''; return L.avg_open ? `<span class="chip">${fmt1(L.avg_open)} offen</span><span class="chip" title="Minuten je Kind in den nächsten 7 Tagen (Ø, höchstens)">Ø ${L.avg_min} min · max. ${L.max_min}</span>` : '<span class="chip">keine offenen Aufträge</span>'; }
+function weekStrip(L, big = false) {
+  if (!L?.days) return ''; const mx = Math.max(FULL, ...L.days), now = new Date();
+  return `<span class="sol-week${big ? ' big' : ''}" title="Ø Minuten je Kind an den nächsten 7 Tagen (fällige Aufträge)">${L.days.map((m, i) => `<span class="d${m >= FULL ? ' full' : ''}"><i style="height:${Math.max(4, Math.round(m / mx * 100))}%"></i><b>${WD[(now.getDay() + i) % 7]}</b>${big ? `<small>${m || ''}</small>` : ''}</span>`).join('')}</span>`;
+}
+async function openTasks(H, P, TK) { for (const t of TK.tasks) { try { t.d = P.ck ? await H.K.openExamDoc(P.ck, t.data_enc) : null; } catch (e) { t.d = null; } } }
+function tasksHtml(H, P, TK, act) {
+  const { esc } = H, L = TK.load, now = TK.now, sidName = new Map(P.roster.map(r => [r.sid, r])), nm = s => { const r = sidName.get(s); return r ? `${r.v} ${r.n}` : '?'; };
+  const up = TK.tasks.filter(t => t.due >= now), past = TK.tasks.filter(t => t.due < now).reverse();
+  const who = t => { if (!t.st) return ''; const D = [], W = [], O = [];
+    for (const s of t.targets || []) { const z = t.st[s]; if (z?.[0] === 'erledigt') D.push(`${esc(nm(s))}${z[1] > t.due ? ` <span class="sol-late">(${fmtLate(z[1] - t.due)})</span>` : ''}`); else if (z?.[0] === 'arbeit') W.push(esc(nm(s))); else O.push(esc(nm(s))); }
+    return `<div class="sol-who-st"><div><b>✓ erledigt (${D.length})</b> ${D.join(', ') || '–'}</div><div><b>in Arbeit (${W.length})</b> ${W.join(', ') || '–'}</div><div class="${t.over && O.length ? 'sol-bad' : ''}"><b>${t.over ? 'nicht erledigt' : 'noch offen'} (${O.length})</b> ${O.join(', ') || '–'}</div></div>`; };
+  const row = t => { const d = t.d || { t: '(nicht lesbar)' };
+    return `<details class="sol-task${t.over ? ' over' : ''}"><summary>${fachTag(d.f || t.fach)} <b>${esc(d.t || 'ohne Titel')}</b><span class="help"> · ${t.over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min · ${esc(t.kuerzel || '')}</span>
+      <span class="sp"></span><span class="chip${t.done === t.n ? ' good' : t.over ? ' warn' : ''}">${t.done}/${t.n} erledigt</span>${t.late ? `<span class="chip warn">${t.late} zu spät</span>` : ''}${t.late_ok ? '<span class="chip" title="Nach der Fälligkeit darf noch abgegeben werden">Nachreichen erlaubt</span>' : ''}</summary>
+      <div class="sol-tbody">${d.x ? `<p class="sol-text">${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}${(d.l || []).length ? `<ul class="sol-links">${d.l.map(l => `<li><a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t || l.u)}</a></li>`).join('')}</ul>` : ''}
+      <p class="help">An ${plural(t.n, 'Kind', 'Kinder')}${t.late_ok ? ' · Nachreichen nach der Fälligkeit erlaubt' : ' · nach der Fälligkeit nicht mehr abzugeben'}</p>${act ? who(t) : ''}
+      ${t.edit ? `<div class="btns"><button class="btn sm" data-tedit="${t.id}">✎ Ändern</button><button class="btn sm ghost danger" data-tdel="${t.id}">🗑 Löschen</button></div>` : ''}</div></details>`; };
+  const per = L.per ? [...P.roster].map(r => ({ r, x: L.per[r.sid] || { open: 0, min: 0 } })).sort((a, b) => b.x.min - a.x.min || byName(a.r, b.r)) : [];
+  return `<section class="card"><div class="bar"><h2 style="margin:0">Aufträge</h2><span class="sp"></span>${act ? '<button class="btn sol-btn" id="sTask">＋ SOL-Auftrag</button>' : ''}</div>
+    <div class="sol-load">${weekStrip(L, true)}<div><b>Belastung der Kinder</b><div class="help">nächste 7 Tage: Ø <b>${L.avg_min} min</b> je Kind, höchstens ${L.max_min} min · offene Aufträge Ø ${fmt1(L.avg_open)}, höchstens ${L.max_open}</div>
+      ${act && per.length ? '<button class="linkbtn" id="sPer">je Kind anzeigen</button>' : ''}</div></div>
+    ${act && per.length ? `<div id="perTab" hidden><div class="scroll-x"><table class="t"><tr><th>Kind</th><th>offen</th><th>Minuten (7 Tage)</th></tr>${per.map(({ r, x }) => `<tr><td>${esc(r.n)}, ${esc(r.v)}</td><td>${x.open}</td><td>${x.min}</td></tr>`).join('')}</table></div></div>` : ''}
+    ${up.length ? up.map(row).join('') : '<p class="help">Gerade keine offenen Aufträge.</p>'}
+    ${past.length ? `<details class="sol-past"><summary>Vergangene Aufträge (${past.length})</summary>${past.map(row).join('')}</details>` : ''}</section>`;
+}
+const pad = n => String(n).padStart(2, '0');
+const dateVal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** Auftrag stellen oder ändern: Titel, Arbeitsauftrag, Links, Fälligkeit (Standard 8:30), Minuten, Nachreichen, Empfänger; Vorschau der Belastung */
+async function taskDialog(H, P, TK, link = null, task = null, done = null) {
+  const { api, K, dialog, esc, field, toast } = H, me = P.members.find(m => m.self), myLinks = me?.links || [], kl = P.me?.role === 'kl';
+  if (!P.ck) throw new Error('Der Schlüssel des Lernplans lässt sich noch nicht öffnen – SOL wird für dich gerade freigeschaltet.');
+  if (!link && task?.link_id) link = myLinks.find(l => l.id === task.link_id) || null;
+  if (!link && !task && myLinks.length === 1) link = myLinks[0];
+  if (!myLinks.length && !kl) throw new Error('Bitte trag dich zuerst ein („Ich unterrichte hier“).');
+  const C = await api('catalog'), d0 = task?.d || {}, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
+  const L = TK.load, kids = [...P.roster].sort(byName);
+  const dlg = dialog(task ? 'SOL-Auftrag ändern' : `SOL-Auftrag · Lernplan ${esc(P.plan.name)}`, `
+    ${!task && myLinks.length > 1 ? field('Für', `<select id="tl">${myLinks.map(l => `<option value="${l.id}"${link?.id === l.id ? ' selected' : ''}>${esc(l.fach || '–')}${l.kurs ? ' · Kurs ' + esc(l.kurs) : ''} · ${l.n == null ? 'alle Kinder' : plural(l.n, 'Kind', 'Kinder')}</option>`).join('')}${kl ? '<option value="0">Klassleitung · ganze Klasse</option>' : ''}</select>`) : ''}
+    <div id="tfw">${field('Fach', `<select id="tf"><option value="">– Fach wählen –</option><option${(d0.f || '') === 'Klassenleitung' ? ' selected' : ''}>Klassenleitung</option>${(C.faecher || []).map(f => `<option${d0.f === f.name ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}</div>
+    ${field('Titel', `<input type="text" id="tt" maxlength="120" value="${esc(d0.t || '')}" placeholder="z. B. Arbeitsheft S. 89 Nr. 37">`)}
+    ${field('Arbeitsauftrag', `<textarea id="tx" rows="5" placeholder="Was genau ist zu tun?">${esc(d0.x || '')}</textarea>`)}
+    <div><b>Links</b> <span class="help">(optional, z. B. Material oder Erklärvideo)</span><div id="tls">${(d0.l || []).map(l => linkRow(esc, l)).join('')}</div><button class="btn sm" id="tla">＋ Link</button></div>
+    <div class="row">${field('Fällig am', `<input type="date" id="tdd" value="${dateVal(due0)}">`)}${field('um', `<input type="time" id="tdt" value="${task ? `${pad(due0.getHours())}:${pad(due0.getMinutes())}` : '08:30'}">`)}${field('Zeitbedarf (Minuten)', `<input type="number" id="tm" min="1" max="600" step="5" value="${task?.minutes || ''}" placeholder="z. B. 20">`, 'ungefähr, je Kind')}</div>
+    <label class="ck"><input type="checkbox" id="tlo"${task?.late_ok ? ' checked' : ''}> Nach der Fälligkeit noch abgeben (wird als „zu spät“ markiert)</label>
+    <fieldset class="sol-who"><legend>An wen?</legend><label class="ck"><input type="radio" name="tw" value="all"> <span id="twa"></span></label><label class="ck"><input type="radio" name="tw" value="some"> nur einzelne Kinder</label></fieldset>
+    <div id="twl" hidden><div class="bar"><button class="btn sm" data-all>alle anhaken</button><button class="btn sm" data-none>keine</button><span class="help" id="twn"></span></div><div class="sol-pick" id="twk"></div></div>
+    <p class="sol-prev" id="tpv"></p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${task ? 'Speichern' : 'Auftrag stellen'}</button></div>`, { wide: true });
+  const el = dlg.el, q = s => $(s, el), cur = () => { const v = q('#tl') ? +q('#tl').value : (link?.id || 0); return myLinks.find(l => l.id === v) || null; };
+  const group = () => { const l = cur(); return l?.sids ? kids.filter(r => l.sids.includes(r.sid)) : kids; };
+  const sel = new Set(task?.targets || []);
+  const drawWho = (keep = false) => { const G = group(); q('#twa').textContent = `alle ${G.length === kids.length ? `Kinder der ${P.plan.name}` : `${G.length} Kinder meiner Gruppe`} (${G.length})`;
+    if (!keep) { const some = task && task.targets && task.targets.length < G.length; el.querySelector(`[name=tw][value=${some ? 'some' : 'all'}]`).checked = true; q('#twl').hidden = !some; }
+    q('#twk').innerHTML = G.map(r => `<label class="ck"><input type="checkbox" data-sid="${esc(r.sid)}"${sel.has(r.sid) || (!task && false) ? ' checked' : ''}> ${esc(r.n)}, ${esc(r.v)}</label>`).join(''); cnt(); };
+  const boxes = () => [...el.querySelectorAll('#twk [data-sid]')], cnt = () => { q('#twn').textContent = `${boxes().filter(b => b.checked).length} ausgewählt`; prev(); };
+  const targets = () => el.querySelector('[name=tw][value=some]').checked ? boxes().filter(b => b.checked).map(b => b.dataset.sid) : group().map(r => r.sid);
+  const due = () => { const v = q('#tdd').value, t = q('#tdt').value || '08:30'; return v ? Math.round(new Date(`${v}T${t}`).getTime() / 1000) : 0; };
+  function prev() { // Vorschau: Minuten je Kind in den nächsten 7 Tagen mit diesem Auftrag
+    const m = +q('#tm').value || 0, dd = due(), now = Date.now() / 1000, inWeek = dd > now && dd <= now + 7 * 86400, T = new Set(targets());
+    if (!L.per) { q('#tpv').innerHTML = m && inWeek ? `Mit diesem Auftrag: Ø etwa <b>${Math.round(L.avg_min + m * T.size / L.n)} min</b> je Kind in den nächsten 7 Tagen (bisher Ø ${L.avg_min} min).` : ''; return; }
+    const base = new Map(P.roster.map(r => [r.sid, L.per[r.sid]?.min || 0])); if (task && task.due > now && task.due <= now + 7 * 86400) for (const s of task.targets || []) if (base.has(s) && task.st?.[s]?.[0] !== 'erledigt') base.set(s, base.get(s) - task.minutes);
+    const after = [...base].map(([s, v]) => v + (inWeek && T.has(s) ? m : 0)), n = Math.max(after.length, 1);
+    q('#tpv').innerHTML = m ? `Mit diesem Auftrag: Ø <b>${Math.round(after.reduce((a, b) => a + b, 0) / n)} min</b> je Kind, höchstens <b>${Math.max(0, ...after)} min</b> in den nächsten 7 Tagen <span class="help">(bisher Ø ${L.avg_min}, höchstens ${L.max_min})</span>${inWeek ? '' : ' <span class="help">– dieser Auftrag ist erst danach fällig</span>'}` : '';
+  }
+  const fachVis = () => { const l = cur(); q('#tfw').hidden = !!l?.fach && !task; };
+  q('#tl') && (q('#tl').onchange = () => { fachVis(); drawWho(); });
+  el.querySelectorAll('[name=tw]').forEach(r => r.onchange = () => { q('#twl').hidden = !el.querySelector('[name=tw][value=some]').checked; prev(); });
+  q('[data-all]').onclick = () => { boxes().forEach(b => b.checked = true); cnt(); }; q('[data-none]').onclick = () => { boxes().forEach(b => b.checked = false); cnt(); };
+  el.addEventListener('change', e => { if (e.target.matches('#twk [data-sid]')) cnt(); if (e.target.matches('#tdd,#tdt')) prev(); }); q('#tm').oninput = prev;
+  q('#tla').onclick = e => { e.preventDefault(); q('#tls').insertAdjacentHTML('beforeend', linkRow(esc, {})); };
+  el.addEventListener('click', e => { const x = e.target.closest('[data-lx]'); if (x) { e.preventDefault(); x.closest('.sol-lrow').remove(); } });
+  if (!q('#tf').value && cur()?.fach) q('#tf').value = cur().fach;
+  fachVis(); drawWho();
+  el.addEventListener('input', () => { q('#err').textContent = ''; });
+  q('#go').onclick = async () => {
+    const err = t => { q('#err').textContent = t; }, l = cur(), title = q('#tt').value.trim(), m = +q('#tm').value, dd = due(), fach = l?.fach && q('#tfw').hidden ? l.fach : q('#tf').value;
+    const links = [...el.querySelectorAll('.sol-lrow')].map(r => ({ t: r.querySelector('[data-lt]').value.trim(), u: r.querySelector('[data-lu]').value.trim() })).filter(x => x.u);
+    if (!title) return err('Bitte einen Titel eintragen.'); if (!fach) return err('Bitte das Fach wählen.');
+    if (!dd) return err('Bitte die Fälligkeit wählen.'); if (!task && dd < Date.now() / 1000) return err('Die Fälligkeit liegt in der Vergangenheit.');
+    if (!(m >= 1 && m <= 600)) return err('Bitte den ungefähren Zeitbedarf in Minuten angeben (1–600).');
+    if (links.some(x => !/^https?:\/\//i.test(x.u))) return err('Links bitte mit http:// oder https:// beginnen.');
+    const T = targets(); if (!T.length) return err('Bitte mindestens ein Kind wählen.');
+    try { await api('sol_task_save', { id: P.plan.id, task_id: task?.id || 0, link_id: task ? task.link_id || 0 : l?.id || 0, targets: T, due: dd, minutes: m, late_ok: q('#tlo').checked,
+        data_enc: await K.sealExamDoc(P.ck, { t: title, x: q('#tx').value.trim(), f: fach, l: links }) });
+      dlg.close(); toast(task ? '✓ Auftrag geändert' : `✓ Auftrag gestellt – ${plural(T.length, 'Kind sieht', 'Kinder sehen')} ihn im Lernplan`, 5000); done?.(); } catch (er) { err(er.message); }
+  };
+}
+const linkRow = (esc, l) => `<div class="row sol-lrow"><input type="text" data-lt placeholder="Beschriftung" value="${esc(l.t || '')}"><input type="text" inputmode="url" autocapitalize="off" data-lu placeholder="https://…" value="${esc(l.u || '')}"><button class="btn sm ghost" data-lx aria-label="Link entfernen">✕</button></div>`;
+/** „＋ SOL-Auftrag“ im Kurs: verbundenen Lernplan nehmen – sonst Lernplan wählen und eintragen */
+export async function taskFromKurs(H, kid) {
+  const { api, dialog, esc, toast } = H;
+  try {
+    const r = await api('sol_kurs', { kurs_id: kid });
+    const open = async (planId, linkId) => { const [P, TK] = await Promise.all([getPlan(H, planId), api('sol_tasks', { id: planId })]); await openTasks(H, P, TK);
+      const l = P.members.find(m => m.self)?.links.find(x => x.id === linkId); return taskDialog(H, P, TK, l || null, null, () => { location.hash = `#/sol/${planId}`; }); };
+    if (r.links.length) return open(r.links[0].plan_id, r.links[0].link_id);
+    if (!r.plans.length) { dialog('SOL-Auftrag', `<p>Für das Schuljahr ${esc(r.kurs.schuljahr)} gibt es noch keinen Lernplan. Den legt die Klassleitung im Modul SOL an.</p><div class="btns"><button class="btn pri" data-close>OK</button></div>`); return; }
+    const pre = r.plans.find(p => norm(p.name) === norm(r.kurs.name))?.id || '';
+    const d = dialog('Mit welchem Lernplan verbinden?', `<p class="help">Dein Kurs <b>${esc(r.kurs.name)}${r.kurs.fach ? ' ' + esc(r.kurs.fach) : ''}</b> ist noch mit keinem Lernplan verbunden. Einmal verbinden – danach gehen deine SOL-Aufträge aus diesem Kurs immer dorthin.</p>
+      <select id="pp"><option value="">– Lernplan wählen –</option>${r.plans.map(p => `<option value="${p.id}"${p.id === pre ? ' selected' : ''}>Lernplan ${esc(p.name)}</option>`).join('')}</select>
+      <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Weiter</button></div>`);
+    $('#go', d.el).onclick = async () => { const id = +$('#pp', d.el).value; if (!id) { $('#err', d.el).textContent = 'Bitte den Lernplan der Klasse wählen.'; return; } d.close();
+      try { const P = await getPlan(H, id);
+        const after = async () => { const x = await api('sol_kurs', { kurs_id: kid }); const l = x.links.find(y => y.plan_id === id); if (l) await open(id, l.link_id); }; after.quiet = true;
+        await joinDialog(H, P, null, after, kid); } catch (er) { toast('⚠ ' + esc(er.message), 5000); } };
+  } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
+}
+
 /* ---------- „Ich unterrichte hier“: Kurs, Fach und Teilgruppe ---------- */
-async function joinDialog(H, P, link = null, done = null) {
+async function joinDialog(H, P, link = null, done = null, preKurs = 0) {
   const { S, api, dialog, esc, field, toast } = H;
   if (!P.roster.length && P.plan.roster_n) throw new Error('Die Namensliste lässt sich noch nicht öffnen – SOL wird für dich gerade freigeschaltet.');
   const [C, KL] = await Promise.all([api('catalog'), api('cl_list', { schuljahr: P.plan.schuljahr })]);
   const kurse = KL.classes.sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)), used = new Set((P.members.find(m => m.self)?.links || []).filter(l => l !== link).map(l => l.kurs_id));
-  const pre = link ? link.kurs_id || '' : (kurse.find(c => norm(c.name) === norm(P.plan.name) && !used.has(c.id))?.id || '');
+  const pre = link ? link.kurs_id || '' : preKurs || (kurse.find(c => norm(c.name) === norm(P.plan.name) && !used.has(c.id))?.id || '');
   const kids = [...P.roster].sort(byName), part = link ? link.sids != null : false, sel = new Set(link?.sids || []);
   const d = dialog(`${link ? 'Verbindung ändern' : 'Ich unterrichte hier'} · Lernplan ${esc(P.plan.name)}`, `
     ${field('Mein Kurs', `<select id="jk"><option value="">– ohne Kurs –</option>${kurse.map(c => `<option value="${c.id}"${+pre === c.id ? ' selected' : ''}${used.has(c.id) ? ' disabled' : ''}>${esc(classLabel(c))}</option>`).join('')}</select>`, 'Aufträge aus diesem Kurs gehen an die Kinder unten; das Fach kommt aus dem Kurs.')}
@@ -172,7 +295,7 @@ async function joinDialog(H, P, link = null, done = null) {
     const sids = isPart ? boxes.filter(b => b.checked).map(b => b.dataset.sid) : null, err = t => { $('#err', d.el).textContent = t; };
     if (!kurs && !fach) return err('Bitte deinen Kurs oder ein Fach wählen.');
     if (isPart && !sids.length) return err('Bitte die Kinder anhaken, die du unterrichtest.');
-    try { await api('sol_join', { id: P.plan.id, kurs_id: kurs, fach, sids, link_id: link?.id || 0 }); d.close(); toast(link ? '✓ gespeichert' : `✓ Eingetragen – die Klassleitung der ${esc(P.plan.name)} bekommt einen Hinweis`, 5000);
+    try { await api('sol_join', { id: P.plan.id, kurs_id: kurs, fach, sids, link_id: link?.id || 0 }); d.close(); if (done?.quiet) return done(kurs); toast(link ? '✓ gespeichert' : `✓ Eingetragen – die Klassleitung der ${esc(P.plan.name)} bekommt einen Hinweis`, 5000);
       if (done) done(); else location.hash = `#/sol/${P.plan.id}`; } catch (er) { err(er.message); }
   };
 }
@@ -209,12 +332,23 @@ export async function seedSolDemo(H) {
   const L = await api('sol_list', { schuljahr: S.sj || undefined }); if (L.items.length) return;
   const mk = async (name, kids, extra = {}) => { const R = keepSids([], kids), k = K.newExamKey();
     const id = (await api('sol_create', { name, schuljahr: L.schuljahr, roster_n: R.length, roster_enc: await K.seal(S.keys.pub_key, R), ukey_enc: await K.seal(S.keys.pub_key, { k }), sol_key_tk: await K.sealExamDoc(tk, { k }), sol_roster_tk: await K.sealExamDoc(tk, R), ...extra })).id;
-    return { id, R }; };
-  const d7 = await mk('7d', DEMO_KIDS), ev = d7.R.filter((_, i) => i % 3 === 0).map(r => r.sid), kath = d7.R.filter((_, i) => i % 3 === 1).map(r => r.sid);
+    return { id, R, k }; };
+  const d7 = await mk('7d', DEMO_KIDS), R = d7.R, ev = R.filter((_, i) => i % 3 === 0).map(r => r.sid), kath = R.filter((_, i) => i % 3 === 1).map(r => r.sid), all = R.map(r => r.sid);
+  const D = 86400, at = (d, h, m = 30) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return Math.round((x.getTime() - Date.now()) / 1000); }; // Sekunden ab jetzt
+  const st = (sids, n, state, when) => sids.slice(0, n).map(sid => ({ sid, state, at: when }));
+  const T = async (x, due, minutes, sids, status = [], late_ok = false) => ({ due, minutes, late_ok, targets: sids, status, data_enc: await K.sealExamDoc(d7.k, x) });
   await api('sol_demo', { id: d7.id, members: [
-    { label: 'BE', fach: 'Deutsch', seen: 1 }, { label: 'MY', fach: 'Mathematik', seen: 1 }, { label: 'LZ', fach: 'Englisch', seen: 1 },
-    { label: 'RO', fach: 'Ev. Religion', sids: ev, seen: 1 }, { label: 'SK', fach: 'Kath. Religion', sids: kath }, { label: 'HU', fach: 'Geschichte' } ] });
-  try { const C = (await api('cl_list', { schuljahr: L.schuljahr })).classes.find(c => norm(c.name) === '7d'); if (C) await api('sol_join', { id: d7.id, kurs_id: C.id, fach: '', sids: null }); } catch (e) { }
+    { label: 'BE', fach: 'Deutsch', seen: 1, tasks: [await T({ t: 'Lektüre: Kapitel 3 lesen', x: 'Lies Kapitel 3 von „Das fliegende Klassenzimmer“ und notiere in drei Sätzen, was passiert.', f: 'Deutsch' }, at(2, 8), 30, all, [...st(all, 6, 'erledigt', -3600), ...st(all.slice(6), 3, 'arbeit', -1800)]),
+      await T({ t: 'Steckbrief zur Hauptfigur', x: 'Erstelle einen Steckbrief zu Martin Thaler (Aussehen, Eigenschaften, Zitat).', f: 'Deutsch' }, at(3, 8), 45, all)] },
+    { label: 'MY', fach: 'Mathematik', seen: 1, tasks: [await T({ t: 'Arbeitsheft S. 89 Nr. 37 a–d', x: 'Rechne Aufgabe 37 a–d im Arbeitsheft und kontrolliere mit den Lösungen hinten im Heft.', f: 'Mathematik' }, at(1, 8), 20, all, st(all, 9, 'erledigt', -7200))] },
+    { label: 'LZ', fach: 'Englisch', seen: 1, tasks: [await T({ t: 'Vocabulary Unit 4', x: 'Learn the words of Unit 4 (p. 210–212). Practise with the online set.', f: 'Englisch', l: [{ t: 'Wortschatz-Übung', u: 'https://example.org/unit4' }] }, at(3, 8), 15, all, st(all, 4, 'erledigt', -900))] },
+    { label: 'RO', fach: 'Ev. Religion', sids: ev, seen: 1, tasks: [await T({ t: 'Psalm 23 auswendig lernen', x: 'Lerne Psalm 23 auswendig – wir tragen ihn in der nächsten Stunde vor.', f: 'Ev. Religion' }, at(4, 8), 15, ev)] },
+    { label: 'SK', fach: 'Kath. Religion', sids: kath },
+    { label: 'HU', fach: 'Geschichte', tasks: [await T({ t: 'Quellenarbeit: Leben auf der Burg', x: 'Bearbeite das Arbeitsblatt zur Quelle über das Leben auf einer Burg (Aufgaben 1–3).', f: 'Geschichte' }, at(-1, 8), 25, all, [...st(all, 8, 'erledigt', at(-2, 17)), ...st(all.slice(8), 2, 'erledigt', at(-1, 8, 42))])] } ] });
+  try { const C = (await api('cl_list', { schuljahr: L.schuljahr })).classes.find(c => norm(c.name) === '7d'); if (C) { await api('sol_join', { id: d7.id, kurs_id: C.id, fach: '', sids: null });
+    const G = await api('sol_get', { id: d7.id }), l = G.members.find(m => m.self)?.links[0];
+    if (l) await api('sol_task_save', { id: d7.id, link_id: l.id, targets: all, due: Math.round(Date.now() / 1000) + at(3, 8), minutes: 30, late_ok: true,
+      data_enc: await K.sealExamDoc(d7.k, { t: 'Versuchsprotokoll Magnetfeld fertigstellen', x: 'Ergänze im Protokoll die Auswertung und die Skizze der Feldlinien.', f: 'Physik' }) }); } } catch (e) { }
   const more = n => DEMO_KIDS.map((x, i) => ({ v: x.v, n: String.fromCharCode(65 + ((i + n) % 26)) + x.n.slice(1) }));
   await mk('7a', more(3), { demo_kl: 'KU' }); await mk('7b', more(7), { demo_kl: 'LE' }); await mk('8c', more(11), { demo_kl: 'WA' });
 }

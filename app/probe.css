@@ -528,3 +528,30 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .sol-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; max-height: 320px; overflow: auto; padding: 6px 2px; }
 .sol-who { border: 0; padding: 0; margin: 10px 0; }
 .sol-who legend { font-weight: 600; margin-bottom: 4px; }
+.btn.sol-btn { background: #ffc94d; border-color: #e2a92b; color: #1d2a5c; font-weight: 700; }
+.btn.sol-btn:hover { background: #ffd56f; }
+.chip.sol-chip { background: #ffc94d; color: #1d2a5c; border-color: #e2a92b; font-weight: 700; }
+.fach-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .78rem; font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+.sol-week { display: inline-flex; gap: 3px; align-items: flex-end; height: 38px; margin-top: 6px; }
+.sol-week .d { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 18px; height: 100%; }
+.sol-week .d i { display: block; width: 12px; background: var(--a1, #1d2a5c); opacity: .45; border-radius: 2px 2px 0 0; }
+.sol-week .d.full i { background: #f0b400; opacity: 1; }
+.sol-week .d b { font-size: 9px; font-weight: 600; color: var(--ink-2); line-height: 1.2; }
+.sol-week.big { height: 64px; gap: 6px; }
+.sol-week.big .d { width: 26px; } .sol-week.big .d i { width: 18px; } .sol-week.big .d b { font-size: 11px; }
+.sol-week.big .d small { font-size: 10px; color: var(--ink-2); min-height: 12px; }
+.sol-tile .sol-week { align-self: flex-start; }
+.sol-load { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin: 6px 0 12px; }
+.sol-task { border-top: 1px solid var(--line); padding: 8px 0; }
+.sol-task > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; list-style: none; }
+.sol-task > summary::-webkit-details-marker { display: none; }
+.sol-task.over > summary b { color: var(--ink-2); }
+.sol-tbody { padding: 6px 0 4px 4px; }
+.sol-text { margin: 4px 0 8px; }
+.sol-links { margin: 0 0 8px; }
+.sol-who-st { display: grid; gap: 4px; font-size: .9rem; margin: 6px 0; }
+.sol-late { color: #b35c00; font-size: .85em; }
+.sol-bad { color: #b3261e; }
+.sol-prev { min-height: 1.2em; margin: 8px 0 0; }
+.sol-lrow { gap: 6px; margin: 4px 0; align-items: center; } .sol-lrow input { flex: 1; }
+.sol-past > summary { cursor: pointer; margin: 10px 0 4px; font-weight: 600; color: var(--ink-2); }
