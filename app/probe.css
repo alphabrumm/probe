@@ -507,3 +507,5 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-tab th.u-sort .u-arr { font-style: normal; font-size: .75em; margin-left: 3px; opacity: .35; }
 .u-tab th.u-sort.on .u-arr { opacity: 1; color: var(--a1); }
 .u-tab th.k-ex.u-sort { white-space: normal; }
+/* KI-Entwurf: Prompt erstellt, Antwort fehlt noch */
+.lp-kidraft { border-style: dashed; }

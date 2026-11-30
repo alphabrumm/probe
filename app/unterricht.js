@@ -41,7 +41,7 @@ export async function viewUnterricht(H) {
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json) oder JPad-Projektdatei (.json)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
-    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => `<div class="tile lp-t"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : `<div class="tile lp-t"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (einfach oder mit einer App) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einer Klasse (Klasse öffnen → „＋ Lernpfad starten“).</p>
@@ -56,7 +56,8 @@ export async function viewUnterricht(H) {
     try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
   });
   main.onclick = async ev => {
-    const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]');
+    const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]'), kp = ev.target.closest('[data-kiprompt]');
+    if (kp) return kiPromptDialog(H, +kp.dataset.kiprompt);
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
     const pa = ev.target.closest('[data-pa]'); if (pa) return appAction(H, pa.dataset.pa, pa.dataset.app);
     const pd = ev.target.closest('[data-pad]'); if (pd) return draftAction(H, pd.dataset.pad, +pd.dataset.id);
@@ -371,23 +372,49 @@ let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Edi
 /** PathFinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
+  let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
+  if (doc?.draft === 'ki') { isDraft = true; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: 4 } }; doc = null; }
+  const keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); // angemeldet bleiben, solange der Editor offen ist (z. B. beim Warten auf die KI)
   const { esc, toast } = H, w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
   const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = pending; pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d); }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
-  const close = async () => { await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+  const close = async () => { clearInterval(keepAlive); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: doc || undefined, startDialog: doc ? false : start.ki ? 'ki' : true, forms: ['lernpfad', 'challenge'],
       ...(start.art ? { newArt: start.art } : {}), ...(start.ki ? { kiPreset: start.ki } : {}),
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
-      kiApps: KIAPPS, appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+      kiApps: KIAPPS, appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (a) authorApp(H, null, PA.material(a, d)); },
-      jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+      jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
-      host: { saved: d => { if (!id && blankDoc(d)) return; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */ done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Lernpfad speichern und zurück' } });
+      host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) return; isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
+        done: d => { if (!(isDraft && blankDoc(d))) pending = d; close(); },
+        // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
+        kiStarted: async x => { if (x.info?.proj || !['lernpfad', 'challenge'].includes(x.art) || (id && !isDraft)) return;
+          const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, prompt: x.prompt, at: Date.now(), meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1 } };
+          await flush(); try { id = await saveLp(H, id, d); isDraft = true; } catch (er) { toast('⚠ ' + esc(er.message)); } }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Lernpfad speichern und zurück' } });
   };
   addEventListener('message', onMsg); addEventListener('pagehide', flush, { once: true });
+}
+
+/** Kachel eines KI-Entwurfs: Prompt ist erstellt, die Antwort der KI fehlt noch */
+function kiDraftTile(H, x) {
+  const { esc } = H;
+  return `<div class="tile lp-t lp-kidraft"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+    <span class="m"><span class="chip warn">⏳ wartet auf die KI-Antwort</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}</span>
+    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog bei „Antwort einfügen“ fortsetzen – mit allen Angaben von vorher">✎ Antwort einfügen</button><button class="btn sm" data-kiprompt="${x.id}">📋 Prompt kopieren</button><button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
+}
+/** den gemerkten Prompt nochmal kopieren (eigener Knopf: Kopieren braucht ein Antippen) */
+async function kiPromptDialog(H, id) {
+  const { api, esc, toast, dialog, S, K } = H;
+  let d; try { const { item } = await api('lp_get', { id }); d = await K.open(S.priv, item.doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  if (!d?.prompt) return toast('Für diesen Entwurf ist kein Prompt gespeichert – öffne ihn mit „Antwort einfügen“ und erstelle ihn dort neu.');
+  const dl = dialog(`📋 Prompt für „${esc(d.title || 'Lernpfad')}“`, `<p class="help">Kopiere den Prompt, füge ihn in deiner KI ein (z. B. ByLKI oder Claude) und hol dir die Antwort. Danach auf der Kachel „✎ Antwort einfügen“.</p>
+    <textarea readonly rows="8" style="width:100%;font-size:.8em">${esc(d.prompt)}</textarea>
+    <div class="btns"><button class="btn" data-close>Schließen</button><button class="btn pri" id="go">📋 Kopieren</button></div>`);
+  dl.el.querySelector('#go').onclick = async () => { try { await navigator.clipboard.writeText(d.prompt); toast('✓ Prompt kopiert'); dl.close(); } catch (er) { const t = dl.el.querySelector('textarea'); t.focus(); t.select(); toast('Markiert – jetzt kopieren (⌘C)'); } };
 }
 
 /* ---------- Klasse: laufende Einheiten (live), beendete, Bearbeitungsstatistik, Kopplung ---------- */
@@ -875,7 +902,7 @@ async function classKey(H, P) {
 /* ---------- Lernpfad starten ---------- */
 async function startDialog(H, P) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;
-  let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app'); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   if (!L.length) { toast('Noch keine Lernpfade – lege unter „Unterricht“ → „Meine Lernpfade“ einen an.', 6000); return; }
   // passende zuerst: gleiches Fach und gleiche Jahrgangsstufe wie die Klasse
   const jg = jgOf(P.c.name), fit2 = x => (x.meta?.fach && P.c.fach && x.meta.fach.toLowerCase() === P.c.fach.toLowerCase() ? 2 : 0) + (jg && +x.meta?.jg === jg ? 1 : 0);

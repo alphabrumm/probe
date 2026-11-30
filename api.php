@@ -15,6 +15,10 @@ function fail(string $msg, int $code = 400): never { out(['error' => $msg], $cod
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name('probe_sid');
+// Sitzungen im eigenen Datenordner und so lange wie IDLE (8 h): Der Standard des Webspace räumt sonst nach ~24 Minuten ohne Anfrage auf
+// (z. B. während die Lehrkraft auf die KI wartet) – und meldet ab, obwohl probe 8 Stunden zulässt.
+ini_set('session.gc_maxlifetime', (string)(8 * 3600));
+try { $sp = data_dir() . '/sitzungen'; if (is_dir($sp) || @mkdir($sp, 0700, true)) session_save_path($sp); } catch (Throwable $e) { }
 session_set_cookie_params(['lifetime' => 0, 'path' => rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
 session_start();
 
@@ -1398,7 +1402,7 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
-    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200)]);
+    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null]); // ki: Entwurf „wartet auf die KI-Antwort“
     $meta = $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null;
     if ($id) { $st = $pdo->prepare('UPDATE lpaths SET title = ?, form = ?, meta = ?, doc_enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$title, $form, $meta, $doc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Lernpfad nicht gefunden', 404); }
     else { $pdo->prepare('INSERT INTO lpaths (owner_id, title, form, meta, doc_enc, created, updated) VALUES (?,?,?,?,?,?,?)')->execute([$u['id'], $title, $form, $meta, $doc, time(), time()]); $id = (int)$pdo->lastInsertId(); }

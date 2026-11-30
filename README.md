@@ -152,6 +152,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
   Hash des Geheimnisses). Beim Scannen bekommt das Gerät einen Geräteschlüssel (IndexedDB); der Code ist danach verbraucht. Neuer
   QR-Code je Person (z. B. zweites Gerät), „Abmelden“ sperrt alle Geräte der Person. Der Server kennt nur die Kennung (sid), keine Namen.
+* **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Meine Lernpfade“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
+  (Angaben des Dialogs und Prompt verschlüsselt; `meta.ki`). „✎ Antwort einfügen“ setzt den Dialog bei Schritt 4 fort – auch nach dem Abmelden oder
+  auf einem anderen Gerät; aus dem Entwurf wird derselbe Lernpfad. Solange der Editor offen ist, hält probe die Anmeldung aktiv; Sitzungen liegen in
+  `data/sitzungen/` und gelten wie die Abmeldung nach Inaktivität 8 Stunden (der Webspace räumte sie sonst nach ~24 Minuten auf).
 * **JPad-Lernumgebung bauen:** „＋ Neuer Unterricht ▾“ → „JPad-Lernpfad“ → „Mit KI erstellen“ (Art und Fach Informatik vorgewählt) → im Schritt „Aufgaben“
   „Als Java-Projekt realisieren“ (SQL- und Tabellen-Projekt stehen schon da, haben aber noch keine Funktion).
   JPad öffnet sich im Modus `?pfapp=autor`: links Startcode, rechts der Lernpfad-Editor von JPad (PathFinder mit Programmier-Aufgaben).
