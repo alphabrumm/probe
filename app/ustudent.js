@@ -69,7 +69,7 @@ async function boot() {
     screen.hidden = true; screen.innerHTML = ''; $('#app').hidden = false;
     const doc = info.doc; docId = String(doc.id || '');
     startPathFinder({
-      player: true, doc, storage: 'probe-u', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, answers: draft,
+      player: true, doc, storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, answers: draft,
       host: {
         onAnswer: (id, v, all) => { try { sessionStorage.setItem(DK, JSON.stringify(all)); } catch (e) { } },
         submitNote: info.mode === 'name' ? `Verschlüsselt an ${info.lehrkraft} – mit deinem Namen.` : `Verschlüsselt und anonym an ${info.lehrkraft}.`,

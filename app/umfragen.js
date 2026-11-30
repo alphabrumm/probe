@@ -1,4 +1,6 @@
 // probe – Umfragen: Fragebogen in PathFinder gestalten (Art „Befragung“, Stil Lumi), Teilnahme per QR-Code, Auswertung.
+/** Symbol zum Farbschema der Lehrkraft (Standard Gelb, „Bunt“ = app/icon.svg) */
+const themeIco = () => { const t = document.documentElement.dataset.theme || 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; };
 //
 // Drei Arten der Teilnahme:
 //   tafel   anonym – ein QR-Code für alle (Tafel, Beamer, Moodle). Ergebnisse ab U_MIN Antworten.
@@ -65,7 +67,7 @@ export async function viewSurveyList(H) {
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(s => { const [st, cl] = state(s); return `<a class="tile" href="#/u/${s.id}">
       <span class="k">${esc(s.gruppe || 'ohne Gruppe')}</span><span class="t">${esc(s.titel || 'Umfrage ohne Titel')}</span><span class="m">${MODES[s.mode].ic} ${esc(MODES[s.mode].short)}</span>
       <span class="s"><span class="chip ${cl}">${st}</span><span class="chip ${s.n ? 'good' : ''}">📨 ${s.n}${s.mode !== 'tafel' && s.roster_n ? '/' + s.roster_n : ''} Antworten</span></span></a>`; }).join('')}</div>`).join('')
-      : `<div class="empty"><img src="app/icon.svg" alt=""><h2>Noch keine Umfrage</h2><p>Feedback zum Unterricht, Klassenklima, Stimmungsbarometer oder ein eigener Fragebogen: anlegen, QR-Code zeigen oder austeilen, auswerten.</p></div>`}`;
+      : `<div class="empty"><img src="${themeIco()}" alt=""><h2>Noch keine Umfrage</h2><p>Feedback zum Unterricht, Klassenklima, Stimmungsbarometer oder ein eigener Fragebogen: anlegen, QR-Code zeigen oder austeilen, auswerten.</p></div>`}`;
   $('#neu').onclick = () => surveyForm(H, null);
 }
 

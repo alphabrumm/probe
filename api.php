@@ -117,8 +117,8 @@ function ufields(array $u): array {
 }
 const PREFS = ['pruefungen', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
-const THEMES = ['blau', 'nacht', 'weiss', 'gold', 'gelb', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: blau
-function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'blau'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
+const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
+function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
 function apps_aus($v): array { return array_slice(array_values(array_unique(array_filter(is_array($v) ? $v : [], fn($x) => is_string($x) && preg_match('/^[a-z0-9-]{1,40}$/', $x)))), 0, 50); }
 function user_faecher(int $id): array {
@@ -593,7 +593,7 @@ case 'bk_download': { // nur Admins; jeder Download wird protokolliert
 case 'set_prefs': {
     $u = teacher(); $in = (array)($in['prefs'] ?? []); $p = prefs_of($u);
     foreach (PREFS as $k) if (array_key_exists($k, $in)) $p[$k] = (bool)$in[$k];
-    if (array_key_exists('theme', $in)) $p['theme'] = in_array($in['theme'], THEMES, true) ? $in['theme'] : 'blau';
+    if (array_key_exists('theme', $in)) $p['theme'] = in_array($in['theme'], THEMES, true) ? $in['theme'] : 'gelb';
     if (array_key_exists('apps_aus', $in)) $p['apps_aus'] = apps_aus($in['apps_aus']);
     db()->prepare('UPDATE users SET prefs = ? WHERE id = ?')->execute([json_encode($p), $u['id']]); out(['prefs' => $p]);
 }

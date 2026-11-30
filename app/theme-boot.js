@@ -2,7 +2,7 @@
 // (prefs.theme); hier nur der zuletzt benutzte Name auf diesem Gerät, kein Inhalt.
 (function () {
   var t = null; try { t = localStorage.getItem('probe.theme'); } catch (e) { }
-  if (!/^(nacht|blau|weiss|gold|gelb|sepia|bunt)$/.test(t || '')) t = 'blau'; // Standard: Blau
+  if (!/^(nacht|blau|weiss|gold|gelb|sepia|bunt)$/.test(t || '')) t = 'gelb'; // Standard: Gelb
   document.documentElement.dataset.theme = t;
   if (t === 'bunt') { var g = document.querySelector('link[rel=icon][type="image/svg+xml"]'); if (g) g.href = 'app/icon.svg'; return; }
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'themecss'; l.href = 'app/themes/' + t + '.css'; document.head.appendChild(l);

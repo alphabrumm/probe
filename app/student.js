@@ -74,7 +74,7 @@ async function docOf(r) {
   try { r.doc = await K.openExamDoc(k, r.doc_enc); } catch (e) { throw new NoKey('Die Aufgaben lassen sich mit diesem QR-Code nicht öffnen.'); }
   delete r.doc_enc; st.k = k; return r;
 }
-const noKey = msg => show(`<img class="ic" src="app/icon.svg" alt=""><h2>Bitte den QR-Code neu scannen</h2><p class="err">${esc(msg)}</p><p class="help">Scanne den QR-Code deiner Lehrkraft (oder deinen persönlichen QR-Code) mit der Kamera – nicht den Link abtippen.</p>`);
+const noKey = msg => show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h2>Bitte den QR-Code neu scannen</h2><p class="err">${esc(msg)}</p><p class="help">Scanne den QR-Code deiner Lehrkraft (oder deinen persönlichen QR-Code) mit der Kamera – nicht den Link abtippen.</p>`);
 const show = html => { screen.hidden = false; screen.className = 'screen'; screen.innerHTML = `<div class="card">${html}</div>`; };
 const resultLink = () => new URL('e.html', location.href).href.replace(/[?#].*$/, '') + '#' + st.rc;
 
@@ -95,14 +95,14 @@ async function boot() {
   } catch (e) {
     if (e instanceof NoKey) { noKey(e.message); return; }
     if (e instanceof Offline && st.token && st.doc) return run({ doc: { ...st.doc, ...(await papps.get().then(p => p ? { papps: p } : {})) }, pub_key: st.pub, deadline: st.deadline, auto: st.auto !== false, now: Math.round(Date.now() / 1000), exam_status: 'offen', status: 'aktiv' }, true);
-    show(`<img class="ic" src="app/icon.svg" alt=""><h2>Prüfung nicht erreichbar</h2><p class="err">${esc(e.message)}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`);
+    show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h2>Prüfung nicht erreichbar</h2><p class="err">${esc(e.message)}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`);
   }
 }
 function joinForm() {
   const x = info.exam;
   const me = personal ? `<div class="me">👤 <b>${esc(personal.v)} ${esc(personal.n)}</b></div>` : '';
-  if (x.status !== 'offen' || !x.join_open) { show(`<img class="ic" src="app/icon.svg" alt="">${me}<h2>${x.status === 'offen' ? 'Einlass geschlossen' : x.status === 'entwurf' || x.status === 'geschlossen' ? 'Die Prüfung ist nicht geöffnet' : 'Die Prüfung ist beendet'}</h2><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}</p><p class="help">${personal && x.status === 'entwurf' ? 'Deine Lehrkraft startet die Prüfung gleich. Tippe dann auf „Nochmal versuchen“ – du musst nicht neu scannen.' : 'Bitte melde dich bei deiner Lehrkraft.'}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`); return; }
-  show(`<img class="ic" src="app/icon.svg" alt=""><h1>${esc(x.titel || 'Prüfung')}</h1><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}${x.dauer ? ` · ${x.dauer} Minuten` : ''}</p>
+  if (x.status !== 'offen' || !x.join_open) { show(`<img class="ic" src="app/themes/gelb.svg" alt="">${me}<h2>${x.status === 'offen' ? 'Einlass geschlossen' : x.status === 'entwurf' || x.status === 'geschlossen' ? 'Die Prüfung ist nicht geöffnet' : 'Die Prüfung ist beendet'}</h2><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}</p><p class="help">${personal && x.status === 'entwurf' ? 'Deine Lehrkraft startet die Prüfung gleich. Tippe dann auf „Nochmal versuchen“ – du musst nicht neu scannen.' : 'Bitte melde dich bei deiner Lehrkraft.'}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`); return; }
+  show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>${esc(x.titel || 'Prüfung')}</h1><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}${x.dauer ? ` · ${x.dauer} Minuten` : ''}</p>
     <form id="f" style="display:contents">${personal ? `${me}<p class="help">Du meldest dich mit deinem persönlichen QR-Code an. Nicht du? Bitte melde dich bei deiner Lehrkraft.</p>` : `<label>Vorname<input id="v" autocomplete="given-name" autocapitalize="words" required></label>
     <label>Nachname<input id="n" autocomplete="family-name" autocapitalize="words" required></label>`}
     ${x.pin_on ? '<label>PIN (steht an der Tafel)<input id="pin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required></label>' : ''}
@@ -130,7 +130,7 @@ function run(r, offline = false) {
   const D = r.doc; $('#sbT').textContent = [D.kicker, D.title].filter(Boolean).map(s => s.replace(/<[^>]*>/g, '')).join(' · ') || 'Prüfung';
   if (r.apps) { st.apps = r.apps; keep(); }
   ctx = startPathFinder({
-    player: true, doc: D, storage: 'probe-s', appName: 'probe', logo: 'app/icon.svg', heroLogo: false, answers: st.answers || {}, apps: st.apps || undefined,
+    player: true, doc: D, storage: 'probe-s', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, answers: st.answers || {}, apps: st.apps || undefined,
     host: {
       onAnswer: (id, v, all) => { st.answers = all; keep(); dirty = true; clearTimeout(timer); timer = setTimeout(() => send(false), 3000); saveLabel(); },
       submit: async () => { await send(true); },
@@ -214,13 +214,13 @@ function done(note = '', later = false) {
   finished = true; $('#app').hidden = true; $('#sbar').hidden = true; ctx?.closeApp?.();
   const link = resultLink();
   if (later && st.rc) { // erneuter Aufruf (vielleicht durch eine andere Person am selben iPad): Code erst auf Tipp zeigen
-    show(`<img class="ic" src="app/icon.svg" alt=""><h1>✓ Abgegeben</h1><p>${st.v ? `Diese Prüfung hat <b>${esc(st.v)}</b> auf diesem Gerät abgegeben.` : 'Diese Prüfung wurde auf diesem Gerät abgegeben.'}</p>
+    show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1><p>${st.v ? `Diese Prüfung hat <b>${esc(st.v)}</b> auf diesem Gerät abgegeben.` : 'Diese Prüfung wurde auf diesem Gerät abgegeben.'}</p>
       <div class="btns" style="display:grid;gap:10px"><button class="btn" id="showRc">${st.v ? `Ich bin ${esc(st.v)}: ` : ''}Ergebniscode anzeigen</button><button class="btn alt" id="other">${st.v ? `Nicht ${esc(st.v)}? ` : ''}Neu anmelden</button></div>`);
     $('#showRc').onclick = () => done('', false);
     $('#other').onclick = () => { try { localStorage.removeItem(SK); sessionStorage.removeItem(PK); } catch (e) { } location.reload(); };
     return;
   }
-  show(`<img class="ic" src="app/icon.svg" alt=""><h1>✓ Abgegeben</h1>${note ? `<p class="help">${esc(note)}</p>` : ''}
+  show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1>${note ? `<p class="help">${esc(note)}</p>` : ''}
     <p>${st.v ? `Danke, ${esc(st.v)}! ` : ''}Mit diesem <b>Ergebniscode</b> siehst du später deine Ergebnisse:</p>
     <div class="code">${esc(st.rc || '–')}</div>
     <div class="qr">${st.rc ? qrSvg(link) : ''}</div><div class="link">${esc(link)}</div>

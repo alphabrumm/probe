@@ -66,11 +66,11 @@ async function boot() {
 }
 /** Menüband: Prüfungen Respizienz | Notizen | Umfragen … rechts (Schulberatung) Coaching + Eule Lumi */
 /* ---------- Farbschemata: app/themes/<k>.css (nur Farben) und <k>.svg (Symbol); '' = Standard ---------- */
-const THEMES = [['blau', 'Blau (Standard)'], ['nacht', 'Nachtblau'], ['weiss', 'Weiß'], ['gold', 'Nachtblau und Gold'], ['gelb', 'Gelb'], ['sepia', 'Sepia'], ['bunt', 'Bunt']];
+const THEMES = [['gelb', 'Gelb (Standard)'], ['blau', 'Blau'], ['nacht', 'Nachtblau'], ['weiss', 'Weiß'], ['gold', 'Nachtblau und Gold'], ['sepia', 'Sepia'], ['bunt', 'Bunt']];
 const themeIcon = k => k === 'bunt' ? 'app/icon.svg' : `app/themes/${k}.svg`;
-const curTheme = () => document.documentElement.dataset.theme || 'blau';
+const curTheme = () => document.documentElement.dataset.theme || 'gelb';
 function applyTheme(k) {
-  if (!THEMES.some(t => t[0] === k)) k = 'blau';
+  if (!THEMES.some(t => t[0] === k)) k = 'gelb';
   let l = document.getElementById('themecss');
   if (k === 'bunt') l?.remove(); else { if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'themecss'; document.head.append(l); } l.href = `app/themes/${k}.css`; }
   document.documentElement.dataset.theme = k;
@@ -79,7 +79,7 @@ function applyTheme(k) {
   try { localStorage.setItem('probe.theme', k); } catch (e) { } // nur der Name des Schemas
 }
 function drawNav() {
-  if (S.user && (S.user.prefs?.theme || 'blau') !== curTheme()) applyTheme(S.user.prefs?.theme || 'blau');
+  if (S.user && (S.user.prefs?.theme || 'gelb') !== curTheme()) applyTheme(S.user.prefs?.theme || 'gelb');
   document.querySelectorAll('.brand img').forEach(i => { const s = themeIcon(curTheme()); if (!i.src.endsWith(s)) i.src = s; });
   const n = $('#topnav'); if (!n) return;
   if (!S.user || !S.priv) { n.innerHTML = ''; return; }
@@ -103,7 +103,7 @@ function drawWho() {
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);
   $('#bMe').onclick = () => {
     const d = dialog(esc(S.user.name || S.user.kuerzel), `<div class="help">Angemeldet als <b>${esc(S.user.kuerzel)}</b>${S.user.is_admin ? ' · Admin' : ''}${S.user.fachleitung.length ? ' · Fachleitung ' + S.user.fachleitung.map(f => esc(f.name)).join(', ') : ''}</div>
-      <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'blau') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
+      <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'gelb') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
       <fieldset class="prefs mods"><legend>Module</legend>
         <p class="help" style="margin:2px 0 4px">Bereiche im oberen Menü – ein- oder ausschalten (Daten bleiben erhalten).</p>
         ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
@@ -116,7 +116,7 @@ function drawWho() {
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
       <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button><button class="btn" data-wk>👋 Einführung</button>${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
-      const k = b.dataset.theme, old = S.user.prefs?.theme || 'blau'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const k = b.dataset.theme, old = S.user.prefs?.theme || 'gelb'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
     });
     d.el.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => {

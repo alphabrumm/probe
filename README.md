@@ -137,8 +137,8 @@ für Screenreader. Neues Icon: Pfad in `PATHS`, Emoji in `EMOJI`, Bezeichnung in
 
 ## Farbschemata
 
-Konto-Menü → „Farbe“: Blau (Standard), Nachtblau, Weiß, Nachtblau und Gold, Gelb, Sepia und Bunt (das bunte `app/icon.svg`); die Schemata (`app/themes/<name>.css` setzen nur Farb-Variablen, auch für Kopfleiste
-und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung und Tab). Gespeichert am Konto
+Konto-Menü → „Farbe“: Gelb (Standard, dunkelblau auf Gelb), Blau, Nachtblau, Weiß, Nachtblau und Gold, Sepia und Bunt (das bunte `app/icon.svg`); die Schemata (`app/themes/<name>.css` setzen nur Farb-Variablen, auch für Kopfleiste
+und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, Tab und links im eingebauten PathFinder; Schülerseiten zeigen das gelbe Standard-Symbol). Gespeichert am Konto
 (`prefs.theme`); `app/theme-boot.js` merkt sich nur den Namen auf dem Gerät, damit beim Laden nichts aufflackert.
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)

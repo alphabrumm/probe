@@ -20,7 +20,7 @@ async function api(a, data) {
 }
 
 function ask(msg = '') {
-  main.innerHTML = `<div class="center"><form class="card narrow stack" id="f"><img class="hero-ic" src="app/icon.svg" alt=""><h1 class="tc">Mein Ergebnis</h1>
+  main.innerHTML = `<div class="center"><form class="card narrow stack" id="f"><img class="hero-ic" src="app/themes/gelb.svg" alt=""><h1 class="tc">Mein Ergebnis</h1>
     <p class="help tc">Gib den Ergebniscode ein, den du nach der Abgabe bekommen hast (dein Screenshot).</p>
     <label class="f">Ergebniscode<input type="text" id="c" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>
     <div class="err">${esc(msg)}</div><button class="btn pri">Ergebnis öffnen</button></form></div>`;

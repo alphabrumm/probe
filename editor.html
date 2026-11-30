@@ -18,7 +18,7 @@
 <div class="app" id="app">
   <section class="lpwrap" aria-label="Prüfung">
     <div class="ed-bar" id="edBar">
-      <span class="pf-brand"><img src="app/icon.svg" alt="" title="probe"></span>
+      <span class="pf-brand"><img src="app/themes/gelb.svg" alt="" title="probe" id="pfBrandIco"></span>
       <button class="ed-btn ed-ki" id="bKI" title="KI-Tools"><svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9l5.3 1.7-5.3 1.7a3 3 0 0 0-1.9 1.9L10 20.3l-1.7-5.3a3 3 0 0 0-1.9-1.9L1.1 11.4l5.3-1.7a3 3 0 0 0 1.9-1.9zM19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg><span class="t"> KI-Tools</span></button>
       <span class="ed-sep"></span>
       <span class="ed-seg" id="modeSeg"><button data-mode="edit" aria-pressed="true">✎ Bearbeiten</button><button data-mode="preview">▶ Vorschau</button></span>
@@ -48,7 +48,10 @@ if (+q.get('min') > 0 && !SV) ki.min = +q.get('min');
 if (q.get('kopf')) ki.kopf = q.get('kopf');
 // Adressen der Apps (JPad …) für Programmier-Aufgaben – kommen nachträglich, das Objekt wird erst beim Öffnen gelesen
 const apps = {}; fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"a":"cfg"}' }).then(r => r.json()).then(j => Object.assign(apps, j.apps || {})).catch(() => { });
-window.probeEdit = opts => startPathFinder({ appName: 'probe', logo: 'app/icon.svg', heroLogo: false, storage: 'probe', forms: [SV ? 'befragung' : 'pruefung'], lernpfadStorage: 'pathfinder', examFromLernpfad: false, ki, apps, ...opts, ...withApps(opts) })
+/* Symbol links im PathFinder: passend zum Farbschema der Lehrkraft (probe merkt sich den Namen auf dem Gerät), Standard Gelb */
+const TICO = (() => { let t = ''; try { t = localStorage.getItem('probe.theme') || ''; } catch (e) { } if (!/^(nacht|blau|weiss|gold|gelb|sepia|bunt)$/.test(t)) t = 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; })();
+document.getElementById('pfBrandIco')?.setAttribute('src', TICO);
+window.probeEdit = opts => startPathFinder({ appName: 'probe', logo: TICO, heroLogo: false, storage: 'probe', forms: [SV ? 'befragung' : 'pruefung'], lernpfadStorage: 'pathfinder', examFromLernpfad: false, ki, apps, ...opts, ...withApps(opts) })
 /* Modul Unterricht: JPad- und App-Aufgaben kennen; beim Bauen neben einer probe-App (opts.papp) meldet die App ihre Ereignisse hierher (window.pappEvent) */
 function withApps(opts) {
   if (!opts.jpad && !opts.kiApps && !opts.papp && !opts.examApps?.length) return {};

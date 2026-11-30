@@ -1,4 +1,6 @@
 // probe – Coaching (Lerncoaching der Klassleitung): Fragebogen per persönlichem QR-Code, Klassen-Dashboard,
+/** Symbol zum Farbschema der Lehrkraft (Standard Gelb, „Bunt“ = app/icon.svg) */
+const themeIco = () => { const t = document.documentElement.dataset.theme || 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; };
 // Coachinggespräch (links Notizen, rechts der Fragebogen), Druck für den Safe, verschlüsselter Export, Übergabe an die
 // nächste Klassleitung (nur mit Einwilligung, nur Ziele/Hilfen/Ergebnisse), anonymisierte Zahlen für die Schulberatung.
 //
@@ -95,7 +97,7 @@ export async function viewCoachingList(H) {
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(c => `<a class="tile" href="#/c/${c.id}">
       <span class="k">Klasse ${esc(c.klasse)}</span><span class="t">${esc(c.titel || 'Lerncoaching')}</span><span class="m">${esc(tplOf(c, 'r')?.label || c.vorlage)}</span>
       <span class="s">${c.n_coaches > 1 ? `<span class="chip">👥 ${c.role === 'owner' ? `${c.n_coaches} Coaches` : `mit ${esc(c.owner)}`} · ${c.mine} meine</span>` : ''}${c.req_in ? `<span class="chip warn">📨 ${c.req_in} Anfrage${c.req_in === 1 ? '' : 'n'}</span>` : ''}<span class="chip ${c.n_subs ? 'good' : ''}">📝 ${c.n_subs}/${c.roster_n} Fragebögen</span><span class="chip ${c.n_done ? 'good' : ''}">💬 ${c.n_done}/${c.roster_n} Gespräche</span>${c.open ? '' : '<span class="chip">geschlossen</span>'}${c.reported ? '<span class="chip good">✓ an Schulberatung</span>' : ''}${c.exported ? '<span class="chip">⇩ exportiert</span>' : ''}</span></a>`).join('')}</div>`).join('')
-      : `<div class="empty"><img src="app/icon.svg" alt=""><h2>Noch kein Coaching</h2><p>Lege ein Coaching für deine Klasse an: Klassenliste einfügen, persönliche QR-Codes drucken – die Kinder füllen vor dem Gespräch ihre Selbstreflexion aus.</p></div>`}`;
+      : `<div class="empty"><img src="${themeIco()}" alt=""><h2>Noch kein Coaching</h2><p>Lege ein Coaching für deine Klasse an: Klassenliste einfügen, persönliche QR-Codes drucken – die Kinder füllen vor dem Gespräch ihre Selbstreflexion aus.</p></div>`}`;
   $('#neu').onclick = () => coachingForm(H, null);
   $('#open').onclick = () => openFile(H);
   $('#demo').onclick = () => createExample(H);
