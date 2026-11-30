@@ -97,3 +97,5 @@ html.ps-on .u-tile { border-top-color: var(--ps-acc) !important; }
 html.ps-on .sbar { background: var(--ps-acc); color: var(--ps-onacc); font-family: var(--ps-font); }
 html.ps-on .sbar button { background: var(--ps-soft); color: var(--ps-onsoft); border-color: transparent; }
 html.ps-on .u-stylepop textarea { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); }
+.u-dim { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #556; margin-top: 8px; } .u-dim input { flex: 1; }
+.u-stylepop .help { color: #667; font-size: 13px; margin: 0 0 4px; }

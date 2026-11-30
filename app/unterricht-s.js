@@ -124,31 +124,44 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
 /* ---------- Style Me: eigenes Aussehen des Players (nur auf diesem iPad) ---------- */
-getS('style').then(x => PS.apply(x?.t ? PS.clean(x.t) : null)).catch(() => { });
+const styleNow = async () => { const t = (await getS('style').catch(() => null))?.t, img = (await getS('stylebg').catch(() => null))?.img || null; return { t: t ? PS.clean(t) : null, img }; };
+styleNow().then(({ t, img }) => PS.apply(t || (img ? PS.BASE : null), img)).catch(() => { });
 async function styleDialog() {
-  const cur = (await getS('style').catch(() => null))?.t || null;
+  let { t: cur, img } = await styleNow();
   const box = document.createElement('div'); box.className = 'u-endbox u-solpop u-stylepop';
   const sw = t => `<button class="u-pre" data-pre="${esc(t.name)}" style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>`;
   box.innerHTML = `<div class="u-endin"><h2>🎨 Style Me</h2>
     <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Dein Style bleibt nur auf diesem iPad.</p>
     <h3>Schnell: such dir einen aus</h3><div class="u-pres">${PS.PRESETS.map(sw).join('')}</div>
     <h3>Oder: deinen eigenen mit einer KI</h3>
-    <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, und was dir sonst gefällt (z. B. Weltraum, Pferde, Fußball, Neon …).</li>
-      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>.</li></ol>
-    <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, runde Ecken, Sterne im Hintergrund"></textarea>
+    <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, und was auf deinem Hintergrundbild sein soll (z. B. Weltraum, Pferde, Fußball, Neon …).</li>
+      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die ganze Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>.</li></ol>
+    <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, runde Ecken, im Hintergrund Planeten und Sterne"></textarea>
     <div class="u-endbtns"><button data-prompt>Prompt kopieren</button></div><textarea id="psP" rows="4" readonly hidden></textarea>
     <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea><p class="u-err" id="psE"></p>
-    <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button>${cur ? '<button data-reset>Zurück zum Standard</button>' : ''}<button data-e>Schließen</button></div></div>`;
+    <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button></div>
+    <h3>Hintergrundbild</h3><p class="help">Ein eigenes Bild, z. B. aus einem KI-Bildgenerator oder aus deinen Fotos. Es wird verkleinert und bleibt nur auf diesem iPad.</p>
+    <div class="u-endbtns"><button data-img>Bild wählen …</button>${img || cur?.bild ? '<button data-noimg>Bild entfernen</button>' : ''}<input type="file" id="psF" accept="image/*" hidden></div>
+    <label class="u-dim" ${img || cur?.bild ? '' : 'hidden'}>dunkler <input type="range" id="psD" min="-70" max="70" step="5" value="${Math.round((cur?.dim || 0) * 100)}"> heller</label>
+    <div class="u-endbtns">${cur || img ? '<button data-reset>Zurück zum Standard</button>' : ''}<button data-e>Schließen</button></div></div>`;
   document.body.appendChild(box);
-  const save = async t => { PS.apply(t); if (t) await putS({ id: 'style', t }).catch(() => { }); else await delS('style').catch(() => { }); };
+  const show = () => PS.apply(cur || (img ? PS.BASE : null), img);
+  const save = async () => { show(); if (cur) await putS({ id: 'style', t: cur }).catch(() => { }); else await delS('style').catch(() => { });
+    if (img) await putS({ id: 'stylebg', img }).catch(() => { $('#psE').textContent = 'Das Bild ist zu groß für den Speicher – nimm bitte ein kleineres.'; }); else await delS('stylebg').catch(() => { }); };
+  const done = async () => { await save(); box.remove(); drawHome(); };
+  $('#psF').onchange = async e => { const f = e.target.files?.[0]; if (!f) return; try { img = await PS.shrinkImage(f); if (!cur) cur = { ...PS.BASE }; await done(); } catch (er) { $('#psE').textContent = er.message; } };
+  $('#psD').oninput = e => { cur = { ...(cur || PS.BASE), dim: +e.target.value / 100 }; show(); };
+  $('#psD').onchange = () => save();
   box.onclick = async ev => {
     if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
-    const pr = ev.target.closest('[data-pre]'); if (pr) { const t = PS.PRESETS.find(x => x.name === pr.dataset.pre); await save(PS.clean(t)); box.remove(); drawHome(); return; }
-    if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW', box).value), b = ev.target.closest('[data-prompt]');
+    const pr = ev.target.closest('[data-pre]'); if (pr) { cur = { ...PS.clean(PS.PRESETS.find(x => x.name === pr.dataset.pre)), dim: cur?.dim || 0 }; await done(); return; }
+    if (ev.target.closest('[data-img]')) { $('#psF').click(); return; }
+    if (ev.target.closest('[data-noimg]')) { img = null; if (cur) cur = { ...cur, bild: null }; await done(); return; }
+    if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW').value), b = ev.target.closest('[data-prompt]');
       try { await navigator.clipboard.writeText(t); b.textContent = '✓ Kopiert – jetzt in die KI einfügen'; } catch (e) { const P = $('#psP'); P.hidden = false; P.value = t; P.focus(); P.select(); b.textContent = 'Markiert – jetzt kopieren'; } return; }
-    if (ev.target.closest('[data-take]')) { const t = PS.parse($('#psA', box).value); if (!t) { $('#psE', box).textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { }).'; return; }
-      await save(t); box.remove(); drawHome(); return; }
-    if (ev.target.closest('[data-reset]')) { await save(null); box.remove(); drawHome(); }
+    if (ev.target.closest('[data-take]')) { const t = PS.parse($('#psA').value); if (!t) { $('#psE').textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { }).'; return; }
+      cur = t; if (t.bild) img = null; await done(); return; } // ein neues KI-Bild ersetzt ein eigenes Bild
+    if (ev.target.closest('[data-reset]')) { cur = null; img = null; await done(); }
   };
 }
 

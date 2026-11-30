@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
 <link rel="stylesheet" href="app/student.css">
 <style>
-  .u-home { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px 40px; }
+  .u-home { width: 100%; box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); } /* iPad quer: volle Breite nutzen */
+  .u-home .u-join, .u-home > .u-hint, .u-home > p.help { max-width: 760px; }
+  @media (min-width: 900px) { .u-tiles { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); } }
   /* Streifen hinter der Statusleiste (nur als Symbol auf dem Home-Bildschirm > 0): Uhrzeit bleibt lesbar, auch auf hellen Seiten */
   body.pf-player::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #18203a; z-index: 200; pointer-events: none; }
   .screen { padding-top: calc(18px + env(safe-area-inset-top)); }

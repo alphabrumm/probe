@@ -236,7 +236,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 * **Style Me** (`app/playstyle.js`): Knopf oben rechts auf der Startseite von Play. Acht fertige Themen zum Antippen oder ein eigenes über einen KI-Prompt
   aus der Beschreibung des Kindes; die KI antwortet nur mit einem Steckbrief (JSON: Hintergrund, Karte, Text, Akzent, Ecken, Schrift, Muster – feste Werte,
   kein CSS). Jeder Wert wird geprüft, zu schwacher Kontrast korrigiert. Gilt für den Player (Startseite, Mein Lernplan, Kopfleiste, Fenster), nie für
-  Lernpfade; gespeichert nur auf dem iPad (IndexedDB-Store `s`, Version 4).
+  Lernpfade; gespeichert nur auf dem iPad (IndexedDB-Store `s`, Version 4). **Hintergrundbild:** die KI zeichnet eins als SVG (eigener Block nach dem JSON;
+  probe lässt nur Formen und Farbverläufe zu, entfernt Skripte, Links, Bilder und Verweise nach außen, höchstens 60 kB, angezeigt nur als CSS-Hintergrund)
+  oder „Bild wählen“ (eigenes Bild, im Browser auf 1600 px verkleinert, JPEG); Regler „dunkler – heller“. Startseite von Play im Querformat in voller Breite (bis 1240 px).
 * **QR-Code im Player scannen** („▦ QR-Code scannen“, z. B. im Web-Clip aus dem MDM): Kamera im Player, eigener QR-Leser ohne Bibliothek
   (`app/qrscan.js`, liest die Codes von `app/qr.js`: Byte-Modus, Fehlerkorrektur M, Versionen 1–10; Test: `node tools/test-qrscan.mjs`).
   Codes einer anderen probe-Adresse werden abgelehnt.
