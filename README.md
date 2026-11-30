@@ -233,6 +233,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   **Übernehmen** (wird der Stand in der Einheit, auch nachgereicht nach dem Ende), **Ablehnen**, 💬 Kommentar (Klassenschlüssel).
   Übernommen und seitdem unverändert → die Kopie wird auf dem iPad zum eigenen Stand (wieder 🟢/🔴); geändert → bleibt 🟡.
   Ist nur eine Klasse gekoppelt, öffnet der Player gleich diese Klasse. Datenbank v27 (`ushare`).
+* **Style Me** (`app/playstyle.js`): Knopf oben rechts auf der Startseite von Play. Acht fertige Themen zum Antippen oder ein eigenes über einen KI-Prompt
+  aus der Beschreibung des Kindes; die KI antwortet nur mit einem Steckbrief (JSON: Hintergrund, Karte, Text, Akzent, Ecken, Schrift, Muster – feste Werte,
+  kein CSS). Jeder Wert wird geprüft, zu schwacher Kontrast korrigiert. Gilt für den Player (Startseite, Mein Lernplan, Kopfleiste, Fenster), nie für
+  Lernpfade; gespeichert nur auf dem iPad (IndexedDB-Store `s`, Version 4).
 * **QR-Code im Player scannen** („▦ QR-Code scannen“, z. B. im Web-Clip aus dem MDM): Kamera im Player, eigener QR-Leser ohne Bibliothek
   (`app/qrscan.js`, liest die Codes von `app/qr.js`: Byte-Modus, Fehlerkorrektur M, Versionen 1–10; Test: `node tools/test-qrscan.mjs`).
   Codes einer anderen probe-Adresse werden abgelehnt.

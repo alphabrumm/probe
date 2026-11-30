@@ -9,6 +9,7 @@ import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
 import { openScanner } from './qrscan.js';
 import { fachTag } from './fach.js';
+import * as PS from './playstyle.js';
 
 const $ = s => document.querySelector(s), home = $('#home');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,13 +26,14 @@ async function api(a, data = {}) {
 /* ---------- Speicher im Gerät (IndexedDB) ---------- */
 // k = Kopplungen (je Klasse) · u = eigener Stand in Einheiten, Schlüssel „Klasse:Einheit“ · p = private Kopien und eigene App-Projekte
 const DB = () => new Promise((res, rej) => {
-  const q = indexedDB.open('probe-unterricht', 3);
-  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
+  const q = indexedDB.open('probe-unterricht', 4);
+  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
   q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
 });
 async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); }
 const allK = () => store('readonly', s => s.getAll()), putK = k => store('readwrite', s => s.put(k)), delK = c => store('readwrite', s => s.delete(c));
 const getU = id => store('readonly', s => s.get(id), 'u'), putU = x => store('readwrite', s => s.put(x), 'u');
+const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('readwrite', s => s.put(x), 's'), delS = id => store('readwrite', s => s.delete(id), 's'); // s = Einstellungen (Style Me)
 const allP = () => store('readonly', s => s.getAll(), 'p'), putP = x => store('readwrite', s => s.put(x), 'p'), delP = id => store('readwrite', s => s.delete(id), 'p');
 try { navigator.storage?.persist?.(); } catch (e) { }
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
@@ -115,12 +117,41 @@ async function joinFromHash() {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<h1><img src="app/pf-icon.svg" alt="">PathFinder Play</h1>';
+const TITLE = '<div class="u-top"><h1><img src="app/pf-icon.svg" alt="">PathFinder Play</h1><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style Me</button></div>';
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
+/* ---------- Style Me: eigenes Aussehen des Players (nur auf diesem iPad) ---------- */
+getS('style').then(x => PS.apply(x?.t ? PS.clean(x.t) : null)).catch(() => { });
+async function styleDialog() {
+  const cur = (await getS('style').catch(() => null))?.t || null;
+  const box = document.createElement('div'); box.className = 'u-endbox u-solpop u-stylepop';
+  const sw = t => `<button class="u-pre" data-pre="${esc(t.name)}" style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>`;
+  box.innerHTML = `<div class="u-endin"><h2>🎨 Style Me</h2>
+    <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Dein Style bleibt nur auf diesem iPad.</p>
+    <h3>Schnell: such dir einen aus</h3><div class="u-pres">${PS.PRESETS.map(sw).join('')}</div>
+    <h3>Oder: deinen eigenen mit einer KI</h3>
+    <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, und was dir sonst gefällt (z. B. Weltraum, Pferde, Fußball, Neon …).</li>
+      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>.</li></ol>
+    <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, runde Ecken, Sterne im Hintergrund"></textarea>
+    <div class="u-endbtns"><button data-prompt>Prompt kopieren</button></div><textarea id="psP" rows="4" readonly hidden></textarea>
+    <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea><p class="u-err" id="psE"></p>
+    <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button>${cur ? '<button data-reset>Zurück zum Standard</button>' : ''}<button data-e>Schließen</button></div></div>`;
+  document.body.appendChild(box);
+  const save = async t => { PS.apply(t); if (t) await putS({ id: 'style', t }).catch(() => { }); else await delS('style').catch(() => { }); };
+  box.onclick = async ev => {
+    if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
+    const pr = ev.target.closest('[data-pre]'); if (pr) { const t = PS.PRESETS.find(x => x.name === pr.dataset.pre); await save(PS.clean(t)); box.remove(); drawHome(); return; }
+    if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW', box).value), b = ev.target.closest('[data-prompt]');
+      try { await navigator.clipboard.writeText(t); b.textContent = '✓ Kopiert – jetzt in die KI einfügen'; } catch (e) { const P = $('#psP'); P.hidden = false; P.value = t; P.focus(); P.select(); b.textContent = 'Markiert – jetzt kopieren'; } return; }
+    if (ev.target.closest('[data-take]')) { const t = PS.parse($('#psA', box).value); if (!t) { $('#psE', box).textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { }).'; return; }
+      await save(t); box.remove(); drawHome(); return; }
+    if (ev.target.closest('[data-reset]')) { await save(null); box.remove(); drawHome(); }
+  };
+}
+
 /* ---------- Mein Lernplan (SOL): Board „Neu“, „In Arbeit“, Archiv ---------- */
 const SOLD = new Map(), WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const solNow = I => Date.now() + (I?.skew || 0);
@@ -242,6 +273,7 @@ async function mergeTaken(k, r) {
   }
 }
 home.onclick = async ev => {
+  if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
   const t = ev.target.closest('[data-class],[data-home],[data-open],[data-forget],[data-p],[data-psend],[data-pdel],[data-newp],[data-scan]'); if (!t) return;
   const D = t.dataset;

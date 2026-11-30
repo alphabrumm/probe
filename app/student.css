@@ -69,3 +69,31 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 .u-sollinks .btn { min-height: 42px; display: inline-flex; align-items: center; text-decoration: none; font: 600 15px system-ui, sans-serif; background: #eef0f7; color: #1d2a8c; border-radius: 10px; padding: 0 14px; }
 .u-endbtns button[data-st="erledigt"] { background: #2f9e5b; color: #fff; border-color: #2f9e5b; }
 @media (prefers-color-scheme: dark) { .u-bc { background: #20263a; } .u-sc { background: #1d2233; border-color: #343c55; } .u-sc.arch { background: #1a1f2e; } .u-bc h3 { color: #b8c0d8; } .u-bc h3 span { background: #2c3450; } }
+/* Style Me: Knopf und Fenster */
+.u-top { display: flex; align-items: center; gap: 10px; } .u-top h1 { flex: 1; }
+.u-style { font: 700 14px system-ui, sans-serif; border: 1px solid #cfd5e3; background: #fff; color: #2b46b5; border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.u-stylepop h3 { margin: 14px 0 6px; font-size: 15px; }
+.u-stylepop textarea { width: 100%; box-sizing: border-box; font: 15px/1.4 system-ui, sans-serif; border: 1px solid #cfd5e3; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+.u-steps { margin: 4px 0 4px 18px; padding: 0; font-size: 14px; } .u-steps li { margin: 3px 0; }
+.u-pres { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.u-pre { border: 0; border-radius: 10px; padding: 12px 8px; cursor: pointer; min-height: 64px; }
+.u-pre span { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font: 700 13px system-ui, sans-serif; } .u-pre i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.u-endbtns button.u-go { background: #2b46b5; color: #fff; border-color: #2b46b5; }
+/* Style Me: Thema anwenden (Variablen aus playstyle.js) – nur der Player, nie die Lernpfade */
+html.ps-on body:has(#home:not([hidden])) { background: var(--ps-bg); background-image: none; }
+html.ps-on .u-home { color: var(--ps-head); font-family: var(--ps-font); }
+html.ps-on .u-home::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--ps-bgimg); pointer-events: none; }
+html.ps-on .u-home h1 { color: var(--ps-head); }
+html.ps-on .u-cl, html.ps-on .u-tile, html.ps-on .u-un, html.ps-on .u-sc, html.ps-on .u-endin { background: var(--ps-card); color: var(--ps-text); border-radius: var(--ps-r); border-color: var(--ps-line); font-family: var(--ps-font); }
+html.ps-on .u-cl .help, html.ps-on .u-tile .help, html.ps-on .u-sc .help, html.ps-on .u-tile .u-tk, html.ps-on .u-home > .help { color: var(--ps-muted); }
+html.ps-on .u-home > .help { color: var(--ps-head); opacity: .8; }
+html.ps-on .u-bc { background: var(--ps-col); border-radius: var(--ps-r); } html.ps-on .u-bc h3 { color: var(--ps-text); } html.ps-on .u-bc h3 span { background: var(--ps-soft); color: var(--ps-onsoft); }
+html.ps-on .u-bc .help { color: var(--ps-muted); } html.ps-on .u-bc details summary { color: var(--ps-muted); }
+html.ps-on .u-home .btn, html.ps-on .u-endbtns button.u-go, html.ps-on .u-endbtns button[data-st="erledigt"] { background: var(--ps-acc); color: var(--ps-onacc); border-color: var(--ps-acc); border-radius: var(--ps-r); }
+html.ps-on .u-home .btn.alt, html.ps-on .u-endbtns button, html.ps-on .u-sollinks .btn { background: var(--ps-soft); color: var(--ps-onsoft); border-color: var(--ps-line); border-radius: var(--ps-r); }
+html.ps-on .u-style { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); }
+html.ps-on .u-hint { background: var(--ps-soft); color: var(--ps-onsoft); border-radius: var(--ps-r); }
+html.ps-on .u-tile { border-top-color: var(--ps-acc) !important; }
+html.ps-on .sbar { background: var(--ps-acc); color: var(--ps-onacc); font-family: var(--ps-font); }
+html.ps-on .sbar button { background: var(--ps-soft); color: var(--ps-onsoft); border-color: transparent; }
+html.ps-on .u-stylepop textarea { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); }
