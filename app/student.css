@@ -107,3 +107,16 @@ html.ps-on .u-stylepop textarea { background: var(--ps-card); color: var(--ps-te
 .u-bc.u-drop { outline: 3px dashed #2b46b5; outline-offset: -3px; opacity: 1 !important; }
 html.ps-on .u-bc.u-drop { outline-color: var(--ps-acc); }
 body.u-dragging { cursor: grabbing; }
+/* Style: Pixelschrift (mitgeliefert), Größe, Girlande, eigene Styles */
+@font-face { font-family: 'PF Pixel'; src: url('fonts/pf-pixel.ttf') format('truetype'); font-display: swap; }
+#home, .u-solpop .u-endin { zoom: var(--ps-zoom, 1); }
+.u-zoom { display: inline-flex; border: 1px solid #cfd5e3; border-radius: 999px; overflow: hidden; background: #fff; }
+.u-zoom button { border: 0; background: transparent; font: 700 14px system-ui, sans-serif; color: #2b46b5; min-width: 44px; min-height: 40px; padding: 0 10px; cursor: pointer; }
+.u-zoom button + button { border-left: 1px solid #e2e6ef; }
+.u-zoom button[data-zoom="0"] { font-weight: 600; color: #556; min-width: 62px; }
+html.ps-on .u-zoom { background: var(--ps-card); border-color: var(--ps-line); } html.ps-on .u-zoom button { color: var(--ps-text); } html.ps-on .u-zoom button + button { border-color: var(--ps-line); }
+html.ps-garland .u-sol { position: relative; padding-top: clamp(56px, 9.6vw, 124px) !important; overflow: visible; }
+html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; aspect-ratio: 1200 / 140; background: var(--ps-garland) top center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
+.u-prew { position: relative; display: block; }
+.u-pre.on { outline: 3px solid #2b46b5; outline-offset: 2px; }
+.u-pdel { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #cfd5e3; background: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; color: #a1261b; }

@@ -245,6 +245,10 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   Lernpfade; gespeichert nur auf dem iPad (IndexedDB-Store `s`, Version 4). **Hintergrundbild:** die KI zeichnet eins als SVG (eigener Block nach dem JSON;
   probe lässt nur Formen und Farbverläufe zu, entfernt Skripte, Links, Bilder und Verweise nach außen, höchstens 60 kB, angezeigt nur als CSS-Hintergrund)
   oder „Bild wählen“ (eigenes Bild, im Browser auf 1600 px verkleinert, JPEG); Regler „dunkler – heller“. Startseite von Play im Querformat in voller Breite (bis 1240 px).
+  **Girlande:** zweites, schmales SVG (`id="girlande"`, viewBox 1200 × 140), das oben am Lernplan herabhängt – von der KI oder bei den fertigen Styles
+  selbst gezeichnet. **Schriften** u. a. Handschrift (Noteworthy/Bradley Hand) und Pixel („PF Pixel“, `app/fonts/pf-pixel.ttf`, gebaut mit `tools/pixelfont.py`
+  aus DejaVu Sans). **Meine Styles:** höchstens 5 eigene, je mit eigenem Bild, zum Wechseln und Löschen. **Größe:** „A− · 100 % · A+“ oben (85–175 %),
+  gilt für den Player selbst, nicht für Lernpfade.
 * **QR-Code im Player scannen** („▦ QR-Code scannen“, z. B. im Web-Clip aus dem MDM): Kamera im Player, eigener QR-Leser ohne Bibliothek
   (`app/qrscan.js`, liest die Codes von `app/qr.js`: Byte-Modus, Fehlerkorrektur M, Versionen 1–10; Test: `node tools/test-qrscan.mjs`).
   Codes einer anderen probe-Adresse werden abgelehnt.

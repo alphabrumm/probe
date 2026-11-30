@@ -117,55 +117,81 @@ async function joinFromHash() {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
+const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
 /* ---------- Style Me: eigenes Aussehen des Players (nur auf diesem iPad) ---------- */
-const styleNow = async () => { const t = (await getS('style').catch(() => null))?.t, img = (await getS('stylebg').catch(() => null))?.img || null; return { t: t ? PS.clean(t) : null, img }; };
+/* Style: aktueller Style (style), eigene Styles (mine, höchstens 5, je mit eigenem Bild) und Größe (zoom) – alles nur auf diesem iPad */
+const MINE_MAX = 5, ZOOMS = [.85, 1, 1.15, 1.3, 1.5, 1.75];
+const mineList = async () => (await getS('mine').catch(() => null))?.list || [];
+const putMine = list => putS({ id: 'mine', list });
+async function styleNow() { // alt (vor „Meine Styles“): style.t + stylebg.img → eigener Style
+  const st = await getS('style').catch(() => null); let list = await mineList(); const old = await getS('stylebg').catch(() => null);
+  if (st?.t && !st.src) { const m = { id: 'm' + Date.now(), t: st.t, img: old?.img || null }; list = [...list, m].slice(-MINE_MAX); await putMine(list); await putS({ id: 'style', t: st.t, src: m.id }); await delS('stylebg').catch(() => { }); return { t: PS.clean(st.t), src: m.id, img: m.img, list }; }
+  const m = st?.src ? list.find(x => x.id === st.src) : null;
+  return { t: st?.t ? PS.clean(st.t) : null, src: st?.src || null, img: m?.img || null, list };
+}
+const applyZoom = z => document.documentElement.style.setProperty('--ps-zoom', z || 1);
+getS('zoom').then(x => applyZoom(x?.z)).catch(() => { });
 styleNow().then(({ t, img }) => PS.apply(t || (img ? PS.BASE : null), img)).catch(() => { });
+async function zoomStep(d) { const z = (await getS('zoom').catch(() => null))?.z || 1; let i = ZOOMS.findIndex(x => Math.abs(x - z) < .01); if (i < 0) i = 1;
+  const nz = d === 0 ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))]; applyZoom(nz); await putS({ id: 'zoom', z: nz }).catch(() => { }); const b = $('[data-zoom="0"]'); if (b) b.textContent = Math.round(nz * 100) + ' %'; }
+const zoomLabel = async () => { const z = (await getS('zoom').catch(() => null))?.z || 1, b = $('[data-zoom="0"]'); if (b) b.textContent = Math.round(z * 100) + ' %'; };
 async function styleDialog() {
-  let { t: cur, img } = await styleNow();
+  let { t: cur, src, img, list } = await styleNow();
+  const own = () => src && src.startsWith('m') ? list.find(x => x.id === src) : null;
   const box = document.createElement('div'); box.className = 'u-endbox u-solpop u-stylepop';
-  const sw = t => `<button class="u-pre" data-pre="${esc(t.name)}" style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>`;
-  box.innerHTML = `<div class="u-endin"><h2>🎨 Style</h2>
-    <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Dein Style bleibt nur auf diesem iPad.</p>
-    <h3>Schnell: such dir einen aus</h3><div class="u-pres">${PS.PRESETS.map(sw).join('')}</div>
-    <h3>Oder: deinen eigenen mit einer KI</h3>
-    <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, und was auf deinem Hintergrundbild sein soll (z. B. Weltraum, Pferde, Fußball, Neon …).</li>
-      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die ganze Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>. Hat die KI zwei Teile geschrieben (Farben und Bild), füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
-    <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, runde Ecken, im Hintergrund Planeten und Sterne"></textarea>
+  const sw = (t, attr, extra = '') => `<span class="u-prew"><button class="u-pre${attr.includes(src || '§') ? ' on' : ''}" ${attr} style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>${extra}</span>`;
+  const draw = () => {
+    const full = list.length >= MINE_MAX;
+    box.innerHTML = `<div class="u-endin"><h2>🎨 Style</h2>
+    <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Deine Styles bleiben nur auf diesem iPad.</p>
+    <h3>Fertige Styles</h3><div class="u-pres">${PS.PRESETS.map((t, i) => sw(t, `data-pre="${i}" data-k="p${i}"`)).join('')}</div>
+    <h3>Meine Styles <span class="help">(${list.length}/${MINE_MAX})</span></h3>
+    ${list.length ? `<div class="u-pres">${list.map(m => sw(m.t, `data-mine="${m.id}" data-k="${m.id}"`, `<button class="u-pdel" data-mdel="${m.id}" aria-label="${esc(m.t.name)} löschen">🗑</button>`)).join('')}</div>` : '<p class="help">Noch keiner – erstelle unten deinen eigenen.</p>'}
+    <h3>Neuer Style mit einer KI</h3>
+    ${full ? `<p class="u-err">Du hast schon ${MINE_MAX} eigene Styles. Lösche erst einen (🗑), dann kannst du einen neuen erstellen.</p>` : `
+    <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, welche Schrift (z. B. Handschrift oder Pixel), was auf deinem Hintergrundbild sein soll und was oben am Lernplan hängen soll (z. B. Planeten, Lianen, Wimpel …).</li>
+      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Kopiere die ganze Antwort der KI und füge sie ganz unten ein, dann <b>„Übernehmen“</b>. Hat die KI mehrere Teile geschrieben, füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
+    <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, Pixelschrift, im Hintergrund Planeten, oben hängen kleine Raketen"></textarea>
     <div class="u-endbtns"><button data-prompt>Prompt kopieren</button></div><textarea id="psP" rows="4" readonly hidden></textarea>
-    <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea><p class="u-err" id="psE"></p>
-    <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button></div>
-    <h3>Hintergrundbild</h3><p class="help">Ein eigenes Bild, z. B. aus einem KI-Bildgenerator oder aus deinen Fotos. Es wird verkleinert und bleibt nur auf diesem iPad.</p>
-    <div class="u-endbtns"><button data-img>Bild wählen …</button>${img || cur?.bild ? '<button data-noimg>Bild entfernen</button>' : ''}<input type="file" id="psF" accept="image/*" hidden></div>
+    <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea>
+    <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button></div>`}<p class="u-err" id="psE"></p>
+    <h3>Hintergrundbild</h3><p class="help">${own() ? `Für deinen Style „${esc(own().t.name)}“: ein eigenes Bild, z. B. aus einem KI-Bildgenerator oder aus deinen Fotos. Es wird verkleinert und bleibt nur auf diesem iPad.` : full ? 'Wähle zuerst einen deiner Styles – das Bild gehört dann zu ihm.' : 'Ein eigenes Bild wird zu einem neuen eigenen Style. Es wird verkleinert und bleibt nur auf diesem iPad.'}</p>
+    <div class="u-endbtns"><button data-img${!own() && full ? ' disabled' : ''}>Bild wählen …</button>${img || cur?.bild ? '<button data-noimg>Bild entfernen</button>' : ''}<input type="file" id="psF" accept="image/*" hidden></div>
     <label class="u-dim" ${img || cur?.bild ? '' : 'hidden'}>dunkler <input type="range" id="psD" min="-70" max="70" step="5" value="${Math.round((cur?.dim || 0) * 100)}"> heller</label>
-    <div class="u-endbtns">${cur || img ? '<button data-reset>Zurück zum Standard</button>' : ''}<button data-e>Schließen</button></div></div>`;
-  document.body.appendChild(box);
-  const show = () => PS.apply(cur || (img ? PS.BASE : null), img);
-  const save = async () => { show(); if (cur) await putS({ id: 'style', t: cur }).catch(() => { }); else await delS('style').catch(() => { });
-    if (img) await putS({ id: 'stylebg', img }).catch(() => { $('#psE').textContent = 'Das Bild ist zu groß für den Speicher – nimm bitte ein kleineres.'; }); else await delS('stylebg').catch(() => { }); };
-  const done = async () => { await save(); box.remove(); drawHome(); };
-  $('#psF').onchange = async e => { const f = e.target.files?.[0]; if (!f) return; try { img = await PS.shrinkImage(f); if (!cur) cur = { ...PS.BASE }; await done(); } catch (er) { $('#psE').textContent = er.message; } };
-  $('#psD').oninput = e => { cur = { ...(cur || PS.BASE), dim: +e.target.value / 100 }; show(); };
-  $('#psD').onchange = () => save();
+    <div class="u-endbtns">${cur ? '<button data-reset>Ohne Style (Standard)</button>' : ''}<button data-e>Schließen</button></div></div>`;
+    const F = $('#psF'); if (F) F.onchange = async e => { const f = e.target.files?.[0]; if (!f) return; try { const pic = await PS.shrinkImage(f);
+      if (own()) { img = pic; await saveOwn({ ...own(), img }); } else { await addOwn({ ...(cur || PS.BASE), name: cur ? `${cur.name} (Bild)` : 'Mein Bild' }, pic); } await done(); } catch (er) { $('#psE').textContent = er.message; } };
+    const Dm = $('#psD'); if (Dm) { Dm.oninput = e => { cur = { ...(cur || PS.BASE), dim: +e.target.value / 100 }; PS.apply(cur, img); }; Dm.onchange = async () => { if (own()) await saveOwn({ ...own(), t: cur }); await putS({ id: 'style', t: cur, src }).catch(() => { }); }; }
+  };
+  const saveOwn = async m => { list = list.map(x => x.id === m.id ? m : x); await putMine(list).catch(() => { $('#psE').textContent = 'Zu groß für den Speicher – nimm bitte ein kleineres Bild.'; }); };
+  const addOwn = async (t, pic = null) => { if (list.length >= MINE_MAX) { $('#psE').textContent = `Du hast schon ${MINE_MAX} eigene Styles – lösche erst einen.`; return false; }
+    const m = { id: 'm' + Date.now(), t, img: pic }; list = [...list, m]; await putMine(list).catch(() => { }); cur = t; src = m.id; img = pic; return true; };
+  const done = async () => { PS.apply(cur || (img ? PS.BASE : null), img); if (cur) await putS({ id: 'style', t: cur, src }).catch(() => { }); else await delS('style').catch(() => { }); box.remove(); drawHome(); };
+  draw(); document.body.appendChild(box);
   box.onclick = async ev => {
     if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
-    const pr = ev.target.closest('[data-pre]'); if (pr) { cur = { ...PS.clean(PS.PRESETS.find(x => x.name === pr.dataset.pre)), dim: cur?.dim || 0 }; await done(); return; }
+    const pr = ev.target.closest('[data-pre]'); if (pr) { cur = PS.clean(PS.PRESETS[+pr.dataset.pre]); src = 'p' + pr.dataset.pre; img = null; await done(); return; }
+    const mi = ev.target.closest('[data-mine]'); if (mi) { const m = list.find(x => x.id === mi.dataset.mine); if (m) { cur = PS.clean(m.t); src = m.id; img = m.img || null; await done(); } return; }
+    const md = ev.target.closest('[data-mdel]'); if (md) { const m = list.find(x => x.id === md.dataset.mdel); if (!m || !confirm(`Deinen Style „${m.t.name}“ löschen?`)) return;
+      list = list.filter(x => x.id !== m.id); await putMine(list).catch(() => { }); if (src === m.id) { cur = null; src = null; img = null; PS.apply(null); await delS('style').catch(() => { }); drawHome(); } draw(); return; }
     if (ev.target.closest('[data-img]')) { $('#psF').click(); return; }
-    if (ev.target.closest('[data-noimg]')) { img = null; if (cur) cur = { ...cur, bild: null }; await done(); return; }
+    if (ev.target.closest('[data-noimg]')) { img = null; if (cur) cur = { ...cur, bild: null }; if (own()) await saveOwn({ ...own(), t: cur, img: null }); await done(); return; }
     if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW').value), b = ev.target.closest('[data-prompt]');
       try { await navigator.clipboard.writeText(t); b.textContent = '✓ Kopiert – jetzt in die KI einfügen'; } catch (e) { const P = $('#psP'); P.hidden = false; P.value = t; P.focus(); P.select(); b.textContent = 'Markiert – jetzt kopieren'; } return; }
-    if (ev.target.closest('[data-take]')) { const v = $('#psA').value, t = PS.parse(v);
-      if (!t) { const svg = PS.cleanSvg(v); // nur das Bild eingefügt (z. B. zweiter Teil der Antwort): zum aktuellen Style dazunehmen
-        if (svg) { cur = { ...(cur || PS.BASE), bild: svg }; img = null; await done(); return; }
+    if (ev.target.closest('[data-take]')) { const v = $('#psA').value, t = PS.parse(v), m = own(), fresh = m && Date.now() - +m.id.slice(1) < 15 * 60 * 1000; // ein weiterer Teil gehört zum gerade erstellten Style
+      if (!t) { const P = PS.svgParts(v), bg = P.bild && PS.cleanSvg(P.bild), gl = P.girlande && PS.cleanSvg(P.girlande); // nur Bild(er) eingefügt
+        if ((bg || gl) && m) { cur = { ...cur, ...(bg ? { bild: bg } : {}), ...(gl ? { girlande: gl } : {}) }; if (bg) img = null; await saveOwn({ ...m, t: cur, img }); await done(); return; }
+        if (bg || gl) { if (await addOwn({ ...(cur || PS.BASE), name: 'Mein Bild', ...(bg ? { bild: bg } : {}), ...(gl ? { girlande: gl } : {}) })) await done(); return; }
         $('#psE').textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { } bzw. dem <svg …>-Bild).'; return; }
-      if (!t.bild && cur?.bild) t.bild = cur.bild; // Bild schon da, jetzt nur die Farben: Bild behalten
-      cur = t; if (t.bild) img = null; await done(); return; } // ein neues KI-Bild ersetzt ein eigenes Bild
-    if (ev.target.closest('[data-reset]')) { cur = null; img = null; await done(); }
+      if (fresh && !t.bild && cur?.bild) t.bild = cur.bild; if (fresh && !t.girlande && cur?.girlande) t.girlande = cur.girlande; // Teile nacheinander: Bilder behalten
+      if (fresh && (!m.t.name || m.t.name === t.name)) { cur = t; if (t.bild) img = null; await saveOwn({ ...m, t, img }); await done(); return; }
+      if (await addOwn(t)) await done(); return; }
+    if (ev.target.closest('[data-reset]')) { cur = null; src = null; img = null; await done(); }
   };
 }
 
@@ -268,6 +294,7 @@ async function drawHome(msg = '') {
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
+  zoomLabel();
 }
 const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>Play</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
 function drawClass(k, msg = '') {
@@ -335,6 +362,7 @@ async function mergeTaken(k, r) {
 }
 home.onclick = async ev => {
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
+  const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
   const t = ev.target.closest('[data-class],[data-home],[data-open],[data-forget],[data-p],[data-psend],[data-pdel],[data-newp],[data-scan]'); if (!t) return;
   const D = t.dataset;
