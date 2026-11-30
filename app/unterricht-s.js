@@ -135,7 +135,7 @@ async function styleDialog() {
     <h3>Schnell: such dir einen aus</h3><div class="u-pres">${PS.PRESETS.map(sw).join('')}</div>
     <h3>Oder: deinen eigenen mit einer KI</h3>
     <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, und was auf deinem Hintergrundbild sein soll (z. B. Weltraum, Pferde, Fußball, Neon …).</li>
-      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die ganze Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>.</li></ol>
+      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Warte kurz, kopiere die ganze Antwort der KI und füge sie ganz unten ein. Dann <b>„Übernehmen“</b>. Hat die KI zwei Teile geschrieben (Farben und Bild), füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
     <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, runde Ecken, im Hintergrund Planeten und Sterne"></textarea>
     <div class="u-endbtns"><button data-prompt>Prompt kopieren</button></div><textarea id="psP" rows="4" readonly hidden></textarea>
     <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea><p class="u-err" id="psE"></p>
@@ -159,7 +159,11 @@ async function styleDialog() {
     if (ev.target.closest('[data-noimg]')) { img = null; if (cur) cur = { ...cur, bild: null }; await done(); return; }
     if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW').value), b = ev.target.closest('[data-prompt]');
       try { await navigator.clipboard.writeText(t); b.textContent = '✓ Kopiert – jetzt in die KI einfügen'; } catch (e) { const P = $('#psP'); P.hidden = false; P.value = t; P.focus(); P.select(); b.textContent = 'Markiert – jetzt kopieren'; } return; }
-    if (ev.target.closest('[data-take]')) { const t = PS.parse($('#psA').value); if (!t) { $('#psE').textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { }).'; return; }
+    if (ev.target.closest('[data-take]')) { const v = $('#psA').value, t = PS.parse(v);
+      if (!t) { const svg = PS.cleanSvg(v); // nur das Bild eingefügt (z. B. zweiter Teil der Antwort): zum aktuellen Style dazunehmen
+        if (svg) { cur = { ...(cur || PS.BASE), bild: svg }; img = null; await done(); return; }
+        $('#psE').textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { } bzw. dem <svg …>-Bild).'; return; }
+      if (!t.bild && cur?.bild) t.bild = cur.bild; // Bild schon da, jetzt nur die Farben: Bild behalten
       cur = t; if (t.bild) img = null; await done(); return; } // ein neues KI-Bild ersetzt ein eigenes Bild
     if (ev.target.closest('[data-reset]')) { cur = null; img = null; await done(); }
   };

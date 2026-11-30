@@ -78,10 +78,13 @@ export function clean(x) {
     bild: typeof x.bild === 'string' ? cleanSvg(x.bild) : null, dim: Math.max(-.7, Math.min(.7, +x.dim || 0)) };
 }
 /** JSON aus der KI-Antwort holen (auch mit ```json … ``` und Text drumherum) */
+/** typografische Anführungszeichen (manche KIs schreiben „…“ statt "…") und Kommas vor } zu gültigem JSON machen */
+const fixJson = j => j.replace(/[„“”″«»]/g, '"').replace(/[‚‘’]/g, "'").replace(/,\s*([}\]])/g, '$1');
 export function parse(text) {
   const all = String(text || ''), svg = all.match(/<svg[\s\S]*?<\/svg>/i)?.[0] || null; // SVG darf als eigener Block nach dem JSON kommen
   const s = svg && !/"bild"\s*:\s*"\s*<svg/i.test(all) ? all.replace(svg, '') : all, i = s.indexOf('{'), j = s.lastIndexOf('}'); if (i < 0 || j <= i) return null;
-  try { const x = JSON.parse(s.slice(i, j + 1)); if (svg && typeof x.bild !== 'string') x.bild = svg; return clean(x); } catch (e) { return null; }
+  let x; try { x = JSON.parse(s.slice(i, j + 1)); } catch (e) { try { x = JSON.parse(fixJson(s.slice(i, j + 1))); } catch (e2) { return null; } }
+  if (svg && typeof x.bild !== 'string') x.bild = svg; return clean(x);
 }
 /** Standard-Farben, wenn nur ein Bild gewählt wird */
 export const BASE = { name: 'Mein Bild', hintergrund: '#1d2a5c', karte: '#ffffff', text: '#18203a', akzent: '#2b46b5', ecken: 'rund', schrift: 'klar', muster: 'keins' };
@@ -105,9 +108,9 @@ export function prompt(wish) {
 
 „${String(wish || '').trim() || 'Überrasch mich mit etwas Buntem!'}“
 
-Antworte NUR mit einem JSON-Block in genau diesem Format – keine Erklärung, kein CSS, kein HTML – und danach mit einem SVG-Block für das Hintergrundbild:
+Antworte mit GENAU EINEM einzigen Codeblock (ohne Erklärung davor oder danach). Darin steht zuerst das JSON und direkt darunter, im selben Codeblock, das SVG-Hintergrundbild – so kann das Kind alles mit einem Mal kopieren:
 
-\`\`\`json
+\`\`\`
 {
   "name": "kurzer, lustiger Name für das Thema",
   "hintergrund": "#rrggbb",
@@ -118,13 +121,11 @@ Antworte NUR mit einem JSON-Block in genau diesem Format – keine Erklärung, k
   "schrift": "klar | rund | serif | kreide | marker | schreibmaschine | modern",
   "muster": "keins | punkte | streifen | karos | wellen | sterne"
 }
-\`\`\`
-
-\`\`\`svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"> … </svg>
 \`\`\`
 
 Regeln:
+- Nur EIN Codeblock, JSON und SVG zusammen darin. Im JSON nur gerade Anführungszeichen (") – keine typografischen wie „ “.
 - Alle Farben als #rrggbb (sechsstellig).
 - „hintergrund“ ist die große Fläche hinter allem, „karte“ die Fläche der Kästen mit Text, „akzent“ die Farbe der Knöpfe.
 - „text“ muss auf „karte“ sehr gut lesbar sein (Kontrast mindestens 4,5 : 1).
