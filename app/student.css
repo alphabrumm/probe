@@ -70,7 +70,8 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 .u-endbtns button[data-st="erledigt"] { background: #2f9e5b; color: #fff; border-color: #2f9e5b; }
 @media (prefers-color-scheme: dark) { .u-bc { background: #20263a; } .u-sc { background: #1d2233; border-color: #343c55; } .u-sc.arch { background: #1a1f2e; } .u-bc h3 { color: #b8c0d8; } .u-bc h3 span { background: #2c3450; } }
 /* Style Me: Knopf und Fenster */
-.u-top { display: flex; align-items: center; gap: 10px; } .u-top h1 { flex: 1; }
+.u-top { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 10px; }
+.u-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0 !important; }
 .u-style { font: 700 14px system-ui, sans-serif; border: 1px solid #cfd5e3; background: #fff; color: #2b46b5; border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .u-stylepop h3 { margin: 14px 0 6px; font-size: 15px; }
 .u-stylepop textarea { width: 100%; box-sizing: border-box; font: 15px/1.4 system-ui, sans-serif; border: 1px solid #cfd5e3; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }

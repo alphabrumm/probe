@@ -117,7 +117,7 @@ async function joinFromHash() {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<div class="u-top"><h1><img src="app/pf-icon.svg" alt="">PathFinder Play</h1><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style Me</button></div>';
+const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -130,7 +130,7 @@ async function styleDialog() {
   let { t: cur, img } = await styleNow();
   const box = document.createElement('div'); box.className = 'u-endbox u-solpop u-stylepop';
   const sw = t => `<button class="u-pre" data-pre="${esc(t.name)}" style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>`;
-  box.innerHTML = `<div class="u-endin"><h2>🎨 Style Me</h2>
+  box.innerHTML = `<div class="u-endin"><h2>🎨 Style</h2>
     <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Dein Style bleibt nur auf diesem iPad.</p>
     <h3>Schnell: such dir einen aus</h3><div class="u-pres">${PS.PRESETS.map(sw).join('')}</div>
     <h3>Oder: deinen eigenen mit einer KI</h3>
