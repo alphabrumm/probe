@@ -277,7 +277,12 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   Karteikarte zur Quellenkritik, Aussage aus Bausteinen), **Mathe-Skillbox** (Umstellen, Funktionen, Ableiten, Integrieren),
   **Sprach-Werkstatt** (`apps/sprachwerkstatt.html`, Englisch/Französisch/Spanisch/Italienisch: Vokabeln mit Karten, Schreiben und Hören, Sätze bauen,
   Lücken, Hörtext mit der Stimme des iPads samt Fragen und Diktat, Nachsprechen mit eigener Aufnahme, Schreiben mit Checkliste, Sprachmittlung;
-  Vorlesen und Aufnehmen über den Player – die Aufnahme bleibt im Arbeitsspeicher, nichts wird gespeichert; keine Aussprache-Bewertung) und
+  Vorlesen und Aufnehmen über den Player – die Aufnahme bleibt im Arbeitsspeicher, nichts wird gespeichert; keine Aussprache-Bewertung, weil
+  ein Test mit Vosk im Browser auch schlechte Aussprache als richtig erkannte),
+  **Podcast-Studio** (`apps/podcaststudio.html`, alle Fächer: Skript mit Rollen, Jingle aus 16 selbst erzeugten Klängen, drei Spuren, Schnitt, Effekte,
+  Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
+  Abgabelink aus der Vorlage über eine Leiste von Play; Aufnahmen NUR im Speicher von Play auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
+  und Öffnen, Hinweis darauf bei jedem Start) und
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
   mit `node tools/build-inspector.js` → `inspector/app.html`, für ein Update einfach hierher kopieren) – jede mit eigenem Design, Deko und Demo.
   Eingebaute Apps reisen in Lernpfaden und Prüfungen nur als Verweis auf ihre Datei (`fileAppHtml`), sonst sprengen große Apps die
