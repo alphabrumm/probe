@@ -144,7 +144,7 @@ async function seed(H) {
   }
   const PA = await import('./papps.js'), C = await PA.loadApps(H), app = id => C.apps.find(a => a.id === id);
   const units = [
-    ['Physik', 'lernpfad', await parse(PHYSIK_LP)], ['Physik', 'challenge', await parse(PHYSIK_CH)], ['Mathematik', 'challenge', await parse(MATHE_CH)],
+    ['Physik', 'lernpfad', await parse(PHYSIK_LP)], ['Mathematik', 'challenge', await parse(MATHE_CH)],
   ];
   for (const [fach, id] of [['Englisch', 'sprachwerkstatt'], ['Deutsch', 'podcaststudio']]) {
     const a = app(id); if (!a) continue;
@@ -165,7 +165,23 @@ async function seed(H) {
     try { await api('ut_edit', { unit: lp.id, sid: anna.sid, op: 'comments', comments_enc: await K.sealExamDoc(lp.c.k, { list: [
       { id: rid(), t: 'Starke Sortierung in Station 1! Schau dir bei den Feldlinien noch einmal an, in welche Richtung sie außerhalb des Magneten laufen.', at: Date.now() - 3600e3 }] }) }); } catch (e) { }
   }
+  try { await solTask(H, sj, keys.get('Physik')?.id); } catch (e) { console.warn('SOL-Auftrag mit Challenge:', e); }
   return true;
+}
+
+/** SOL-Auftrag im Lernplan 7d mit angehängter Challenge (Physik): zeigt, dass Aufträge digitale Aufgaben mit Abgabe tragen können */
+async function solTask(H, sj, kursId) {
+  const { api, K } = H; if (!kursId) return;
+  const P = (await api('sol_list', { schuljahr: sj })).items.find(p => p.name.toLowerCase() === '7d'); if (!P) return;
+  let G = await api('sol_get', { id: P.id }), l = G.members.find(m => m.self)?.links.find(x => x.kurs_id === kursId);
+  if (!l) { await api('sol_join', { id: P.id, kurs_id: kursId, fach: '', sids: null }); G = await api('sol_get', { id: P.id }); l = G.members.find(m => m.self)?.links.find(x => x.kurs_id === kursId); }
+  if (!l) return;
+  const tk = await (await import('./sol.js')).teacherKey(H); if (!tk) return;
+  const k = (await K.openExamDoc(tk, G.sol_key_tk)).k, sids = (await loadClass(H, P.id)).roster.map(r => r.sid);
+  const doc = { ...(await parse(PHYSIK_CH)), id: 'u-' + rid() + rid() }, x = new Date(); x.setDate(x.getDate() + 2); x.setHours(8, 0, 0, 0);
+  await api('sol_task_save', { id: P.id, link_id: l.id, targets: sids, due: Math.round(x.getTime() / 1000), minutes: 15, late_ok: false,
+    unit: { title: 'Magnet-Profi', form: 'challenge', doc_enc: await K.sealExamDoc(k, doc) },
+    data_enc: await K.sealExamDoc(k, { t: 'Magnet-Profi: Wiederholung', x: 'Bearbeite die Challenge „Magnet-Profi“ und gib sie ab – sie bereitet dich auf die Kurzarbeit vor.', f: 'Physik', l: [] }) });
 }
 
 /** Einmal-Kopplung für Anna in einer Klasse bzw. einem Lernplan (wie der QR-Code der Lehrkraft) */

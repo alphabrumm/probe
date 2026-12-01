@@ -264,7 +264,7 @@ function solCol(t, now) { if (t.state === 'erledigt') return 'arch'; if (t.due *
 function solCard(k, t, now) {
   const d = SOLD.get(`${k.c}:${t.id}:${t.updated}`) || {}, over = t.due * 1000 < now, done = t.state === 'erledigt', lost = !done && over && !t.late_ok;
   const badge = done ? (t.at > t.due ? `<span class="u-sb late">✓ ${fmtLate(t.at - t.due)}</span>` : '<span class="u-sb ok">✓ erledigt</span>') : lost ? '<span class="u-sb bad">nicht erledigt</span>' : over ? '<span class="u-sb bad">überfällig</span>' : '';
-  return `<button class="u-sc${done || lost ? ' arch' : ''}" data-sol="${k.c}:${t.id}">${fachTag(d.f)}<b>${esc(d.t || 'Auftrag')}</b>${t.unit ? '<span class="u-sb">▶ Lernpfad</span>' : ''}<span class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min</span>${badge}</button>`;
+  return `<button class="u-sc${done || lost ? ' arch' : ''}" data-sol="${k.c}:${t.id}">${fachTag(d.f)}<b>${esc(d.t || 'Auftrag')}</b>${t.unit ? `<span class="u-sb">▶ ${[...(INFO.get(k.c)?.units || []), ...(INFO.get(k.c)?.ended || [])].find(u => u.id === t.unit)?.form === 'challenge' ? 'Challenge' : 'Lernpfad'}</span>` : ''}<span class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · ~${t.minutes} min</span>${badge}</button>`;
 }
 function solBoard(k) {
   const I = INFO.get(k.c), T = I?.sol || [], now = solNow(I), col = c => T.filter(t => solCol(t, now) === c);

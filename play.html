@@ -73,6 +73,10 @@
   .u-lk .ic { width: 22px; height: 22px; }
   html.ps-on .u-lk { background: var(--ps-card); color: var(--ps-acc); border-color: var(--ps-line); }
   @media (prefers-color-scheme: dark) { .u-lk { background: #242a3d; border-color: #343c55; color: #9db0ff; } }
+  /* auf den Kacheln nur das Icon (Tippfläche bleibt 44 px) */
+  .u-tlinks:not(.big) { gap: 0; top: 4px; right: 4px; }
+  .u-tlinks:not(.big) .u-lk, html.ps-on .u-tlinks:not(.big) .u-lk { background: transparent; border-color: transparent; padding: 0; }
+  .u-tlinks:not(.big) .u-lk:active { opacity: .55; }
   .u-tile .u-tk { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #667; } .u-tile b { font-size: 19px; } .u-tile .help { color: #667; font-size: 13px; }
   .u-dots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; font-size: 13px; }
   .u-back { border: 0; background: none; color: #2b46b5; font: 600 16px system-ui, sans-serif; padding: 6px 0; cursor: pointer; }
