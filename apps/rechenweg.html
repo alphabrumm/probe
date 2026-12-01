@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rechenweg</title>
+<!-- Erzeugt mit tools/build-rechenweg.mjs aus vendor/pathfinder/core/pfrwcore.js und pfrechenweg.js – nicht von Hand ändern. -->
+<script type="application/json" id="probe-app">
+{
+ "name": "Rechenweg",
+ "icon": "🧮",
+ "beschreibung": "Rechenwege Zeile für Zeile notieren, ohne abzuschreiben: Gleichungen umformen (Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten, zusammenfassen), Gegeben/Gesucht als Chips, Formeln aus der Aufgabe oder der Sammlung, Werte einsetzen, Formel in Formel einsetzen, Einheiten umrechnen. Drei Stufen der Führung: geführt, halb, frei. Dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben.",
+ "fach": "Mathematik, Physik, Chemie, Informatik, Natur und Technik",
+ "jg": "5-13",
+ "version": "1",
+ "summary": "Anteil der erfüllten Bedingungen der geöffneten Aufgabe (Ergebnis erreicht, Zeilen, Gegeben)",
+ "layout": "geteilt",
+ "events": [
+  {
+   "name": "term-gezogen",
+   "text": "einen Term über das Gleichheitszeichen auf die andere Seite gezogen"
+  },
+  {
+   "name": "operation",
+   "text": "eine Operation auf beiden Seiten ausgeführt (+, −, ·, :, Quadrat, Wurzel)"
+  },
+  {
+   "name": "zusammengefasst",
+   "text": "Terme zusammengefasst oder ausgerechnet"
+  },
+  {
+   "name": "zeile-richtig",
+   "text": "eine selbst geschriebene Zeile passt zur vorigen (Führung „frei“)"
+  },
+  {
+   "name": "gegeben-notiert",
+   "text": "eine gegebene Größe notiert"
+  },
+  {
+   "name": "gesucht-notiert",
+   "text": "die gesuchte Größe notiert"
+  },
+  {
+   "name": "formel-gewaehlt",
+   "text": "eine Formel aus der Aufgabe oder der Sammlung in den Rechenweg geholt"
+  },
+  {
+   "name": "werte-eingesetzt",
+   "text": "gegebene Werte in eine Gleichung eingesetzt"
+  },
+  {
+   "name": "formel-eingesetzt",
+   "text": "eine Variable durch eine andere Formel oder Zeile ersetzt (auch Gleichsetzen)"
+  },
+  {
+   "name": "einheit-umgerechnet",
+   "text": "ein Ergebnis in eine andere Einheit umgerechnet"
+  }
+ ],
+ "regeln": "Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Führung „geführt“: Term mit dem Finger über das Gleichheitszeichen ziehen oder Rechenzeichen wählen, die App rechnet sofort aus; „Vereinfachen“ multipliziert aus und fasst zusammen. Führung „halb“: dieselben Gesten, aber das Zusammenfassen und Ausrechnen tippen die Schüler selbst ein (die App prüft es). Führung „frei“: keine Gesten, die Schüler schreiben jede Zeile mit der Formel-Tastatur; die App zeigt nur, ob die Zeile zu einer früheren passt (Haken, Kreuz oder Warnung, wenn eine Lösung verloren geht). Mit Führung schlägt die App Zahlen mit Einheit aus dem Aufgabentext („text:“) als gegebene Größen vor. Einheiten rechnen mit (120 m : 8 s = 15 m/s; Umrechnen z. B. in km/h, N, kJ). Kann: lineare Gleichungen, Klammern, Brüche, Formeln mit Produkten, Quotienten, Quadraten und Wurzeln, Formel in Formel einsetzen. Kann nicht: quadratische Gleichungen per Geste lösen (nur prüfen), Gleichungssysteme, Trigonometrie, Ungleichungen, Funktionsgraphen. Kein Prüfungsmodus. Aufgaben so stellen, dass das Ergebnis eine Zahl (mit Einheit) ist, und im Aufgabentext sagen, welche Handgriffe geübt werden.",
+ "vorlagen": "Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).",
+ "vorlageBeispiel": "führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t",
+ "pruefung": "Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).",
+ "pruefungBeispiel": "ergebnis: t = 16 s; gegeben: 2",
+ "pruefungsmodus": false,
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#f2f3fb",
+    "flaeche": "#ffffff",
+    "schrift": "#1c1f2e",
+    "linien": "#d9dcea",
+    "akzent1": "#4f46e5",
+    "akzent2": "#0e7490",
+    "knoepfe": "#4f46e5",
+    "kopf": [
+     "#312e81",
+     "#4f46e5",
+     "#0e7490"
+    ],
+    "kopfschrift": "#ffffff"
+   },
+   "dunkel": {
+    "hintergrund": "#11131c",
+    "flaeche": "#1b1e2b",
+    "schrift": "#e8eaf4",
+    "linien": "#313650",
+    "akzent1": "#a5b4fc",
+    "akzent2": "#67e8f9",
+    "knoepfe": "#6366f1",
+    "kopf": [
+     "#1e1b4b",
+     "#3730a3",
+     "#155e75"
+    ],
+    "kopfschrift": "#ffffff"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "rund, Schatten, Fläche",
+  "knoepfe": "Pille, gefüllt",
+  "schrift": "schlicht",
+  "trenner": "Linie",
+  "muster": "Karo",
+  "deko": "Karopapier-Zettel mit Rechenzeilen, ein Bleistift, ein Gleichheitszeichen und kleine Pfeile, die einen Term auf die andere Seite tragen – in Indigo, Petrol und Gelb"
+ },
+ "demo": "# Demo: Rechenweg\nUntertitel: Rechenwege notieren, ohne jede Zeile neu zu schreiben\nArt: Lernpfad\nKopfzeile: probe-App · Mathematik und Physik\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Drei Stufen | Wie viel hilft dir die App?\nStations-Deko: anhang:stift | rechts\nLinks ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du formst um, statt abzuschreiben. Wie viel die App dabei übernimmt, stellt deine Lehrkraft ein. Hier probierst du alle drei Stufen an fast derselben Gleichung aus:\n\n- **Geführt:** Du entscheidest den Schritt, die App rechnet ihn aus.\n- **Halb:** Die App formt um, das Ausrechnen übernimmst du.\n- **Frei:** Du schreibst jede Zeile selbst, die App prüft nur.\n\n### App-Aufgabe: Geführt – du entscheidest, die App rechnet\nLöse $2x + 6 = 14$. Leg den Finger auf die **6** und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).\n```vorlage\nführung: geführt\nstart: 2x + 6 = 14\ngesucht: x\n```\nPrüfung: ergebnis: x = 4\nTipp: Erst der Summand (die 6), dann der Faktor (die 2). Mit dem Pfeil unten links nimmst du einen Schritt zurück.\nXP: 10\n\n### App-Aufgabe: Halb – du rechnest selbst aus\nLöse $3x + 4 = 19$. Zieh die 4 hinüber – rechts steht jetzt „19 − 4“. Tippe die **19** und die **4** an, dann auf **Zusammenfassen** und gib das Ergebnis ein. Nach dem Teilen machst du es genauso.\n```vorlage\nführung: halb\nstart: 3x + 4 = 19\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nTipp: Einen ganzen Bruch wählst du aus, indem du zweimal auf dieselbe Stelle tippst.\nXP: 10\n\n### App-Aufgabe: Frei – du schreibst jede Zeile\nLöse $5x - 3 = 12$. Tippe auf **Nächste Zeile**: Die Gleichung steht zum Ändern bereit. Lösche, was wegfällt, und schreib die umgeformte Gleichung. Ein grüner Haken zeigt, dass die Zeile zur vorigen passt.\n```vorlage\nführung: frei\nstart: 5x - 3 = 12\ngesucht: x\n```\nPrüfung: ergebnis: x = 3\nTipp: Zum Beispiel erst „5x = 15“, dann „x = 3“. Die Variable x findest du über der Tastatur.\nXP: 10\n\n## Station: Handgriffe | Was du im Rechenweg tun kannst\nStations-Deko: anhang:stift | links\nJetzt übst du jeden Handgriff einzeln. Die Knöpfe findest du unter dem Rechenweg.\n\n### App-Aufgabe: Einen Term hinüberziehen\nLeg den Finger auf die **7** und zieh sie über das Gleichheitszeichen nach rechts. Lass los, sobald die rechte Seite aufleuchtet.\n```vorlage\nführung: geführt\nstart: x + 7 = 10\n```\nEreignis: term-gezogen\nTipp: Aus „+ 7“ wird auf der anderen Seite „− 7“. Das steht auch als Vermerk am Rand.\nXP: 5\n\n### App-Aufgabe: Auf beiden Seiten rechnen\nStatt zu ziehen, kannst du sagen, was auf beiden Seiten geschehen soll: Tippe unten auf **−**, gib 2 ein und bestätige mit dem grünen Haken.\n```vorlage\nführung: halb\nstart: x/4 + 2 = 5\n```\nEreignis: operation\nXP: 5\n\n### App-Aufgabe: Zusammenfassen\nLinks steht „+ 2 − 2“. Tippe die beiden Zweien an – sie werden gelb. Tippe dann auf **Zusammenfassen** und gib ein, was herauskommt.\n```vorlage\nführung: halb\nstart: x + 2 - 2 = 5 - 2\n```\nEreignis: zusammengefasst\nTipp: 2 − 2 ist 0. Eine ganze Seite wählst du aus, indem du zweimal auf dieselbe Stelle tippst.\nXP: 5\n\n### App-Aufgabe: Eine Zeile selbst schreiben\nTippe auf **Nächste Zeile**. Die Gleichung steht zum Ändern bereit: Lösche sie mit der Rücktaste und schreib $x = 5$. Der grüne Haken zeigt, dass deine Zeile zur vorigen passt.\n```vorlage\nführung: frei\nstart: 2x = 10\n```\nEreignis: zeile-richtig\nTipp: Das x findest du in der Reihe über den Zahlen, das Gleichheitszeichen unten rechts.\nXP: 5\n\n### App-Aufgabe: Klammer auflösen\nLöse $2(x + 3) = 16$. Tippe zweimal auf die linke Seite, bis sie ganz markiert ist, und dann auf **Vereinfachen** – die App multipliziert aus. Danach wie gewohnt.\n```vorlage\nführung: geführt\nstart: 2(x + 3) = 16\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nXP: 10\n\n## Station: Physik | Gegeben, gesucht, Formel\nStations-Deko: anhang:stift | rechts\nBei Sachaufgaben notierst du zuerst, was **gegeben** und was **gesucht** ist. Dann wählst du eine **Formel**, stellst sie um und setzt die Werte ein. Auch hier gibt es die drei Stufen.\n\n### App-Aufgabe: Gegeben und gesucht notieren\nEin Radfahrer fährt 120 m in 8 s. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe einen Vorschlag an, gib den Buchstaben der Größe ein (s für die Strecke, t für die Zeit) und bestätige. Mit dem **+** bei „Gesucht“ trägst du v ein.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\n```\nEreignis: gegeben-notiert\nAnzahl: 2\nTipp: Ohne Vorschlag geht es über das + bei „Gegeben“: Größe, Gleichheitszeichen, Zahl und dann die Taste „Einheit“.\nXP: 5\n\n### App-Aufgabe: Eine Formel holen\nTippe bei „Formeln“ auf **Sammlung** und wähle die Formel für die Geschwindigkeit. Sie erscheint als erste Zeile im Rechenweg.\n```vorlage\nführung: geführt\nfach: Physik\njg: 8\n```\nEreignis: formel-gewaehlt\nXP: 5\n\n### App-Aufgabe: Geführt – vom Text zum Ergebnis\nEin Radfahrer fährt 120 m in 8 s. Wie schnell ist er?\n1. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe sie an und gib an, welche Größe das ist (s und t).\n2. Tippe die Formel $v = \\frac{s}{t}$ an.\n3. **Werte einsetzen**, dann **Vereinfachen**.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\ngesucht: v in m/s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: v = 15 m/s; gegeben: 2\nTipp: Die gesuchte Größe v ist schon eingetragen. Buchstaben findest du auf der Tastatur unter „abc“.\nXP: 15\n\n### App-Aufgabe: Halb – umstellen und selbst rechnen\nEin Zug fährt mit 25 m/s. Wie lange braucht er für 400 m? Die Größen sind schon notiert.\n1. Tippe die Formel an und stelle sie nach **t** um: Zieh erst t, dann v auf die andere Seite.\n2. **Werte einsetzen**.\n3. Tippe zweimal auf die rechte Seite, dann **Zusammenfassen**. Gib die Zahl ein und wähle über **Einheit** die Sekunde.\n```vorlage\nführung: halb\nfach: Physik\ngegeben: v = 25 m/s; s = 400 m\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: t = 16 s\nTipp: Nach dem Umstellen steht da „t = s/v“. Steht t rechts, tauschst du die Seiten mit dem Doppelpfeil.\nXP: 15\n\n### App-Aufgabe: Frei – alles selbst\nEin Auto fährt 3,5 s lang mit 20 m/s. Wie weit kommt es? Notiere Gegeben mit dem **+**, hol dir die Formel und schreib die Zeilen selbst. Gegebene Werte fügst du beim Schreiben ein, indem du ihren Chip antippst.\n```vorlage\nführung: frei\nfach: Physik\ngesucht: s in m\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: s = 70 m\nTipp: Eine mögliche Folge: „s = v·t“, dann „s = 20 m/s · 3,5 s“, dann „s = 70 m“.\nXP: 20\n\n## Station: Noch mehr | Einheiten und verbundene Formeln\nStations-Deko: anhang:stift | links\n\n### App-Aufgabe: Einheit umrechnen\nTippe das Ergebnis **8 m/s** an, dann auf **Einheit** und wähle km/h.\n```vorlage\nführung: geführt\nfach: Physik\nstart: v = 8 m/s\n```\nEreignis: einheit-umgerechnet\nXP: 5\n\n### App-Aufgabe: Eine Formel in eine andere einsetzen\nTippe $F = m \\cdot a$ an. Tippe in der Zeile auf das **a** und dann auf **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.\n```vorlage\nführung: geführt\nfach: Physik\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nEreignis: formel-eingesetzt\nXP: 5\n\n### App-Aufgabe: Alles zusammen – die Kraft\nEin Auto (1200 kg) wird in 5 s um 10 m/s schneller. Welche Kraft wirkt? Setze wie eben die Formel für a ein, dann **Werte einsetzen**, **Vereinfachen** und über **Einheit** in N umrechnen.\n```vorlage\nführung: geführt\nfach: Physik\ngegeben: m = 1200 kg; Δv = 10 m/s; Δt = 5 s\ngesucht: F in N\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nPrüfung: ergebnis: F = 2400 N\nTipp: Nach dem Vereinfachen steht da „2400 kg·m/s²“ – das ist dasselbe wie 2400 N.\nXP: 20\n\n### Quiz\n? Bei welcher Stufe musst du nach dem Hinüberziehen selbst ausrechnen?\n[ ] geführt\n[x] halb\n[ ] frei // bei „frei“ schreibst du die ganze Zeile selbst – gezogen wird dort nicht\n\n### Quiz\n? Was bedeutet der Vermerk „| : 3“ am Rand einer Zeile?\n[x] Beide Seiten wurden durch 3 geteilt.\n[ ] Die Zeile ist die dritte.\n[ ] Es fehlen noch 3 Schritte.\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"36\" fill=\"#e0e7ff\"/><rect x=\"26\" y=\"40\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"84\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"128\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#4f46e5\" stroke-width=\"6\"/><path d=\"M42 57h30M82 52v10M77 57h10M97 57h18M125 53h12M125 61h12M147 57h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M42 101h30M125 97h12M125 105h12M147 101h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M52 145h14M125 141h12M125 149h12M147 145h8\" stroke=\"#0e7490\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M104 66c20 8 22 22 6 30\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 9\"/><circle cx=\"104\" cy=\"57\" r=\"9\" fill=\"#fde68a\" stroke=\"#f59e0b\" stroke-width=\"4\"/><\/svg>\nstift: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v120\" stroke=\"#a5b4fc\" stroke-width=\"3\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"110\" rx=\"4\" fill=\"#6366f1\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"18\" rx=\"4\" fill=\"#f9a8d4\"/><path d=\"M28 230h24l-12 34z\" fill=\"#fcd34d\"/><path d=\"M36 252h8l-4 12z\" fill=\"#312e81\"/><\/svg>\n"
+}
+</script>
+<style>
+  :root { --bg: #f2f3fb; --card: #fff; --ink: #1c1f2e; --ink2: #5a6078; --line: #d9dcea; --acc: #4f46e5; --ok: #15803d; --okbg: #dcfce7; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #11131c; --card: #1b1e2b; --ink: #e8eaf4; --ink2: #a3a9c2; --line: #313650; --acc: #a5b4fc; --ok: #4ade80; --okbg: #14331f; } }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.4 -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+  #hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px 6px 12px; background: linear-gradient(110deg, #312e81, #4f46e5 55%, #0e7490); color: #fff; }
+  #hd svg { width: 22px; height: 22px; flex: none; }
+  #hd h1 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  #hd .sp { flex: 1; }
+  .badge { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.2); white-space: nowrap; }
+  .seg { display: inline-flex; border-radius: 999px; background: rgba(255,255,255,.16); padding: 3px; }
+  .seg button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #fff; color: #312e81; }
+  .hb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  @media (max-width: 520px) { .hb span { display: none; } }
+  #ziele { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  #ziele b { margin-right: 4px; }
+  .cond { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 6px; border-radius: 999px; background: var(--bg); color: var(--ink2); font-weight: 600; }
+  .cond svg { width: 16px; height: 16px; } .cond.ok { background: var(--okbg); color: var(--ok); }
+  #mount { position: relative; flex: 1; min-height: 0; }
+  .modal { position: fixed; inset: 0; z-index: 2000; background: rgba(10, 12, 30, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal .box { background: var(--card); color: var(--ink); border-radius: 16px; padding: 18px; max-width: 400px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .modal h3 { margin: 0 0 6px; } .modal p { margin: 0 0 14px; color: var(--ink2); }
+  .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { min-height: 44px; padding: 6px 16px; border-radius: 12px; border: 2px solid #4f46e5; background: var(--card); color: var(--ink); font-weight: 700; cursor: pointer; }
+  .btn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<div id="ziele" hidden></div>
+<main id="mount"></main>
+<script>
+const RWK = (() => {
+'use strict';
+/* PathFinder – Rechenkern für den „Rechenweg“ (ohne DOM, auch in Node testbar).
+   Terme als Baum, exakte Bruchrechnung, Vereinfachen über Polynome, Einheiten, Äquivalenz zweier Gleichungen,
+   Umformungen (Term/Faktor auf die andere Seite, Operation auf beiden Seiten, Einsetzen) und die Darstellung als HTML.
+   Knoten: {t:'n',r,ap?} Zahl · {t:'v',n} Variable · {t:'U',f:[[Einheit,Exp]]} Einheit · {t:'+',a} · {t:'*',a} · {t:'neg',x}
+           {t:'/',n,d,inl?} Bruch (inl: mit „:“ geschrieben) · {t:'^',b,e} · {t:'sqrt',x} */
+
+/* ================= Brüche (BigInt) ================= */
+const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+const R = (p, q = 1n) => { p = BigInt(p); q = BigInt(q); if (q === 0n) throw new Error('Division durch 0'); if (q < 0n) { p = -p; q = -q; } const g = gcd(p, q) || 1n; return { p: p / g, q: q / g }; };
+const R0 = R(0), R1 = R(1);
+const rAdd = (a, b) => R(a.p * b.q + b.p * a.q, a.q * b.q), rMul = (a, b) => R(a.p * b.p, a.q * b.q), rNeg = a => ({ p: -a.p, q: a.q });
+const rDiv = (a, b) => R(a.p * b.q, a.q * b.p), rEq = (a, b) => a.p === b.p && a.q === b.q, rIsZero = a => a.p === 0n, rIsOne = a => a.p === 1n && a.q === 1n;
+const rAbs = a => (a.p < 0n ? rNeg(a) : a), rSign = a => (a.p < 0n ? -1 : a.p > 0n ? 1 : 0);
+const rNum = a => { const s = a.p < 0n ? -1 : 1, p = a.p < 0n ? -a.p : a.p; const ip = p / a.q, rest = p % a.q; return s * (Number(ip) + Number(rest) / Number(a.q)); };
+const rPowInt = (a, k) => { let out = R1; const base = k < 0 ? rDiv(R1, a) : a; for (let i = 0; i < Math.abs(k); i++) out = rMul(out, base); return out; };
+/** „12,5“, „0.25“, „3e8“ → Bruch */
+function rParse(s) {
+  const m = String(s).trim().replace(',', '.').match(/^(-?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i); if (!m || (!m[2] && !m[3])) throw new Error('Das ist keine Zahl: ' + s);
+  const dec = m[3] || ''; let r = R(BigInt((m[2] || '0') + dec), 10n ** BigInt(dec.length)); if (m[1]) r = rNeg(r);
+  const e = +(m[4] || 0); return e ? rMul(r, rPowInt(R(10), e)) : r;
+}
+const rFloat = x => { if (!isFinite(x)) throw new Error('Das lässt sich nicht berechnen'); return rParse(x.toPrecision(12).replace(/\.?0+(e|$)/, '$1')); };
+const isqrt = n => { if (n < 0n) return null; if (n < 2n) return n; let x = BigInt(Math.floor(Math.sqrt(Number(n)))); while (x * x > n) x--; while ((x + 1n) * (x + 1n) <= n) x++; return x * x === n ? x : null; };
+const rSqrt = a => { if (a.p < 0n) return null; const p = isqrt(a.p), q = isqrt(a.q); return p !== null && q !== null ? R(p, q) : null; };
+/** endet die Dezimalzahl nach höchstens k Stellen? */
+const decPlaces = a => { let q = a.q, k = 0; while (q % 10n === 0n) { q /= 10n; k++; } let k2 = 0, k5 = 0; while (q % 2n === 0n) { q /= 2n; k2++; } while (q % 5n === 0n) { q /= 5n; k5++; } return q === 1n ? k + Math.max(k2, k5) : -1; };
+
+/* ================= Knoten ================= */
+const N = (r, ap) => ({ t: 'n', r: typeof r === 'object' && r && 'p' in r ? r : typeof r === 'number' && !Number.isInteger(r) ? rFloat(r) : R(r), ...(ap ? { ap: 1 } : {}) });
+const V = n => ({ t: 'v', n });
+const U = f => ({ t: 'U', f });
+const neg = x => (x.t === 'neg' ? x.x : x.t === 'n' && x.r.p < 0n ? N(rNeg(x.r), x.ap) : { t: 'neg', x });
+const frac = (n, d, inl) => ({ t: '/', n, d, ...(inl ? { inl: 1 } : {}) });
+const pow = (b, e) => ({ t: '^', b, e });
+const sqrt = x => ({ t: 'sqrt', x });
+const add = a => { const L = []; for (const x of a) { if (x.t === '+') L.push(...x.a); else L.push(x); } return L.length === 1 ? L[0] : { t: '+', a: L }; };
+const mul = a => { const L = []; for (const x of a) { if (x.t === '*' && !x.q) L.push(...x.a); else L.push(x); } return L.length === 1 ? L[0] : { t: '*', a: L }; };
+/** Größe: Zahl mit Einheit – bleibt in Produkten als ein Stück zusammen */
+const qty = (n, u) => ({ t: '*', a: [n, u], q: 1 });
+const isQ = x => x.t === '*' && x.q;
+const kids = x => (x.t === '+' || x.t === '*' ? x.a : x.t === 'neg' || x.t === 'sqrt' ? [x.x] : x.t === '/' ? [x.n, x.d] : x.t === '^' ? [x.b, x.e] : []);
+const withKids = (x, k) => (x.t === '+' ? add(k) : x.t === '*' ? (x.q && k.length === 2 && k[1].t === 'U' ? qty(k[0], k[1]) : mul(k)) : x.t === 'neg' ? neg(k[0]) : x.t === 'sqrt' ? sqrt(k[0]) : x.t === '/' ? frac(k[0], k[1], x.inl) : x.t === '^' ? pow(k[0], k[1]) : x);
+const clone = x => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? { $b: v.toString() } : v)), (k, v) => (v && typeof v === 'object' && '$b' in v ? BigInt(v.$b) : v));
+/** Baum ↔ JSON (BigInt als Text) – für den gespeicherten Stand */
+const pack = x => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? v.toString() + 'n' : v)));
+const unpack = x => JSON.parse(JSON.stringify(x), (k, v) => (typeof v === 'string' && /^-?\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v));
+const getAt = (x, path) => { for (const i of path) { x = kids(x)[i]; if (!x) return null; } return x; };
+function setAt(x, path, y) { if (!path.length) return y; const k = kids(x).slice(); k[path[0]] = setAt(k[path[0]], path.slice(1), y); return withKids(x, k); }
+const walk = (x, fn) => { fn(x); kids(x).forEach(k => walk(k, fn)); };
+const varsOf = x => { const s = new Set(); walk(x, n => { if (n.t === 'v') s.add(n.n); }); return [...s]; };
+const hasUnits = x => { let u = false; walk(x, n => { if (n.t === 'U') u = true; }); return u; };
+const mapTree = (x, fn) => { const y = fn(x); if (y) return y; const k = kids(x); return k.length ? withKids(x, k.map(c => mapTree(c, fn))) : x; };
+/** Variable überall durch einen Term ersetzen */
+const substitute = (x, name, expr) => mapTree(x, n => (n.t === 'v' && n.n === name ? clone(expr) : null));
+
+/* ================= Einheiten ================= */
+const B = (f, m = 0, kg = 0, s = 0, A = 0, K = 0, mol = 0) => ({ f, b: { m, kg, s, A, K, mol } });
+const UNITS = {
+  m: B(1, 1), km: B(1000, 1), dm: B(.1, 1), cm: B(.01, 1), mm: B(.001, 1), 'µm': B(1e-6, 1), nm: B(1e-9, 1),
+  s: B(1, 0, 0, 1), ms: B(.001, 0, 0, 1), min: B(60, 0, 0, 1), h: B(3600, 0, 0, 1), d: B(86400, 0, 0, 1),
+  kg: B(1, 0, 1), g: B(.001, 0, 1), mg: B(1e-6, 0, 1), t: B(1000, 0, 1),
+  N: B(1, 1, 1, -2), kN: B(1000, 1, 1, -2), J: B(1, 2, 1, -2), kJ: B(1000, 2, 1, -2), MJ: B(1e6, 2, 1, -2), Wh: B(3600, 2, 1, -2), kWh: B(3.6e6, 2, 1, -2),
+  W: B(1, 2, 1, -3), kW: B(1000, 2, 1, -3), MW: B(1e6, 2, 1, -3), Pa: B(1, -1, 1, -2), hPa: B(100, -1, 1, -2), bar: B(1e5, -1, 1, -2),
+  A: B(1, 0, 0, 0, 1), mA: B(.001, 0, 0, 0, 1), V: B(1, 2, 1, -3, -1), mV: B(.001, 2, 1, -3, -1), kV: B(1000, 2, 1, -3, -1),
+  'Ω': B(1, 2, 1, -3, -2), 'kΩ': B(1000, 2, 1, -3, -2), C: B(1, 0, 0, 1, 1), Hz: B(1, 0, 0, -1), l: B(.001, 3), ml: B(1e-6, 3),
+  K: B(1, 0, 0, 0, 0, 1), mol: B(1, 0, 0, 0, 0, 0, 1), '%': B(.01), '°': B(Math.PI / 180),
+};
+/** häufige Einheiten für Auswahl und Umrechnen */
+const UNIT_LIST = ['m', 'km', 'cm', 'mm', 'dm', 's', 'min', 'h', 'kg', 'g', 't', 'm/s', 'km/h', 'm/s²', 'N', 'kN', 'J', 'kJ', 'kWh', 'W', 'kW', 'Pa', 'hPa', 'bar', 'V', 'A', 'mA', 'Ω', 'C', 'Hz',
+  'm²', 'cm²', 'dm²', 'km²', 'm³', 'cm³', 'dm³', 'l', 'ml', 'kg/m³', 'g/cm³', 'N/kg', 'N/m', 'N/cm', 'J/kg', 'Nm', '%', 'K', 'mol'];
+const SUP = { '²': 2, '³': 3, '⁴': 4 };
+/** „km/h“, „m/s²“, „kg*m/s^2“, „Nm“, „J/(kg*K)“ → Einheiten-Knoten (null, wenn unbekannt) */
+function parseUnit(s) {
+  s = String(s || '').trim().replace(/\s+/g, '').replace(/μ/g, 'µ').replace(/Ohm/gi, 'Ω'); if (!s) return null;
+  const parts = s.split('/'), f = [];
+  for (let i = 0; i < parts.length; i++) {
+    for (let tok of parts[i].replace(/[()]/g, '').split(/[*·]/)) {
+      if (!tok || tok === '1') continue; let e = 1; const m = tok.match(/^(.*?)(?:\^(-?\d+)|([²³⁴]))$/); if (m) { tok = m[1]; e = m[2] ? +m[2] : SUP[m[3]]; }
+      const names = UNITS[tok] ? [tok] : tok === 'Nm' ? ['N', 'm'] : tok === 'Ws' ? ['W', 's'] : tok === 'As' ? ['A', 's'] : null; if (!names) return null;
+      for (const n of names) { const old = f.find(x => x[0] === n), d = (i ? -1 : 1) * e; if (old) old[1] += d; else f.push([n, d]); }
+    }
+  }
+  const g = f.filter(x => x[1]); return g.length ? U(g) : null;
+}
+const unitText = f => { const e = k => (k === 1 ? '' : k === 2 ? '²' : k === 3 ? '³' : '^' + k); const up = f.filter(x => x[1] > 0).map(x => x[0] + e(x[1])), dn = f.filter(x => x[1] < 0).map(x => x[0] + e(-x[1])); return (up.join('·') || (dn.length ? '1' : '')) + (dn.length ? '/' + (dn.length > 1 && false ? '(' + dn.join('·') + ')' : dn.join('/')) : ''); };
+/** Dimension und Faktor einer Einheit (in SI-Grundeinheiten) */
+function unitBase(f) { let k = 1; const b = { m: 0, kg: 0, s: 0, A: 0, K: 0, mol: 0 }; for (const [n, e] of f) { const u = UNITS[n]; if (!u) continue; k *= u.f ** e; for (const d in b) b[d] += u.b[d] * e; } return { f: k, b }; }
+const sameDim = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
+/** passende Einheiten zum Umrechnen */
+const unitsLike = f => { const d = unitBase(f).b; return UNIT_LIST.filter(s => { const u = parseUnit(s); return u && sameDim(unitBase(u.f).b, d); }); };
+
+/* ================= Polynome (Laurent) und Quotienten ================= */
+// Poly: Map Schlüssel → { c: Bruch, m: [[Atom, Exp]] }; Atome: 'v:x' Variable, 'u:m' Einheit, 'q:…' Wurzel, 'f:…' sonstiges
+const ATOMS = new Map(); // 'q:…' → Radikand (Quotient), 'f:…' → Knoten
+const mKey = m => m.map(x => x[0] + '^' + x[1]).join('*');
+const mMul = (a, b) => { const o = new Map(a); for (const [k, e] of b) o.set(k, (o.get(k) || 0) + e); return [...o].filter(x => x[1]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)); };
+const pOf = (c, m = []) => { const p = new Map(); if (!rIsZero(c)) p.set(mKey(m), { c, m }); return p; };
+const pAdd = (a, b) => { const o = new Map(a); for (const [k, t] of b) { const x = o.get(k); if (!x) o.set(k, t); else { const c = rAdd(x.c, t.c); if (rIsZero(c)) o.delete(k); else o.set(k, { c, m: t.m }); } } return o; };
+const pMul = (a, b) => { let o = new Map(); if (a.size * b.size > 4000) throw new Error('Der Term ist zu groß'); for (const x of a.values()) for (const y of b.values()) { const m = mMul(x.m, y.m), k = mKey(m), c = rMul(x.c, y.c), old = o.get(k); if (!old) o.set(k, { c, m }); else { const s = rAdd(old.c, c); if (rIsZero(s)) o.delete(k); else o.set(k, { c: s, m }); } } return o; };
+const pNeg = a => { const o = new Map(); for (const [k, t] of a) o.set(k, { c: rNeg(t.c), m: t.m }); return o; };
+const pIsZero = a => a.size === 0, pOne = () => pOf(R1);
+const pIsOne = a => a.size === 1 && a.has('') && rIsOne(a.get('').c);
+const pKey = a => [...a.keys()].sort().map(k => { const t = a.get(k); return t.c.p + '/' + t.c.q + '#' + k; }).join('+');
+const qKey = q => pKey(q.n) + '|' + pKey(q.d);
+/** Quotient ordnen: einzelner Nenner-Term wird in den Zähler gezogen; Wurzel-Atome mit Exponent ≥ 2 aufgelöst */
+function qNorm(n, d) {
+  if (pIsZero(d)) throw new Error('Division durch 0');
+  if (pIsZero(n)) return { n, d: pOne() };
+  if (d.size === 1) { const t = [...d.values()][0], inv = pOf(rDiv(R1, t.c), t.m.map(x => [x[0], -x[1]])); n = pMul(n, inv); d = pOne(); }
+  for (const P of [n, d]) for (const t of P.values()) for (const [a, e] of t.m) if (a.startsWith('q:') && Math.abs(e) >= 2) return qSqrtFix(n, d);
+  return { n, d };
+}
+function qSqrtFix(n, d) {
+  const fix = P => { let acc = { n: new Map(), d: pOne() }; for (const t of P.values()) { let term = { n: pOf(t.c, t.m.filter(x => !(x[0].startsWith('q:') && Math.abs(x[1]) >= 2)).concat(t.m.filter(x => x[0].startsWith('q:') && Math.abs(x[1]) >= 2).map(x => [x[0], x[1] % 2])).filter(x => x[1]).sort((x, y) => (x[0] < y[0] ? -1 : 1))), d: pOne() };
+    for (const [a, e] of t.m) if (a.startsWith('q:') && Math.abs(e) >= 2) term = qMul(term, qPow(ATOMS.get(a), Math.trunc(e / 2))); acc = qAdd(acc, term); } return acc; };
+  return qDiv(fix(n), fix(d));
+}
+const qAdd = (a, b) => (pKey(a.d) === pKey(b.d) ? qNorm(pAdd(a.n, b.n), a.d) : qNorm(pAdd(pMul(a.n, b.d), pMul(b.n, a.d)), pMul(a.d, b.d)));
+const qMul = (a, b) => qNorm(pMul(a.n, b.n), pMul(a.d, b.d));
+const qDiv = (a, b) => { if (pIsZero(b.n)) throw new Error('Division durch 0'); return qNorm(pMul(a.n, b.d), pMul(a.d, b.n)); };
+const qNeg = a => ({ n: pNeg(a.n), d: a.d });
+const qPow = (a, k) => { let o = { n: pOne(), d: pOne() }; if (Math.abs(k) > 12) throw new Error('Der Exponent ist zu groß'); const b = k < 0 ? qDiv(o, a) : a; for (let i = 0; i < Math.abs(k); i++) o = qMul(o, b); return o; };
+const qConst = q => (pIsOne(q.d) && (q.n.size === 0 || (q.n.size === 1 && q.n.has(''))) ? (q.n.get('')?.c || R0) : null);
+const qAtom = (key, e = 1) => ({ n: pOf(R1, [[key, e]]), d: pOne() });
+function qSqrt(q, o) {
+  if (pIsOne(q.d) && q.n.size === 1) { // Wurzel aus einem einzelnen Term: gerade Exponenten herausziehen
+    const t = [...q.n.values()][0]; if (rSign(t.c) < 0) throw new Error('Wurzel aus einer negativen Zahl');
+    let out = [], rest = [], c = rSqrt(t.c), cIn = R1;
+    if (c === null) { if (o.approx && !t.m.some(x => !x[0].startsWith('u:'))) c = rFloat(Math.sqrt(rNum(t.c))), o.used = true; else { c = R1; cIn = t.c; } }
+    for (const [a, e] of t.m) { const h = Math.trunc(e / 2), r = e - 2 * h; if (h) out.push([a, h]); if (r) rest.push([a, r]); }
+    let res = { n: pOf(c, out), d: pOne() };
+    if (rest.length || !rIsOne(cIn)) { const inner = { n: pOf(cIn, rest), d: pOne() }, key = 'q:' + qKey(inner); ATOMS.set(key, inner); res = qMul(res, qAtom(key)); }
+    return res;
+  }
+  if (pIsZero(q.n)) return q;
+  const key = 'q:' + qKey(q); ATOMS.set(key, q); return qAtom(key);
+}
+/** Baum → Quotient zweier Polynome. o.base: Einheiten in SI-Grundeinheiten umrechnen; o.approx: Wurzeln ausrechnen */
+function toQ(x, o = {}) {
+  switch (x.t) {
+    case 'n': return { n: pOf(x.r), d: pOne() };
+    case 'v': return qAtom('v:' + x.n);
+    case 'U': { let q = { n: pOne(), d: pOne() }; for (const [n, e] of x.f) { if (o.base && UNITS[n]) { const u = UNITS[n]; let b = { n: pOf(rFloat(u.f), Object.entries(u.b).filter(k => k[1]).map(k => ['u:' + k[0], k[1]]).sort((p, r) => (p[0] < r[0] ? -1 : 1))), d: pOne() }; q = qMul(q, qPow(b, e)); } else q = qMul(q, qPow(qAtom('u:' + n), e)); } return q; }
+    case '+': return x.a.map(k => toQ(k, o)).reduce(qAdd);
+    case '*': return x.a.map(k => toQ(k, o)).reduce(qMul);
+    case 'neg': return qNeg(toQ(x.x, o));
+    case '/': return qDiv(toQ(x.n, o), toQ(x.d, o));
+    case 'sqrt': return qSqrt(toQ(x.x, o), o);
+    case '^': {
+      const e = qConst(toQ(x.e, o)), b = toQ(x.b, o);
+      if (e && e.q === 1n) return qPow(b, Number(e.p));
+      if (e && e.q === 2n) return qPow(qSqrt(b, o), Number(e.p));
+      const bc = qConst(b); if (e && bc && o.approx) { o.used = true; return { n: pOf(rFloat(Math.pow(rNum(bc), rNum(e)))), d: pOne() }; }
+      const key = 'f:' + qKey(b) + '^' + qKey(toQ(x.e, o)); ATOMS.set(key, x); return qAtom(key);
+    }
+  }
+  throw new Error('Unbekannter Term');
+}
+const DEG = m => m.reduce((n, x) => n + (x[0].startsWith('v:') ? x[1] : 0), 0);
+function termTree(t, o) {
+  const up = [], dn = [], un = []; let c = rAbs(t.c);
+  for (const [a, e] of t.m) {
+    if (a.startsWith('u:')) { un.push([a.slice(2), e]); continue; }
+    const base = a.startsWith('v:') ? V(a.slice(2)) : a.startsWith('q:') ? sqrt(fromQ(ATOMS.get(a), o)) : clone(ATOMS.get(a));
+    const k = Math.abs(e), node = k === 1 ? base : pow(base, N(k)); (e > 0 ? up : dn).push(node);
+  }
+  const dec = o.dec || un.length || t.ap, places = decPlaces(c);
+  let num = [], den = dn.slice(); const apx = o.used && (places < 0 || places > 6);
+  if (c.q === 1n || apx || (!o.frac && places >= 0) || dec) { if (!rIsOne(c) || !up.length) num.push(N(c, apx ? 1 : 0)); }
+  else { if (c.p !== 1n || !up.length) num.push(N(R(c.p))); den.unshift(N(R(c.q))); }
+  num.push(...up);
+  let val = den.length ? frac(mul(num.length ? num : [N(1)]), mul(den)) : mul(num);
+  if (un.length) val = val.t === 'n' ? qty(val, U(un)) : mul([val, U(un)]);
+  return rSign(t.c) < 0 ? neg(val) : val;
+}
+function polyTree(p, o) {
+  if (pIsZero(p)) return N(0);
+  const T = [...p.values()].sort((a, b) => DEG(b.m) - DEG(a.m) || (mKey(a.m) < mKey(b.m) ? -1 : 1));
+  return add(T.map(t => termTree(t, o)));
+}
+/** Quotient → Baum */
+function fromQ(q, o = {}) { return pIsOne(q.d) ? polyTree(q.n, o) : frac(polyTree(q.n, o), polyTree(q.d, o)); }
+/** Term vereinfachen (ausmultiplizieren, zusammenfassen, kürzen, ausrechnen). o.approx rechnet Wurzeln aus. */
+function simplify(x, o = {}) { let decimals = false; walk(x, n => { if (n.t === 'n' && n.r.q !== 1n) decimals = true; }); const oo = { approx: !!o.approx, dec: o.dec ?? hasUnits(x), frac: !decimals }; return fromQ(toQ(x, oo), oo); }
+const isZero = x => { try { return pIsZero(toQ(x, { base: true }).n); } catch (e) { return false; } };
+
+/* ================= Zahlenwerte ================= */
+const UB = { m: 1.37, kg: 2.11, s: 0.83, A: 1.61, K: 2.9, mol: 1.19 }; // feste „Werte“ der Grundeinheiten für Zahlenproben
+const CONST = { 'π': Math.PI, e: Math.E };
+function evalNum(x, env = {}) {
+  switch (x.t) {
+    case 'n': return rNum(x.r);
+    case 'v': return x.n in env ? env[x.n] : x.n in CONST ? CONST[x.n] : NaN;
+    case 'U': return x.f.reduce((v, [n, e]) => { const u = UNITS[n]; if (!u) return NaN; let b = u.f; for (const d in u.b) b *= UB[d] ** u.b[d]; return v * b ** e; }, 1);
+    case '+': return x.a.reduce((s, k) => s + evalNum(k, env), 0);
+    case '*': return x.a.reduce((s, k) => s * evalNum(k, env), 1);
+    case 'neg': return -evalNum(x.x, env);
+    case '/': return evalNum(x.n, env) / evalNum(x.d, env);
+    case 'sqrt': return Math.sqrt(evalNum(x.x, env));
+    case '^': return Math.pow(evalNum(x.b, env), evalNum(x.e, env));
+  }
+  return NaN;
+}
+/** sind zwei Terme gleich viel wert? */
+function sameExpr(a, b) {
+  try { if (pIsZero(toQ(add([a, neg(b)]), { base: true }).n)) return true; } catch (e) { }
+  const vs = [...new Set([...varsOf(a), ...varsOf(b)])].filter(v => !(v in CONST)); let ok = 0;
+  for (let i = 0; i < 6; i++) { const env = {}; vs.forEach((v, k) => env[v] = 0.7 + ((i * 7 + k * 3) % 11) * 0.37); const x = evalNum(a, env), y = evalNum(b, env); if (!isFinite(x) || !isFinite(y)) continue; if (Math.abs(x - y) > 1e-7 * (Math.abs(x) + Math.abs(y) + 1e-9)) return false; ok++; }
+  return ok >= 3;
+}
+
+/* ================= Gleichungen vergleichen ================= */
+const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+function rootsOf(f, pos) {
+  // Stützstellen logarithmisch von 10^-9 bis 10^12 (bei Bedarf auch negativ), damit auch große und kleine Werte gefunden werden
+  const n = 700, xs = []; for (let i = 0; i <= n; i++) xs.push(10 ** (-9 + 21 * i / n) * 1.0137); const grid = pos ? xs : [...xs.map(x => -x).reverse(), 0, ...xs];
+  const out = []; let px = grid[0], pv = f(px);
+  for (let i = 1; i < grid.length; i++) {
+    const x = grid[i], v = f(x);
+    if (isFinite(v) && isFinite(pv) && (v === 0 || (v > 0) !== (pv > 0))) { let a = px, b = x, fa = pv; for (let k = 0; k < 60; k++) { const m = (a + b) / 2, fm = f(m); if (!isFinite(fm)) break; if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } const r = (a + b) / 2; const h = Math.abs(r) * 1e-3 + 1e-12; if (Math.abs(f(r)) <= 1e-6 * (Math.abs(f(r + h)) + Math.abs(f(r - h))) + 1e-300) out.push(r); }
+    px = x; pv = v;
+  }
+  return out;
+}
+function implies(A, B, pos, tol = 1e-6) { // jede Lösung von A erfüllt B? (true/false/null = nicht entscheidbar)
+  const vs = [...new Set([...varsOf(A.l), ...varsOf(A.r)])].filter(v => !(v in CONST)), all = [...new Set([...vs, ...varsOf(B.l), ...varsOf(B.r)])].filter(v => !(v in CONST));
+  const holds = (E, env) => { const l = evalNum(E.l, env), r = evalNum(E.r, env); return isFinite(l) && isFinite(r) && Math.abs(l - r) <= tol * (Math.abs(l) + Math.abs(r)) + 1e-9; };
+  if (!vs.length) { const env = {}; all.forEach((v, i) => env[v] = 1.3 + i); return holds(A, env) ? holds(B, env) : true; }
+  const rand = rnd(4711); let tested = 0;
+  for (let i = 0; i < 4 * vs.length && tested < 8; i++) {
+    const z = vs[i % vs.length], env = {}; all.forEach(v => env[v] = (pos || rand() < .6 ? 1 : -1) * (0.4 + rand() * 3.1));
+    const f = x => { env[z] = x; return evalNum(A.l, env) - evalNum(A.r, env); };
+    for (const r of rootsOf(f, pos)) { env[z] = r; if (!holds(A, env)) continue; tested++; if (!holds(B, env)) return false; }
+  }
+  return tested ? true : null;
+}
+/** Verhältnis zweier Gleichungen: 'ok' gleichwertig · 'mehr' die neue hat zusätzliche Lösungen · 'teil' ihr fehlen Lösungen ·
+    'falsch' · 'unklar'. o.pos: alle Größen sind positiv (Physik). */
+function relate(A, B, o = {}) {
+  try {
+    const fa = toQ(add([A.l, neg(A.r)]), { base: true }).n, fb = toQ(add([B.l, neg(B.r)]), { base: true }).n;
+    if (pIsZero(fa) && pIsZero(fb)) return 'ok';
+    if (fa.size === fb.size && fa.size) {
+      const ka = [...fa.keys()].sort(), kb = [...fb.keys()].sort(), ta = fa.get(ka[0]), tb = fb.get(kb[0]);
+      const ratio = pOf(rDiv(ta.c, tb.c), mMul(ta.m, tb.m.map(x => [x[0], -x[1]])));
+      if (pIsZero(pAdd(fa, pNeg(pMul(fb, ratio))))) return 'ok';
+    }
+  } catch (e) { }
+  const pos = !!o.pos || hasUnits(A.l) || hasUnits(A.r) || hasUnits(B.l) || hasUnits(B.r);
+  let rounded = pos; for (const x of [A.l, A.r, B.l, B.r]) walk(x, n => { if (n.t === 'n' && (n.ap || decPlaces(rAbs(n.r)) >= 2)) rounded = true; });
+  const tol = o.tol || (rounded ? 3e-3 : 1e-6), ab = implies(A, B, pos, tol), ba = implies(B, A, pos, tol);
+  if (ab === null && ba === null) return 'unklar';
+  if (ab !== false && ba !== false) return 'ok';
+  if (ab === true && ba === false) return 'mehr';
+  if (ba === true && ab === false) return 'teil';
+  return 'falsch';
+}
+
+/* ================= Umformungen ================= */
+const EQ = (l, r) => ({ l, r });
+const other = s => (s === 'l' ? 'r' : 'l');
+/** Operation auf beiden Seiten (noch nicht vereinfacht). op: '+', '-', '*', ':', 'sq', 'sqrt' */
+function applyOp(eq, op, t) {
+  const f = x => (op === '+' ? add([x, clone(t)]) : op === '-' ? add([x, neg(clone(t))]) : op === '*' ? mul([x, clone(t)]) : op === ':' ? frac(x, clone(t)) : op === 'sq' ? pow(x, N(2)) : sqrt(x));
+  return EQ(f(eq.l), f(eq.r));
+}
+const opNote = (op, t) => (op === 'sq' ? '| ²' : op === 'sqrt' ? '| √' : '| ' + ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + toText(t, true));
+/** Was lässt sich mit dem Knoten am Pfad (auf Seite s) über das Gleichheitszeichen bringen?
+    → { kind: 'add' | 'mul' | 'div', term, rest } oder { err } */
+function moveInfo(eq, s, path) {
+  const side = eq[s]; if (!path.length) return side.t === 'n' && rIsZero(side.r) ? { err: 'Hier steht schon 0.' } : { kind: 'add', term: side, rest: N(0) };
+  if (side.t === '+') { if (path.length === 1) return { kind: 'add', term: side.a[path[0]], rest: add(side.a.filter((_, i) => i !== path[0])) }; return { err: 'Bring zuerst den ganzen Summanden auf die andere Seite.' }; }
+  let core = side, sign = false, p = path.slice(); if (core.t === 'neg') { if (p[0] !== 0) return { err: '' }; core = core.x; sign = true; p.shift(); if (!p.length) return { kind: 'add', term: side, rest: N(0) }; }
+  const wrap = x => (sign ? neg(x) : x);
+  if (core.t === '*' && p.length === 1) return { kind: 'mul', term: core.a[p[0]], rest: wrap(mul(core.a.filter((_, i) => i !== p[0]))) };
+  if (core.t === '/') {
+    const inNum = p[0] === 0, part = inNum ? core.n : core.d, q = p.slice(1);
+    if (!q.length) return inNum ? (core.n.t === 'n' && rIsOne(core.n.r) ? { err: '' } : { kind: 'mul', term: core.n, rest: wrap(frac(N(1), core.d)) }) : { kind: 'div', term: core.d, rest: wrap(core.n) };
+    if (part.t === '*' && q.length === 1) { const rest = mul(part.a.filter((_, i) => i !== q[0])); return inNum ? { kind: 'mul', term: part.a[q[0]], rest: wrap(frac(rest, core.d)) } : { kind: 'div', term: part.a[q[0]], rest: wrap(frac(core.n, rest)) }; }
+  }
+  return { err: 'Das lässt sich so nicht auf die andere Seite bringen.' };
+}
+/** Term über das Gleichheitszeichen bringen → { eq, note } oder { err } */
+function moveAcross(eq, s, path) {
+  const m = moveInfo(eq, s, path); if (m.err !== undefined) return m; const o = other(s), t = m.term, out = {};
+  if (m.kind === 'add') { const minus = t.t !== 'neg' && !(t.t === 'n' && t.r.p < 0n); out[s] = m.rest; out[o] = eq[o].t === 'n' && rIsZero(eq[o].r) ? neg(clone(t)) : add([eq[o], neg(clone(t))]); return { eq: EQ(out.l, out.r), note: '| ' + (minus ? '− ' : '+ ') + toText(minus ? t : neg(t), true) }; }
+  if (m.kind === 'mul') { out[s] = m.rest; out[o] = frac(eq[o], clone(t)); return { eq: EQ(out.l, out.r), note: '| : ' + toText(t, true) }; }
+  out[s] = m.rest; out[o] = mul([eq[o], clone(t)]); return { eq: EQ(out.l, out.r), note: '| · ' + toText(t, true) };
+}
+/** ist die Gleichung nach einer Variable aufgelöst (x = Term ohne x)? → Name */
+function solvedFor(eq) { for (const [a, b] of [[eq.l, eq.r], [eq.r, eq.l]]) if (a.t === 'v' && !varsOf(b).includes(a.n)) return a.n; return null; }
+const solvedSide = (eq, name) => (eq.l.t === 'v' && eq.l.n === name ? eq.r : eq.r.t === 'v' && eq.r.n === name ? eq.l : null);
+/** steht da ein Ergebnis „x = Zahl Einheit“? → { name, value, unit } */
+function resultOf(eq) {
+  const name = solvedFor(eq); if (!name) return null; const side = solvedSide(eq, name); if (varsOf(side).some(v => !(v in CONST))) return null;
+  let unit = null, val = side; const strip = x => { if (x.t === 'U') { unit = x; return N(1); } if (x.t === '*') { const u = x.a.find(k => k.t === 'U'); if (u) { unit = u; return mul(x.a.filter(k => k !== u)); } } if (x.t === 'neg') return neg(strip(x.x)); return x; };
+  val = strip(side); if (hasUnits(val)) return null; const v = evalNum(val); if (!isFinite(v)) return null;
+  return { name, value: v, unit: unit ? unitText(unit.f) : '', exact: val.t === 'n' || (val.t === 'neg' && val.x.t === 'n') };
+}
+/** Größe in eine andere Einheit umrechnen: Knoten „Zahl · Einheit“ → neuer Knoten */
+function convert(x, target) {
+  const u = parseUnit(target); if (!u) return null; let unit = null; walk(x, n => { if (n.t === 'U') unit = unit || n; }); if (!unit) return null;
+  const a = unitBase(unit.f), b = unitBase(u.f); if (!sameDim(a.b, b.b)) return null;
+  const val = evalNum(mapTree(x, n => (n.t === 'U' ? N(1) : null))); if (!isFinite(val)) return null;
+  return qty(N(rFloat(val * a.f / b.f)), u);
+}
+
+/* ================= Text → Baum ================= */
+const GREEK = 'αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩ';
+const NAME = new RegExp(`^(Δ?[A-Za-z${GREEK}])(?:_\\{([^}]+)\\}|_([A-Za-z0-9${GREEK}]+))?`);
+/** Text („3x + 5 = 11“, „E_kin = 1/2*m*v^2“, „sqrt(2*h/g)“) → Zeichen-Liste */
+function tokenize(s) {
+  const T = []; s = String(s).replace(/\\cdot|·|×/g, '*').replace(/÷/g, ':').replace(/−|–/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt').replace(/\\sqrt/g, 'sqrt').replace(/\\pi/g, 'π');
+  for (let i = 0; i < s.length;) {
+    const c = s[i], rest = s.slice(i); let m;
+    if (/\s/.test(c)) { i++; continue; }
+    if ((m = rest.match(/^\d+(?:[.,]\d+)?/))) { T.push({ k: 'n', v: m[0] }); i += m[0].length; continue; }
+    if ((m = rest.match(/^(sqrt|wurzel)/i))) { T.push({ k: 'f', v: 'sqrt' }); i += m[0].length; continue; }
+    if ((m = rest.match(NAME))) { T.push({ k: 'v', v: m[1] + (m[2] || m[3] ? '_' + (m[2] || m[3]) : '') }); i += m[0].length; continue; }
+    if ('+-*:/^()='.includes(c)) { T.push({ k: 'o', v: c }); i++; continue; }
+    throw new Error('Unbekanntes Zeichen: ' + c);
+  }
+  return T;
+}
+/** Zeichen-Liste → Term. Zeichen: {k:'n',v} Zahl · {k:'v',v} Variable · {k:'U',f} Einheit · {k:'o',v} + - * : / ^ ( ) · {k:'f',v:'sqrt'} */
+function parseTokens(T) {
+  let i = 0; const peek = () => T[i], isO = v => T[i] && T[i].k === 'o' && T[i].v === v;
+  const expr = () => { const L = [term()]; while (isO('+') || isO('-')) { const o = T[i++].v, t = term(); L.push(o === '-' ? neg(t) : t); } return add(L); };
+  const startsAtom = () => { const t = peek(); return t && (t.k === 'n' || t.k === 'v' || t.k === 'U' || t.k === 'f' || (t.k === 'o' && t.v === '(')); };
+  const term = () => {
+    let x = unary();
+    for (;;) {
+      if (isO('*')) { i++; x = mul([x, unary()]); }
+      else if (isO('/')) { i++; x = frac(x, unary()); }
+      else if (isO(':')) { i++; x = frac(x, unary(), true); }
+      else if (startsAtom()) { const prev = T[i - 1], t = peek(); if (prev && prev.k === 'n' && t.k === 'n') throw new Error('Zwischen zwei Zahlen fehlt ein Rechenzeichen'); x = mul([x, power()]); }
+      else return x;
+    }
+  };
+  const unary = () => { if (isO('-')) { i++; return neg(unary()); } if (isO('+')) { i++; return unary(); } return power(); };
+  const power = () => { const b = atom(); if (isO('^')) { i++; const e = isO('-') ? (i++, neg(atom())) : atom(); return pow(b, e); } return b; };
+  const atom = () => {
+    const t = T[i++]; if (!t) throw new Error('Hier fehlt noch etwas');
+    if (t.k === 'n') { const n = N(rParse(t.v), t.ap); if (T[i] && T[i].k === 'U') { const u = T[i++]; return qty(n, U(u.f.map(x => x.slice()))); } return n; } // „8 s“ gehört zusammen
+    if (t.k === 'v') return V(t.v);
+    if (t.k === 'U') return U(t.f.map(x => x.slice()));
+    if (t.k === 'f') { if (!isO('(')) throw new Error('Nach der Wurzel fehlt die Klammer'); i++; const x = expr(); if (!isO(')')) throw new Error('Eine Klammer ist nicht geschlossen'); i++; return sqrt(x); }
+    if (t.k === 'o' && t.v === '(') { const x = expr(); if (!isO(')')) throw new Error('Eine Klammer ist nicht geschlossen'); i++; return x; }
+    throw new Error(t.v === ')' ? 'Eine Klammer ist zu viel' : 'Hier fehlt eine Zahl oder Variable');
+  };
+  if (!T.length) throw new Error('Hier steht noch nichts');
+  const x = expr(); if (i < T.length) throw new Error(isO(')') ? 'Eine Klammer ist zu viel' : isO('=') ? 'Nur ein Gleichheitszeichen' : 'Das verstehe ich nicht');
+  return x;
+}
+/** Zeichen-Liste → Gleichung { l, r } (genau ein „=“) oder Term (kein „=“) */
+function parseLine(T) {
+  const at = T.findIndex(t => t.k === 'o' && t.v === '='); if (at < 0) return { expr: parseTokens(T) };
+  if (T.slice(at + 1).some(t => t.k === 'o' && t.v === '=')) throw new Error('Nur ein Gleichheitszeichen je Zeile');
+  return { eq: EQ(parseTokens(T.slice(0, at)), parseTokens(T.slice(at + 1))) };
+}
+const parseEq = s => { const r = parseLine(tokenize(s)); if (!r.eq) throw new Error('Das ist keine Gleichung'); return r.eq; };
+const parseExpr = s => parseTokens(tokenize(s));
+/** „s = 120 m“, „t = 8,5 s“, „v in km/h“ → { sym, val?, unit? } */
+function parseQuantity(s) {
+  s = String(s).trim(); let m = s.match(/^(.+?)\s*=\s*(-?\d+(?:[.,]\d+)?(?:\s*[·*]\s*10\^\(?-?\d+\)?)?)\s*(.*)$/);
+  if (m) { const nm = m[1].trim().match(NAME); if (!nm || nm[0] !== m[1].trim()) return null; const num = m[2].replace(/\s*[·*]\s*10\^\(?(-?\d+)\)?/, 'e$1'); const u = m[3].trim() ? parseUnit(m[3]) : null; if (m[3].trim() && !u) return null; return { sym: tokenize(nm[0])[0].v, val: rParse(num), unit: u ? u.f : null }; }
+  m = s.match(/^(.+?)(?:\s+in\s+(.+))?$/); const nm = m && m[1].trim().match(NAME); if (!nm || nm[0] !== m[1].trim()) return null;
+  const u = m[2] ? parseUnit(m[2]) : null; return { sym: tokenize(nm[0])[0].v, unit: u ? u.f : null };
+}
+/** Baum → Zeichen-Liste (zum Weiterbearbeiten einer Zeile) */
+const decStr = a => { const places = decPlaces(a); if (places < 0 || places > 15) return null; const ip = a.p / a.q; let fr = '', rest = a.p % a.q; for (let i = 0; i < places; i++) { rest *= 10n; fr += (rest / a.q).toString(); rest %= a.q; } return ip.toString() + (fr ? ',' + fr : ''); };
+function toTokens(x, exact) {
+  const O = v => ({ k: 'o', v }), par = L => [O('('), ...L, O(')')], prec = n => (n.t === '+' ? 1 : n.t === 'neg' ? 2 : n.t === '*' || n.t === '/' ? 3 : 5);
+  const toTokens_ = n => toTokens(n, exact), sub = (n, min) => ((n.t === 'n' && n.r.p < 0n ? 2 : prec(n)) < min ? par(toTokens_(n)) : toTokens_(n));
+  switch (x.t) {
+    case 'n': { if (x.r.p < 0n) return [O('-'), ...toTokens_(N(rNeg(x.r), x.ap))]; const d = decStr(x.r), s = exact ? d : x.ap || (d && d.length > 9) || !d ? (+rNum(x.r).toPrecision(4)).toString().replace('.', ',') : d; if (exact && x.ap && s) return [{ k: 'n', v: s, ap: 1 }];
+      return s && /^[\d,]+$/.test(s) ? [{ k: 'n', v: s }] : par([{ k: 'n', v: String(x.r.p) }, O('/'), { k: 'n', v: String(x.r.q) }]); }
+    case 'v': return [{ k: 'v', v: x.n }];
+    case 'U': return [{ k: 'U', f: x.f.map(f => f.slice()) }];
+    case '+': return x.a.flatMap((k, i) => (k.t === 'neg' ? [O('-'), ...sub(k.x, 2)] : [...(i ? [O('+')] : []), ...sub(k, 2)]));
+    case 'neg': return [O('-'), ...sub(x.x, 3)];
+    case '*': return x.a.flatMap((k, i) => { const L = isQ(k) ? toTokens_(k) : sub(k, k.t === '/' ? 4 : 3), prev = x.a[i - 1]; const needDot = i && !(k.t === 'U') && (L[0].k === 'n' || (prev && lastIsLetter(prev) && L[0].k !== 'o')); return [...(needDot ? [O('*')] : []), ...L]; });
+    case '/': return [...sub(x.n, 3), O(x.inl ? ':' : '/'), ...sub(x.d, 4)];
+    case '^': return [...sub(x.b, 5), O('^'), ...((x.e.t === 'n' && x.e.r.p >= 0n) || x.e.t === 'v' ? toTokens_(x.e) : par(toTokens_(x.e)))];
+    case 'sqrt': return [{ k: 'f', v: 'sqrt' }, ...par(toTokens_(x.x))];
+  }
+  return [];
+}
+/** Gleichung/Term ↔ kurzer Text für den gespeicherten Stand (exakt) */
+const toSrc = x => toTokens(x, true).map(t => (t.k === 'n' ? t.v + (t.ap ? '~' : '') : t.k === 'U' ? '[' + unitText(t.f) + ']' : t.k === 'f' ? 'sqrt' : t.v)).join(' ');
+const eqSrc = eq => toSrc(eq.l) + ' = ' + toSrc(eq.r);
+const srcTokens = s => String(s).split(' ').filter(Boolean).map(w => (/^\d/.test(w) ? { k: 'n', v: w.replace('~', ''), ...(w.endsWith('~') ? { ap: 1 } : {}) } : w[0] === '[' ? { k: 'U', f: (parseUnit(w.slice(1, -1)) || U([])).f } : w === 'sqrt' ? { k: 'f', v: 'sqrt' } : w.length === 1 && '+-*:/^()='.includes(w) ? { k: 'o', v: w } : { k: 'v', v: w }));
+const fromSrc = s => parseLine(srcTokens(s));
+const lastIsLetter = n => n.t === 'v' || n.t === '^' || n.t === 'sqrt' || (n.t === '*' && lastIsLetter(n.a[n.a.length - 1])) || n.t === '+' || n.t === '/';
+
+/* ================= Darstellung ================= */
+/** Zahl als Text mit Komma; nicht abbrechende Brüche gerundet (4 geltende Ziffern) */
+function numText(r, o = {}) {
+  const neg_ = r.p < 0n, a = rAbs(r), places = decPlaces(a); let s;
+  const x = rNum(a);
+  if (x !== 0 && (x >= 1e7 || x < 1e-4)) { const e = Math.floor(Math.log10(x)), mant = x / 10 ** e; s = (+mant.toPrecision(4)).toString().replace('.', ',') + '·10^' + e; }
+  else if (places >= 0 && places <= 6 && !o.ap) { const ip = a.p / a.q; let fr = ''; let rest = a.p % a.q; for (let i = 0; i < places; i++) { rest *= 10n; fr += (rest / a.q).toString(); rest %= a.q; } s = ip.toString() + (fr ? ',' + fr : ''); }
+  else if (o.ap || o.dec) s = (+x.toPrecision(4)).toString().replace('.', ',');
+  else if (places >= 0) s = (+x.toPrecision(8)).toString().replace('.', ',');
+  else s = a.p + '/' + a.q;
+  return (neg_ ? '−' : '') + s;
+}
+const prec = n => (n.t === '+' ? 1 : n.t === 'neg' ? 2 : n.t === '*' ? 3 : n.t === '/' ? (n.inl ? 3 : 6) : n.t === 'n' && n.r.p < 0n ? 2 : 6);
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const nameHtml = n => { const [b, sub] = n.split('_'); return `<i>${escH(b)}</i>${sub ? `<sub>${escH(sub)}</sub>` : ''}`; };
+const numHtml = s => s.replace(/·10\^(-?\d+)/, (_, e) => `·10<sup>${e.replace('-', '−')}</sup>`);
+/** Baum → HTML. Jeder Knoten ist ein <span class="rw-n" data-p="Pfad">; pre: Pfad-Vorsatz (z. B. „l“ für die linke Seite) */
+function toHtml(x, pre = '', o = {}) {
+  const dec = o.dec;
+  const go = (n, p, min) => {
+    let h; const kid = (k, i, m) => go(k, p + '.' + i, m);
+    switch (n.t) {
+      case 'n': h = numHtml(numText(n.r, { ap: n.ap, dec })); break;
+      case 'v': h = nameHtml(n.n); break;
+      case 'U': h = `<span class="rw-u">${escH(unitText(n.f))}</span>`; break;
+      case '+': h = n.a.map((k, i) => (k.t === 'neg' ? `<span class="rw-o">${i ? ' − ' : '−'}</span>${go(k.x, p + '.' + i + '.0', 2).replace('class="rw-n', `class="rw-n" data-neg="1" data-pp="${p}.${i}`)}` : (i ? '<span class="rw-o"> + </span>' : '') + kid(k, i, 2))).join(''); break;
+      case 'neg': h = '<span class="rw-o">−</span>' + kid(n.x, 0, 3); break;
+      case '*': h = n.a.map((k, i) => { const prev = n.a[i - 1], dot = i && k.t !== 'U' && !(prev.t === 'n' && (k.t === 'v' || k.t === 'sqrt' || (k.t === '^' && k.b.t === 'v') || k.t === '+')) && !(prev.t === '+' && k.t === '+'); return (dot ? '<span class="rw-o">·</span>' : k.t === 'U' ? ' ' : '') + kid(k, i, isQ(k) ? 0 : k.t === '/' && !k.inl ? 3 : 4); }).join(''); break;
+      case '/': h = n.inl ? kid(n.n, 0, 4) + '<span class="rw-o"> : </span>' + kid(n.d, 1, 4) : `<span class="rw-f"><span class="rw-fn">${kid(n.n, 0, 0)}</span><span class="rw-fd">${kid(n.d, 1, 0)}</span></span>`; break;
+      case '^': h = go(n.b, p + '.0', n.b.t === 'v' || (n.b.t === 'n' && n.b.r.p >= 0n) || n.b.t === 'sqrt' ? 0 : 7) + `<sup>${kid(n.e, 1, 0)}</sup>`; break;
+      case 'sqrt': h = `<span class="rw-q">√<span class="rw-qi">${kid(n.x, 0, 0)}</span></span>`; break;
+    }
+    if (prec(n) < min) h = '(' + h + ')';
+    return `<span class="rw-n" data-p="${p}">${h}</span>`;
+  };
+  return go(x, pre, 0);
+}
+const eqHtml = (eq, o = {}) => { const dec = o.dec ?? (hasUnits(eq.l) || hasUnits(eq.r)); return `<span class="rw-s" data-s="l">${toHtml(eq.l, 'l', { dec })}</span><span class="rw-eq"> = </span><span class="rw-s" data-s="r">${toHtml(eq.r, 'r', { dec })}</span>`; };
+/** Baum → einfacher Text (für Vermerke und die Lehrersicht) */
+function toText(x, top) {
+  const go = (n, min) => {
+    let s;
+    switch (n.t) {
+      case 'n': s = numText(n.r, { ap: n.ap, dec: true }); break;
+      case 'v': s = n.n.replace('_', ''); break;
+      case 'U': s = unitText(n.f); break;
+      case '+': s = n.a.map((k, i) => (k.t === 'neg' ? (i ? ' − ' : '−') + go(k.x, 2) : (i ? ' + ' : '') + go(k, 2))).join(''); break;
+      case 'neg': s = '−' + go(n.x, 3); break;
+      case '*': s = n.a.map((k, i) => { const prev = n.a[i - 1]; return (i ? (k.t === 'U' ? ' ' : prev.t === 'n' && k.t !== 'n' && !isQ(k) ? '' : '·') : '') + go(k, isQ(k) ? 0 : 4); }).join(''); break;
+      case '/': s = go(n.n, 3) + (n.inl ? ' : ' : '/') + go(n.d, 5); break;
+      case '^': s = go(n.b, 6) + (n.e.t === 'n' && n.e.r.q === 1n && n.e.r.p === 2n ? '²' : n.e.t === 'n' && n.e.r.p === 3n && n.e.r.q === 1n ? '³' : '^' + go(n.e, 6)); break;
+      case 'sqrt': s = '√(' + go(n.x, 0) + ')'; break;
+    }
+    const pr = n.t === '/' ? 4 : prec(n); return pr < min ? '(' + s + ')' : s;
+  };
+  return go(x, top ? 0 : 0);
+}
+const eqText = eq => toText(eq.l) + ' = ' + toText(eq.r);
+
+/* ================= Formelsammlung ================= */
+// [Fach, Jahrgangsstufe von, bis, Name, Formel, Größen]
+const FORMELN = [
+  ['Physik', 7, 13, 'Geschwindigkeit', 'v = s/t', 'v Geschwindigkeit, s Strecke, t Zeit'],
+  ['Physik', 7, 13, 'Dichte', 'ρ = m/V', 'ρ Dichte, m Masse, V Volumen'],
+  ['Physik', 7, 13, 'Gewichtskraft', 'F_G = m*g', 'F_G Gewichtskraft, m Masse, g Ortsfaktor'],
+  ['Physik', 7, 13, 'Hookesches Gesetz', 'F = D*s', 'F Kraft, D Federhärte, s Dehnung'],
+  ['Physik', 8, 13, 'Beschleunigung', 'a = Δv/Δt', 'a Beschleunigung, Δv Geschwindigkeitsänderung, Δt Zeitspanne'],
+  ['Physik', 8, 13, 'Newton: Kraft', 'F = m*a', 'F Kraft, m Masse, a Beschleunigung'],
+  ['Physik', 8, 13, 'Arbeit', 'W = F*s', 'W Arbeit, F Kraft, s Weg'],
+  ['Physik', 8, 13, 'Höhenenergie', 'E_pot = m*g*h', 'E_pot Höhenenergie, m Masse, g Ortsfaktor, h Höhe'],
+  ['Physik', 8, 13, 'Bewegungsenergie', 'E_kin = 1/2*m*v^2', 'E_kin Bewegungsenergie, m Masse, v Geschwindigkeit'],
+  ['Physik', 8, 13, 'Leistung', 'P = W/t', 'P Leistung, W Arbeit, t Zeit'],
+  ['Physik', 8, 13, 'Wirkungsgrad', 'η = E_nutz/E_zu', 'η Wirkungsgrad, E_nutz genutzte Energie, E_zu zugeführte Energie'],
+  ['Physik', 8, 13, 'Druck', 'p = F/A', 'p Druck, F Kraft, A Fläche'],
+  ['Physik', 8, 13, 'Widerstand', 'R = U/I', 'R Widerstand, U Spannung, I Stromstärke'],
+  ['Physik', 8, 13, 'Elektrische Leistung', 'P = U*I', 'P Leistung, U Spannung, I Stromstärke'],
+  ['Physik', 8, 13, 'Elektrische Energie', 'E = P*t', 'E Energie, P Leistung, t Zeit'],
+  ['Physik', 9, 13, 'Bewegung mit konstanter Beschleunigung', 's = 1/2*a*t^2', 's Strecke, a Beschleunigung, t Zeit'],
+  ['Physik', 9, 13, 'Geschwindigkeit bei Beschleunigung', 'v = a*t', 'v Geschwindigkeit, a Beschleunigung, t Zeit'],
+  ['Physik', 9, 13, 'Innere Energie', 'ΔE = c*m*ΔT', 'ΔE Energieänderung, c spezifische Wärmekapazität, m Masse, ΔT Temperaturänderung'],
+  ['Physik', 10, 13, 'Wellen', 'c = λ*f', 'c Ausbreitungsgeschwindigkeit, λ Wellenlänge, f Frequenz'],
+  ['Physik', 10, 13, 'Periodendauer', 'T = 1/f', 'T Periodendauer, f Frequenz'],
+  ['Physik', 10, 13, 'Kreisbewegung', 'v = 2*π*r/T', 'v Bahngeschwindigkeit, r Radius, T Umlaufdauer'],
+  ['Physik', 10, 13, 'Zentripetalkraft', 'F_Z = m*v^2/r', 'F_Z Zentripetalkraft, m Masse, v Geschwindigkeit, r Radius'],
+  ['Mathematik', 5, 13, 'Rechteck: Fläche', 'A = a*b', 'A Flächeninhalt, a Länge, b Breite'],
+  ['Mathematik', 5, 13, 'Rechteck: Umfang', 'U = 2*a + 2*b', 'U Umfang, a Länge, b Breite'],
+  ['Mathematik', 5, 13, 'Quader: Volumen', 'V = a*b*c', 'V Volumen, a Länge, b Breite, c Höhe'],
+  ['Mathematik', 6, 13, 'Dreieck: Fläche', 'A = 1/2*g*h', 'A Flächeninhalt, g Grundseite, h Höhe'],
+  ['Mathematik', 6, 13, 'Prozentrechnung', 'W = p*G', 'W Prozentwert, p Prozentsatz, G Grundwert'],
+  ['Mathematik', 7, 13, 'Trapez: Fläche', 'A = 1/2*(a + c)*h', 'A Flächeninhalt, a und c parallele Seiten, h Höhe'],
+  ['Mathematik', 7, 13, 'Prisma: Volumen', 'V = G*h', 'V Volumen, G Grundfläche, h Höhe'],
+  ['Mathematik', 8, 13, 'Kreis: Umfang', 'U = 2*π*r', 'U Umfang, r Radius'],
+  ['Mathematik', 8, 13, 'Kreis: Fläche', 'A = π*r^2', 'A Flächeninhalt, r Radius'],
+  ['Mathematik', 8, 13, 'Lineare Funktion', 'y = m*x + t', 'y Funktionswert, m Steigung, t y-Achsenabschnitt'],
+  ['Mathematik', 9, 13, 'Satz des Pythagoras', 'a^2 + b^2 = c^2', 'a und b Katheten, c Hypotenuse'],
+  ['Mathematik', 9, 13, 'Zylinder: Volumen', 'V = π*r^2*h', 'V Volumen, r Radius, h Höhe'],
+  ['Mathematik', 10, 13, 'Kugel: Volumen', 'V = 4/3*π*r^3', 'V Volumen, r Radius'],
+  ['Chemie', 8, 13, 'Stoffmenge', 'n = m/M', 'n Stoffmenge, m Masse, M molare Masse'],
+  ['Chemie', 9, 13, 'Konzentration', 'c = n/V', 'c Stoffmengenkonzentration, n Stoffmenge, V Volumen'],
+].map(([fach, von, bis, name, f, gr]) => ({ fach, von, bis, name, f, gr }));
+const KONSTANTEN = [['g', '9,81', 'N/kg', 'Ortsfaktor'], ['π', '3,1416', '', 'Kreiszahl']];
+const MINT = /mathe|physik|chemie|informatik|natur|technik|nut\b|biologie/i;
+/** Formeln der Sammlung für Fach und Jahrgangsstufe (ohne Angabe: alle des Fachs bzw. alle) */
+function formelnFuer(fach, jg) { const f = String(fach || '').toLowerCase(), j = parseInt(jg, 10) || 0; const L = FORMELN.filter(x => (!j || (j >= x.von && j <= x.bis))); const mine = L.filter(x => f.includes(x.fach.toLowerCase().slice(0, 5))); return mine.length ? [...mine, ...L.filter(x => !mine.includes(x))] : L; }
+
+return { R, rNum, rParse, rFloat, N, V, U, neg, frac, pow, sqrt, add, mul, qty, kids, clone, pack, unpack, getAt, setAt, walk, varsOf, hasUnits, mapTree, substitute, UNITS, UNIT_LIST, parseUnit, unitText, unitBase, unitsLike, toQ, fromQ, simplify, isZero, evalNum, sameExpr, relate, EQ, applyOp, opNote, moveInfo, moveAcross, solvedFor, solvedSide, resultOf, convert, tokenize, parseTokens, parseLine, parseEq, parseExpr, parseQuantity, toTokens, toSrc, eqSrc, srcTokens, fromSrc, numText, toHtml, eqHtml, toText, eqText, FORMELN, KONSTANTEN, MINT, formelnFuer };
+})();
+const RW = (() => {
+'use strict';
+/* PathFinder – „Rechenweg“: Werkzeug zum Dokumentieren von Rechenwegen an Rechenaufgaben.
+   Gegeben/Gesucht als Chips, Formeln (aus der Aufgabe und aus der Sammlung), darunter der Rechenweg als Zeilenfolge.
+   Jede Zeile entsteht aus einer früheren: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
+   antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
+   Zwei Darstellungen: schwebendes Fenster und geteilte Ansicht neben dem Lernpfad.
+   Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose }) */
+const K = RWK;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const uid = () => Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const P = {
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
+  split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  check: '<path d="m5 12 5 5 9-10"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
+  left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', sum: '<path d="M6 8h12M6 16h12"/><path d="m9 12 3-2v4z" fill="currentColor"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', grip: '<circle cx="9" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="17" r="1.3" fill="currentColor"/><circle cx="15" cy="17" r="1.3" fill="currentColor"/>',
+  size: '<path d="M20 10v10H10M20 20 9 9"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', unit: '<path d="M4 17h16M4 17V9M8 17v-4M12 17V9M16 17v-4M20 17V9"/>',
+};
+const ic = n => `<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+
+const RW_CSS = `
+.rw { --rbg: #f6f5fb; --rcard: #fff; --rink: #1f2233; --rink2: #646a82; --rline: #d8dbe8; --racc: #4f46e5; --rgood: #15803d; --rbad: #b91c1c; --rwarn: #b45309;
+  position: fixed; z-index: 900; display: flex; flex-direction: column; background: var(--rbg); color: var(--rink); font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; overflow: hidden; }
+.rw *, .rw *::before { box-sizing: border-box; }
+.rw [hidden] { display: none !important; }
+.rw button { font: inherit; color: inherit; }
+.rw-fenster { border-radius: 16px; border: 1.5px solid var(--rline); box-shadow: 0 14px 50px rgba(15, 18, 50, .32); }
+.rw-geteilt { border-left: 2px solid var(--rline); }
+.rw-voll { position: absolute; inset: 0; z-index: auto; }
+.rw-geteilt.rw-unten { border-left: 0; border-top: 2px solid var(--rline); box-shadow: 0 -6px 24px rgba(15, 18, 50, .14); }
+.rw-ic { width: 22px; height: 22px; flex: none; }
+.rw-hd { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; background: var(--racc); color: #fff; flex: none; touch-action: none; }
+.rw-fenster .rw-hd { cursor: move; }
+.rw-hd b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.rw-hb { width: 44px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-hb:hover { background: rgba(255,255,255,.18); }
+.rw-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px 14px; }
+.rw-sec { margin-bottom: 8px; }
+.rw-lab { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); margin: 0 0 3px; }
+.rw-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
+.rw-chip.geg { border-color: #0e7490; } .rw-chip.ges { border-color: #b45309; border-style: dashed; } .rw-chip.fo { border-radius: 10px; }
+.rw-chip.add { border-style: dashed; color: var(--rink2); padding: 2px 9px; } .rw-chip.sug { border-style: dotted; color: var(--rink2); font-size: 14px; min-height: 32px; }
+.rw-chip .del { margin: 0 -6px 0 2px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-chip .del .rw-ic { width: 15px; height: 15px; }
+.rw-gg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @container (max-width: 380px) { .rw-gg { grid-template-columns: 1fr; } }
+.rw-typing .rw-fo, .rw-typing .rw-gg > div:nth-child(2), .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
+.rw-lines { display: flex; flex-direction: column; gap: 4px; }
+.rw-line { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--rcard); cursor: pointer; min-height: 46px; }
+.rw-line.act { border-color: var(--racc); cursor: default; }
+.rw-line .no { font-size: 12px; color: var(--rink2); font-weight: 700; }
+.rw-line .side { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; color: var(--rink2); white-space: nowrap; }
+.rw-line .side .st { display: inline-flex; } .rw-line .st.ok { color: var(--rgood); } .rw-line .st.falsch { color: var(--rbad); } .rw-line .st.teil, .rw-line .st.mehr, .rw-line .st.unklar { color: var(--rwarn); }
+.rw-line .st .rw-ic { width: 18px; height: 18px; }
+.rw-line .why { grid-column: 2 / 4; font-size: 13px; color: var(--rwarn); } .rw-line .why.falsch { color: var(--rbad); }
+.rw-empty { color: var(--rink2); font-size: 14.5px; padding: 10px 4px; }
+.rw-eqn { font: 21px/1.5 "Times New Roman", Times, Georgia, serif; overflow-x: auto; padding: 2px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+.rw-line.act.manip .rw-eqn { touch-action: none; }
+.rw-eqn i { font-style: italic; } .rw-eqn sub { font-size: .62em; font-style: normal; } .rw-eqn sup { font-size: .7em; }
+.rw-u { font: .8em -apple-system, system-ui, "Segoe UI", Arial, sans-serif; }
+.rw-f { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; }
+.rw-fn { padding: 0 3px 1px; border-bottom: 1.6px solid currentColor; } .rw-fd { padding: 1px 3px 0; }
+.rw-q { display: inline-flex; align-items: center; vertical-align: middle; } .rw-qi { display: inline-block; border-top: 1.6px solid currentColor; padding: 1px 2px 0; margin-left: 1px; }
+.rw-line.act.manip .rw-n { border-radius: 5px; }
+.rw-n.sel { background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b; }
+.rw-n.dragsrc { opacity: .35; }
+.rw-s.drop { background: rgba(79, 70, 229, .16); border-radius: 8px; box-shadow: 0 0 0 2px var(--racc); }
+.rw-ghost { position: fixed; z-index: 990; pointer-events: none; padding: 2px 10px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 6px 18px rgba(0,0,0,.3); font: 21px/1.5 "Times New Roman", Times, serif; transform: translate(-50%, -130%); white-space: nowrap; }
+.rw-tools { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1.5px solid var(--rline); background: var(--rcard); align-items: center; }
+.rw-b { min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--rline); background: var(--rcard); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-weight: 650; font-size: 15px; white-space: nowrap; }
+.rw-b.op { font: 700 21px "Times New Roman", Times, serif; padding: 0 6px; }
+.rw-b.pri { background: var(--racc); border-color: var(--racc); color: #fff; }
+.rw-b.good { background: var(--rgood); border-color: var(--rgood); color: #fff; }
+.rw-b:disabled { opacity: .38; cursor: default; }
+.rw-gap { flex: 1; }
+.rw-msg { flex: none; padding: 5px 12px; font-size: 14px; font-weight: 650; background: #fef3c7; color: #78350f; } .rw-msg.bad { background: #fee2e2; color: #7f1d1d; } .rw-msg.ok { background: #dcfce7; color: #14532d; }
+.rw-kb { flex: none; border-top: 1.5px solid var(--rline); background: var(--rcard); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.rw-kq { font-size: 14px; color: var(--rink2); margin-bottom: 3px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .rw-kq .rw-eqn { font-size: 18px; display: inline-block; }
+.rw-in { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; min-height: 46px; padding: 4px 8px; border: 2px solid var(--racc); border-radius: 11px; background: var(--rbg); font: 20px/1.4 "Times New Roman", Times, serif; cursor: text; }
+.rw-tk { padding: 2px 2px; border-radius: 4px; min-width: 9px; text-align: center; } .rw-tk.o { padding: 2px 5px; }
+.rw-car { width: 2px; height: 26px; background: var(--racc); margin: 0 -1px; animation: rwblink 1s steps(2) infinite; } @keyframes rwblink { 50% { opacity: 0; } }
+.rw-pv { min-height: 34px; margin: 4px 2px; display: flex; align-items: center; gap: 8px; } .rw-pv .err { font-size: 13.5px; color: var(--rink2); }
+.rw-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 4px; }
+.rw-k { min-height: 44px; border-radius: 9px; border: 1.5px solid var(--rline); background: var(--rbg); font: 600 18px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 2px; }
+.rw-k.v { font: italic 20px "Times New Roman", Times, serif; background: var(--rcard); border-color: var(--racc); }
+.rw-k.o { font-size: 21px; } .rw-k.w2 { grid-column: span 2; } .rw-k.on { background: var(--racc); color: #fff; border-color: var(--racc); }
+.rw-k.ok { background: var(--rgood); border-color: var(--rgood); color: #fff; } .rw-k.sm { font-size: 14px; }
+.rw-vars { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 2px; -webkit-overflow-scrolling: touch; } .rw-vars .rw-k { flex: none; min-width: 44px; padding: 0 9px; }
+.rw-pop { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 76%; z-index: 5; background: var(--rcard); border: 1.5px solid var(--rline); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
+.rw-pop .ph { display: flex; align-items: center; padding: 4px 4px 4px 12px; font-weight: 750; border-bottom: 1.5px solid var(--rline); } .rw-pop .ph span { flex: 1; } .rw-pop .ph .rw-hb { color: var(--rink); }
+.rw-pop .pb { overflow-y: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
+.rw-fl { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--rline); background: transparent; cursor: pointer; min-height: 52px; }
+.rw-fl .rw-eqn { font-size: 19px; flex: none; min-width: 120px; } .rw-fl small { color: var(--rink2); font-size: 12.5px; white-space: normal; display: block; } .rw-fl b { font-size: 14px; display: block; }
+.rw-grp { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--racc); margin: 8px 4px 2px; }
+.rw-ugrid { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-rs { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; color: var(--rink2); touch-action: none; cursor: nwse-resize; z-index: 4; }
+.rw-div { position: absolute; left: -9px; top: 0; bottom: 0; width: 18px; cursor: col-resize; touch-action: none; z-index: 4; }
+.rw-unten .rw-div { left: 0; right: 0; top: -9px; bottom: auto; width: auto; height: 18px; cursor: row-resize; }
+.rw-pill { position: fixed; z-index: 900; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 16px; border-radius: 999px; border: 0; background: #4f46e5; color: #fff; font: 700 15px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 26px rgba(15, 18, 50, .35); cursor: pointer; }
+.rw-body { container-type: inline-size; }
+@media (prefers-color-scheme: dark) { .rw.rw-auto { --rbg: #14161f; --rcard: #1d2030; --rink: #e8eaf4; --rink2: #a3a9c2; --rline: #343a55; --racc: #6366f1; --rgood: #22a559; --rbad: #ef6b6b; --rwarn: #e0a94a; } }
+`;
+
+/* ---------- kleine Ablage für Fenstergröße und -lage (IndexedDB, je Gerät) ---------- */
+const UI = { get: async () => null, set: async () => {} };
+
+const GUIDES = { frei: 'frei', halb: 'halb', gefuehrt: 'gefuehrt', 'geführt': 'gefuehrt' };
+const WHY = { falsch: 'Passt nicht zu einer früheren Zeile – rechne nach.', teil: 'Achtung: Hier geht eine Lösung verloren.', mehr: 'Achtung: Diese Zeile hat mehr Lösungen als die vorige.', unklar: 'Konnte nicht geprüft werden.' };
+const qNode = g => { const n = K.N(K.rParse(g.v)), u = g.u ? K.parseUnit(g.u) : null; return u ? K.qty(n, u) : n; };
+const symHtml = s => K.toHtml(K.V(s));
+const gegHtml = g => `<span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)} = ${K.toHtml(qNode(g), '', { dec: true })}</span>`;
+
+function openRechenweg(o = {}) {
+  if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
+  const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'frei', manip = guide !== 'frei' && !readonly;
+  let view = o.view === 'voll' ? 'voll' : o.view === 'geteilt' ? 'geteilt' : 'fenster'; // voll: füllt das Element o.mount (probe-App „Rechenweg“)
+  const ev = n => { if (!readonly) try { o.onEvent?.(n); } catch (e) { } };
+  /* ----- Stand ----- */
+  const fresh = () => {
+    const S = { v: 1, geg: [], ges: [], lines: [], act: null };
+    for (const t of cfg.geg || []) { const q = K.parseQuantity(t); if (q && q.val) S.geg.push({ s: q.sym, v: K.numText(q.val).replace('−', '-'), u: q.unit ? K.unitText(q.unit) : '' }); }
+    for (const t of cfg.ges || []) { const q = K.parseQuantity(t); if (q) S.ges.push({ s: q.sym, u: q.unit ? K.unitText(q.unit) : '' }); }
+    if (cfg.start) try { const q = K.parseQuantity(cfg.start), eq = q && q.val && q.unit ? K.EQ(K.V(q.sym), K.qty(K.N(q.val), K.U(q.unit))) : K.parseEq(cfg.start); /* „v = 8 m/s“ beginnt mit einer Größe */ S.lines.push({ id: uid(), src: K.eqSrc(eq), k: 'start', note: 'Aufgabe' }); S.act = S.lines[0].id; } catch (e) { }
+    return S;
+  };
+  const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
+  let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh();
+  const undo = []; let sel = [], msgT = 0, kb = null, popEl = null;
+  const cache = new Map();
+  const eqOf = L => { if (!L) return null; if (!cache.has(L.src)) { try { cache.set(L.src, K.fromSrc(L.src).eq || null); } catch (e) { cache.set(L.src, null); } } return cache.get(L.src); };
+  const actLine = () => S.lines.find(l => l.id === S.act) || S.lines[S.lines.length - 1] || null;
+  const snap = () => { undo.push(JSON.stringify(S)); if (undo.length > 80) undo.shift(); };
+  const changed = () => { if (!readonly) try { o.onChange?.(JSON.parse(JSON.stringify(S))); } catch (e) { } };
+  const hasUnitsCtx = () => S.geg.some(g => g.u) || S.ges.some(g => g.u) || S.lines.some(l => /\[/.test(l.src));
+
+  /* ----- Aufbau ----- */
+  const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
+  el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
+      <button class="rw-hb" data-a="view" title="Fenster oder geteilte Ansicht"></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
+    <div class="rw-body"></div><div class="rw-msg" hidden></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
+    <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
+  (o.mount || document.body).appendChild(el);
+  const $ = (s, r) => (r || el).querySelector(s), $$ = (s, r) => Array.from((r || el).querySelectorAll(s));
+  const body = $('.rw-body'), tools = $('.rw-tools'), kbEl = $('.rw-kb'), msgEl = $('.rw-msg');
+  // Farben des Lernpfads übernehmen
+  try { const cs = getComputedStyle(o.theme || document.documentElement), g = n => cs.getPropertyValue(n).trim(); const m = { '--rbg': '--bg', '--rcard': '--surface', '--rink': '--ink', '--rink2': '--ink-2', '--rline': '--line', '--racc': '--a1' }; let n = 0; for (const k in m) { const v = g(m[k]); if (v) { el.style.setProperty(k, v); n++; } } if (!n) el.classList.add('rw-auto'); } catch (e) { el.classList.add('rw-auto'); }
+  const say = (t, k) => { clearTimeout(msgT); msgEl.textContent = t || ''; msgEl.className = 'rw-msg' + (k ? ' ' + k : ''); msgEl.hidden = !t; if (t) msgT = setTimeout(() => { msgEl.hidden = true; }, k === 'bad' ? 6000 : 4200); };
+
+  /* ----- Lage: Fenster und geteilte Ansicht ----- */
+  let geo = { x: null, y: null, w: 440, h: 660, split: .46, splitB: .5 }, pill = null, dockPrev = null;
+  const dockEl = o.dock || null;
+  function undock() { if (dockEl && dockPrev) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockPrev = null; } }
+  function place() {
+    if (view === 'voll') { el.classList.add('rw-voll'); $('.rw-hd').hidden = true; $('[data-rs]').hidden = true; $('[data-div]').hidden = true; return; }
+    const vw = innerWidth, vh = innerHeight; $('[data-a="view"]').innerHTML = ic(view === 'geteilt' ? 'win' : 'split');
+    el.classList.toggle('rw-fenster', view === 'fenster'); el.classList.toggle('rw-geteilt', view === 'geteilt'); $('[data-rs]').hidden = view !== 'fenster'; $('[data-div]').hidden = view !== 'geteilt';
+    if (view === 'fenster') {
+      undock(); el.classList.remove('rw-unten');
+      const w = clamp(geo.w, 300, vw - 12), h = clamp(geo.h, 300, vh - 12), x = clamp(geo.x == null ? vw - w - 14 : geo.x, 6 - w + 120, vw - 120), y = clamp(geo.y == null ? vh - h - 64 : geo.y, 4, vh - 60);
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', right: '', bottom: '' });
+    } else {
+      const r = dockEl ? (() => { const b = dockEl.getBoundingClientRect(); return { left: b.left, top: b.top, right: Math.min(b.right, vw), bottom: Math.min(b.bottom, vh) }; })() : { left: 0, top: 0, right: vw, bottom: vh };
+      const W = r.right - r.left, H = r.bottom - r.top, unten = W < 700; el.classList.toggle('rw-unten', unten);
+      if (dockEl && !dockPrev) dockPrev = { r: dockEl.style.paddingRight, b: dockEl.style.paddingBottom };
+      if (unten) { const h = Math.round(clamp(geo.splitB, .3, .75) * H); Object.assign(el.style, { left: r.left + 'px', width: W + 'px', top: (r.bottom - h) + 'px', height: h + 'px' }); if (dockEl) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = h + 'px'; } }
+      else { const w = Math.round(clamp(geo.split, .3, .65) * W); Object.assign(el.style, { left: (r.right - w) + 'px', width: w + 'px', top: r.top + 'px', height: H + 'px' }); if (dockEl) { dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingRight = w + 'px'; } }
+    }
+  }
+  const saveGeo = () => UI.set('geo', geo);
+  UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
+  const onResize = () => { if (el.isConnected && !pill) place(); }; addEventListener('resize', onResize);
+  function setMini(on) {
+    if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
+    else if (!on && pill) { pill.remove(); pill = null; el.style.display = ''; place(); }
+  }
+  function close() { if (kb) kbClose(); removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true); undock(); pill?.remove(); el.remove(); try { o.onClose?.(); } catch (e) { } }
+  // Fenster ziehen, Größe ändern, Teiler verschieben
+  let dragW = null;
+  el.addEventListener('pointerdown', e => {
+    const hd = e.target.closest('.rw-hd'), rs = e.target.closest('[data-rs]'), dv = e.target.closest('[data-div]');
+    if (e.target.closest('.rw-hb')) return;
+    if (view === 'fenster' && (hd || rs)) { const b = el.getBoundingClientRect(); dragW = { k: rs ? 'rs' : 'mv', sx: e.clientX, sy: e.clientY, x: b.left, y: b.top, w: b.width, h: b.height }; }
+    else if (view === 'geteilt' && dv) dragW = { k: 'dv' };
+    if (dragW) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragW) return; e.preventDefault();
+    if (dragW.k === 'mv') { geo.x = dragW.x + e.clientX - dragW.sx; geo.y = dragW.y + e.clientY - dragW.sy; }
+    else if (dragW.k === 'rs') { geo.w = dragW.w + e.clientX - dragW.sx; geo.h = dragW.h + e.clientY - dragW.sy; geo.x = dragW.x; geo.y = dragW.y; }
+    else { const b = dockEl ? dockEl.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; if (el.classList.contains('rw-unten')) geo.splitB = (Math.min(b.bottom, innerHeight) - e.clientY) / (Math.min(b.bottom, innerHeight) - b.top); else geo.split = (Math.min(b.right, innerWidth) - e.clientX) / (Math.min(b.right, innerWidth) - b.left); }
+    place();
+  });
+  const endW = () => { if (dragW) { dragW = null; saveGeo(); } }; el.addEventListener('pointerup', endW); el.addEventListener('pointercancel', endW);
+
+  /* ----- Zeichnen ----- */
+  const taskFormeln = () => (cfg.formeln || []).map(f => { try { const m = String(f).split('::'); const eq = K.parseEq(m[m.length - 1]); return { name: m.length > 1 ? m[0].trim() : '', eq }; } catch (e) { return null; } }).filter(Boolean);
+  function suggestions() { // Zahlen mit Einheit aus dem Aufgabentext (nur mit Führung)
+    if (!manip || !o.text) return []; const out = [], seen = new Set(S.geg.map(g => g.v + '|' + g.u));
+    for (const m of String(o.text).matchAll(/(\d+(?:[.,]\d+)?)\s*([A-Za-zµΩ°%][A-Za-zµΩ/²³^0-9·*]*)?/g)) { let u = m[2] || ''; while (u && !K.parseUnit(u)) u = u.slice(0, -1); if (!u) continue; const v = m[1].replace('.', ','), key = v + '|' + K.unitText(K.parseUnit(u).f); if (seen.has(key)) continue; seen.add(key); out.push({ v, u: K.unitText(K.parseUnit(u).f) }); if (out.length >= 6) break; }
+    return out;
+  }
+  function draw() {
+    const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
+    let h = '';
+    const showGG = S.geg.length || S.ges.length || !readonly;
+    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}${suggestions().map(s => `<button class="rw-chip sug" data-sug="${esc(s.v)}|${esc(s.u)}">${esc(s.v)} ${esc(s.u)}</button>`).join('')}</div></div>
+      <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
+    if (!readonly) h += `<div class="rw-sec rw-fo"><div class="rw-lab">Formeln</div><div class="rw-chips">${TF.map((f, i) => `<button class="rw-chip fo" data-tf="${i}" title="${esc(f.name)}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span></button>`).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic('book')} Sammlung</button>`}</div></div>`;
+    h += `<div class="rw-sec"><div class="rw-lab">Rechenweg</div><div class="rw-lines">`;
+    if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
+    S.lines.forEach((L, i) => {
+      const eq = eqOf(L), act = A && L.id === A.id, st = feedback ? L.st : null;
+      h += `<div class="rw-line${act ? ' act' : ''}${act && manip ? ' manip' : ''}" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eq ? K.eqHtml(eq, { dec: dec || undefined }) : '<i>?</i>'}</div>
+        <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
+    });
+    h += '</div></div>';
+    const top = body.scrollTop; body.innerHTML = h; body.scrollTop = top;
+    if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
+    drawTools();
+  }
+  const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }); };
+  function drawTools() {
+    el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
+    if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
+    const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
+    if (manip && eq) {
+      const selVar = sel.length === 1 ? nodeAt(eq, sel[0]) : null;
+      if (sel.length) {
+        h += `<button class="rw-b pri" data-a="combine">${ic('sum')} ${guide === 'gefuehrt' ? 'Vereinfachen' : 'Zusammenfassen'}</button>`;
+        if (selVar && selVar.t === 'v' && replacements(selVar.n, A).length) h += `<button class="rw-b" data-a="replace">${ic('arrow')} Ersetzen</button>`;
+        if (sel.length === 1 && qtyPath(eq, sel[0])) h += `<button class="rw-b" data-a="unit">${ic('unit')} Einheit</button>`;
+      } else {
+        h += ['+', '-', '*', ':'].map(op => `<button class="rw-b op" data-op="${op}" title="Auf beiden Seiten">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</button>`).join('') + `<button class="rw-b op" data-op="sq" title="Beide Seiten quadrieren">x²</button><button class="rw-b op" data-op="sqrt" title="Auf beiden Seiten die Wurzel ziehen">√</button>`;
+        if (guide === 'gefuehrt') h += `<button class="rw-b" data-a="combine">${ic('sum')} Vereinfachen</button>`;
+        if (S.geg.some(g => K.varsOf(eq.l).concat(K.varsOf(eq.r)).includes(g.s))) h += `<button class="rw-b" data-a="werte">Werte einsetzen</button>`;
+        h += `<button class="rw-b" data-a="swap" title="Seiten tauschen">${ic('swap')}</button>`;
+      }
+    }
+    h += `<span class="rw-gap"></span>`;
+    const res = eq ? K.resultOf(eq) : null;
+    if (res && o.onResult && (!S.ges.length || S.ges.some(g => g.s === res.name))) h += `<button class="rw-b good" data-a="result">${ic('check')} Ergebnis übernehmen</button>`;
+    if (A && !manip) h += `<button class="rw-b pri" data-a="next">${ic('pen')} Nächste Zeile</button>`;
+    h += `<button class="rw-b${S.lines.length && manip ? '' : !A ? ' pri' : ''}" data-a="new">${ic('plus')} ${S.lines.length ? 'Gleichung' : 'Gleichung schreiben'}</button>`;
+    tools.innerHTML = h;
+  }
+  /* ----- Pfade: „l.0.1“ → Seite und Indexliste ----- */
+  const splitP = p => { const a = String(p).split('.'); return { s: a[0], path: a.slice(1).map(Number) }; };
+  const nodeAt = (eq, p) => { const q = splitP(p); return K.getAt(eq[q.s], q.path); };
+  /** Pfad der Größe (Zahl mit Einheit), zu der der Knoten gehört – oder null */
+  const qtyPath = (eq, p) => { const q = splitP(p); for (let path = q.path.slice(), i = 0; i < 2; i++, path = path.slice(0, -1)) { const n = K.getAt(eq[q.s], path); if (n && K.hasUnits(n) && !K.varsOf(n).length) return q.s + (path.length ? '.' + path.join('.') : ''); if (!path.length) break; } return null; };
+  const pathOf = t => { const n = t.closest('.rw-n'); return n ? (n.dataset.pp || n.dataset.p) : null; };
+
+  /* ----- Zeilen anlegen und prüfen ----- */
+  const gegSub = x => S.geg.reduce((t, g) => K.substitute(t, g.s, qNode(g)), x);
+  /** passt die neue Gleichung zu einer früheren Zeile (auch mit eingesetzten Werten oder einer eingesetzten Formel)? */
+  function judge(eq, baseId) {
+    const prior = S.lines.filter(l => eqOf(l)); if (!prior.length) return null;
+    const base = prior.find(l => l.id === baseId) || prior[prior.length - 1], cands = [base, ...prior.filter(l => l !== base).slice(-7).reverse()], pos = hasUnitsCtx() || K.hasUnits(eq.l) || K.hasUnits(eq.r);
+    const defs = [...prior.map(eqOf), ...taskFormeln().map(f => f.eq)].map(e => { const n = K.solvedFor(e); return n ? { n, x: K.solvedSide(e, n), e } : null; }).filter(Boolean);
+    const both = (E, f) => K.EQ(f(E.l), f(E.r));
+    const variants = [x => x]; if (S.geg.length) variants.push(gegSub);
+    for (const d of defs.slice(-8)) { variants.push(x => K.substitute(x, d.n, d.x)); if (S.geg.length) variants.push(x => gegSub(K.substitute(x, d.n, d.x))); }
+    let first = null;
+    for (const c of cands) { const ce = eqOf(c); for (let i = 0; i < variants.length; i++) { let r; try { const a = both(ce, variants[i]), b = both(eq, variants[i]); if (i && K.isZero(K.add([b.l, K.neg(b.r)])) ) continue; r = K.relate(a, b, { pos }); } catch (e) { r = 'unklar'; } if (first === null) first = r; if (r === 'ok') return 'ok'; if (i === 0 && c === base && (r === 'teil' || r === 'mehr')) return r; } }
+    return first || 'unklar';
+  }
+  function addLine(eq, note, k, baseId, st) {
+    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note;
+    if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
+    S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd();
+    if (L.st === 'ok' && k === 'frei') ev('zeile-richtig'); const res = K.resultOf(eq); if (res && L.st !== 'falsch' && (!S.ges.length || S.ges.some(g => g.s === res.name))) ev('ergebnis');
+    return L;
+  }
+  const simp = x => K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) });
+  const simpEq = eq => K.EQ(simp(eq.l), simp(eq.r));
+  /** nach einer Umformung: mit voller Führung rechnet die App gleich aus */
+  function derived(eq, note, raw) { snap(); try { addLine(guide === 'gefuehrt' && !raw ? simpEq(eq) : eq, note, 'op', null, feedback ? 'ok' : null); } catch (e) { undo.pop(); say(e.message, 'bad'); } }
+
+  /* ----- Aktionen ----- */
+  function replacements(name, A) { // womit lässt sich die Variable ersetzen?
+    const out = []; const g = S.geg.find(x => x.s === name); if (g) out.push({ label: gegHtml(g), node: qNode(g), note: 'Wert eingesetzt' });
+    const srcs = [...S.lines.filter(l => l !== A).map((l, i) => ({ eq: eqOf(l), tag: 'Zeile ' + (S.lines.indexOf(l) + 1) })), ...taskFormeln().map(f => ({ eq: f.eq, tag: f.name || 'Formel' }))];
+    const seen = new Set();
+    for (const s of srcs) { if (!s.eq || K.solvedFor(s.eq) !== name) continue; const x = K.solvedSide(s.eq, name), key = K.toSrc(x); if (seen.has(key)) continue; const own = eqOf(A) && K.solvedFor(eqOf(A)) === name ? K.solvedSide(eqOf(A), name) : null; if (own && K.toSrc(own) === key) continue; /* nicht durch sich selbst ersetzen */ seen.add(key); out.push({ label: `<span class="rw-eqn" style="font-size:18px">${K.eqHtml(K.EQ(K.V(name), x))}</span><small>${esc(s.tag)}</small>`, node: x, note: 'eingesetzt' }); }
+    return out;
+  }
+  function combine() {
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!sel.length) { // nur mit voller Führung: alles vereinfachen
+      let n; try { n = simpEq(eq); } catch (e) { say(e.message, 'bad'); return; }
+      if (K.eqSrc(n) === K.eqSrc(eq)) { say('Hier gibt es nichts mehr zu vereinfachen.'); return; } snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); return;
+    }
+    const q = sel.map(splitP), s = q[0].s; let target, apply;
+    if (q.length === 1) { target = K.getAt(eq[s], q[0].path); apply = y => K.setAt(eq[s], q[0].path, y); }
+    else { const pp = q[0].path.slice(0, -1), par = K.getAt(eq[s], pp), idx = q.map(x => x.path[x.path.length - 1]).sort((a, b) => a - b); target = par.t === '+' ? K.add(idx.map(i => par.a[i])) : K.mul(idx.map(i => par.a[i]));
+      apply = y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)), drop = kidsNew.length && y.t === 'n' && (par.t === '+' ? y.r.p === 0n : y.r.p === 1n && y.r.q === 1n); if (!drop) kidsNew.splice(idx[0], 0, y); /* „+ 0“ und „· 1“ fallen weg */ return K.setAt(eq[s], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); }; }
+    const done = (y, note) => { const side = apply(y), n = s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
+    if (guide === 'gefuehrt') { let y; try { y = simp(target); } catch (e) { say(e.message, 'bad'); return; } if (K.toSrc(y) === K.toSrc(target)) { say('Hier gibt es nichts zusammenzufassen.'); return; } done(y, 'vereinfacht'); return; }
+    kbOpen({ mode: 'expr', q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
+  }
+  const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
+  function doOp(op) {
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); ev('operation'); return; }
+    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; derived(K.applyOp(eq, op, t), K.opNote(op, t)); ev('operation'); };
+    kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
+  }
+  function act(a, btn) {
+    const A = actLine(), eq = eqOf(A);
+    if (a === 'close') return close();
+    if (a === 'mini') return setMini(true);
+    if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
+    if (readonly) return;
+    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; if (kb) kbClose(); changed(); draw(); } return; }
+    if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } });
+    if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); ev('gesucht-notiert'); } });
+    if (a === 'sammlung') return openSammlung();
+    if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
+    if (a === 'next') { if (!eq) return; return kbOpen({ mode: 'eq', q: 'Nächste Zeile', units: hasUnitsCtx(), tokens: [...K.toTokens(eq.l), { k: 'o', v: '=' }, ...K.toTokens(eq.r)], ok(e) { if (K.eqSrc(e) === K.eqSrc(eq)) return 'Das ist dieselbe Zeile – forme sie um.'; snap(); addLine(e, '', 'frei', A.id); } }); }
+    if (!eq) return;
+    if (a === 'combine') return combine();
+    if (a === 'swap') { snap(); addLine(K.EQ(eq.r, eq.l), 'Seiten getauscht', 'op', null, feedback ? 'ok' : null); return; }
+    if (a === 'werte') { const n = K.EQ(gegSub(eq.l), gegSub(eq.r)); if (K.eqSrc(n) === K.eqSrc(eq)) return; derived(n, 'Werte eingesetzt', true); ev('werte-eingesetzt'); return; }
+    if (a === 'result') { const r = K.resultOf(eq); if (!r) return; let v = r.value; const g = S.ges.find(x => x.s === r.name); if (g && g.u && r.unit && g.u !== r.unit) { const a1 = K.unitBase(K.parseUnit(r.unit).f), b1 = K.unitBase(K.parseUnit(g.u).f); v = v * a1.f / b1.f; } try { o.onResult((+v.toPrecision(6)).toString().replace('.', ','), g?.u || r.unit); say('Ergebnis in das Antwortfeld übernommen.', 'ok'); } catch (e) { } return; }
+    if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); ev(r.note === 'Wert eingesetzt' ? 'werte-eingesetzt' : 'formel-eingesetzt'); }; if (R.length === 1) return go(R[0]);
+      popup('Ersetzen durch', R.map((r, i) => `<button class="rw-fl" data-i="${i}">${r.label}</button>`).join(''), e => { const b = e.target.closest('[data-i]'); if (b) go(R[+b.dataset.i]); }); return; }
+    if (a === 'unit') { const p = qtyPath(eq, sel[0]); if (!p) return; const n = nodeAt(eq, p); let u = null; K.walk(n, x => { if (x.t === 'U') u = u || x; }); const L = K.unitsLike(u.f).filter(x => x !== K.unitText(u.f)); if (!L.length) { say('Dafür ist keine andere Einheit hinterlegt.'); return; }
+      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; const y = K.convert(simp(n), b.dataset.u); closePop(); if (!y) return; const q = splitP(p), side = K.setAt(eq[q.s], q.path, y); snap(); addLine(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), 'umgerechnet', 'op', null, feedback ? 'ok' : null); ev('einheit-umgerechnet'); }); return; }
+  }
+  function openSammlung() {
+    const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
+    for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.fach !== grp) { grp = f.fach; h += `<div class="rw-grp">${esc(grp)}</div>`; } let eqh = ''; try { eqh = K.eqHtml(K.parseEq(f.f)); } catch (e) { continue; } h += `<button class="rw-fl" data-i="${i}"><span class="rw-eqn">${eqh}</span><span><b>${esc(f.name)}</b><small>${esc(f.gr)}</small></span></button>`; }
+    h += `<div class="rw-grp">Konstanten</div><div class="rw-ugrid">${K.KONSTANTEN.map((c, i) => `<button class="rw-b" data-c="${i}">${esc(c[0])} = ${esc(c[1])} ${esc(c[2])}</button>`).join('')}</div>`;
+    popup('Formelsammlung', h, e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-c]');
+      if (b) { const f = L[+b.dataset.i]; closePop(); snap(); addLine(K.parseEq(f.f), f.name, 'formel'); ev('formel-gewaehlt'); }
+      else if (c) { const k = K.KONSTANTEN[+c.dataset.c]; closePop(); snap(); const i = S.geg.findIndex(g => g.s === k[0]); const q = { s: k[0], v: k[1], u: k[2] }; if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
+  }
+  function popup(title, html, onClick) { closePop(); popEl = document.createElement('div'); popEl.className = 'rw-pop'; popEl.innerHTML = `<div class="ph"><span>${esc(title)}</span><button class="rw-hb" data-pclose aria-label="Schließen">${ic('x')}</button></div><div class="pb">${html}</div>`; el.appendChild(popEl); popEl.addEventListener('click', e => { if (e.target.closest('[data-pclose]')) return closePop(); onClick(e); }); }
+  function closePop() { popEl?.remove(); popEl = null; }
+
+  /* ----- Formel-Tastatur ----- */
+  const GREEKK = ['α', 'β', 'γ', 'Δ', 'η', 'λ', 'μ', 'π', 'ρ', 'φ', 'ω'];
+  function ctxVars() { const s = new Set(); S.geg.forEach(g => s.add(g.s)); S.ges.forEach(g => s.add(g.s)); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => s.add(v)); }); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => s.add(v))); return [...s].slice(0, 16); }
+  function kbOpen(k) { closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; kbEl.hidden = false; kbDraw(); drawTools(); }
+  function kbClose() { kb = null; kbEl.hidden = true; kbEl.innerHTML = ''; drawTools(); }
+  const tkHtml = t => (t.k === 'n' ? esc(t.v) : t.k === 'v' ? symHtml(t.v) : t.k === 'U' ? `<span class="rw-u">${esc(K.unitText(t.f))}</span>` : t.k === 'f' ? '√' : ({ '*': '·', '-': '−', '/': '/', '^': '^' })[t.v] || esc(t.v));
+  function kbParse() { // → { val } oder { err }
+    const T = kb.tokens; if (!T.length) return { err: '' };
+    try {
+      if (kb.mode === 'eq') { const r = K.parseLine(T); if (!r.eq) return { err: 'Es fehlt das Gleichheitszeichen.' }; return { val: r.eq, html: K.eqHtml(r.eq) }; }
+      if (kb.mode === 'expr') { if (T.some(t => t.k === 'o' && t.v === '=')) return { err: 'Hier nur ein Term, kein „=“.' }; const x = K.parseTokens(T); return { val: x, html: K.toHtml(x, '', { dec: K.hasUnits(x) }) }; }
+      if (kb.mode === 'geg') { if (T[0].k !== 'v' || !T[1] || T[1].v !== '=') return { err: 'So: s = 120 m' }; let rest = T.slice(2), u = ''; if (rest.length && rest[rest.length - 1].k === 'U') { u = K.unitText(rest.pop().f); } if (!rest.length) return { err: 'Es fehlt der Wert.' }; const x = K.parseTokens(rest); if (K.varsOf(x).length || K.hasUnits(x)) return { err: 'Der Wert muss eine Zahl sein.' }; const v = K.evalNum(x); if (!isFinite(v)) return { err: 'Der Wert muss eine Zahl sein.' };
+        const vt = rest.length === 1 && rest[0].k === 'n' ? rest[0].v : (rest.length === 2 && rest[0].v === '-' && rest[1].k === 'n' ? '-' + rest[1].v : String(+v.toPrecision(10)).replace('.', ',')); const q = { s: T[0].v, v: vt, u }; return { val: q, html: gegHtml(q) }; }
+      if (kb.mode === 'ges') { if (T[0].k !== 'v' || T.length > 2 || (T[1] && T[1].k !== 'U')) return { err: 'So: v  oder  v und eine Einheit' }; const q = { s: T[0].v, u: T[1] ? K.unitText(T[1].f) : '' }; return { val: q, html: symHtml(q.s) + (q.u ? ` <span class="rw-u">in ${esc(q.u)}</span>` : '') }; }
+    } catch (e) { return { err: e.message }; }
+    return { err: '' };
+  }
+  function kbDraw() {
+    if (!kb) return; const r = kbParse(), V = ctxVars();
+    const K8 = (label, key, cls = '', title = '') => `<button class="rw-k ${cls}" data-key="${esc(key)}"${title ? ` title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${label}</button>`;
+    let keys = '';
+    if (kb.abc) { const L = kb.abc === 3 ? GREEKK : 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => (kb.abc === 2 ? c.toUpperCase() : c));
+      keys = L.map(c => K8(c, 'v:' + c, 'v')).join('') + K8('abc', 'abc:1', 'sm' + (kb.abc === 1 ? ' on' : '')) + K8('ABC', 'abc:2', 'sm' + (kb.abc === 2 ? ' on' : '')) + K8('αβγ', 'abc:3', 'sm' + (kb.abc === 3 ? ' on' : '')) + K8('Index', 'idx', 'sm' + (kb.idx ? ' on' : ''), 'Tiefgestellt schreiben') + K8('=', 'o:=', 'o') + K8('123', 'abc:0', 'sm') + K8(ic('back'), 'bs', '', 'Löschen') + K8('Abbrechen', 'esc', 'sm w2');
+    } else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('(', 'o:(', 'o') + K8(')', 'o:)', 'o') + K8(ic('back'), 'bs', '', 'Löschen')
+      + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o') + K8('<span style="font-size:14px">a/b</span>', 'o:/', '', 'Bruch') + K8('x²', 'sq', '', 'Quadrat') + K8('xⁿ', 'o:^', '', 'Hoch')
+      + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('√', 'sqrt', '', 'Wurzel') + K8('=', 'o:=', 'o') + K8('abc', 'abc:1', 'sm', 'Buchstaben')
+      + K8(ic('left'), 'left', '', 'nach links') + K8(ic('right'), 'right', '', 'nach rechts') + (kb.units ? K8('Einheit', 'unit', 'sm w2') : '<span class="w2" style="grid-column:span 2"></span>') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+    if (kb.abc) keys += K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+    kbEl.innerHTML = `<div class="rw-kq">${kb.q || ''}</div>
+      <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
+      <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
+      ${V.length ? `<div class="rw-vars">${V.map(v => `<button class="rw-k v" data-key="v:${esc(v)}">${symHtml(v)}</button>`).join('')}</div>` : ''}
+      <div class="rw-keys">${keys}</div>`;
+  }
+  function kbKey(key) {
+    if (!kb) return; const T = kb.tokens, ins = t => { T.splice(kb.car, 0, t); kb.car++; }, prev = () => T[kb.car - 1]; kb.err = '';
+    if (/^[0-9]$/.test(key)) { const p = prev(); if (kb.idx && p && p.k === 'v') p.v = p.v.includes('_') ? p.v + key : p.v + '_' + key; else if (p && p.k === 'n') p.v += key; else ins({ k: 'n', v: key }); }
+    else if (key === ',') { const p = prev(); if (p && p.k === 'n') { if (!p.v.includes(',')) p.v += ','; } else ins({ k: 'n', v: '0,' }); }
+    else if (key.startsWith('o:')) { kb.idx = false; ins({ k: 'o', v: key.slice(2) }); }
+    else if (key.startsWith('v:')) { const n = key.slice(2), p = prev(); if (kb.idx && p && p.k === 'v' && n.length === 1) p.v = p.v.includes('_') ? p.v + n : p.v + '_' + n; else if (n === 'Δ') ins({ k: 'v', v: 'Δ', pre: 1 }); else if (p && p.k === 'v' && p.pre) { p.v += n; delete p.pre; } else ins({ k: 'v', v: n }); }
+    else if (key === 'sq') { ins({ k: 'o', v: '^' }); ins({ k: 'n', v: '2' }); }
+    else if (key === 'sqrt') { ins({ k: 'f', v: 'sqrt' }); ins({ k: 'o', v: '(' }); }
+    else if (key === 'bs') { const p = prev(); if (!p) return; if (p.k === 'n' && p.v.length > 1) p.v = p.v.slice(0, -1); else if (p.k === 'v' && p.v.includes('_')) { p.v = p.v.slice(0, -1); if (p.v.endsWith('_')) p.v = p.v.slice(0, -1); } else { T.splice(kb.car - 1, 1); kb.car--; } }
+    else if (key === 'left') kb.car = Math.max(0, kb.car - 1);
+    else if (key === 'right') kb.car = Math.min(T.length, kb.car + 1);
+    else if (key.startsWith('abc:')) { kb.abc = +key.slice(4); if (!kb.abc) kb.idx = false; }
+    else if (key === 'idx') kb.idx = !kb.idx;
+    else if (key === 'unit') { popup('Einheit', `<div class="rw-ugrid">${K.UNIT_LIST.map(u => `<button class="rw-b" data-u="${esc(u)}">${esc(u)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; closePop(); ins({ k: 'U', f: K.parseUnit(b.dataset.u).f }); kbDraw(); }); return; }
+    else if (key === 'esc') return kbClose();
+    else if (key === 'ok') { const r = kbParse(); if (!r.val) { kb.err = r.err || 'Hier steht noch nichts.'; return kbDraw(); } const k = kb; const res = k.ok(r.val); if (typeof res === 'string') { if (kb === k) { kb.err = res; kbDraw(); } return; } if (kb === k) kbClose(); return; }
+    kbDraw();
+  }
+  function onKey(e) { // echte Tastatur
+    if (!kb || !el.isConnected || pill || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key; let key = null;
+    if (/^[0-9]$/.test(k)) key = k; else if (k === ',' || k === '.') key = ','; else if ('+-()=^/:'.includes(k)) key = 'o:' + k; else if (k === '*') key = 'o:*'; else if (k === 'Backspace') key = 'bs'; else if (k === 'ArrowLeft') key = 'left'; else if (k === 'ArrowRight') key = 'right'; else if (k === 'Enter') key = 'ok'; else if (k === 'Escape') key = 'esc'; else if (/^[A-Za-z]$/.test(k)) key = 'v:' + k; else if (k === '_') key = 'idx';
+    if (key) { e.preventDefault(); e.stopPropagation(); kbKey(key); }
+  }
+  document.addEventListener('keydown', onKey, true);
+
+  /* ----- Tippen und Ziehen in der aktiven Zeile ----- */
+  let drag = null;
+  body.addEventListener('pointerdown', e => {
+    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), n = e.target.closest('.rw-n'); if (!line || !n) return;
+    drag = { p: n.dataset.pp || n.dataset.p, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
+  });
+  body.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return; const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 9) return;
+      // was lässt sich bewegen? vom angefassten Knoten aus nach oben suchen
+      const q = splitP(drag.p); let info = null, path = q.path, msg = '';
+      for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; }
+      drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
+      const src = body.querySelector(`.rw-line.act [data-pp="${q.s}${path.length ? '.' + path.join('.') : ''}"]`) || body.querySelector(`.rw-line.act [data-p="${q.s}${path.length ? '.' + path.join('.') : ''}"]`);
+      drag.src = src; src?.classList.add('dragsrc'); drag.ghost = document.createElement('div'); drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : ''); document.body.appendChild(drag.ghost);
+      try { body.setPointerCapture(e.pointerId); } catch (er) { }
+    }
+    e.preventDefault(); drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const other = body.querySelector(`.rw-line.act .rw-s[data-s="${drag.s === 'l' ? 'r' : 'l'}"]`), eqs = body.querySelector('.rw-line.act .rw-eq'); if (!other || !eqs) return;
+    const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = drag.s === 'l' ? e.clientX > cx : e.clientX < cx; other.classList.toggle('drop', !!drag.over && !!drag.info);
+  }, { passive: false });
+  const endDrag = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); $$('.rw-s.drop', body).forEach(x => x.classList.remove('drop'));
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!d.on) { // Tippen: auswählen
+      const p = d.p, q = splitP(p), cur = sel.map(splitP);
+      if (sel.includes(p)) { if (sel.length === 1 && q.path.length) { let up = q.path.slice(0, -1); const par = K.getAt(eq[q.s], up); if (par && par.t === 'neg') up = up; sel = [q.s + (up.length ? '.' + up.join('.') : '')]; } else sel = sel.filter(x => x !== p); }
+      else if (cur.length && cur[0].s === q.s && q.path.length && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.')) && ['+', '*'].includes((K.getAt(eq[q.s], q.path.slice(0, -1)) || {}).t)) sel = [...sel, p];
+      else sel = [p];
+      draw(); return;
+    }
+    if (!d.over) return;
+    if (!d.info) { say(d.msg || 'Das lässt sich so nicht auf die andere Seite bringen.'); return; }
+    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; derived(r.eq, r.note); ev('term-gezogen');
+  };
+  body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
+
+  el.addEventListener('click', e => {
+    const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
+    if (t.closest('.rw-pop')) return;
+    const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
+    if (t.closest('[data-in]') && kb) { kb.car = kb.tokens.length; kbDraw(); return; }
+    const a = t.closest('[data-a]'); if (a) { act(a.dataset.a, a); return; }
+    const op = t.closest('[data-op]'); if (op && !readonly) { doOp(op.dataset.op); return; }
+    if (readonly) { const ln = t.closest('[data-line]'); if (ln) { S.act = ln.dataset.line; draw(); } return; }
+    const gd = t.closest('[data-gdel]'); if (gd) { snap(); S.geg.splice(+gd.dataset.gdel, 1); changed(); draw(); return; }
+    const sd = t.closest('[data-sdel]'); if (sd) { snap(); S.ges.splice(+sd.dataset.sdel, 1); changed(); draw(); return; }
+    const sg = t.closest('[data-sug]'); if (sg) { const [v, u] = sg.dataset.sug.split('|'); kbOpen({ mode: 'geg', q: 'Welche Größe ist das? Größe = Wert Einheit', units: true, tokens: [{ k: 'o', v: '=' }, { k: 'n', v }, { k: 'U', f: K.parseUnit(u).f }], ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } }); kb.car = 0; kb.abc = 1; kbDraw(); return; }
+    const gg = t.closest('[data-geg]'); if (gg) { const g = S.geg[+gg.dataset.geg]; if (kb) { if (kb.mode === 'eq' || kb.mode === 'expr') { const T = [{ k: 'n', v: g.v.replace('-', '') }, ...(g.u ? [{ k: 'U', f: K.parseUnit(g.u).f }] : [])]; if (g.v.startsWith('-')) T.unshift({ k: 'o', v: '-' }); kb.tokens.splice(kb.car, 0, ...T); kb.car += T.length; kbDraw(); } return; }
+      if (manip) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) { derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); ev('werte-eingesetzt'); } else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
+    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
+    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; changed(); draw(); return; }
+    if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
+  });
+
+  place(); draw(); toEnd();
+  return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
+}
+
+/** Kurzfassung eines gespeicherten Rechenwegs (für Übersichten): Zeilen als Text mit Vermerk */
+function summaryOf(S) {
+  if (!S || !Array.isArray(S.lines)) return { lines: [], n: 0 };
+  const lines = S.lines.map(L => { let t = '?'; try { const r = K.fromSrc(L.src); t = r.eq ? K.eqText(r.eq) : '?'; } catch (e) { } return { text: t, note: L.note || '', st: L.st || '' }; });
+  return { n: lines.length, lines, geg: (S.geg || []).map(g => `${g.s.replace('_', '')} = ${g.v}${g.u ? ' ' + g.u : ''}`), ges: (S.ges || []).map(g => g.s.replace('_', '') + (g.u ? ' in ' + g.u : '')) };
+}
+/** Rechenweg als HTML (nur lesen, z. B. für die Korrektur) */
+function staticHtml(S) {
+  if (!S || !Array.isArray(S.lines) || !S.lines.length) return '';
+  const rows = S.lines.map((L, i) => { let h = '?'; try { const r = K.fromSrc(L.src); if (r.eq) h = K.eqHtml(r.eq); } catch (e) { } return `<div class="rw-line" style="cursor:default"><span class="no">${i + 1}</span><div class="rw-eqn">${h}</div><span class="side">${esc(L.note || '')}</span></div>`; }).join('');
+  const s = summaryOf(S);
+  return `<div class="rw rw-static" style="position:static;display:block;background:transparent;overflow:visible">${s.geg.length || s.ges.length ? `<div class="rw-empty" style="padding:2px 4px">${s.geg.length ? 'Gegeben: ' + esc(s.geg.join(' · ')) : ''}${s.geg.length && s.ges.length ? ' — ' : ''}${s.ges.length ? 'Gesucht: ' + esc(s.ges.join(', ')) : ''}</div>` : ''}<div class="rw-lines">${rows}</div></div>`;
+}
+
+return { openRechenweg, summaryOf };
+})();
+
+/* ================= probe-App: Blatt je Aufgabe, Protokoll, Prüfung ================= */
+(function () {
+  'use strict';
+  const K = RWK, $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
+  const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').trim();
+  const IC = { calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
+  const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
+  const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
+  let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
+  function fresh() { return { v: 1, aufg: {}, frei: null, fg: 'halb', gel: {} }; }
+  const valid = s => s && typeof s === 'object' && s.v === 1 && s.aufg && typeof s.aufg === 'object';
+
+  /** Vorlage lesen: Zeilen „Schlüssel: Wert“ */
+  function parseVorlage(v) {
+    const c = { guide: 'halb', geg: [], ges: [], formeln: [], start: '', nur: false, fach: '', jg: 0, text: '' };
+    for (const line of String(v || '').replace(/\r/g, '').split('\n')) {
+      const m = line.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*:\s*(.*)$/); if (!m) continue; const k = norm(m[1]), val = m[2].trim(); if (!val) continue;
+      if (k === 'fuehrung') { const g = norm(val); c.guide = /^gef/.test(g) || g === 'voll' ? 'gefuehrt' : g === 'frei' ? 'frei' : 'halb'; }
+      else if (k === 'start') c.start = c.start || val;
+      else if (k === 'gegeben') c.geg.push(...val.split(/\s*;\s*/).filter(Boolean));
+      else if (k === 'gesucht') c.ges.push(...val.split(/\s*;\s*/).filter(Boolean));
+      else if (k === 'formel' || k === 'formeln') c.formeln.push(...val.split(/\s*;\s*/).filter(Boolean));
+      else if (k === 'sammlung') c.nur = /^(aus|nein|ohne|keine)$/.test(norm(val));
+      else if (k === 'fach') c.fach = val;
+      else if (k === 'jg' || k === 'jahrgangsstufe' || k === 'klasse') c.jg = parseInt(val, 10) || 0;
+      else if (k === 'text') c.text = val;
+    }
+    return c;
+  }
+  const cfgNow = () => (T ? parseVorlage(T.vorlage) : { guide: S.fg || 'halb', geg: [], ges: [], formeln: [], start: '', nur: false, fach: '', jg: 0, text: '' });
+  const sheet = () => (T ? S.aufg[T.id] || null : S.frei);
+
+  /* ---------- Prüfung ---------- */
+  function parsePruefung(p) { return String(p || '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^([A-Za-zÄÖÜäöüß]+)\s*(?::\s*(.*))?$/); return m ? { k: norm(m[1]), v: (m[2] || '').trim() } : null; }).filter(Boolean); }
+  function resultsOf(st) { const out = []; for (const L of (st && st.lines) || []) { try { const r = K.fromSrc(L.src); if (!r.eq) continue; const x = K.resultOf(r.eq); if (x) out.push({ ...x, st: L.st || '' }); } catch (e) { } } return out; }
+  function bewerte(st, cfg, pr) {
+    const C = parsePruefung(pr), list = [], lines = (st && st.lines) || [], res = resultsOf(st);
+    let tol = 0.005; for (const c of C) if (c.k === 'toleranz') { const n = parseFloat(c.v.replace(',', '.')); if (isFinite(n)) tol = /%/.test(c.v) ? n / 100 : n; }
+    for (const c of C) {
+      const n = Math.max(1, parseInt(c.v, 10) || 1);
+      if (c.k === 'ergebnis') {
+        let q = /=/.test(c.v) ? K.parseQuantity(c.v) : null, sym = q ? q.sym : '', val, unit = null;
+        if (q && q.val) { val = K.rNum(q.val); unit = q.unit; }
+        else { const m = c.v.match(/^(-?\d+(?:[.,]\d+)?)\s*(.*)$/); if (!m) continue; val = parseFloat(m[1].replace(',', '.')); unit = m[2].trim() ? (K.parseUnit(m[2]) || { f: null }).f : null; const g = cfg.ges[0] && K.parseQuantity(cfg.ges[0]); sym = g ? g.sym : ''; }
+        const want = unit ? K.unitBase(unit) : null;
+        const ok = res.some(r => { if (sym && r.name !== sym) return false; let have = r.value, target = val;
+          if (want) { if (!r.unit) return false; const u = K.parseUnit(r.unit); if (!u) return false; const b = K.unitBase(u.f); if (Object.keys(b.b).some(d => b.b[d] !== want.b[d])) return false; have *= b.f; target *= want.f; }
+          return Math.abs(have - target) <= tol * Math.abs(target) + 1e-12; });
+        list.push({ ok, label: 'Ergebnis' + (sym ? ' für ' + sym.replace('_', '') : ''), note: 'Ergebnis' + (sym ? ' ' + sym.replace('_', '') : '') + (ok ? ' richtig' : res.length ? ' falsch' : ' fehlt') });
+      }
+      else if (c.k === 'zeilen') list.push({ ok: lines.length >= n, label: Math.min(lines.length, n) + '/' + n + ' Zeilen', note: 'Zeilen ' + lines.length + '/' + n });
+      else if (c.k === 'gegeben') { const h = ((st && st.geg) || []).length; list.push({ ok: h >= n, label: Math.min(h, n) + '/' + n + ' gegebene Größen', note: 'Gegeben ' + h + '/' + n }); }
+      else if (c.k === 'gesucht') { const h = ((st && st.ges) || []).length; list.push({ ok: h >= 1, label: 'Gesucht notiert', note: 'Gesucht ' + (h ? 'notiert' : 'fehlt') }); }
+      else if (c.k === 'fehlerfrei') { const bad = lines.filter(l => l.st === 'falsch').length; list.push({ ok: lines.length > 0 && !bad, label: 'keine falsche Zeile', note: bad ? bad + ' falsche Zeile(n)' : 'fehlerfrei' }); }
+    }
+    if (!list.length) { const ok = lines.length > 0; return { ok, score: ok ? 1 : 0, note: lines.length + ' Zeilen', list }; }
+    const k = list.filter(x => x.ok).length;
+    return { ok: k === list.length, score: Math.round(k / list.length * 100) / 100, note: list.map(x => (x.ok ? '✓ ' : '✗ ') + x.note).join(' · '), list };
+  }
+  function summary() {
+    const st = sheet(), n = ((st && st.lines) || []).length, res = resultsOf(st), last = res[res.length - 1];
+    const text = (T ? '' : 'Freies Blatt: ') + n + (n === 1 ? ' Zeile' : ' Zeilen') + (last ? ', zuletzt ' + last.name.replace('_', '') + ' = ' + String(+last.value.toPrecision(5)).replace('.', ',') + (last.unit ? ' ' + last.unit : '') : '');
+    return { pct: exam ? 0 : T ? Math.round(bewerte(st, cfgNow(), T.pruefung).score * 100) : n ? 100 : 0, text };
+  }
+
+  /* ---------- Anzeige ---------- */
+  function drawHead() {
+    const g = cfgNow().guide;
+    $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : 'Rechenweg') + '</h1>'
+      + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
+      + '<span class="sp"></span>' + (readonly ? '' : '<button class="hb" data-reset title="Neu beginnen">' + ic('reset') + '<span>Neu beginnen</span></button>');
+  }
+  function drawZiele() {
+    const z = $('#ziele'); if (!T || exam || !T.pruefung) { z.hidden = true; return; }
+    const L = bewerte(sheet(), cfgNow(), T.pruefung).list; z.hidden = !L.length;
+    z.innerHTML = '<b>Ziel</b>' + L.map(c => '<span class="cond' + (c.ok ? ' ok' : '') + '">' + ic(c.ok ? 'check' : 'circle') + esc(c.label) + '</span>').join('');
+  }
+  function mount() {
+    if (api) { const a = api; api = null; try { a.close(); } catch (e) { } }
+    const cfg = cfgNow(), key = T ? T.id : null;
+    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam,
+      onChange(s) { if (key) S.aufg[key] = s; else S.frei = s; drawZiele(); save(); },
+      onEvent(n) { if (!readonly && !exam && n !== 'ergebnis') post({ action: 'event', name: n }); } });
+    drawHead(); drawZiele();
+  }
+  function save(now) {
+    if (readonly) return; clearTimeout(saveT);
+    const go = () => { post({ action: 'state', state: S, summary: summary() });
+      if (T && !exam && T.pruefung && !S.gel[T.id] && bewerte(sheet(), cfgNow(), T.pruefung).ok) { S.gel[T.id] = 1; post({ action: 'solved', task: T.id }); post({ action: 'state', state: S, summary: summary() }); } };
+    if (now) go(); else saveT = setTimeout(go, 300);
+  }
+  function ask(title, text, okLabel) {
+    return new Promise(res => { const w = document.createElement('div'); w.className = 'modal';
+      w.innerHTML = '<div class="box" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="row"><button class="btn" data-no>Abbrechen</button><button class="btn danger" data-yes>' + esc(okLabel) + '</button></div></div>';
+      document.body.appendChild(w); const done = v => { w.remove(); res(v); };
+      w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); }); });
+  }
+  $('#hd').addEventListener('click', async e => {
+    const g = e.target.closest('[data-g]'); if (g && !T && !readonly) { S.fg = g.dataset.g; mount(); save(); return; }
+    if (e.target.closest('[data-reset]') && !readonly) {
+      if (!(await ask('Neu beginnen?', T ? 'Dein Rechenweg zu dieser Aufgabe wird gelöscht.' : 'Das freie Blatt wird geleert.', 'Löschen'))) return;
+      if (T) { delete S.aufg[T.id]; delete S.gel[T.id]; } else S.frei = null; mount(); save(true);
+    }
+  });
+
+  /* ---------- Protokoll ---------- */
+  addEventListener('message', e => {
+    const m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; S = valid(m.state) ? m.state : fresh(); S.gel = S.gel || {}; mount(); }
+    if (m.action === 'task' && m.task) { T = m.task; mount(); if (!readonly && api && !S.aufg[T.id]) { S.aufg[T.id] = api.state(); save(true); } }
+    if (m.action === 'check') { const tk = m.task || {}, r = S.aufg[tk.id] ? bewerte(S.aufg[tk.id], parseVorlage(tk.vorlage), tk.pruefung) : { ok: false, score: 0, note: 'nicht bearbeitet' }; post({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: String(r.note).slice(0, 300) }); }
+    if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+  });
+  mount();
+  post({ action: 'ready', v: 4 });
+  const iv = setInterval(() => { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 4 }); }, 1000);
+})();
+
+</script>
+</body></html>

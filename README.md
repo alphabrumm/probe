@@ -199,6 +199,12 @@ Der Rechenweg liegt im Arbeitsstand der Einheit (wie die übrigen Eingaben, also
 dort im Nur-Lesen aufklappbar. In Prüfungen gibt es das Werkzeug (noch) nicht. Die Play-Demo (Anna Alm, Mathematik,
 „Bruchrechnen-Sprint“, Station 3) zeigt beide Darstellungen.
 
+Dasselbe Werkzeug gibt es als probe-App **Rechenweg** (`apps/rechenweg.html`, MINT-Fächer): ein Blatt je App-Aufgabe, Vorlage
+mit Führung, Startgleichung, Gegeben, Gesucht und Formeln, Prüfung über das Ergebnis (mit Einheit und Toleranz), Ereignisse
+für die einzelnen Handgriffe. Der Demo-Lernpfad der App erklärt die Bedienung Schritt für Schritt und zeigt die drei
+Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt: nach Änderungen am Rechenweg
+`node tools/build-rechenweg.mjs` (`--check` meldet, ob sie veraltet ist) – nicht von Hand ändern.
+
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,

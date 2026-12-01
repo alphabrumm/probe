@@ -12,3 +12,4 @@
   Der Test-Deploy schreibt `config.deploy.php` (Programmier-Aufgaben öffnen die Test-Fassung von JPad auf GitHub Pages).
 - Programmier-Aufgaben (Typ `app`, JPad …): Protokoll und Anbindung weiterer Apps in `vendor/pathfinder/docs/APP-AUFGABEN.md`.
 - **Coaching** (`app/coaching.js`, `app/cvorlagen.js`, `c.html`): Gesprächsnotizen und Fragebögen sind besonders schützenswert – nie im Klartext an den Server, nie an eine KI, nie automatisch löschen (nur Hinweis ab 15. Juli). Übergabe nur mit Einwilligung und nur Felder mit `w: true`.
+- probe-App „Rechenweg“ (`apps/rechenweg.html`) wird erzeugt: nach Änderungen an `vendor/pathfinder/core/pfrwcore.js`/`pfrechenweg.js` (also auch nach dem Aktualisieren des Untermoduls) `node tools/build-rechenweg.mjs` ausführen und mitcommitten; Demo, Steckbrief und App-Rahmen stehen in `tools/build-rechenweg.mjs`.
