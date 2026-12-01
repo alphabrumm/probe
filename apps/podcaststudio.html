@@ -135,6 +135,8 @@
   .btn:disabled { opacity: .45; cursor: default; }
   .btn svg, .ico svg { width: 20px; height: 20px; flex: none; }
   .ico { min-width: 44px; min-height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card2); display: inline-grid; place-items: center; padding: 0; }
+  .ico:disabled { opacity: .35; cursor: default; }
+  .undo { display: inline-flex; gap: 6px; }
   .ico[aria-pressed="true"] { background: var(--acc); color: #fff; border-color: var(--acc); }
   select.sel, input.num { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 4px 8px; }
   input[type=range] { accent-color: var(--acc); }
@@ -248,6 +250,8 @@
     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+    redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
     mix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="18" cy="16" r="2" fill="currentColor"/></svg>'
   };
   const TRACKS = [['Jingle & Geräusche', 't0'], ['Sprecher A', 't1'], ['Sprecher B', 't2']];
@@ -518,7 +522,7 @@
   async function importProject(file) {
     try { const parts = unzip(new Uint8Array(await file.arrayBuffer())), j = JSON.parse(new TextDecoder().decode(parts['projekt.json'] || new Uint8Array()));
       if (j.format !== 'probe-podcast' || !valid(j.projekt)) throw new Error('keine Projektdatei');
-      stopPlay(); const keep = { geloest: S.geloest, ev: S.ev, abgabe: S.abgabe, ziel: S.ziel }; S = Object.assign(j.projekt, keep); S.jingle = normJ(S.jingle);
+      stopPlay(); const keep = { geloest: S.geloest, ev: S.ev, abgabe: S.abgabe, ziel: S.ziel }; S = Object.assign(j.projekt, keep); resetHist(); S.jingle = normJ(S.jingle);
       for (const k of Object.keys(BUF)) delete BUF[k]; for (const k of Object.keys(MISS)) delete MISS[k]; for (const k of Object.keys(PEAK)) delete PEAK[k];
       let n = 0; for (const [rid, f] of Object.entries(j.dateien || {})) { const d = parts[f.file]; if (!d) continue; const blob = new Blob([d], { type: f.type || 'audio/mp4' }); if (CAPS.store) await store.put('p/' + S.pid + '/' + rid, blob); try { BUF['rec:' + rid] = await getAC().decodeAudioData(await blob.arrayBuffer()); n++; } catch (e) { } }
       S.savedAt = Date.now(); S.changedAt = S.savedAt; save(false); draw(); say('✓ Projekt geöffnet (' + n + ' Aufnahmen).', 'ok');
@@ -537,6 +541,17 @@
     const c = counts(), parts = [c.skript >= 50, c.jingle, c.aufnahmen > 0, c.gemischt, c.gesichert]; return { pct: parts.filter(Boolean).length * 20, text: (S.title || 'Podcast') + ' · ' + fmt(c.dauer, 0) + ' · ' + c.aufnahmen + ' Aufnahmen' + (S.savedAt ? ' · gesichert' : '') }; }
   function changed() { save(); check(); }
 
+  /* ---------- Rückgängig: je Ansicht (Skript, Jingle, Studio) ein eigener Verlauf ---------- */
+  const HIST = {}; function resetHist() { for (const v of ['skript', 'jingle', 'studio']) HIST[v] = { u: [], r: [], k: '', t: 0 }; } resetHist();
+  const snapV = v => JSON.stringify(v === 'skript' ? S.script : v === 'jingle' ? S.jingle : { clips: S.clips, duck: S.duck });
+  function remember(v, key) { if (readonly || !S) return; const h = HIST[v], now = Date.now(); if (key && h.k === key && now - h.t < 2000) { h.t = now; return; } // Tippen und Regler: ein Schritt
+    h.k = key || ''; h.t = now; const x = snapV(v); if (h.u[h.u.length - 1] !== x) { h.u.push(x); if (h.u.length > 50) h.u.shift(); } h.r = []; undoBtns(); }
+  function undo(v, redo) { const h = HIST[v], from = redo ? h.r : h.u, to = redo ? h.u : h.r; if (!from.length) return; to.push(snapV(v)); const x = JSON.parse(from.pop()); h.k = '';
+    if (v === 'skript') S.script = x; else if (v === 'jingle') { JPLAY.stop(); $('.velpop')?.remove(); S.jingle = x; } else { stopPlay(); S.clips = x.clips; S.duck = x.duck; if (!S.clips.some(c => c.id === SEL)) SEL = null; }
+    changed(); draw(); say(redo ? 'Wiederholt.' : 'Rückgängig gemacht.'); }
+  const undoBar = v => `<span class="undo"><button class="ico" data-undo="${v}" aria-label="Rückgängig" title="Rückgängig"${HIST[v].u.length ? '' : ' disabled'}>${IC.undo}</button><button class="ico" data-redo="${v}" aria-label="Wiederholen" title="Wiederholen"${HIST[v].r.length ? '' : ' disabled'}>${IC.redo}</button></span>`;
+  function undoBtns() { for (const v in HIST) { const a = $(`[data-undo="${v}"]`), b = $(`[data-redo="${v}"]`); if (a) a.disabled = !HIST[v].u.length; if (b) b.disabled = !HIST[v].r.length; } }
+
   /* ---------- Ansicht ---------- */
   const TABS = [['skript', 'Skript'], ['jingle', 'Jingle'], ['studio', 'Studio'], ['fertig', 'Fertig']];
   function draw() {
@@ -548,7 +563,7 @@
   }
   function drawSkript() {
     const sp = counts().skript, sec = Math.round(sp / 130 * 60);
-    let h = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Skript</h2><span class="help">${sp} Wörter · etwa ${fmt(sec, 0)} Sprechzeit${S.ziel ? ' · Ziel: ' + S.ziel + ' min' : ''}</span></div>
+    let h = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Skript</h2>${undoBar('skript')}<span class="help" style="flex-basis:100%">${sp} Wörter · etwa ${fmt(sec, 0)} Sprechzeit${S.ziel ? ' · Ziel: ' + S.ziel + ' min' : ''}</span></div>
       <p class="help">Schreib auf, wer was sagt. Beim Aufnehmen läuft der Text mit. Musik- und Geräusch-Zeilen erinnern dich an Jingle und Geräusche.</p>`;
     S.script.forEach((x, i) => {
       const tools = `<span class="tools"><button data-sup="${i}" aria-label="nach oben">↑</button><button data-sdn="${i}" aria-label="nach unten">↓</button><button data-sdel="${i}" aria-label="löschen">✕</button></span>`;
@@ -561,7 +576,7 @@
   }
   function drawJingle() {
     const j = S.jingle;
-    let h = `<div class="card"><h2>Jingle bauen</h2><p class="help">Tippe Kästchen an: Jede Zeile ist ein Klang, jede Spalte ein Schlag (16 pro Takt). Lass den Finger länger auf einem gesetzten Kästchen, um seine Lautstärke einzustellen.</p>
+    let h = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Jingle bauen</h2>${undoBar('jingle')}</div><p class="help">Tippe Kästchen an: Jede Zeile ist ein Klang, jede Spalte ein Schlag (16 pro Takt). Lass den Finger länger auf einem gesetzten Kästchen, um seine Lautstärke einzustellen.</p>
       <div class="row" style="margin-bottom:8px"><label class="help">Instrumente <select class="sel" id="jset">${SETS.map(([k, l]) => `<option value="${k}"${j.set === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="help">Stimmung <select class="sel" id="jmood">${MOODS.map(([k, l]) => `<option value="${k}"${j.mood === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" data-jplay>${JPLAY.s ? IC.stop + ' Stopp' : IC.play + ' Anhören'}</button>
@@ -592,7 +607,7 @@
   function drawTransport() { const t = $('#transport'); if (t) t.outerHTML = transportHtml(); }
   function transportHtml() {
     return `<div class="transport" id="transport"><button class="ico" data-go0 aria-label="Zum Anfang">${IC.start}</button><button class="btn" data-play>${PLAY.g ? IC.pause + ' Pause' : IC.play + ' Abspielen'}</button>
-      <span class="time" id="time">${fmt(S.ph)}</span><span class="help">/ ${fmt(total(), 0)}</span><span style="flex:1"></span>
+      <span class="time" id="time">${fmt(S.ph)}</span><span class="help">/ ${fmt(total(), 0)}</span><span style="flex:1"></span>${undoBar('studio')}
       <button class="ico" data-zoom="-1" aria-label="Verkleinern">−</button><button class="ico" data-zoom="1" aria-label="Vergrößern">+</button></div>`;
   }
   function rulerHtml(end, pps) { const stepS = pps >= 120 ? .5 : pps >= 40 ? 1 : pps >= 16 ? 5 : pps >= 7 ? 10 : 30, lab = pps >= 120 ? 1 : stepS * 2; let r = '';
@@ -668,6 +683,7 @@
     S.recs[rid] = { ms: Math.round(b.duration * 1000), type: blob.type };
     const el = (REC.tStop || 0) / 1000, lead = el ? Math.max(0, b.duration - el) : 0, cuts = REC.marks.map(m => Math.min(b.duration, Math.max(0, m / 1000 + lead - .12)));
     const bounds = [0, ...cuts, b.duration]; let cur = S.ph, prev = -1, n = 0, lastId = null;
+    remember('studio'); // eine ganze Skript-Aufnahme ist ein Schritt
     for (let i = 0; i < bounds.length - 1 && i < REC.seq.length; i++) {
       const L = REC.seq[i], a = bounds[i], e = bounds[i + 1]; if (e - a < .15) continue;
       if (prev >= 0 && S.script.slice(prev + 1, L).some(x => x.r === 'M' || x.r === 'G')) cur += 1.5; // Platz für Jingle oder Geräusch
@@ -703,12 +719,12 @@
     const rid = uid(); BUF['rec:' + rid] = b;
     if (CAPS.store) { const r = await store.put('p/' + S.pid + '/' + rid, blob); if (!r.ok) say(r.msg || 'Die Aufnahme konnte nicht auf dem iPad gespeichert werden – sichere das Projekt!', 'bad'); }
     S.recs[rid] = { ms: Math.round(b.duration * 1000), type: blob.type }; const name = REC.sec >= 0 ? S.script[REC.sec].t.split(/\s+/).slice(0, 4).join(' ') : 'Aufnahme';
-    const c = { id: uid(), tr: REC.tr, src: 'rec:' + rid, at: S.ph, off: 0, dur: b.duration, vol: 1, fi: 0, fo: 0, fx: '', name, sec: REC.sec };
+    remember('studio'); const c = { id: uid(), tr: REC.tr, src: 'rec:' + rid, at: S.ph, off: 0, dur: b.duration, vol: 1, fi: 0, fo: 0, fx: '', name, sec: REC.sec };
     S.clips.push(c); SEL = c.id; S.ph = c.at + c.dur; ev('aufgenommen'); changed(); draw(); say('✓ Aufnahme eingesetzt. Hör sie dir an (Zum Anfang → Abspielen).', 'ok');
   }
 
   /* ---------- Bedienung ---------- */
-  function addClip(src, tr, at) { const b = bufOf(src); if (!b) return null; const c = { id: uid(), tr, src, at: Math.max(0, at), off: 0, dur: b.duration, vol: src === 'jingle' ? .8 : 1, fi: 0, fo: 0, fx: '' }; S.clips.push(c); SEL = c.id; return c; }
+  function addClip(src, tr, at) { const b = bufOf(src); if (!b) return null; remember('studio'); const c = { id: uid(), tr, src, at: Math.max(0, at), off: 0, dur: b.duration, vol: src === 'jingle' ? .8 : 1, fi: 0, fo: 0, fx: '' }; S.clips.push(c); SEL = c.id; return c; }
   function insertJingle() { if (jNotes(S.jingle) < 1) { say('Der Jingle ist noch leer – setze im Reiter „Jingle“ ein paar Töne.', 'bad'); S.tab = 'jingle'; draw(); return; }
     const first = !S.clips.some(c => c.src === 'jingle'), c = addClip('jingle', 0, first ? 0 : S.ph);
     if (first && S.clips.some(x => x !== c && x.at < c.dur)) S.clips.forEach(x => { if (x !== c) x.at += c.dur - 1; });
@@ -736,20 +752,22 @@
     if (!e.target.closest('.velpop, [data-cell]')) $('.velpop')?.remove();
     const t = e.target.closest('button'); if (!t || !S) return; const d = t.dataset;
     if (t.id === 'reset') { if (readonly) return; if (!t.classList.contains('sure')) { t.classList.add('sure'); t.textContent = 'Wirklich alles löschen?'; setTimeout(() => { t.classList.remove('sure'); t.textContent = '↺ Neu beginnen'; }, 3500); return; }
-      stopPlay(); const old = S; S = fresh(); S.abgabe = old.abgabe; S.ziel = old.ziel; S.geloest = {}; if (CAPS.store) Object.keys(old.recs).forEach(rid => store.del('p/' + old.pid + '/' + rid)); SEL = null; MIX = null; t.classList.remove('sure'); t.textContent = '↺ Neu beginnen'; changed(); draw(); return; }
+      stopPlay(); resetHist(); const old = S; S = fresh(); S.abgabe = old.abgabe; S.ziel = old.ziel; S.geloest = {}; if (CAPS.store) Object.keys(old.recs).forEach(rid => store.del('p/' + old.pid + '/' + rid)); SEL = null; MIX = null; t.classList.remove('sure'); t.textContent = '↺ Neu beginnen'; changed(); draw(); return; }
     if (d.ovx != null || t.id === 'rx') { if (REC.on) post({ action: 'mic', cmd: 'cancel' }); recEnd(); $('#ov').innerHTML = ''; return; }
     if (t.id === 'wok') { $('#ov').innerHTML = ''; return; }
     if (readonly) { if (d.tab) { S.tab = d.tab; draw(); } return; }
+    if (d.undo) { undo(d.undo); return; }
+    if (d.redo) { undo(d.redo, true); return; }
     if (d.tab) { stopPlay(); S.tab = d.tab; save(false); draw(); return; }
-    if (d.sadd) { S.script.push({ id: uid(), r: d.sadd, t: '' }); changed(); draw(); const tas = $$('[data-st]'); tas[tas.length - 1]?.focus(); return; }
-    if (d.sup || d.sdn) { const i = +(d.sup || d.sdn), j = d.sup ? i - 1 : i + 1; if (j < 0 || j >= S.script.length) return; [S.script[i], S.script[j]] = [S.script[j], S.script[i]]; changed(); draw(); return; }
-    if (d.sdel) { S.script.splice(+d.sdel, 1); changed(); draw(); return; }
+    if (d.sadd) { remember('skript'); S.script.push({ id: uid(), r: d.sadd, t: '' }); changed(); draw(); const tas = $$('[data-st]'); tas[tas.length - 1]?.focus(); return; }
+    if (d.sup || d.sdn) { const i = +(d.sup || d.sdn), j = d.sup ? i - 1 : i + 1; if (j < 0 || j >= S.script.length) return; remember('skript'); [S.script[i], S.script[j]] = [S.script[j], S.script[i]]; changed(); draw(); return; }
+    if (d.sdel) { remember('skript'); S.script.splice(+d.sdel, 1); changed(); draw(); return; }
     if (d.velok != null) { $('.velpop')?.remove(); return; }
-    if (d.cell) { if (LPDONE) { LPDONE = false; return; } $('.velpop')?.remove(); const [r, st] = d.cell.split(':').map(Number), a = S.jingle.g[r] = S.jingle.g[r] || {}, on = a[st] != null;
+    if (d.cell) { if (LPDONE) { LPDONE = false; return; } $('.velpop')?.remove(); remember('jingle'); const [r, st] = d.cell.split(':').map(Number), a = S.jingle.g[r] = S.jingle.g[r] || {}, on = a[st] != null;
       if (on) delete a[st]; else { a[st] = 1; playNote(r, 1); } t.setAttribute('aria-pressed', String(!on)); t.style.setProperty('--v', 1); JPLAY.stop(); jInfo(); changed(); return; }
     if (d.jplay != null) { if (JPLAY.s) { JPLAY.stop(); draw(); } else playJingle(); return; }
-    if (d.jpre) { const p = PRESETS[+d.jpre], g = {}; for (const [r, a] of Object.entries(p[4])) { g[r] = {}; for (const st of a) g[r][st] = 1; } S.jingle = { v: 2, bpm: p[1], bars: 1, set: p[2], mood: p[3], g }; JPLAY.stop(); changed(); draw(); say('Vorlage „' + p[0] + '“ – verändere sie, damit es dein eigener Jingle wird.'); return; }
-    if (d.jclear != null) { S.jingle.g = {}; JPLAY.stop(); changed(); draw(); return; }
+    if (d.jpre) { remember('jingle'); const p = PRESETS[+d.jpre], g = {}; for (const [r, a] of Object.entries(p[4])) { g[r] = {}; for (const st of a) g[r][st] = 1; } S.jingle = { v: 2, bpm: p[1], bars: 1, set: p[2], mood: p[3], g }; JPLAY.stop(); changed(); draw(); say('Vorlage „' + p[0] + '“ – verändere sie, damit es dein eigener Jingle wird.'); return; }
+    if (d.jclear != null) { remember('jingle'); S.jingle.g = {}; JPLAY.stop(); changed(); draw(); return; }
     if (d.jins != null) { insertJingle(); return; }
     if (d.play != null) { if (PLAY.g) { stopPlay(); drawTransport(); } else { loadAll().then(() => playFrom(S.ph >= total() ? 0 : S.ph)); } return; }
     if (d.go0 != null) { stopPlay(); S.ph = 0; movePh(); drawTransport(); return; }
@@ -765,9 +783,9 @@
     if (d.sfxin != null) { const c = addClip('sfx:' + $('#sfxsel').value, 0, S.ph); $('#ov').innerHTML = ''; if (c) { ev('geraeusch'); changed(); draw(); } return; }
     const sel = S.clips.find(c => c.id === SEL);
     if (d.split != null && sel) { const cut = S.ph - sel.at; if (cut <= .1 || cut >= sel.dur - .1) return say('Setze die Abspielposition (rote Linie) in den Clip, wo geteilt werden soll.', 'bad');
-      const b = Object.assign({}, sel, { id: uid(), at: sel.at + cut, off: sel.off + cut, dur: sel.dur - cut, fi: 0 }); sel.dur = cut; sel.fo = 0; S.clips.push(b); SEL = b.id; S.cut = true; ev('geschnitten'); changed(); draw(); return; }
-    if (d.dup != null && sel) { const b = Object.assign({}, sel, { id: uid(), at: sel.at + sel.dur + .2 }); S.clips.push(b); SEL = b.id; changed(); draw(); return; }
-    if (d.del != null && sel) { S.clips = S.clips.filter(c => c !== sel); SEL = null; changed(); draw(); return; }
+      remember('studio'); const b = Object.assign({}, sel, { id: uid(), at: sel.at + cut, off: sel.off + cut, dur: sel.dur - cut, fi: 0 }); sel.dur = cut; sel.fo = 0; S.clips.push(b); SEL = b.id; S.cut = true; ev('geschnitten'); changed(); draw(); return; }
+    if (d.dup != null && sel) { remember('studio'); const b = Object.assign({}, sel, { id: uid(), at: sel.at + sel.dur + .2 }); S.clips.push(b); SEL = b.id; changed(); draw(); return; }
+    if (d.del != null && sel) { remember('studio'); S.clips = S.clips.filter(c => c !== sel); SEL = null; changed(); draw(); return; }
     if (d.mix != null) { mixdown().catch(er => { say('Mischen hat nicht geklappt: ' + er.message, 'bad'); draw(); }); return; }
     if (d.share != null) { shareMix(); return; }
     if (d.abgabe != null) { call('link', { url: S.abgabe.url, title: 'Abgabe-Seite öffnen', text: 'Dort lädst du deine Folge hoch.' }, 600000).then(r => { if (r.event === 'error') say(r.msg, 'bad'); }); return; }
@@ -777,26 +795,28 @@
   document.addEventListener('input', e => {
     if (readonly || !S) return; const t = e.target;
     if (t.id === 'title') { S.title = t.value.slice(0, 80); deb(); }
-    if (t.dataset.st != null) { S.script[+t.dataset.st].t = t.value.slice(0, 4000); if (counts().skript >= 50) ev('skript-geschrieben', 'sk'); deb(); }
-    if (t.id === 'bpm') { S.jingle.bpm = +t.value; $('#bpmv').textContent = t.value; JPLAY.stop(); jInfo(); deb(); }
-    if (t.id === 'vel') { const [r, st] = t.closest('.velpop').dataset.cell.split(':').map(Number), v = +t.value / 100; if (S.jingle.g[r]?.[st] == null) return; S.jingle.g[r][st] = v; $('#velv').textContent = t.value + ' %'; const c = $(`[data-cell="${r}:${st}"]`); if (c) c.style.setProperty('--v', v); JPLAY.stop(); deb(); }
+    if (t.dataset.st != null) { remember('skript', 'st' + t.dataset.st); S.script[+t.dataset.st].t = t.value.slice(0, 4000); if (counts().skript >= 50) ev('skript-geschrieben', 'sk'); deb(); }
+    if (t.id === 'bpm') { remember('jingle', 'bpm'); S.jingle.bpm = +t.value; $('#bpmv').textContent = t.value; JPLAY.stop(); jInfo(); deb(); }
+    if (t.id === 'vel') { const [r, st] = t.closest('.velpop').dataset.cell.split(':').map(Number), v = +t.value / 100; if (S.jingle.g[r]?.[st] == null) return; remember('jingle', 'vel' + r + ':' + st); S.jingle.g[r][st] = v; $('#velv').textContent = t.value + ' %'; const c = $(`[data-cell="${r}:${st}"]`); if (c) c.style.setProperty('--v', v); JPLAY.stop(); deb(); }
     const sel = S.clips.find(c => c.id === SEL);
-    if (t.id === 'vol' && sel) { sel.vol = +t.value; deb(); }
+    if (t.id === 'vol' && sel) { remember('studio', 'vol' + SEL); sel.vol = +t.value; deb(); }
   });
   document.addEventListener('change', e => {
     if (readonly || !S) return; const t = e.target, sel = S.clips.find(c => c.id === SEL);
-    if (t.dataset.sr != null) { S.script[+t.dataset.sr].r = t.value; changed(); draw(); }
-    if (t.id === 'bars') { S.jingle.bars = +t.value; changed(); draw(); }
-    if (t.id === 'jset' || t.id === 'jmood') { S.jingle[t.id === 'jset' ? 'set' : 'mood'] = t.value; JPLAY.stop(); changed(); draw(); }
-    if (t.id === 'duck') { S.duck = t.checked; changed(); }
-    if (t.id === 'fi' && sel) { sel.fi = t.checked ? 1 : 0; changed(); }
-    if (t.id === 'fo' && sel) { sel.fo = t.checked ? 1 : 0; changed(); }
-    if (t.id === 'fx' && sel) { sel.fx = t.value; if (t.value) ev('effekt'); changed(); draw(); }
+    if (t.dataset.sr != null) { remember('skript'); S.script[+t.dataset.sr].r = t.value; changed(); draw(); }
+    if (t.id === 'bars') { remember('jingle'); S.jingle.bars = +t.value; changed(); draw(); }
+    if (t.id === 'jset' || t.id === 'jmood') { remember('jingle'); S.jingle[t.id === 'jset' ? 'set' : 'mood'] = t.value; JPLAY.stop(); changed(); draw(); }
+    if (t.id === 'duck') { remember('studio'); S.duck = t.checked; changed(); }
+    if (t.id === 'fi' && sel) { remember('studio'); sel.fi = t.checked ? 1 : 0; changed(); }
+    if (t.id === 'fo' && sel) { remember('studio'); sel.fo = t.checked ? 1 : 0; changed(); }
+    if (t.id === 'fx' && sel) { remember('studio'); sel.fx = t.value; if (t.value) ev('effekt'); changed(); draw(); }
     if (t.id === 'rsec') { REC.sec = +t.value; $('#prompt').textContent = REC.sec >= 0 ? S.script[REC.sec].t : ''; }
     if (t.id === 'pf' && t.files?.[0]) { if (isEmpty() || confirmImport()) importProject(t.files[0]); t.value = ''; }
     if (t.id === 'vol' && sel) changed();
     if (t.id === 'vel') { const [r] = t.closest('.velpop').dataset.cell.split(':').map(Number); playNote(r, +t.value / 100); }
   });
+  document.addEventListener('keydown', e => { // ⌘Z / ⌘⇧Z in der aktuellen Ansicht (nicht in Textfeldern – dort gilt deren eigenes Rückgängig)
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && S && HIST[S.tab] && !readonly && !e.target.closest('input, textarea, select')) { e.preventDefault(); undo(S.tab, e.shiftKey); } });
   let IMPOK = 0; function confirmImport() { if (Date.now() - IMPOK < 8000) return true; IMPOK = Date.now(); say('Das ersetzt dein aktuelles Projekt. Wähle die Datei noch einmal, um es wirklich zu öffnen.', 'bad'); return false; }
   let dt = null; const deb = () => { clearTimeout(dt); dt = setTimeout(changed, 700); };
 
@@ -808,7 +828,7 @@
     S.pps = Math.max(4, Math.min(200, pps)); layoutTL(); tl.scrollLeft = Math.max(0, tAt * S.pps - ax); clearTimeout(zoomTo.t); zoomTo.t = setTimeout(paintClips, 120); }
   document.addEventListener('pointerdown', e => {
     if (readonly || !S || S.tab !== 'studio') return;
-    if (e.target.closest('#phh')) { if (PLAY.g) { stopPlay(); drawTransport(); } PHD = { x0: e.clientX, t0: S.ph }; $('#ph').classList.add('drag'); e.target.closest('#phh').setPointerCapture?.(e.pointerId); e.preventDefault(); return; }
+    if (e.target.closest('#phh')) { if (PLAY.g) { stopPlay(); drawTransport(); } PHD = { x0: e.clientX, y0: e.clientY, t0: S.ph, moved: false }; $('#ph').classList.add('drag'); e.target.closest('#phh').setPointerCapture?.(e.pointerId); e.preventDefault(); return; }
     const ru = e.target.closest('#ruler, .lane'), cl = e.target.closest('.clip');
     if (cl) { const c = S.clips.find(x => x.id === cl.dataset.clip); if (!c) return; const mode = e.target.classList.contains('l') ? 'l' : e.target.classList.contains('r') ? 'r' : 'm', b = bufOf(c.src);
       DRAG = { c, el: cl, mode, x0: e.clientX, at: c.at, off: c.off, dur: c.dur, max: b ? b.duration : c.off + c.dur, moved: false }; cl.setPointerCapture?.(e.pointerId); e.preventDefault(); return; }
@@ -818,14 +838,17 @@
   document.addEventListener('pointerup', e => { const tp = TAP; TAP = null; if (!tp || DRAG || Math.abs(e.clientX - tp.x) > 6 || Math.abs(e.clientY - tp.y) > 6) return; const tl = $('#tl'); if (!tl) return;
     const r = tl.getBoundingClientRect(); S.ph = Math.max(0, (e.clientX - r.left + tl.scrollLeft) / S.pps); if (PLAY.g) playFrom(S.ph); else { movePh(); drawTransport(); } if (SEL && tp.lane) { SEL = null; draw(); } });
   document.addEventListener('pointermove', e => {
-    if (PHD) { S.ph = Math.max(0, Math.round((PHD.t0 + (e.clientX - PHD.x0) / S.pps) * 100) / 100); movePh(); return; }
-    if (!DRAG) return; const dx = (e.clientX - DRAG.x0) / S.pps, c = DRAG.c; if (Math.abs(e.clientX - DRAG.x0) > 4) DRAG.moved = true; if (!DRAG.moved) return;
+    if (PHD) { if (Math.abs(e.clientX - PHD.x0) > 3) PHD.moved = true; if (!PHD.moved) return; S.ph = Math.max(0, Math.round((PHD.t0 + (e.clientX - PHD.x0) / S.pps) * 100) / 100); movePh(); return; }
+    if (!DRAG) return; const dx = (e.clientX - DRAG.x0) / S.pps, c = DRAG.c; if (!DRAG.moved && Math.abs(e.clientX - DRAG.x0) > 4) { DRAG.moved = true; remember('studio'); } if (!DRAG.moved) return;
     if (DRAG.mode === 'm') c.at = Math.max(0, Math.round((DRAG.at + dx) * 20) / 20);
     else if (DRAG.mode === 'l') { const d = Math.max(-DRAG.off, Math.min(DRAG.dur - .2, dx)); c.at = DRAG.at + d; c.off = DRAG.off + d; c.dur = DRAG.dur - d; }
     else c.dur = Math.max(.2, Math.min(DRAG.max - DRAG.off, DRAG.dur + dx));
     DRAG.el.style.left = c.at * S.pps + 'px'; DRAG.el.style.width = Math.max(8, c.dur * S.pps) + 'px';
   });
-  document.addEventListener('pointerup', () => { if (PHD) { PHD = null; $('#ph')?.classList.remove('drag'); drawTransport(); save(false); return; } if (!DRAG) return; const D = DRAG; DRAG = null; if (D.moved) { if (D.mode !== 'm') { S.cut = true; ev('geschnitten'); } changed(); } SEL = D.c.id; draw(); });
+  document.addEventListener('pointerup', e => { if (PHD) { const P = PHD; PHD = null; $('#ph')?.classList.remove('drag');
+      if (!P.moved) { const h = $('#phh'); if (h) h.style.pointerEvents = 'none'; const under = document.elementFromPoint(P.x0, P.y0)?.closest('.clip'); if (h) h.style.pointerEvents = ''; // Tippen auf die Pille wählt den Clip darunter
+        if (under) { SEL = under.dataset.clip; draw(); } return; }
+      drawTransport(); save(false); return; } if (!DRAG) return; const D = DRAG; DRAG = null; if (D.moved) { if (D.mode !== 'm') { S.cut = true; ev('geschnitten'); } changed(); } SEL = D.c.id; draw(); });
 
   let PINCH = null;
   const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), tmid = t => (t[0].clientX + t[1].clientX) / 2;
@@ -853,7 +876,7 @@
     if (m.req && WAIT[m.req] && (m.action === 'store' || m.action === 'file' || m.action === 'link')) { const w = WAIT[m.req]; delete WAIT[m.req]; w(m); return; }
     if (m.action === 'load') {
       loaded = true; readonly = !!m.readonly; exam = !!m.exam; CAPS = m.caps && typeof m.caps === 'object' ? m.caps : {};
-      stopPlay(); S = valid(m.state) ? m.state : fresh(); S.jingle = normJ(S.jingle); S.ev = S.ev || {}; S.geloest = S.geloest || {}; S.abgabe = S.abgabe || { url: '', text: '' }; SEL = null; MIX = null;
+      stopPlay(); resetHist(); S = valid(m.state) ? m.state : fresh(); S.jingle = normJ(S.jingle); S.ev = S.ev || {}; S.geloest = S.geloest || {}; S.abgabe = S.abgabe || { url: '', text: '' }; SEL = null; MIX = null;
       for (const k of Object.keys(BUF)) if (k.startsWith('rec:')) delete BUF[k]; for (const k of Object.keys(MISS)) delete MISS[k]; for (const k of Object.keys(PEAK)) delete PEAK[k];
       draw(); loadAll().then(() => { if (S.tab === 'studio') draw(); }); warnStart();
     }
