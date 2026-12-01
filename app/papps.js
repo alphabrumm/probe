@@ -25,6 +25,7 @@ export const BUILTIN = [
   { id: 'sprachwerkstatt', kind: 'html', file: 'apps/sprachwerkstatt.html', ready: true, beispiel: true }, // Fremdsprachen; Vorlesen und Aufnehmen über den Player (mikrofon: true)
   { id: 'podcaststudio', kind: 'html', file: 'apps/podcaststudio.html', ready: true, beispiel: true }, // alle Fächer; Aufnahmen im Speicher des Players (speicher: true), Teilen und Abgabelink über den Player
   { id: 'chemietoolbox', kind: 'html', file: 'apps/chemietoolbox.html', ready: true, beispiel: true }, // Chemie: Periodensystem, Strukturformeln, Redox, Rechnen, Säuren und Basen (Prüfungsmodus)
+  { id: 'textefolien', kind: 'html', file: 'apps/textefolien.html', ready: true, beispiel: true }, // alle Fächer: Dokumente und Präsentationen, Export .docx/.pptx/PDF über den Player (Prüfungsmodus)
   { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true }, // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
 ];
 

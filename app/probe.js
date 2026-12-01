@@ -19,6 +19,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const main = $('#main');
 const S = { user: null, csrf: '', keys: null, priv: null, catalog: null, sj: null };
+const PP_ARTEN = ['AKL', 'Kurzarbeit', 'Schulaufgabe']; // erscheinen im Prüfungsplan der Klasse, sobald „Termin steht“ an ist
 const ARTEN = { 'Übungsprüfung': 'Übungsprüfung', AKL: 'AKL (angekündigter kleiner Leistungsnachweis)', Kurzarbeit: 'Kurzarbeit', Schulaufgabe: 'Schulaufgabe' };
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
 const fmtPts = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
@@ -447,7 +448,7 @@ async function examForm(e, cls = null) {
   if (!e && !CLs.length) { const { needClass } = await import('./kmodul.js'); needClass(helpers(), 'eine Prüfung'); return; }
   const F = [...C.faecher]; if (e?.fach_id && !F.some(f => +f.id === +e.fach_id)) F.push({ id: e.fach_id, name: e.fach });
   if (cls?.fach_id && !F.some(f => +f.id === +cls.fach_id)) F.push({ id: cls.fach_id, name: cls.fach });
-  const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, skala: 'noten' };
+  const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, pp_on: false, skala: 'noten' };
   const d = dialog(e ? 'Rahmenbedingungen' : cls ? `Neue Prüfung · ${esc(cls.name)}` : 'Neue Prüfung', `
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
     <div class="row">${field('Kurs', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
@@ -457,13 +458,15 @@ async function examForm(e, cls = null) {
     ${field('Erwartete Teilnehmer', `<input type="number" id="er" min="0" max="200" inputmode="numeric" value="${v.erwartet || ''}" placeholder="z. B. 28">`, 'Mit Klassenliste automatisch.')}</div>
     ${field('Bewertung', `<select id="sk"><option value="noten"${v.skala !== 'punkte' ? ' selected' : ''}>Noten 1–6</option><option value="punkte"${v.skala === 'punkte' ? ' selected' : ''}>Punkte 0–15 (Oberstufe)</option></select>`)}
     <label class="ck"><input type="checkbox" id="pin"${v.pin_on ? ' checked' : ''}>Einlass-PIN: Schüler geben zusätzlich zum QR-Code eine PIN ein, die nur am Beamer steht.</label>
+    <label class="ck" id="ppW"><input type="checkbox" id="ppo"${v.pp_on ? ' checked' : ''}>Termin steht – in den Prüfungsplan der Klasse eintragen (Schüler:innen sehen dann Datum, Art und Fach).</label>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">${e ? 'Speichern' : 'Prüfung anlegen'}</button></div>`);
   const kc = $('#kc', d.el), clOf = () => CLs.find(c => c.id === +kc.value);
   const syncC = first => { const c = clOf(); $('#faW', d.el).hidden = !!c?.fach_id; if (c?.fach_id) $('#fa', d.el).value = String(c.fach_id); if (!e && !first) $('#sk', d.el).value = c?.oberstufe ? 'punkte' : 'noten'; };
   kc.onchange = () => syncC(false); syncC(true); if (!e && clOf()?.oberstufe) $('#sk', d.el).value = 'punkte';
+  const syncPP = () => { $('#ppW', d.el).hidden = !PP_ARTEN.includes($('#ar', d.el).value); }; $('#ar', d.el).addEventListener('change', syncPP); syncPP();
   $('#go', d.el).onclick = async () => {
     const c = clOf();
-    const data = { id: e?.id, class_id: c?.id || 0, klasse: c ? c.name : (e?.klasse || ''), fach_id: c?.fach_id || +$('#fa', d.el).value, datum: $('#da', d.el).value, art: $('#ar', d.el).value, dauer: +$('#du', d.el).value || 0, erwartet: +$('#er', d.el).value || 0, skala: $('#sk', d.el).value, pin_on: $('#pin', d.el).checked };
+    const data = { id: e?.id, class_id: c?.id || 0, klasse: c ? c.name : (e?.klasse || ''), fach_id: c?.fach_id || +$('#fa', d.el).value, datum: $('#da', d.el).value, art: $('#ar', d.el).value, dauer: +$('#du', d.el).value || 0, erwartet: +$('#er', d.el).value || 0, skala: $('#sk', d.el).value, pin_on: $('#pin', d.el).checked, pp_on: $('#ppo', d.el).checked };
     if (!data.klasse) { $('#err', d.el).textContent = 'Bitte die Klasse eintragen.'; return; }
     try {
       const r = await api('exam_save', data); d.close(); S.catalog = null;
@@ -518,7 +521,7 @@ async function viewExam(id) {
     </div><div class="cards">
       <section class="card"><h2>Rahmenbedingungen</h2>
         <table class="t"><tr><td>Klasse</td><td><b>${esc(e.klasse)}</b></td></tr><tr><td>Fach</td><td><b>${esc(e.fach)}</b></td></tr><tr><td>Datum</td><td><b>${esc(fmtDate(e.datum))}</b></td></tr><tr><td>Art</td><td><b>${esc(ARTEN[e.art] || e.art)}</b></td></tr>
-        <tr><td>Bearbeitungszeit</td><td><b>${e.dauer ? e.dauer + ' min' : 'ohne Countdown'}</b></td></tr><tr><td>Teilnehmer</td><td><b>${e.erwartet || '–'}</b></td></tr><tr><td>Einlass-PIN</td><td><b>${e.pin_on ? 'an' : 'aus'}</b></td></tr><tr><td>Bewertung</td><td><b>${e.skala === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6'}</b></td></tr></table>
+        <tr><td>Bearbeitungszeit</td><td><b>${e.dauer ? e.dauer + ' min' : 'ohne Countdown'}</b></td></tr><tr><td>Teilnehmer</td><td><b>${e.erwartet || '–'}</b></td></tr><tr><td>Einlass-PIN</td><td><b>${e.pin_on ? 'an' : 'aus'}</b></td></tr>${PP_ARTEN.includes(e.art) ? `<tr><td>Prüfungsplan</td><td><b>${e.pp_on ? 'eingetragen' : 'nicht eingetragen (Termin steht noch nicht)'}</b></td></tr>` : ''}<tr><td>Bewertung</td><td><b>${e.skala === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6'}</b></td></tr></table>
         <div class="btns" style="margin-top:12px"><button class="btn" id="meta">Ändern</button></div></section>
       <section class="card"><h2>Durchführung</h2>
         <div class="pqr-row"><label class="switch"><input type="checkbox" id="pqr"${e.pqr ? ' checked' : ''}${!R.length && !e.pqr ? ' disabled' : ''}><span></span></label><b>Persönliche QR-Codes</b><button class="linkbtn" data-tip="pqr">Was bedeutet das?</button></div>

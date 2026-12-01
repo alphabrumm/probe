@@ -104,7 +104,7 @@ function apps_cfg(): ?array {
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
 /** eingebaute Apps, die ein Admin für alle ändern kann: Datei-Apps (ganz) bzw. Apps mit eigener Adresse (Steckbrief) – Dateien siehe appfile.php */
-const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'chemietoolbox' => 'file', 'inspectormusic' => 'file',
+const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'chemietoolbox' => 'file', 'textefolien' => 'file', 'inspectormusic' => 'file',
     'qpad' => 'url', 'flowpad' => 'url', 'hyperpad' => 'url', 'weos' => 'url'];
 const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {
@@ -182,7 +182,7 @@ function ucoupling(array $in): array {
 }
 function exam_meta(array $e): array {
     return ['id' => (int)$e['id'], 'schuljahr' => $e['schuljahr'], 'klasse' => $e['klasse'], 'fach_id' => $e['fach_id'] ? (int)$e['fach_id'] : null, 'fach' => $e['fach'],
-        'datum' => $e['datum'], 'art' => $e['art'], 'titel' => $e['titel'], 'erwartet' => (int)$e['erwartet'], 'dauer' => (int)$e['dauer'], 'pin_on' => (bool)$e['pin_on'],
+        'datum' => $e['datum'], 'art' => $e['art'], 'titel' => $e['titel'], 'erwartet' => (int)$e['erwartet'], 'dauer' => (int)$e['dauer'], 'pin_on' => (bool)$e['pin_on'], 'pp_on' => (bool)($e['pp_on'] ?? 0),
         'skala' => $e['skala'], 'status' => $e['status'], 'roster_n' => (int)$e['roster_n'], 'aufgaben' => (int)$e['aufgaben'], 'punkte' => (float)$e['punkte'],
         'fertig' => (bool)$e['fertig'], 'has_draft' => (bool)$e['draft_enc'], 'updated' => (int)$e['updated'], 'skey_enc' => $e['skey_enc'] ?? null,
         'legacy_doc' => !empty($e['student_doc']), // alte, unverschlüsselte Schülerfassung: die Lehrkraft stellt sie beim nächsten Öffnen neu (verschlüsselt) fertig
@@ -250,7 +250,7 @@ function pp_entries(int $cid): array { $q = db()->prepare('SELECT id, data_enc, 
 /** digitale Prüfungen der Kurse, die mit dem Lernplan verbunden sind (Datum, Art und Fach liegen ohnehin im Klartext); sids = Teilgruppe oder null */
 function pp_exams(int $cid): array {
     $q = db()->prepare("SELECT DISTINCT e.id, e.datum, e.art, COALESCE(NULLIF(l.fach, ''), e.fach) AS fach, l.sids FROM sol_links l JOIN sol_members m ON m.id = l.member_id JOIN exams e ON e.class_id = l.kurs_id
-        WHERE m.class_id = ? AND m.status = 'aktiv' AND e.art IN ('Schulaufgabe', 'Kurzarbeit', 'AKL') AND e.datum >= ? ORDER BY e.datum");
+        WHERE m.class_id = ? AND m.status = 'aktiv' AND e.pp_on = 1 AND e.art IN ('Schulaufgabe', 'Kurzarbeit', 'AKL') AND e.datum >= ? ORDER BY e.datum");
     $q->execute([$cid, date('Y-m-d', time() - 30 * 86400)]);
     return array_map(fn($x) => ['id' => (int)$x['id'], 'd' => $x['datum'], 'a' => $x['art'] === 'AKL' ? 'angesagter Test' : $x['art'], 'f' => $x['fach'], 'sids' => $x['sids'] !== null ? json_decode($x['sids'], true) : null], $q->fetchAll());
 }
@@ -730,8 +730,8 @@ case 'demo_seed': { // Beispielprüfungen: Physik „7d“ geschrieben und zur K
         $art = in_array($x['art'] ?? '', ARTEN, true) ? $x['art'] : 'Kurzarbeit';
         $opened = strtotime($datum . ' 08:05'); if ($opened > $now) $opened = $now - 3600;
         $parts = $done ? (array)($x['participants'] ?? []) : []; if (count($parts) > 40) fail('Zu viele Teilnehmer');
-        $pdo->prepare("INSERT INTO exams (owner_id, schuljahr, klasse, fach_id, fach, datum, art, titel, erwartet, dauer, pin_on, skala, status, draft_enc, key_enc, student_enc, roster_enc, roster_n,
-            aufgaben, punkte, fertig, created, updated, code, pin, join_open, opened, ended) VALUES (?,?,?,?,?,?,?,?,?,?,1,'noten',?,?,?,?,?,?,?,?,1,?,?,?,?,0,?,?)")
+        $pdo->prepare("INSERT INTO exams (owner_id, schuljahr, klasse, fach_id, fach, datum, art, titel, erwartet, dauer, pin_on, pp_on, skala, status, draft_enc, key_enc, student_enc, roster_enc, roster_n,
+            aufgaben, punkte, fertig, created, updated, code, pin, join_open, opened, ended) VALUES (?,?,?,?,?,?,?,?,?,?,1,1,'noten',?,?,?,?,?,?,?,?,1,?,?,?,?,0,?,?)")
             ->execute([$u['id'], schuljahr($datum), str($x, 'klasse', 20, true), $f ? (int)$f['id'] : null, $f ? $f['name'] : $fname, $datum, $art, str($x, 'titel', 200),
                 max(0, min(200, (int)($x['roster_n'] ?? 0))), max(0, min(600, (int)($x['dauer'] ?? 20))), $done ? 'beendet' : 'entwurf',
                 str($x, 'draft_enc', 2_000_000, true), str($x, 'key_enc', 40_000_000, true), $done ? null : blob($x, 'student_enc', 40_000_000), blob($x, 'roster_enc', 2_000_000), max(0, min(500, (int)($x['roster_n'] ?? 0))),
@@ -867,10 +867,10 @@ case 'exam_save': { // Rahmenbedingungen anlegen oder ändern
     if ($cc) { $klasse = $cc['name']; if ($cc['fach_id']) $in['fach_id'] = (int)$cc['fach_id']; }
     $fid = (int)($in['fach_id'] ?? 0); $st = $pdo->prepare('SELECT name FROM faecher WHERE id = ?'); $st->execute([$fid]); $fach = $st->fetchColumn(); if (!$fach) fail('Fach ungültig');
     $skala = ($in['skala'] ?? '') === 'punkte' ? 'punkte' : 'noten';
-    $v = [$klasse, $fid, $fach, $datum, $art, max(0, min(200, (int)($in['erwartet'] ?? 0))), max(0, min(600, (int)($in['dauer'] ?? 0))), !empty($in['pin_on']) ? 1 : 0, $skala, schuljahr($datum), time()];
+    $v = [$klasse, $fid, $fach, $datum, $art, max(0, min(200, (int)($in['erwartet'] ?? 0))), max(0, min(600, (int)($in['dauer'] ?? 0))), !empty($in['pin_on']) ? 1 : 0, !empty($in['pp_on']) ? 1 : 0, $skala, schuljahr($datum), time()];
     $cid = (int)($in['class_id'] ?? 0); if ($cid) own_class($u, $cid);
-    if ($id) { own_exam($u, $id); $pdo->prepare('UPDATE exams SET klasse=?, fach_id=?, fach=?, datum=?, art=?, erwartet=?, dauer=?, pin_on=?, skala=?, schuljahr=?, updated=? WHERE id=?')->execute([...$v, $id]); }
-    else { $pdo->prepare('INSERT INTO exams (klasse, fach_id, fach, datum, art, erwartet, dauer, pin_on, skala, schuljahr, updated, owner_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([...$v, $u['id'], time()]); $id = (int)$pdo->lastInsertId(); }
+    if ($id) { own_exam($u, $id); $pdo->prepare('UPDATE exams SET klasse=?, fach_id=?, fach=?, datum=?, art=?, erwartet=?, dauer=?, pin_on=?, pp_on=?, skala=?, schuljahr=?, updated=? WHERE id=?')->execute([...$v, $id]); }
+    else { $pdo->prepare('INSERT INTO exams (klasse, fach_id, fach, datum, art, erwartet, dauer, pin_on, pp_on, skala, schuljahr, updated, owner_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([...$v, $u['id'], time()]); $id = (int)$pdo->lastInsertId(); }
     // Klasse: ausdrücklich gewählt, sonst die Klasse mit gleichem Namen und Fach (passt die bisherige nicht mehr, neu zuordnen)
     $e = own_exam($u, $id);
     if (!$cid) {

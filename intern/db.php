@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 43;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 44;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -631,6 +631,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE INDEX pdates_log_class ON pdates_log(class_id, at);
         CREATE TABLE uroles (class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, sid TEXT NOT NULL, role TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (class_id, sid, role));
         PRAGMA user_version = 43;
+        SQL);
+    }
+    if ($v < 44) { // Prüfung erscheint erst im Prüfungsplan, wenn die Lehrkraft „Termin steht“ einschaltet (bestehende Prüfungen: ein)
+        $pdo->exec(<<<SQL
+        ALTER TABLE exams ADD COLUMN pp_on INTEGER NOT NULL DEFAULT 0;
+        UPDATE exams SET pp_on = 1;
+        PRAGMA user_version = 44;
         SQL);
     }
 }
