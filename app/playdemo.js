@@ -129,7 +129,7 @@ Rechenweg-Gesucht: x
 XP: 10
 
 ### Aufgabe: Jetzt fasst du selbst zusammen
-Löse $4x - 7 = 13$. Die App formt um, das Ausrechnen übernimmst du: Tippe die Terme an und dann auf „Zusammenfassen“.
+Löse $4x - 7 = 13$. Die App formt um, das Ausrechnen übernimmst du: Zieh die Kugel eines Terms auf die Kugel des anderen, um sie zu koppeln, tippe die gekoppelte Kugel an und dann auf „Zusammenfassen“.
 Antwort: 5
 Rechenweg: fenster, halb
 Rechenweg-Start: 4x - 7 = 13

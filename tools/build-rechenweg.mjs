@@ -29,7 +29,7 @@ Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du for
 - **Halb:** Die App formt um, das Ausrechnen übernimmst du.
 - **Frei:** Du wählst erst die Rechenart und ziehst dann selbst; jede Zahl und Variable hat einen eigenen Griff. Die App zeigt dir vorher, was entsteht, rechnet nur einfache Zahlenrechnungen aus und prüft.
 
-Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Mit „Stäbe“ blendest du sie aus.
+Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Ziehst du eine Kugel auf eine andere Kugel derselben Seite, **koppelst** du beide zu einer Einheit – so nimmst du mehrere Teile zusammen. Mit „Stäbe“ blendest du die Stäbe aus.
 
 ### App-Aufgabe: Geführt – du entscheidest, die App rechnet
 Löse $2x + 6 = 14$. Leg den Finger auf die **6** – oder auf ihren grünen Griff darunter – und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).
@@ -43,21 +43,21 @@ Tipp: Erst der Summand (die 6), dann der Faktor (die 2). Tippst du einen Griff a
 XP: 10
 
 ### App-Aufgabe: Halb – du rechnest selbst aus
-Löse $3x + 4 = 19$. Zieh die 4 hinüber – rechts steht jetzt „19 − 4“. Tippe die **19** und die **4** an, dann auf **Zusammenfassen** und gib das Ergebnis ein. Nach dem Teilen machst du es genauso.
+Löse $3x + 4 = 19$. Zieh die 4 hinüber – rechts steht jetzt „19 − 4“. Zieh die Kugel der **4** auf die Kugel der **19**: Beide koppeln zu „19 − 4“. Tippe die neue Kugel an, dann auf **Zusammenfassen** und gib das Ergebnis ein. Nach dem Teilen koppelst du Zähler und Nenner genauso.
 \`\`\`vorlage
 führung: halb
 start: 3x + 4 = 19
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 5
-Tipp: Einen ganzen Bruch wählst du aus, indem du zweimal auf dieselbe Stelle tippst.
+Tipp: Eine gekoppelte Kugel zeigt beim Antippen ihre Teile; mit „Entkoppeln“ löst du die Kopplung wieder.
 XP: 10
 
 ### App-Aufgabe: Frei – du koppelst, rechnest und ziehst selbst
 Löse $5x = 2x + 12$. In „frei“ hat **jede Zahl und jede Variable einen eigenen Griff**. Was zusammengehört, koppelst du selbst:
 1. Solange du keine Rechenart gewählt hast, kannst du koppeln: Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.
 2. Tippe unten auf **−** – die Taste pulsiert. Zieh den Griff „2x“ nach links hinter die 5x. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht.
-3. Zieh nun die Kugel der **5** auf die der **2** – die Kugel umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
+3. „2x“ ist in der neuen Zeile noch gekoppelt – Kopplungen bleiben, bis du sie löst. Zieh nun die Kugel der **5** auf die Kugel „2x“ – die Kugel umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
 4. Wähle **:** und zieh die **3** nach rechts. Einfache Rechnungen mit Zahlen rechnet die App nach dem Loslassen selbst aus – 12 : 3 wird zu 4.
 
 Ein grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).
@@ -94,13 +94,13 @@ Ereignis: operation
 XP: 5
 
 ### App-Aufgabe: Zusammenfassen
-Links steht „+ 2 − 2“. Tippe die beiden Zweien an – sie werden gelb. Tippe dann auf **Zusammenfassen** und gib ein, was herauskommt.
+Links steht „+ 2 − 2“. Zieh die Kugel der einen 2 auf die Kugel der anderen – sie koppeln zu „2 − 2“. Tippe die gekoppelte Kugel an, dann auf **Zusammenfassen** und gib ein, was herauskommt.
 \`\`\`vorlage
 führung: halb
 start: x + 2 - 2 = 5 - 2
 \`\`\`
 Ereignis: zusammengefasst
-Tipp: 2 − 2 ist 0. Eine ganze Seite wählst du aus, indem du zweimal auf dieselbe Stelle tippst.
+Tipp: 2 − 2 ist 0. Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.
 XP: 5
 
 ### App-Aufgabe: Eine Zeile selbst schreiben
@@ -114,7 +114,7 @@ Tipp: Das x findest du in der Reihe über den Zahlen, das Gleichheitszeichen unt
 XP: 5
 
 ### App-Aufgabe: Klammer auflösen
-Löse $2(x + 3) = 16$. Tippe zweimal auf die linke Seite, bis sie ganz markiert ist, und dann auf **Vereinfachen** – die App multipliziert aus. Danach wie gewohnt.
+Löse $2(x + 3) = 16$. Zieh die Kugel der **2** auf die Kugel der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann auf **Vereinfachen** – die App multipliziert aus. Danach wie gewohnt.
 \`\`\`vorlage
 führung: geführt
 start: 2(x + 3) = 16
@@ -169,7 +169,7 @@ XP: 15
 Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m? Die Größen sind schon notiert.
 1. Tippe die Formel an und stelle sie nach **t** um: Zieh erst t, dann v auf die andere Seite.
 2. **Werte einsetzen**.
-3. Tippe zweimal auf die rechte Seite, dann **Zusammenfassen**. Gib die Zahl ein und wähle über **Einheit** die Sekunde.
+3. Rechts steht jetzt ein Bruch: Zieh die Kugel des Zählers auf die des Nenners, tippe die gekoppelte Kugel an, dann **Zusammenfassen**. Gib die Zahl ein und wähle über **Einheit** die Sekunde.
 \`\`\`vorlage
 führung: halb
 fach: Physik
@@ -197,7 +197,7 @@ XP: 20
 Stations-Deko: anhang:stift | links
 
 ### App-Aufgabe: Einheit umrechnen
-Tippe das Ergebnis **8 m/s** an, dann auf **Einheit** und wähle km/h.
+Tippe die Kugel von **8 m/s** an, dann auf **Einheit** und wähle km/h.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
@@ -207,7 +207,7 @@ Ereignis: einheit-umgerechnet
 XP: 5
 
 ### App-Aufgabe: Eine Formel in eine andere einsetzen
-Tippe $F = m \\cdot a$ an. Tippe in der Zeile auf das **a** und dann auf **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.
+Tippe $F = m \\cdot a$ an. Tippe in der Zeile die Kugel des **a** an und dann **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
