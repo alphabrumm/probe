@@ -27,7 +27,7 @@ Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du for
 
 - **Geführt:** Du entscheidest den Schritt, die App rechnet ihn aus.
 - **Halb:** Die App formt um, das Ausrechnen übernimmst du.
-- **Frei:** Du wählst erst die Rechenart und ziehst dann selbst. Die App zeigt dir vorher, was entsteht, rechnet aber nichts aus und prüft nur.
+- **Frei:** Du wählst erst die Rechenart und ziehst dann selbst; jede Zahl und Variable hat einen eigenen Griff. Die App zeigt dir vorher, was entsteht, rechnet nur einfache Zahlenrechnungen aus und prüft.
 
 Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Mit „Stäbe“ blendest du sie aus.
 
@@ -53,20 +53,21 @@ Prüfung: ergebnis: x = 5
 Tipp: Einen ganzen Bruch wählst du aus, indem du zweimal auf dieselbe Stelle tippst.
 XP: 10
 
-### App-Aufgabe: Frei – du rechnest und ziehst selbst
-Löse $5x - 3 = 12$. Jetzt sagst du zuerst, **wie** du rechnen willst:
-1. Tippe unten auf **+** – die Taste pulsiert. Zieh dann die **3** nach rechts hinter die 12. Schon beim Ziehen zeigt dir die **Vorschau**, was entsteht; beim Loslassen kommt die Zeile in den Rechenweg.
-2. Tippe die 12 und die 3 an und dann **Zusammenfassen**.
-3. Wähle **:** und zieh die **5** nach rechts. Fasse wieder zusammen.
+### App-Aufgabe: Frei – du koppelst, rechnest und ziehst selbst
+Löse $5x = 2x + 12$. In „frei“ hat **jede Zahl und jede Variable einen eigenen Griff**. Was zusammengehört, koppelst du selbst:
+1. Halte den Griff der **2** gedrückt und tippe mit einem zweiten Finger auf den Griff des **x** daneben – beide verschmelzen zu einem Griff „2x“. (Am Computer: Umschalt-Taste halten und beide Griffe anklicken.)
+2. Tippe unten auf **−** – die Taste pulsiert. Zieh den Griff „2x“ nach links hinter die 5x. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht.
+3. Kopple nun die **5** und die **2** – der Griff umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
+4. Wähle **:** und zieh die **3** nach rechts. Einfache Rechnungen mit Zahlen rechnet die App nach dem Loslassen selbst aus – 12 : 3 wird zu 4.
 
 Ein grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).
 \`\`\`vorlage
 führung: frei
-start: 5x - 3 = 12
+start: 5x = 2x + 12
 gesucht: x
 \`\`\`
-Prüfung: ergebnis: x = 3
-Tipp: Wo du loslässt, entscheidet, wohin der Teil kommt. Ziehst du ganz nach rechts, kommt bei · und : mehr in die Klammer. Mit „Nächste Zeile“ kannst du eine Zeile auch eintippen.
+Prüfung: ergebnis: x = 4
+Tipp: Deine Rechnung gilt immer für beide Seiten: Was sich dort nicht weghebt, bleibt stehen (z. B. „(−3)·3“) und wird danach ausgerechnet. Wo du loslässt, entscheidet, wohin der Teil kommt; ziehst du ganz nach rechts, kommt bei · und : mehr in die Klammer.
 XP: 10
 
 ## Station: Handgriffe | Was du im Rechenweg tun kannst
