@@ -180,7 +180,13 @@
   .clip .h.l { left: 0; } .clip .h.r { right: 0; }
   .clip.sel .h { background: color-mix(in srgb, var(--c) 45%, transparent); }
   .clip.miss { background: repeating-linear-gradient(45deg, var(--badbg) 0 8px, var(--card) 8px 16px); }
+  .tl { touch-action: pan-x pan-y; } /* kein Seiten-Zoom: zwei Finger zoomen die Zeitleiste */
   .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--acc2); pointer-events: none; z-index: 4; }
+  .phh { position: absolute; left: 50%; top: calc(50% + 13px); width: 24px; height: 40px; transform: translate(-50%, -50%); border-radius: 12px; background: var(--acc2); box-shadow: 0 2px 6px rgba(0,0,0,.3), inset 0 0 0 2px rgba(255,255,255,.55); pointer-events: auto; touch-action: none; cursor: ew-resize; }
+  .phh::before { content: ''; position: absolute; left: 50%; top: 11px; bottom: 11px; width: 6px; transform: translateX(-50%); border-left: 2px solid rgba(255,255,255,.8); border-right: 2px solid rgba(255,255,255,.8); }
+  .phh b { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--card); font: 700 13px ui-monospace, Menlo, monospace; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+  .ph.drag .phh b { display: block; }
+  .ph.drag .phh { transform: translate(-50%, -50%) scale(1.12); }
   .seltools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--card2); }
   .seltools label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -589,16 +595,21 @@
       <span class="time" id="time">${fmt(S.ph)}</span><span class="help">/ ${fmt(total(), 0)}</span><span style="flex:1"></span>
       <button class="ico" data-zoom="-1" aria-label="Verkleinern">−</button><button class="ico" data-zoom="1" aria-label="Vergrößern">+</button></div>`;
   }
+  function rulerHtml(end, pps) { const stepS = pps >= 120 ? .5 : pps >= 40 ? 1 : pps >= 16 ? 5 : pps >= 7 ? 10 : 30, lab = pps >= 120 ? 1 : stepS * 2; let r = '';
+    for (let k = 0, t = 0; t <= end; k++, t = k * stepS) r += (stepS >= 5 || Math.abs(t / lab - Math.round(t / lab)) < 1e-6 ? `<span style="left:${t * pps}px">${fmt(t, 0)}</span>` : '') + `<i style="left:${t * pps}px"></i>`; return r; }
+  /* Zeitleiste ohne Neuaufbau neu skalieren (Pinch-Zoom): Breite, Lineal, Clips, Abspielkopf */
+  function layoutTL() { const inn = $('.tl-in'); if (!inn) return; const end = Math.max(60, total() + 20); inn.style.width = Math.ceil(end * S.pps) + 'px'; $('#ruler').innerHTML = rulerHtml(end, S.pps);
+    for (const el of $$('.clip')) { const c = S.clips.find(x => x.id === el.dataset.clip); if (c) { el.style.left = c.at * S.pps + 'px'; el.style.width = Math.max(8, c.dur * S.pps) + 'px'; } } movePh(); }
   function drawStudio() {
     const end = Math.max(60, total() + 20), pps = S.pps, W = Math.ceil(end * pps), sel = S.clips.find(c => c.id === SEL);
-    let ruler = ''; const stepS = pps >= 40 ? 1 : pps >= 16 ? 5 : 10; for (let t = 0; t <= end; t += stepS) ruler += (t % (stepS * 2) === 0 || stepS >= 5 ? `<span style="left:${t * pps}px">${fmt(t, 0)}</span>` : '') + `<i style="left:${t * pps}px"></i>`;
+    const ruler = rulerHtml(end, pps);
     let h = `<div class="card">${transportHtml()}
       <div class="row" style="margin-top:10px"><button class="btn rec" data-srec>${IC.mic} Skript aufnehmen</button><button class="btn rec" data-rec="1">${IC.mic} Aufnehmen A</button><button class="btn rec" data-rec="2">${IC.mic} Aufnehmen B</button><button class="btn alt" data-jins>${IC.plus} Jingle</button><button class="btn alt" data-sfx>${IC.plus} Geräusch</button>
       <label class="help" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="duck"${S.duck ? ' checked' : ''}> Musik leiser beim Sprechen</label></div>
       ${CAPS.mic ? '' : `<p class="help">${readonly ? 'Die Aufnahmen liegen nur auf dem iPad der Schüler.' : 'Aufnehmen geht hier nicht (kein Mikrofon).'}</p>`}
       <div class="tl" id="tl"><div class="tl-in" style="width:${W}px"><div class="ruler" id="ruler">${ruler}</div>
       ${TRACKS.map(([n, c], tr) => `<div class="lane" data-lane="${tr}" style="--c:var(--${c})"><span class="lbl">${n}</span>${S.clips.filter(x => x.tr === tr).map(clipHtml).join('')}</div>`).join('')}
-      <div class="ph" id="ph"></div></div></div>`;
+      <div class="ph" id="ph"><span class="phh" id="phh" role="slider" aria-label="Abspielposition" aria-valuemin="0" aria-valuenow="${S.ph.toFixed(1)}"><b id="pht"></b></span></div></div></div>`;
     if (sel) h += `<div class="seltools"><b>${esc(clipName(sel))}</b><button class="btn alt" data-split>${IC.cut} Teilen</button><button class="btn alt" data-dup>${IC.copy} Kopieren</button>
       <label>Lautstärke <input type="range" id="vol" min="0" max="1.6" step="0.05" value="${sel.vol ?? 1}"></label>
       <label><input type="checkbox" id="fi"${sel.fi ? ' checked' : ''}> einblenden</label><label><input type="checkbox" id="fo"${sel.fo ? ' checked' : ''}> ausblenden</label>
@@ -612,7 +623,7 @@
   function paintClips() { for (const el of $$('.clip')) { const c = S.clips.find(x => x.id === el.dataset.clip); if (!c) continue; const p = peaks(c.src), cv = el.querySelector('canvas'); if (!p || !cv) continue;
     const w = Math.min(4000, el.clientWidth), hh = el.clientHeight; cv.width = w; cv.height = hh; const g = cv.getContext('2d'); g.fillStyle = getComputedStyle(el).borderColor; g.globalAlpha = .55;
     for (let x = 0; x < w; x++) { const t = c.off + x / w * c.dur, v = p[Math.min(p.length - 1, Math.floor(t * 100))] || 0, y = Math.max(1, v * hh * .9); g.fillRect(x, (hh - y) / 2, 1, y); } } }
-  function movePh() { const p = $('#ph'); if (p) p.style.left = (S.ph * S.pps) + 'px'; const t = $('#time'); if (t) t.textContent = fmt(S.ph); }
+  function movePh() { const p = $('#ph'); if (p) p.style.left = (S.ph * S.pps) + 'px'; const t = $('#time'); if (t) t.textContent = fmt(S.ph); const l = $('#pht'); if (l) l.textContent = fmt(S.ph, 2); }
   function drawFertig() {
     const c = counts(), long = c.dauer > 15 * 60;
     let h = `<div class="card"><h2>1. Folge mischen</h2><p class="help">Alle Spuren werden zu einer Audiodatei (M4A) zusammengemischt – auf diesem iPad, nichts wird hochgeladen. Länge: ${fmt(c.dauer, 0)}${S.ziel ? ' (Ziel: ' + S.ziel + ' min)' : ''}.</p>
@@ -742,7 +753,7 @@
     if (d.jins != null) { insertJingle(); return; }
     if (d.play != null) { if (PLAY.g) { stopPlay(); drawTransport(); } else { loadAll().then(() => playFrom(S.ph >= total() ? 0 : S.ph)); } return; }
     if (d.go0 != null) { stopPlay(); S.ph = 0; movePh(); drawTransport(); return; }
-    if (d.zoom) { S.pps = Math.max(6, Math.min(96, Math.round(S.pps * (d.zoom === '1' ? 1.5 : 1 / 1.5)))); save(false); draw(); return; }
+    if (d.zoom) { zoomTo(S.pps * (d.zoom === '1' ? 1.5 : 1 / 1.5), null); save(false); return; }
     if (d.rec) { recDialog(+d.rec); return; }
     if (t.id === 'rgo') { recCount(); return; }
     if (t.id === 'rstop') { REC.tStop = Date.now() - REC.t0; post({ action: 'mic', cmd: 'stop' }); t.disabled = true; return; }
@@ -791,8 +802,13 @@
 
   /* Zeitleiste: Abspielposition setzen, Clips ziehen und kürzen */
   let DRAG = null;
+  /* Anfasser am Abspielkopf: fein verschieben, ohne abzuspielen */
+  let PHD = null;
+  function zoomTo(pps, anchorX) { const tl = $('#tl'); if (!tl) { S.pps = pps; return; } const r = tl.getBoundingClientRect(), ax = anchorX == null ? (S.ph * S.pps - tl.scrollLeft >= 0 && S.ph * S.pps - tl.scrollLeft <= r.width ? S.ph * S.pps - tl.scrollLeft : r.width / 2) : anchorX - r.left, tAt = (tl.scrollLeft + ax) / S.pps;
+    S.pps = Math.max(4, Math.min(200, pps)); layoutTL(); tl.scrollLeft = Math.max(0, tAt * S.pps - ax); clearTimeout(zoomTo.t); zoomTo.t = setTimeout(paintClips, 120); }
   document.addEventListener('pointerdown', e => {
     if (readonly || !S || S.tab !== 'studio') return;
+    if (e.target.closest('#phh')) { if (PLAY.g) { stopPlay(); drawTransport(); } PHD = { x0: e.clientX, t0: S.ph }; $('#ph').classList.add('drag'); e.target.closest('#phh').setPointerCapture?.(e.pointerId); e.preventDefault(); return; }
     const ru = e.target.closest('#ruler, .lane'), cl = e.target.closest('.clip');
     if (cl) { const c = S.clips.find(x => x.id === cl.dataset.clip); if (!c) return; const mode = e.target.classList.contains('l') ? 'l' : e.target.classList.contains('r') ? 'r' : 'm', b = bufOf(c.src);
       DRAG = { c, el: cl, mode, x0: e.clientX, at: c.at, off: c.off, dur: c.dur, max: b ? b.duration : c.off + c.dur, moved: false }; cl.setPointerCapture?.(e.pointerId); e.preventDefault(); return; }
@@ -802,13 +818,21 @@
   document.addEventListener('pointerup', e => { const tp = TAP; TAP = null; if (!tp || DRAG || Math.abs(e.clientX - tp.x) > 6 || Math.abs(e.clientY - tp.y) > 6) return; const tl = $('#tl'); if (!tl) return;
     const r = tl.getBoundingClientRect(); S.ph = Math.max(0, (e.clientX - r.left + tl.scrollLeft) / S.pps); if (PLAY.g) playFrom(S.ph); else { movePh(); drawTransport(); } if (SEL && tp.lane) { SEL = null; draw(); } });
   document.addEventListener('pointermove', e => {
+    if (PHD) { S.ph = Math.max(0, Math.round((PHD.t0 + (e.clientX - PHD.x0) / S.pps) * 100) / 100); movePh(); return; }
     if (!DRAG) return; const dx = (e.clientX - DRAG.x0) / S.pps, c = DRAG.c; if (Math.abs(e.clientX - DRAG.x0) > 4) DRAG.moved = true; if (!DRAG.moved) return;
     if (DRAG.mode === 'm') c.at = Math.max(0, Math.round((DRAG.at + dx) * 20) / 20);
     else if (DRAG.mode === 'l') { const d = Math.max(-DRAG.off, Math.min(DRAG.dur - .2, dx)); c.at = DRAG.at + d; c.off = DRAG.off + d; c.dur = DRAG.dur - d; }
     else c.dur = Math.max(.2, Math.min(DRAG.max - DRAG.off, DRAG.dur + dx));
     DRAG.el.style.left = c.at * S.pps + 'px'; DRAG.el.style.width = Math.max(8, c.dur * S.pps) + 'px';
   });
-  document.addEventListener('pointerup', () => { if (!DRAG) return; const D = DRAG; DRAG = null; if (D.moved) { if (D.mode !== 'm') { S.cut = true; ev('geschnitten'); } changed(); } SEL = D.c.id; draw(); });
+  document.addEventListener('pointerup', () => { if (PHD) { PHD = null; $('#ph')?.classList.remove('drag'); drawTransport(); save(false); return; } if (!DRAG) return; const D = DRAG; DRAG = null; if (D.moved) { if (D.mode !== 'm') { S.cut = true; ev('geschnitten'); } changed(); } SEL = D.c.id; draw(); });
+
+  let PINCH = null;
+  const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), tmid = t => (t[0].clientX + t[1].clientX) / 2;
+  document.addEventListener('touchstart', e => { if (!S || S.tab !== 'studio' || e.touches.length !== 2 || !e.target.closest('#tl')) return; DRAG = null; TAP = null; PHD = null; PINCH = { d0: tdist(e.touches), p0: S.pps }; e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!PINCH || e.touches.length !== 2) return; e.preventDefault(); zoomTo(PINCH.p0 * tdist(e.touches) / PINCH.d0, tmid(e.touches)); }, { passive: false });
+  document.addEventListener('touchend', e => { if (PINCH && e.touches.length < 2) { PINCH = null; save(false); } });
+  document.addEventListener('wheel', e => { if (!e.ctrlKey || !S || S.tab !== 'studio' || !e.target.closest('#tl')) return; e.preventDefault(); zoomTo(S.pps * Math.exp(-e.deltaY / 200), e.clientX); clearTimeout(PINCH?.t); }, { passive: false });
 
   /* ---------- Protokoll ---------- */
   function warnStart() { if (readonly) return; $('#ov').innerHTML = `<div class="dlg" role="alertdialog" aria-label="Wichtig"><h2>Wichtig: Projekt sichern!</h2>
