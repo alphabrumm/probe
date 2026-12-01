@@ -977,13 +977,21 @@ function openRechenweg(o = {}) {
       stage.appendChild(b); g.btn = b;
     }
     all.forEach(g => { g.gw = Math.max(g.btn.offsetWidth, g.kid ? d * .82 : d); });
-    // Staffeln: abwechselnd obere/untere Reihe (verschieden lange Stäbe); passt ein Griff nirgends an seine Stelle, weicht er seitlich aus
-    const place = (L, rows0) => { const rows = [];
-      [...L].sort((a, b) => a.x - b.x).forEach((g, i) => { const half = g.gw / 2; let k = -1;
-        for (const r of [i % 2, 1 - i % 2, 2]) { const R = rows[r]; if (R == null || g.x - half >= R + GAP) { k = r; break; } }
-        if (k < 0) { k = [0, 1, 2].sort((x, y) => (rows[x] ?? -1e9) - (rows[y] ?? -1e9))[0]; g.gx = Math.max(g.x, (rows[k] ?? -1e9) + GAP + half); } else g.gx = g.x;
-        g.gx = Math.max(g.gx, half + 2); rows[k] = g.gx + half; g.row = rows0 + k; });
-      return rows.length || 1; };
+    // Staffeln: abwechselnd obere/untere Reihe (verschieden lange Stäbe). Ein Griff darf weder einen anderen Griff berühren
+    // noch von einem Stab durchstochen werden; passt er nirgends an seine Stelle, weicht er seitlich aus (Stab mit Knick).
+    const SW = stage.clientWidth;
+    const P = [], NR = 3; // alle schon gelegten Griffe (Reihen absolut), auch die der geöffneten Teile
+    const place = (L, rows0) => {
+      const free = (gx, r, half) => P.every(q => { const qh = q.gw / 2;
+        if (q.r === r) return gx + half + GAP <= q.gx - qh || gx - half - GAP >= q.gx + qh; // gleiche Reihe: nebeneinander mit Abstand
+        if (q.r < r) return Math.abs(gx - q.gx) >= qh + 8;                                   // mein Stab läuft an q vorbei
+        return Math.abs(q.gx - gx) >= half + 8; });                                          // qs Stab läuft an mir vorbei
+      [...L].sort((a, b) => a.x - b.x).forEach((g, i) => { const half = g.gw / 2, lo = half + 2, hi = Math.max(lo, SW - half - 2), pref = [i % 2, 1 - i % 2, 2]; let best = null;
+        for (let sh = 0; sh <= 600 && !best; sh += 4) for (const dir of sh ? [1, -1] : [1]) { const gx = g.x + dir * sh; if (gx < lo || gx > hi) continue;
+          for (const r of pref) if (free(gx, rows0 + r, half)) { best = { gx, r }; break; } if (best) break; }
+        if (!best) best = { gx: Math.min(hi, Math.max(lo, g.x)), r: NR - 1 };
+        g.gx = best.gx; g.row = rows0 + best.r; P.push({ gx: g.gx, r: g.row, gw: g.gw }); });
+      return Math.max(1, ...L.map(g => g.row - rows0 + 1)); };
     const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
     const unl = FREI && openG >= 0 ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
     const H = rowY(nKid + nTop - 1 + unl) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
