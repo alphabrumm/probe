@@ -279,8 +279,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   Lücken, Hörtext mit der Stimme des iPads samt Fragen und Diktat, Nachsprechen mit eigener Aufnahme, Schreiben mit Checkliste, Sprachmittlung;
   Vorlesen und Aufnehmen über den Player – die Aufnahme bleibt im Arbeitsspeicher, nichts wird gespeichert; keine Aussprache-Bewertung, weil
   ein Test mit Vosk im Browser auch schlechte Aussprache als richtig erkannte),
-  **Podcast-Studio** (`apps/podcaststudio.html`, alle Fächer: Skript mit Rollen, Jingle aus 16 selbst erzeugten Klängen, drei Spuren, Schnitt, Effekte,
-  Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
+  **Podcast-Studio** (`apps/podcaststudio.html`, alle Fächer: Skript mit Rollen und „Skript aufnehmen“ – Teleprompter, „Weiter“ je Zeile, die App schneidet
+  auf die Spuren A/B –, Jingle-Raster mit 18 selbst erzeugten Klängen, Instrumenten-Sets Standard/Elektro/Rock/Entspannung, Stimmung
+  Happy/Neutral/Nachdenklich, Lautstärke je Ton durch langes Drücken, drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
   Abgabelink aus der Vorlage über eine Leiste von Play; Aufnahmen NUR im Speicher von Play auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
   und Öffnen, Hinweis darauf bei jedem Start) und
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
