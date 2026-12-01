@@ -593,7 +593,8 @@ function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   demoNote('pathfinder.fortschritt.' + d.id);
-  PF = startPathFinder({ player: true, doc: d, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+  PF = startPathFinder({ player: true, doc: d, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', // Fach des Kurses: Rechenweg-Werkzeug in MINT-Fächern
+    ...(data.prog ? { progress: data.prog } : {}),
     host: { onProgress: (sum, prog) => sink(o)({ sum, prog }), ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) } });
   liveCheck(o);
 }
@@ -612,7 +613,7 @@ async function openPapp(o) {
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     demoNote('pathfinder.fortschritt.' + lp.id);
-    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', ...(data.prog ? { progress: data.prog } : {}),
       host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);

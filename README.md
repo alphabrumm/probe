@@ -189,6 +189,16 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 - Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test – keine Übungsprüfungen) der verbundenen Kurse erscheinen von selbst („aus probe“), bei Teilgruppen nur für deren Kinder.
 - Warnungen beim Eintragen: mehr Schulaufgaben an einem Tag oder in einer Kalenderwoche als erlaubt (Admin → „Links & Regeln“, Standard 1 und 2), weniger als eine Woche vorher angekündigt, Wochenende. Es wird nichts gesperrt.
 - Beim Stellen eines SOL-Auftrags zeigt probe die Prüfungen rund um die Fälligkeit.
+## Rechenweg an Rechenaufgaben
+
+In Lernpfaden und Challenges der MINT-Fächer steht an jeder Aufgabe mit Ergebnis der Knopf **Rechenweg** (PathFinder,
+`vendor/pathfinder/core/pfrechenweg.js`): Gegeben/Gesucht, Formeln und Umformungen Zeile für Zeile – als schwebendes
+Fenster oder geteilte Ansicht, mit einstellbarer Führung (frei, halb, geführt; Angaben im Lernpfad: `Rechenweg: …`).
+Play gibt dafür das Fach des Kurses an den Player (`fach`); ohne Fach-Angabe erscheint der Knopf bei Zahlen-Ergebnissen.
+Der Rechenweg liegt im Arbeitsstand der Einheit (wie die übrigen Eingaben, also verschlüsselt für die Lehrkraft) und ist
+dort im Nur-Lesen aufklappbar. In Prüfungen gibt es das Werkzeug (noch) nicht. Die Play-Demo (Anna Alm, Mathematik,
+„Bruchrechnen-Sprint“, Station 3) zeigt beide Darstellungen.
+
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,

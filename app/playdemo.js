@@ -116,6 +116,33 @@ XP: 10
 [x] 3/4
 [ ] 2/3 // 2/3 = 8/12, 3/4 = 9/12
 XP: 5
+
+## Station: Gleichungen | Mit dem Rechenweg
+Tippe bei einer Rechenaufgabe auf **Rechenweg**: Dort formst du die Gleichung Schritt für Schritt um, statt sie jedes Mal neu zu schreiben.
+
+### Aufgabe: Zieh die Zahl hinüber
+Löse $3x + 5 = 11$. Zieh im Rechenweg zuerst die 5, dann die 3 mit dem Finger auf die andere Seite.
+Antwort: 2
+Rechenweg: geteilt, geführt
+Rechenweg-Start: 3x + 5 = 11
+Rechenweg-Gesucht: x
+XP: 10
+
+### Aufgabe: Jetzt fasst du selbst zusammen
+Löse $4x - 7 = 13$. Die App formt um, das Ausrechnen übernimmst du: Tippe die Terme an und dann auf „Zusammenfassen“.
+Antwort: 5
+Rechenweg: fenster, halb
+Rechenweg-Start: 4x - 7 = 13
+XP: 10
+
+### Aufgabe: Rechteck
+Ein Rechteck hat den Flächeninhalt 84 cm² und ist 7 cm breit. Wie lang ist es (in cm)?
+Antwort: 12
+Rechenweg: fenster, geführt
+Rechenweg-Gesucht: a in cm
+Rechenweg-Formel: Rechteck :: A = a*b
+Tipp: Trage zuerst ein, was gegeben ist, wähle die Formel und zieh b auf die andere Seite.
+XP: 15
 `;
 
 async function parse(text) { const r = await demoDoc({ lernpfadText: text }); if (!r.doc) throw new Error('Demo-Lernpfad: ' + r.errors.join('; ')); return r.doc; }
