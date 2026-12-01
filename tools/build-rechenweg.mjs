@@ -27,7 +27,7 @@ Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du for
 
 - **Geführt:** Du entscheidest den Schritt, die App rechnet ihn aus.
 - **Halb:** Die App formt um, das Ausrechnen übernimmst du.
-- **Frei:** Du schreibst jede Zeile selbst, die App prüft nur.
+- **Frei:** Du wählst erst die Rechenart und ziehst dann selbst. Die App zeigt dir vorher, was entsteht, rechnet aber nichts aus und prüft nur.
 
 Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Mit „Stäbe“ blendest du sie aus.
 
@@ -53,15 +53,20 @@ Prüfung: ergebnis: x = 5
 Tipp: Einen ganzen Bruch wählst du aus, indem du zweimal auf dieselbe Stelle tippst.
 XP: 10
 
-### App-Aufgabe: Frei – du schreibst jede Zeile
-Löse $5x - 3 = 12$. Tippe auf **Nächste Zeile**: Die Gleichung steht zum Ändern bereit. Lösche, was wegfällt, und schreib die umgeformte Gleichung. Ein grüner Haken zeigt, dass die Zeile zur vorigen passt.
+### App-Aufgabe: Frei – du rechnest und ziehst selbst
+Löse $5x - 3 = 12$. Jetzt sagst du zuerst, **wie** du rechnen willst:
+1. Tippe unten auf **+** – die Taste pulsiert. Zieh dann die **3** nach rechts hinter die 12. Schon beim Ziehen zeigt dir die **Vorschau**, was entsteht; beim Loslassen kommt die Zeile in den Rechenweg.
+2. Tippe die 12 und die 3 an und dann **Zusammenfassen**.
+3. Wähle **:** und zieh die **5** nach rechts. Fasse wieder zusammen.
+
+Ein grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).
 \`\`\`vorlage
 führung: frei
 start: 5x - 3 = 12
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 3
-Tipp: Zum Beispiel erst „5x = 15“, dann „x = 3“. Die Variable x findest du über der Tastatur.
+Tipp: Wo du loslässt, entscheidet, wohin der Teil kommt. Ziehst du ganz nach rechts, kommt bei · und : mehr in die Klammer. Mit „Nächste Zeile“ kannst du eine Zeile auch eintippen.
 XP: 10
 
 ## Station: Handgriffe | Was du im Rechenweg tun kannst
@@ -231,7 +236,7 @@ XP: 20
 ? Bei welcher Stufe musst du nach dem Hinüberziehen selbst ausrechnen?
 [ ] geführt
 [x] halb
-[ ] frei // bei „frei“ schreibst du die ganze Zeile selbst – gezogen wird dort nicht
+[ ] frei // bei „frei“ rechnet die App gar nichts aus – du ziehst und fasst selbst zusammen
 
 ### Quiz
 ? Was bedeutet der Vermerk „| : 3“ am Rand einer Zeile?
@@ -262,7 +267,7 @@ const MANIFEST = {
     { name: 'formel-eingesetzt', text: 'eine Variable durch eine andere Formel oder Zeile ersetzt (auch Gleichsetzen)' },
     { name: 'einheit-umgerechnet', text: 'ein Ergebnis in eine andere Einheit umgerechnet' },
   ],
-  regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Führung „geführt“: Term mit dem Finger über das Gleichheitszeichen ziehen oder Rechenzeichen wählen, die App rechnet sofort aus; „Vereinfachen“ multipliziert aus und fasst zusammen. Führung „halb“: dieselben Gesten, aber das Zusammenfassen und Ausrechnen tippen die Schüler selbst ein (die App prüft es). Führung „frei“: keine Gesten, die Schüler schreiben jede Zeile mit der Formel-Tastatur; die App zeigt nur, ob die Zeile zu einer früheren passt (Haken, Kreuz oder Warnung, wenn eine Lösung verloren geht). Mit Führung schlägt die App Zahlen mit Einheit aus dem Aufgabentext („text:“) als gegebene Größen vor. Einheiten rechnen mit (120 m : 8 s = 15 m/s; Umrechnen z. B. in km/h, N, kJ). Kann: lineare Gleichungen, Klammern, Brüche, Formeln mit Produkten, Quotienten, Quadraten und Wurzeln, Formel in Formel einsetzen. Kann nicht: quadratische Gleichungen per Geste lösen (nur prüfen), Gleichungssysteme, Trigonometrie, Ungleichungen, Funktionsgraphen. Kein Prüfungsmodus. Aufgaben so stellen, dass das Ergebnis eine Zahl (mit Einheit) ist, und im Aufgabentext sagen, welche Handgriffe geübt werden.',
+  regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Führung „geführt“: Term mit dem Finger über das Gleichheitszeichen ziehen oder Rechenzeichen wählen, die App rechnet sofort aus; „Vereinfachen“ multipliziert aus und fasst zusammen. Führung „halb“: dieselben Gesten, aber das Zusammenfassen und Ausrechnen tippen die Schüler selbst ein (die App prüft es). Führung „frei“: die Schüler wählen zuerst die Rechenart (+ − · : x² √); dann ziehen sie einen Teil an die gewünschte Stelle (eine Live-Vorschau zeigt die entstehende Zeile, hinter dem letzten Teil kommt bei · und : je nach Zugweite mehr in die Klammer) bzw. tippen bei x² und √ an, was quadriert oder unter die Wurzel soll; neue Zahlen ziehen sie als gelben Chip auf eine oder beide Seiten und übernehmen dann. Die App rechnet nichts aus und zeigt nur, ob die Zeile zu einer früheren passt (Haken, Kreuz oder Warnung, wenn eine Lösung verloren geht); Zeilen lassen sich auch mit der Formel-Tastatur schreiben. Mit Führung schlägt die App Zahlen mit Einheit aus dem Aufgabentext („text:“) als gegebene Größen vor. Einheiten rechnen mit (120 m : 8 s = 15 m/s; Umrechnen z. B. in km/h, N, kJ). Kann: lineare Gleichungen, Klammern, Brüche, Formeln mit Produkten, Quotienten, Quadraten und Wurzeln, Formel in Formel einsetzen. Kann nicht: quadratische Gleichungen per Geste lösen (nur prüfen), Gleichungssysteme, Trigonometrie, Ungleichungen, Funktionsgraphen. Kein Prüfungsmodus. Aufgaben so stellen, dass das Ergebnis eine Zahl (mit Einheit) ist, und im Aufgabentext sagen, welche Handgriffe geübt werden.',
   vorlagen: 'Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).',
   vorlageBeispiel: 'führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t',
   pruefung: 'Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).',
