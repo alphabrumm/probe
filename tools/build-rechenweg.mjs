@@ -128,7 +128,7 @@ Tipp: Der Knopf „Vereinfachen“ erscheint, sobald in deiner Kopplung eine Kla
 XP: 10
 
 ### App-Aufgabe: Ausklammern
-Löse $3x + 6 = 21$. Kopple **3x** und **6** (Kugel der 6 auf die Kugel der 3), tippe die Kugel an und dann **Ausklammern** – die App klammert die 3 aus. Danach teilst du durch 3.
+Löse $3x + 6 = 21$. Kopple **3x** und **6** (Kugel der 6 auf die Kugel der 3), tippe die Kugel an und dann **Ausklammern**. Schau zu: Erst wird aus 6 der Ausdruck 3 · 2 (gelb), dann leuchten beide 3er türkis, dann gleiten sie nach vorn – 3(x + 2). Der Zwischenschritt bleibt als eigene Zeile stehen. Danach teilst du durch 3.
 \`\`\`vorlage
 führung: halb
 start: 3x + 6 = 21
@@ -138,7 +138,7 @@ Prüfung: ergebnis: x = 5
 XP: 10
 
 ### App-Aufgabe: Ausklammern – du wählst den Faktor
-Links steht $2ab + 4a$. Kopple die beiden Summanden (Kugel der 4 auf die Kugel der 2) und tippe auf **Ausklammern**. Jetzt wird die Kopplung grau und ihre Teile erscheinen als einzelne Kugeln: Zieh die **2** auf das **a** daneben – das gibt „2a“. Tippe **OK**.
+Links steht $2ab + 4a$. Kopple die beiden Summanden (Kugel der 4 auf die Kugel der 2) und tippe auf **Ausklammern**. Jetzt wird die Kopplung grau und ihre Teile erscheinen als einzelne Kugeln: Zieh die **2** auf das **a** daneben – das gibt „2a“. Tippe **OK**: Die App schreibt erst jeden Summanden als „2a · …“ und klammert dann aus.
 \`\`\`vorlage
 führung: halb
 start: 2ab + 4a = 12
