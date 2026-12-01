@@ -29,15 +29,17 @@ Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du for
 - **Halb:** Die App formt um, das Ausrechnen übernimmst du.
 - **Frei:** Du schreibst jede Zeile selbst, die App prüft nur.
 
+Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Mit „Stäbe“ blendest du sie aus.
+
 ### App-Aufgabe: Geführt – du entscheidest, die App rechnet
-Löse $2x + 6 = 14$. Leg den Finger auf die **6** und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).
+Löse $2x + 6 = 14$. Leg den Finger auf die **6** – oder auf ihren grünen Griff darunter – und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).
 \`\`\`vorlage
 führung: geführt
 start: 2x + 6 = 14
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 4
-Tipp: Erst der Summand (die 6), dann der Faktor (die 2). Mit dem Pfeil unten links nimmst du einen Schritt zurück.
+Tipp: Erst der Summand (die 6), dann der Faktor (die 2). Tippst du einen Griff an, erscheinen darunter die Griffe seiner Teile. Mit dem Pfeil unten links nimmst du einen Schritt zurück.
 XP: 10
 
 ### App-Aufgabe: Halb – du rechnest selbst aus
@@ -277,6 +279,7 @@ const MANIFEST = {
 const SHELL_CSS = `
   :root { --bg: #f2f3fb; --card: #fff; --ink: #1c1f2e; --ink2: #5a6078; --line: #d9dcea; --acc: #4f46e5; --ok: #15803d; --okbg: #dcfce7; }
   @media (prefers-color-scheme: dark) { :root { --bg: #11131c; --card: #1b1e2b; --ink: #e8eaf4; --ink2: #a3a9c2; --line: #313650; --acc: #a5b4fc; --ok: #4ade80; --okbg: #14331f; } }
+  :root { --surface: var(--card); --ink-2: var(--ink2); --a1: var(--acc); } /* Namen, die der Rechenweg übernimmt */
   * { box-sizing: border-box; } [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; }
   body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.4 -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
@@ -387,7 +390,8 @@ const SHELL_JS = String.raw`
   function mount() {
     if (api) { const a = api; api = null; try { a.close(); } catch (e) { } }
     const cfg = cfgNow(), key = T ? T.id : null;
-    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam,
+    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam, prefs: S.prefs || {},
+      onPrefs(p) { S.prefs = p; save(); },
       onChange(s) { if (key) S.aufg[key] = s; else S.frei = s; drawZiele(); save(); },
       onEvent(n) { if (!readonly && !exam && n !== 'ergebnis') post({ action: 'event', name: n }); } });
     drawHead(); drawZiele();

@@ -341,7 +341,7 @@ label.pref.fixed { cursor: default; opacity: .8; }
 .hk-open:focus-visible { outline: 3px solid var(--a1); outline-offset: 3px; border-radius: 10px; }
 
 /* Archivierung: Punkt (grün = archiviert, rot = noch nicht) und Brille (Respizienz: grau läuft, orange Rückfrage, grün respiziert) */
-.adot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: middle; flex: none; box-shadow: 0 0 0 2px var(--card, #fff); }
+.adot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: middle; flex: none; box-shadow: 0 0 0 2px var(--surface, #fff); }
 .adot.ok { background: #2f9e5b; } .adot.no { background: #d13b2f; }
 h1 .adot { width: 13px; height: 13px; margin-right: 10px; vertical-align: 4px; }
 .brille { display: inline-flex; vertical-align: middle; margin: 0 4px; } .brille svg { width: 26px; height: 13px; }
@@ -380,7 +380,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 /* Tafel-QR-Code (Modul Unterricht) */
 .u-tafelbtn { position: relative; display: inline-flex; align-items: center; gap: 8px; }
 .u-tafelbtn .linkbtn { margin: 0; font-size: 13px; }
-.u-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, 80vw); background: var(--card, #fff); color: inherit; border: 1px solid var(--line, #dfe3ec); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 6px 24px #0002; }
+.u-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, 80vw); background: var(--surface, #fff); color: inherit; border: 1px solid var(--line, #dfe3ec); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 6px 24px #0002; }
 .u-tafel-on, .u-selfs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: 12px; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
 .u-tafel-on { background: #e7f1fb; } .u-selfs { background: #fff4d6; }
 .u-tafel-on, .u-selfs { color: var(--ink); }
@@ -399,17 +399,17 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 /* JPad im Modul Unterricht: Knöpfe in der Kopfleiste der Live-Ansicht, Kommentar-Fenster */
 .pfapp-bar .u-jbtns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .pfapp-ov .u-cbox { position: absolute; inset: 0; z-index: 5; background: #0006; display: flex; align-items: flex-start; justify-content: center; padding: 70px 16px 16px; }
-.pfapp-ov .u-cin { background: var(--card, #fff); color: inherit; border-radius: 16px; padding: 16px 18px; width: min(520px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 10px 40px #0004; font: 15px/1.45 system-ui, sans-serif; }
+.pfapp-ov .u-cin { background: var(--surface, #fff); color: inherit; border-radius: 16px; padding: 16px 18px; width: min(520px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 10px 40px #0004; font: 15px/1.45 system-ui, sans-serif; }
 .pfapp-ov .u-cin ul { padding-left: 18px; margin: 10px 0; } .pfapp-ov .u-cin li { margin: 6px 0; }
 .pfapp-ov .u-cin label { display: block; margin-top: 10px; } .pfapp-ov .u-cin textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #ccd); }
 .pfapp-ov .u-cin code { font-size: 13px; background: #f1f3f8; padding: 1px 5px; border-radius: 5px; }
 .pfapp-ov .u-cin .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 /* probe-Apps: Bauen (links App, rechts Lernpfad-Editor) und Live-Ansicht */
 .papp-author { position: fixed; inset: 0; z-index: 40; background: var(--bg, #f4f6fb); display: flex; flex-direction: column; }
-.papp-author .pa-bar { display: flex; align-items: center; gap: 10px; padding: 4px 12px; min-height: 30px; font-size: 14px; border-bottom: 1px solid var(--line, #dfe3ec); background: var(--card, #fff); }
+.papp-author .pa-bar { display: flex; align-items: center; gap: 10px; padding: 4px 12px; min-height: 30px; font-size: 14px; border-bottom: 1px solid var(--line, #dfe3ec); background: var(--surface, #fff); }
 .papp-author .pa-bar .sp { flex: 1; }
 .papp-author .pa-split { flex: 1; min-height: 0; display: flex; }
-.papp-author .pa-app { flex: 55 1 0; min-width: 0; background: #fff; }
+.papp-author .pa-app { flex: 55 1 0; min-width: 0; background: var(--surface, #fff); }
 .papp-author .pa-app.pa-full { flex: 1; border: 0; }
 .papp-author .pa-lp { flex: 45 1 0; min-width: 0; }
 .papp-author .pa-lp iframe { border: 0; width: 100%; height: 100%; display: block; }
