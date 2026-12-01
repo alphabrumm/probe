@@ -281,7 +281,8 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   ein Test mit Vosk im Browser auch schlechte Aussprache als richtig erkannte),
   **Podcast-Studio** (`apps/podcaststudio.html`, alle Fächer: Skript mit Rollen und „Skript aufnehmen“ – Teleprompter, „Weiter“ je Zeile, die App schneidet
   auf die Spuren A/B –, Jingle-Raster mit 18 selbst erzeugten Klängen, Instrumenten-Sets Standard/Elektro/Rock/Entspannung, Stimmung
-  Happy/Neutral/Nachdenklich, Lautstärke je Ton durch langes Drücken, drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
+  Happy/Neutral/Nachdenklich, Lautstärke je Ton durch langes Drücken, eigene Sounds (bis 10 s, Tempo per WSOLA unabhängig von der Tonhöhe,
+  Tonhöhe, Lautstärke, Effekt; als WAV im Speicher von Play und in der Projektdatei), drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
   Abgabelink aus der Vorlage über eine Leiste von Play; Aufnahmen NUR im Speicher von Play auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
   und Öffnen, Hinweis darauf bei jedem Start) und
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
