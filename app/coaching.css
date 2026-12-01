@@ -147,3 +147,5 @@
 .c-as select { width: auto; min-width: 130px; } .c-as .help { grid-column: 1 / -1; font-size: 12px; } .c-as.c-lockd span:first-child { opacity: .7; }
 .c-coaches #cco { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; } .c-co { display: flex; gap: 6px; align-items: center; } .c-co select { flex: 1; }
 .c-old { margin: 0 0 12px; } .c-old summary { cursor: pointer; color: var(--ink-2); }
+.ct-h { margin: 16px 0 2px; font-size: 16px; }
+.ct-list .ct-std { min-width: 104px; }

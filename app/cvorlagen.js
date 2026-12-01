@@ -123,6 +123,21 @@ export const questions = tpl => [...tpl.sections.flatMap(s => s.qs.filter(q => q
 export const tplOf = (c, w) => (w === 'r' ? c.rspec : c.gspec) || VORLAGEN[w === 'r' ? c.vorlage : c.gbogen];
 
 /* ---------- Vorlagen der Schule (in PathFinder gestaltet) ---------- */
+/** Bögen einer Art für Schulberatung und Auswahl: vorgeladene Beispiele (eine angepasste Fassung steht an ihrer Stelle) und eigene Vorlagen.
+    T = ct_list.templates, cfg = ct_list.cfg ({ aus, std, ersetzt }). Liefert [{ id, label, ex, ct, base, active, std, tpl }] */
+export function tplCatalog(T = [], cfg = {}, kind) {
+  const aus = new Set(cfg.aus || []), ers = cfg.ersetzt || {}, mine = T.filter(t => t.kind === kind);
+  const own = t => ({ id: 'x' + t.id, label: t.label, ct: t, base: ers[t.id] || null, active: !!t.active, tpl: tplFromSpec(t.spec, kind, 'x' + t.id, t.label) });
+  const L = [];
+  for (const v of kind === 'reflexion' ? REFLEXION : GESPRAECH) {
+    const c = mine.find(t => ers[t.id] === v.id);
+    L.push(c ? own(c) : { id: v.id, label: v.label, ex: true, active: !aus.has(v.id), tpl: v });
+  }
+  for (const t of mine) if (!L.some(x => x.id === 'x' + t.id)) L.push(own(t));
+  const want = cfg.std?.[kind], std = L.find(x => x.id === want && x.active) || L.find(x => x.active) || L[0];
+  for (const x of L) x.std = x === std;
+  return L;
+}
 /** aus surveySpec (PathFinder) eine Coaching-Vorlage machen; id = „x“ + Nummer der Schulvorlage */
 export function tplFromSpec(spec, kind, id, label) {
   const T = (label || spec.title || 'Eigene Vorlage').trim();

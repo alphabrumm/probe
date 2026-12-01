@@ -7,7 +7,7 @@ const themeIco = () => { const t = document.documentElement.dataset.theme || 'ge
 // Schutz: Klassenliste, Fragebögen und Notizen sind mit dem Schlüssel der Lehrkraft verschlüsselt (ECDH P-256 + AES-256-GCM),
 // der Server sieht nur Klasse, Titel, Vorlagen und Zähler. Admins können Coaching-Daten löschen, aber nicht lesen.
 // probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
-import { VORLAGEN, REFLEXION, GESPRAECH, formHtml, readForm, viewHtml, printHtml, stats, statsHtml, anon, addStats, questions, answered, tplOf, tplFromSpec, vorlageDoc } from './cvorlagen.js';
+import { VORLAGEN, REFLEXION, GESPRAECH, tplCatalog, formHtml, readForm, viewHtml, printHtml, stats, statsHtml, anon, addStats, questions, answered, tplOf, tplFromSpec, vorlageDoc } from './cvorlagen.js';
 import { surveySpec } from '../vendor/pathfinder/core/pfsurvey.js';
 import { befragungEditor } from './umfragen.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap, showPdf } from './pdf.js';
@@ -126,12 +126,16 @@ function yearEndDialog(H, old) {
 
 /* ---------- Anlegen und Bearbeiten ---------- */
 /** Vorlagen der Schule (freigegeben) als Auswahl; die gerade benutzte bleibt wählbar */
-async function schoolTpls(H) { try { return (await H.api('ct_list')).templates.filter(t => t.active).map(t => ({ ...tplFromSpec(t.spec, t.kind, 'x' + t.id, t.label), von: t.von })); } catch (e) { return []; } }
+async function schoolTpls(H) { // aktive Bögen je Art (Beispiele und Vorlagen der Schule) mit dem Standard der Schulberatung
+  let r = { templates: [], cfg: {} }; try { r = await H.api('ct_list'); } catch (e) { }
+  return { reflexion: tplCatalog(r.templates, r.cfg, 'reflexion'), gespraech: tplCatalog(r.templates, r.cfg, 'gespraech') };
+}
 export async function coachingForm(H, D, preClass = null) {
   const { S, api, K, dialog, esc, field, toast, withBusy, parseNames } = H, c = D?.c;
-  const own = await schoolTpls(H), sel = (list, kind, cur, def) => {
-    const L = [...list, ...own.filter(t => t.kind === kind)]; if (cur && !L.some(v => v.id === cur)) L.push({ id: cur, label: (kind === 'reflexion' ? D.rTpl : D.gTpl)?.label || cur });
-    return L.map(v => `<option value="${v.id}"${(cur || def) === v.id ? ' selected' : ''}>${esc(v.label)}${v.own ? ' (Schule)' : ''}</option>`).join('');
+  const CAT = await schoolTpls(H), sel = (kind, cur) => {
+    const L = CAT[kind].filter(v => v.active || v.id === cur); if (cur && !L.some(v => v.id === cur)) L.push({ id: cur, label: (kind === 'reflexion' ? D.rTpl : D.gTpl)?.label || cur });
+    const def = cur || CAT[kind].find(v => v.std)?.id;
+    return L.map(v => `<option value="${v.id}"${def === v.id ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
   };
   const names = D ? D.R.map(r => `${r.n}, ${r.v}`).join('\n') : '';
   let CL = []; try { CL = (await api('cl_list')).classes; } catch (e) { }
@@ -145,7 +149,7 @@ export async function coachingForm(H, D, preClass = null) {
     <div class="row">${field('Klasse', `<input type="text" id="kl" value="${esc(c?.klasse || '')}" placeholder="z. B. 7c">`)}${field('Titel', `<input type="text" id="ti" value="${esc(c?.titel || `Lerncoaching ${new Date().getMonth() >= 1 && new Date().getMonth() < 7 ? '2' : '1'}. Halbjahr`)}">`)}</div>
     ${users.length ? `<div class="f c-coaches"><span>Coaches <span class="help">– teilen sich die Kinder: alle sehen alle Fragebögen, Gesprächsnotizen bleiben bei ihrer Verfasserin</span></span>
       <div id="cco"></div><button type="button" class="btn sm" id="cadd">＋ Kollegin oder Kollegen hinzufügen</button></div>` : ''}
-    <div class="row">${field('Selbstreflexion der Schüler:innen', `<select id="vo">${sel(REFLEXION, 'reflexion', c?.vorlage, 'rk')}</select>`)}${field('Gesprächsbogen', `<select id="gb">${sel(GESPRAECH, 'gespraech', c?.gbogen, 'gf')}</select>`)}</div>
+    <div class="row">${field('Selbstreflexion der Schüler:innen', `<select id="vo">${sel('reflexion', c?.vorlage)}</select>`)}${field('Gesprächsbogen', `<select id="gb">${sel('gespraech', c?.gbogen)}</select>`)}</div>
     ${field('Klassenliste', `<textarea id="nl" rows="7" placeholder="Nachname, Vorname – je Zeile, oder CSV einfügen">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Für jede:n entsteht ein persönlicher QR-Code; bei gleichen Namen bleiben gedruckte Codes gültig.')}
     ${namesToolsHtml(H, CL.filter(x => x.roster_n))}
     <div class="err" id="err"></div><button class="btn pri" id="go">${c ? 'Speichern' : 'Anlegen'}</button>`, { wide: true });
@@ -551,7 +555,7 @@ export async function viewBerater(H) {
   main.innerHTML = tabsHtml('b', S) + '<p class="help">entschlüsselt …</p>';
   let L; try { L = (await api('c_reports')).reports; } catch (e) { main.innerHTML = tabsHtml('b', S) + `<p class="err">${esc(e.message)}</p>`; return; }
   const all = []; for (const r of L) { try { all.push({ ...r, d: await K.open(S.priv, r.enc) }); } catch (e) { } }
-  let T = []; try { T = (await api('ct_list')).templates; } catch (e) { }
+  let T = [], CFG = { aus: [], std: {}, ersetzt: {} }; try { const r = await api('ct_list'); T = r.templates; CFG = r.cfg || CFG; } catch (e) { }
   // Vorlage zu einem Kürzel: eingebaut oder die Schulvorlage, die im Bericht mitkam
   const tv = v => VORLAGEN[v] || all.find(r => r.d.vorlage === v && r.d.rspec)?.d.rspec, tg = g => VORLAGEN[g] || all.find(r => r.d.gbogen === g && r.d.gspec)?.d.gspec;
   const sjs = [...new Set(all.map(r => r.schuljahr))].sort().reverse(); let sj = H.S.bsj && sjs.includes(H.S.bsj) ? H.S.bsj : sjs[0];
@@ -559,10 +563,12 @@ export async function viewBerater(H) {
     const R = all.filter(r => r.schuljahr === sj), jg = [...new Set(R.map(r => r.jgst))].sort((a, b) => a - b);
     main.innerHTML = `${tabsHtml('b', S)}<h1>Schulberatung: Lerncoaching</h1><p class="sub">Vorlagen der Schule und anonymisierte Zahlen der Klassleitungen – keine Namen, keine Freitexte.</p>
       <section class="card" style="margin-bottom:18px"><div class="bar"><h2 style="margin:0">Vorlagen der Schule</h2><span class="sp"></span><button class="btn" data-ctnew="reflexion">＋ Selbstreflexion</button><button class="btn" data-ctnew="gespraech">＋ Gesprächsbogen</button></div>
-        <p class="help">Bögen in PathFinder gestalten – neu oder ausgehend von einer eingebauten Vorlage. Freigegebene Vorlagen stehen allen Klassleitungen beim Anlegen eines Coachings zur Wahl. Laufende Coachings behalten die Fassung, mit der sie angelegt wurden. Fragen mit „↪ Weitergabe“ darf die Klassleitung mit Einwilligung an die nächste Klassleitung übergeben; Skalen, Auswahl und Raster gehen anonymisiert in diese Zahlen ein, Freitexte nie.</p>
-        <div class="ct-list">${T.length ? T.map(t => `<div class="ct"><span class="chip">${t.kind === 'reflexion' ? '📝 Selbstreflexion' : '💬 Gesprächsbogen'}</span><b>${esc(t.label)}</b><span class="help">${t.spec.sections.reduce((n, s) => n + s.qs.filter(q => q.t !== 'info').length, 0) + (t.spec.consent ? 1 : 0)} Fragen · ${esc(t.von || '')} · ${esc(deDate(new Date(t.updated * 1000)))}</span>
-          <label class="ck"><input type="checkbox" data-ctact="${t.id}"${t.active ? ' checked' : ''}> freigegeben</label><button class="btn sm" data-ctedit="${t.id}">✎ Bearbeiten</button><button class="btn sm ghost danger" data-ctdel="${t.id}" title="Löschen">🗑</button></div>`).join('')
-          : '<p class="help">Noch keine eigenen Vorlagen – die Klassleitungen wählen aus den eingebauten Bögen.</p>'}</div></section>
+        <p class="help">Die Bögen sind Beispiele – passt sie in PathFinder an oder legt eigene an. Aktive Bögen stehen allen Lehrkräften beim Anlegen eines Coachings zur Wahl, der Standard ist dabei vorausgewählt. Laufende Coachings behalten die Fassung, mit der sie angelegt wurden. Fragen mit „↪ Weitergabe“ darf die Lehrkraft mit Einwilligung an die nächste Klassleitung weitergeben.</p>
+        ${['reflexion', 'gespraech'].map(kind => `<h3 class="ct-h">${kind === 'reflexion' ? 'Selbstreflexion der Schüler:innen' : 'Gesprächsbogen'}</h3><div class="ct-list">${tplCatalog(T, CFG, kind).map(x => `<div class="ct">
+          <label class="ck ct-std" title="Beim Anlegen eines Coachings vorausgewählt"><input type="radio" name="std-${kind}" data-ctstd="${x.id}" data-kind="${kind}"${x.std ? ' checked' : ''}> Standard</label>
+          <b>${esc(x.label)}</b><span class="help">${questions(x.tpl).length} Fragen</span>
+          <label class="ck"><input type="checkbox" data-ctact="${x.id}" data-kind="${kind}"${x.active ? ' checked' : ''}> für Lehrkräfte aktiv</label>
+          <button class="btn sm" data-ctedit="${x.id}" data-kind="${kind}">✎ Anpassen</button>${x.ct ? `<button class="btn sm ghost danger" data-ctdel="${x.id}" title="${x.base ? 'Anpassungen verwerfen' : 'Löschen'}">🗑</button>` : ''}</div>`).join('')}</div>`).join('')}</section>
       ${sjs.length ? `<div class="bar"><select id="bsj" style="width:auto">${sjs.map(s => `<option${s === sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="help">${R.length} Klassen eingereicht</span></div>` : '<div class="empty"><h2>Noch keine Auswertungen</h2><p>Sobald Klassleitungen ihre Coaching-Zahlen einreichen, erscheinen sie hier nach Jahrgangsstufen.</p></div>'}
       ${jg.map(j => {
         const G = R.filter(r => r.jgst === j), vs = [...new Set(G.map(r => r.d.vorlage))], gs = [...new Set(G.map(r => r.d.gbogen))];
@@ -573,13 +579,38 @@ export async function viewBerater(H) {
       }).join('')}
       ${R.length ? `<h2>Eingereicht</h2><table class="c-table"><tr><th>Klasse</th><th>Klassleitung</th><th>Fragebögen</th><th>Gespräche</th><th>am</th></tr>${R.map(r => `<tr><td>${esc(r.klasse)}</td><td>${esc(r.lehrkraft)}</td><td>${r.d.n_subs}/${r.d.n}</td><td>${r.d.n_done}</td><td>${esc(deDate(new Date(r.created * 1000)))}</td></tr>`).join('')}</table>` : ''}`;
     $('#bsj') && ($('#bsj').onchange = e => { sj = H.S.bsj = e.target.value; draw(); });
+    const find = id => tplCatalog(T, CFG, 'reflexion').concat(tplCatalog(T, CFG, 'gespraech')).find(x => x.id === id);
+    const saveCfg = async () => { CFG = (await api('ct_cfg', CFG)).cfg; };
     main.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ctnew) return tplEditor(H, null, b.dataset.ctnew);
-      if (b.dataset.ctedit) { const t = T.find(x => x.id === +b.dataset.ctedit); try { const r = await api('ct_get', { id: t.id }); tplEditor(H, { ...t, doc: r.doc }, t.kind); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return; }
-      if (b.dataset.ctdel) { const t = T.find(x => x.id === +b.dataset.ctdel); if (!confirm(`Vorlage „${t.label}“ löschen? Laufende Coachings behalten ihre Fassung.`)) return; await api('ct_delete', { id: t.id }); viewBerater(H); }
+      if (b.dataset.ctedit) { const x = find(b.dataset.ctedit); if (!x) return;
+        if (x.ex) return tplEditor(H, { doc: vorlageDoc(x.tpl), base: x.id, baseActive: x.active, baseStd: x.std, cfg: CFG }, x.tpl.kind); // Beispiel: angepasste Fassung tritt an seine Stelle
+        try { const r = await api('ct_get', { id: x.ct.id }); tplEditor(H, { ...x.ct, doc: r.doc }, x.ct.kind); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return; }
+      if (b.dataset.ctdel) { const x = find(b.dataset.ctdel); if (!x?.ct) return;
+        if (!confirm(x.base ? `Anpassungen an „${x.label}“ verwerfen? Das ursprüngliche Beispiel erscheint wieder (mit derselben Einstellung). Laufende Coachings behalten ihre Fassung.` : `Vorlage „${x.label}“ löschen? Laufende Coachings behalten ihre Fassung.`)) return;
+        try {
+          if (x.base) { const ers = { ...CFG.ersetzt }; delete ers[x.ct.id]; CFG = { ...CFG, ersetzt: ers, aus: x.active ? CFG.aus.filter(a => a !== x.base) : [...new Set([...CFG.aus, x.base])],
+            std: { ...CFG.std, ...(CFG.std[x.ct.kind] === x.id ? { [x.ct.kind]: x.base } : {}) } }; await saveCfg(); }
+          await api('ct_delete', { id: x.ct.id });
+        } catch (er) { H.toast('⚠ ' + esc(er.message)); }
+        return viewBerater(H); }
     };
-    main.onchange = async e => { const x = e.target.closest('[data-ctact]'); if (!x) return; try { await api('ct_active', { id: +x.dataset.ctact, active: x.checked ? 1 : 0 }); H.toast(x.checked ? '✓ freigegeben – Klassleitungen können die Vorlage wählen' : 'nicht mehr zur Wahl'); } catch (er) { H.toast('⚠ ' + esc(er.message)); x.checked = !x.checked; } };
+    main.onchange = async e => {
+      const st = e.target.closest('[data-ctstd]'), ac = e.target.closest('[data-ctact]'); if (!st && !ac) return;
+      const kind = (st || ac).dataset.kind, L = tplCatalog(T, CFG, kind);
+      try {
+        if (st) { const x = L.find(v => v.id === st.dataset.ctstd); if (!x.active) { if (x.ex) CFG.aus = CFG.aus.filter(a => a !== x.id); else { await api('ct_active', { id: x.ct.id, active: 1 }); x.ct.active = true; } }
+          CFG.std = { ...CFG.std, [kind]: x.id }; await saveCfg(); H.toast(`✓ Standard: ${x.label}`); }
+        else { const x = L.find(v => v.id === ac.dataset.ctact), on = ac.checked;
+          if (!on && x.std) { ac.checked = true; H.toast('Der Standard bleibt aktiv – wähle zuerst einen anderen Bogen als Standard.', 5000); return; }
+          if (!on && L.filter(v => v.active).length <= 1) { ac.checked = true; H.toast('Mindestens ein Bogen dieser Art muss aktiv bleiben.', 5000); return; }
+          if (x.ex) { CFG.aus = on ? CFG.aus.filter(a => a !== x.id) : [...new Set([...CFG.aus, x.id])]; await saveCfg(); }
+          else { await api('ct_active', { id: x.ct.id, active: on ? 1 : 0 }); x.ct.active = on; }
+          H.toast(on ? '✓ aktiv – Lehrkräfte können den Bogen wählen' : 'nicht mehr zur Wahl'); }
+      } catch (er) { H.toast('⚠ ' + esc(er.message)); }
+      draw();
+    };
   };
   draw();
 }
@@ -591,12 +622,15 @@ function tplEditor(H, t, kind) {
   const label = d => String(d.title || '').replace(/<[^>]*>/g, '').trim().slice(0, 120) || (kind === 'reflexion' ? 'Selbstreflexion' : 'Gesprächsbogen');
   const save = d => (busy = busy.then(async () => {
     const r = await api('ct_save', { id, kind, label: label(d), doc: JSON.stringify(d), spec: JSON.stringify(tplFromSpec(surveySpec(d), kind, '', label(d))) }); id = r.id;
+    if (t?.base && !t.linked) { t.linked = true; // angepasstes Beispiel: tritt an seine Stelle (aktiv und Standard wie das Beispiel)
+      if (t.baseActive) await api('ct_active', { id, active: 1 });
+      await api('ct_cfg', { ...t.cfg, ersetzt: { ...t.cfg.ersetzt, [id]: t.base }, std: t.baseStd ? { ...t.cfg.std, [kind]: 'x' + id } : t.cfg.std }); }
   }));
   befragungEditor(H, { doc: t?.doc || null, kopf: 'Lerncoaching', vorlagen: builtin, vorlagenText: kind === 'reflexion' ? 'Selbstreflexion kompakt oder mit Fähigkeiten übernehmen und anpassen.' : 'Gesprächsbogen Fokus, flexibel oder offen übernehmen und anpassen.',
     save, close: () => viewBerater(H), doneTitle: 'Vorlage speichern und zurück zur Schulberatung',
     done: async d => {
       const n = surveySpec(d).questions; if (!n) { toast('Die Vorlage hat noch keine Frage – über ＋ Fragen einfügen.', 5000); return false; }
-      await withBusy('Vorlage wird gespeichert …', () => save(d)); toast(t?.active ? '✓ gespeichert – neue Coachings bekommen diese Fassung' : '✓ gespeichert – zum Freigeben „freigegeben“ ankreuzen', 6000);
+      await withBusy('Vorlage wird gespeichert …', () => save(d)); toast(t?.active || t?.baseActive ? '✓ gespeichert – neue Coachings bekommen diese Fassung' : '✓ gespeichert – zum Freigeben „für Lehrkräfte aktiv“ ankreuzen', 6000);
     } });
 }
 

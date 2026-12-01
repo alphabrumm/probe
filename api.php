@@ -343,6 +343,13 @@ function ct_visible(array $u, int $id): ?array {
     if (!$t) return null;
     return $u['is_demo'] ? ((int)$t['owner_id'] === (int)$u['id'] ? $t : null) : ((int)$t['odemo'] ? null : $t);
 }
+/** Einstellungen der Vorlagen (Schulberatung): aus = abgeschaltete Beispiele, std = Standard je Art, ersetzt = angepasste Fassung (Schulvorlage) → Beispiel.
+    Schulweit; Demo-Konten haben eine eigene, die nur für sie gilt. Enthält keine Personendaten. */
+function ct_cfg_key(array $u): string { return $u['is_demo'] ? 'coaching_tpl_u' . (int)$u['id'] : 'coaching_tpl'; }
+function ct_cfg(array $u): array {
+    $c = json_decode((string)setting(ct_cfg_key($u)), true); $c = is_array($c) ? $c : [];
+    return ['aus' => array_values(array_filter((array)($c['aus'] ?? []), 'is_string')), 'std' => (object)array_filter((array)($c['std'] ?? []), 'is_string'), 'ersetzt' => (object)array_filter((array)($c['ersetzt'] ?? []), 'is_string')];
+}
 function ct_editor(array $u): void { if (!$u['is_berater'] && !$u['is_admin'] && !$u['is_demo']) fail('Nur für die Schulberatung', 403); }
 /** Vorlage für ein Coaching: eingebaut (Kürzel) oder Schulvorlage „x<id>“ → Kopie der Vorlage */
 function c_tpl(array $u, string $v, string $kind): ?string {
@@ -413,7 +420,8 @@ function throttle(string $k, int $max, int $win = 600): void {
     if ((int)$st->fetchColumn() >= $max) fail('Zu viele Versuche – bitte ein paar Minuten warten.', 429);
 }
 const DEMO_TTL = 4 * 3600; // Demo-Konten mit allen Prüfungen nach 4 Stunden löschen
-function demo_cleanup(): void { db()->prepare('DELETE FROM users WHERE is_demo = 1 AND created < ?')->execute([time() - DEMO_TTL]); }
+function demo_cleanup(): void { db()->prepare('DELETE FROM users WHERE is_demo = 1 AND created < ?')->execute([time() - DEMO_TTL]);
+    db()->exec("DELETE FROM settings WHERE k LIKE 'coaching\\_tpl\\_u%' ESCAPE '\\' AND CAST(substr(k, 15) AS INTEGER) NOT IN (SELECT id FROM users)"); } // Vorlagen-Einstellungen gelöschter Demo-Konten
 function throttle_fail(string $k): void { db()->prepare('INSERT INTO join_fails (k, ip, t) VALUES (?,?,?)')->execute([$k, ip(), time()]); }
 function student_state(array $e, array $p): array {
     return ['pid' => (int)$p['id'], 'status' => $p['status'], 'exam_status' => $e['status'], 'deadline' => deadline($e, $p), 'auto' => (bool)$e['auto_abgabe'], 'now' => time()];
@@ -1180,7 +1188,7 @@ case 'ct_list': { // alle sichtbaren Vorlagen (für die Auswahl beim Anlegen nur
         WHERE ' . ($u['is_demo'] ? 't.owner_id = ?' : 'COALESCE(o.is_demo, 0) = 0 AND ? > 0') . ' ORDER BY t.kind DESC, t.label');
     $st->execute([$u['id']]);
     out(['templates' => array_map(fn($t) => ['id' => (int)$t['id'], 'kind' => $t['kind'], 'label' => $t['label'], 'active' => (bool)$t['active'], 'spec' => json_decode($t['spec'], true),
-        'updated' => (int)$t['updated'], 'von' => $t['von'], 'mine' => (int)$t['owner_id'] === (int)$u['id']], $st->fetchAll()), 'editor' => (bool)($u['is_berater'] || $u['is_admin'] || $u['is_demo'])]);
+        'updated' => (int)$t['updated'], 'von' => $t['von'], 'mine' => (int)$t['owner_id'] === (int)$u['id']], $st->fetchAll()), 'cfg' => ct_cfg($u), 'editor' => (bool)($u['is_berater'] || $u['is_admin'] || $u['is_demo'])]);
 }
 case 'ct_get': { $u = teacher(); ct_editor($u); $t = ct_visible($u, (int)($in['id'] ?? 0)) ?: fail('Vorlage nicht gefunden', 404); out(['doc' => json_decode($t['doc'], true)]); }
 case 'ct_save': { // Schulberatung: Vorlage anlegen oder ändern (PathFinder-Dokument und die daraus berechnete Vorlage)
@@ -1198,6 +1206,14 @@ case 'ct_save': { // Schulberatung: Vorlage anlegen oder ändern (PathFinder-Dok
         $id = (int)$pdo->lastInsertId();
     }
     out(['id' => $id]);
+}
+case 'ct_cfg': { // Schulberatung: Beispiele an/aus, Standard je Art, angepasste Fassungen
+    $u = teacher(); ct_editor($u); $id = fn($x) => is_string($x) && preg_match('~^([a-z]{2}|x\d{1,9})$~', $x);
+    $aus = array_values(array_unique(array_filter((array)($in['aus'] ?? []), $id))); $std = []; $ers = [];
+    foreach (['reflexion', 'gespraech'] as $k) if ($id($in['std'][$k] ?? null)) $std[$k] = $in['std'][$k];
+    foreach ((array)($in['ersetzt'] ?? []) as $k => $v) if (preg_match('~^\d{1,9}$~', (string)$k) && $id($v) && ct_visible($u, (int)$k)) $ers[(string)$k] = $v;
+    set_setting(ct_cfg_key($u), json_encode(['aus' => $aus, 'std' => (object)$std, 'ersetzt' => (object)$ers]));
+    out(['cfg' => ct_cfg($u)]);
 }
 case 'ct_active': { $u = teacher(); ct_editor($u); $t = ct_visible($u, (int)($in['id'] ?? 0)) ?: fail('Vorlage nicht gefunden', 404); db()->prepare('UPDATE ctemplates SET active = ?, updated = ? WHERE id = ?')->execute([!empty($in['active']) ? 1 : 0, time(), $t['id']]); out([]); }
 case 'ct_delete': { // laufende Coachings behalten ihre Kopie der Vorlage
