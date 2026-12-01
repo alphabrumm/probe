@@ -221,7 +221,7 @@ XP: 20
 Stations-Deko: anhang:stift | links
 
 ### App-Aufgabe: Einheit umrechnen
-Tippe die Kugel von **8 m/s** an, dann auf **Einheit** und wähle km/h.
+Tippe die Kugel von **8 m/s** an, dann auf **Einheit** und wähle km/h. Die App schreibt erst hin, wie umgerechnet wird („1 m/s = 3,6 km/h“, also 8 · 3,6 km/h), und rechnet dann aus.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
