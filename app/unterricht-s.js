@@ -23,19 +23,46 @@ async function api(a, data = {}) {
   return j;
 }
 
+/* ---------- Demo aus probe („Player für Schüler:innen ansehen“): play.html#demo=<Kopplungen> ----------
+   Eigener Speicher (IndexedDB probe-unterricht-demo, Lernpfad-Stände probe-u-demo, App-Speicher mit „demo:“). Er wird beim Beenden
+   gelöscht und – falls der Tab einfach geschlossen wurde – beim nächsten normalen Start. Echte Kopplungen auf dem Gerät bleiben unberührt. */
+const DEMO_SS = 'probe.playdemo', DEMO_LS = 'probe.playdemo.reste';
+const DEMO = (() => { try { return location.hash.startsWith('#demo=') || sessionStorage.getItem(DEMO_SS) === '1'; } catch (e) { return location.hash.startsWith('#demo='); } })();
+const DBN = DEMO ? 'probe-unterricht-demo' : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : 'probe-u';
+if (DEMO) globalThis.PF_STORE_PREFIX = 'demo:';
+/** Schlüssel im localStorage, die die Demo hinterlässt (Lernpfad-Fortschritt, gelesene Kommentare) – zum Aufräumen merken */
+const DEMO_KEYS = new Set(); // in diesem Tab benutzte Schlüssel
+function demoNote(key) { if (!DEMO) return; DEMO_KEYS.add(key); try { const L = new Set(JSON.parse(localStorage.getItem(DEMO_LS) || '[]')); L.add(key); localStorage.setItem(DEMO_LS, JSON.stringify([...L])); } catch (e) { } }
+/** andere Tabs mit derselben Demo anhalten (neue Demo gestartet oder beendet) – sonst schreiben sie den gelöschten Speicher wieder voll */
+const DEMO_BC = (() => { try { return new BroadcastChannel('probe-playdemo'); } catch (e) { return null; } })();
+function demoStopHere(text) {
+  try { clearInterval(homeT); } catch (e) { } try { sessionStorage.removeItem(DEMO_SS); sessionStorage.removeItem(DEMO_SS + '.name'); } catch (e) { }
+  document.body.innerHTML = `<div class="u-demoend"><h1>Demo beendet</h1><p>${esc(text)}</p></div>`;
+  // diese Seite schreibt danach nichts mehr (sonst sichert der Lernpfad beim Schließen seinen Stand noch einmal)
+  try { for (const k of DEMO_KEYS) localStorage.removeItem(k); Storage.prototype.setItem = () => { }; } catch (e) { }
+}
+if (DEMO_BC && DEMO) DEMO_BC.onmessage = ev => { if (ev.data === 'stop') demoStopHere('Die Demo wurde in einem anderen Tab beendet oder neu gestartet. Du kannst diesen Tab schließen.'); };
+async function demoStopOthers() { if (!DEMO_BC) return; DEMO_BC.postMessage('stop'); await new Promise(ok => setTimeout(ok, 400)); }
+async function demoClean() {
+  try { const L = JSON.parse(localStorage.getItem(DEMO_LS) || '[]'); for (const k of L) localStorage.removeItem(k); } catch (e) { }
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-u-demo')) localStorage.removeItem(k); } catch (e) { }
+  try { (await import('../vendor/pathfinder/core/pfpapp.js')).clearAppStore('demo:'); } catch (e) { }
+  await new Promise(ok => { try { const r = indexedDB.deleteDatabase('probe-unterricht-demo'); r.onsuccess = () => { try { localStorage.removeItem(DEMO_LS); } catch (e) { } ok(); }; r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
+}
+
 /* ---------- Speicher im Gerät (IndexedDB) ---------- */
 // k = Kopplungen (je Klasse) · u = eigener Stand in Einheiten, Schlüssel „Klasse:Einheit“ · p = private Kopien und eigene App-Projekte
 const DB = () => new Promise((res, rej) => {
-  const q = indexedDB.open('probe-unterricht', 4);
+  const q = indexedDB.open(DBN, 4);
   q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
   q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
 });
-async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); }
+async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => { db.close(); res(q?.result); }; t.onerror = () => { db.close(); rej(t.error); }; }); } // schließen: sonst blockiert ein offenes Handle das Löschen der Demo-Datenbank
 const allK = () => store('readonly', s => s.getAll()), putK = k => store('readwrite', s => s.put(k)), delK = c => store('readwrite', s => s.delete(c));
 const getU = id => store('readonly', s => s.get(id), 'u'), putU = x => store('readwrite', s => s.put(x), 'u');
 const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('readwrite', s => s.put(x), 's'), delS = id => store('readwrite', s => s.delete(id), 's'); // s = Einstellungen (Style Me)
 const allP = () => store('readonly', s => s.getAll(), 'p'), putP = x => store('readwrite', s => s.put(x), 'p'), delP = id => store('readwrite', s => s.delete(id), 'p');
-try { navigator.storage?.persist?.(); } catch (e) { }
+if (!DEMO) try { navigator.storage?.persist?.(); } catch (e) { }
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 /** Prüfsumme über den Inhalt – ohne Werte, die sich von selbst ändern (Bearbeitungszeit) */
 const stable = d => { const x = clone(d) || {}; if (x.prog) { delete x.prog.active; delete x.prog.start; delete x.prog.here; } if (x.sum) delete x.sum.mins; delete x.at; return x; };
@@ -52,7 +79,7 @@ const b64d = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.rep
 let MOVE = '';
 const here = () => location.pathname + MOVE;
 async function prepMove() {
-  if (standalone) return; const L = [];
+  if (standalone || DEMO) return; const L = [];
   for (const k of await allK()) try { const r = await api('ut_move', { token: k.token }); L.push({ c: k.c, s: r.secret, k: k.k, v: k.v, n: k.n }); } catch (er) { }
   MOVE = L.length ? '#m=' + b64e(L) : ''; history.replaceState(history.state, '', here());
 }
@@ -67,6 +94,38 @@ async function takeMove() {
   }
   if (ok) return `<div class="u-hint">✓ Übernommen – dein Unterricht ist jetzt hier im Player.</div>`;
   return err && !(await allK()).length ? `<div class="u-hint u-err">${esc(err)}</div>` : '';
+}
+
+/* ---------- Demo starten: Kopplungen aus probe (je Kurs ein Einmal-Geheimnis wie im QR-Code) ---------- */
+async function demoStart() {
+  const m = location.hash.match(/^#demo=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname);
+  let L; try { L = b64d(m[1]); } catch (e) { return '<div class="u-hint u-err">Der Demo-Link ist ungültig.</div>'; }
+  await demoStopOthers(); await demoClean(); // jede Demo beginnt frisch
+  try { sessionStorage.setItem(DEMO_SS, '1'); localStorage.setItem(DEMO_LS, '[]'); } catch (e) { }
+  let ok = 0, err = '', who = null;
+  for (const x of Array.isArray(L) ? L : []) {
+    if (!/^\d+$/.test(String(x.c)) || !/^[A-Za-z0-9_-]{22}$/.test(x.s || '') || !/^[A-Za-z0-9_-]{22}$/.test(x.k || '')) continue;
+    const v = String(x.v || '').slice(0, 40), n = String(x.n || '').slice(0, 40);
+    try { const r = await api('ut_pair', { class: +x.c, secret: x.s }); await putK({ c: +x.c, token: r.token, k: x.k, v, n, at: Date.now() }); ok++; who = { v, n }; }
+    catch (er) { err = er.message; }
+  }
+  try { sessionStorage.setItem(DEMO_SS + '.name', who ? `${who.v} ${who.n}`.trim() : ''); } catch (e) { }
+  return ok ? `<div class="u-hint">Demo: So sieht ${esc(who.v)} ${esc(who.n)} ihren Unterricht in Play. Was du hier bearbeitest, landet in deinem Demo-Konto in probe.</div>`
+    : `<div class="u-hint u-err">${esc(err || 'Die Demo konnte nicht gestartet werden.')}</div>`;
+}
+/** Band „Demo“ (immer sichtbar) mit „Demo beenden“: löscht den Demo-Speicher auf diesem Gerät */
+function demoBand() {
+  if ($('.u-demoband')) return;
+  let nm = ''; try { nm = sessionStorage.getItem(DEMO_SS + '.name') || ''; } catch (e) { }
+  const b = document.createElement('div'); b.className = 'u-demoband'; b.setAttribute('role', 'status');
+  b.innerHTML = `<b>Demo</b><span>${esc(nm || 'Schülersicht')} · bleibt nicht auf diesem Gerät</span><button type="button">Demo beenden</button>`;
+  b.querySelector('button').onclick = async () => {
+    if (!confirm('Demo beenden? Alles aus der Demo wird von diesem Gerät gelöscht.')) return;
+    demoStopHere('Auf diesem Gerät ist nichts aus der Demo geblieben. Du kannst diesen Tab schließen.');
+    await demoStopOthers(); await demoClean();
+    try { window.close(); } catch (e) { }
+  };
+  document.body.appendChild(b);
 }
 
 /* ---------- QR-Code im Player scannen (Web-Clip aus dem MDM: Koppeln ohne Umweg über Safari) ---------- */
@@ -454,7 +513,7 @@ function drawP() {
 }
 function liveCheck(o) {
   if (o.mode !== 'live') return;
-  cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id;
+  cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id; demoNote(CM.key); // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat
   setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
@@ -514,7 +573,8 @@ $('#sbC').onclick = () => {
 function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
-  PF = startPathFinder({ player: true, doc: d, storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+  demoNote('pathfinder.fortschritt.' + d.id);
+  PF = startPathFinder({ player: true, doc: d, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
     host: { onProgress: (sum, prog) => sink(o)({ sum, prog }), ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) } });
   liveCheck(o);
 }
@@ -532,7 +592,8 @@ async function openPapp(o) {
     ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
-    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
+    demoNote('pathfinder.fortschritt.' + lp.id);
+    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', ...(data.prog ? { progress: data.prog } : {}),
       host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
@@ -759,6 +820,9 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 (async () => {
   let msg = '', next = null;
   try { next = JSON.parse(sessionStorage.getItem('pfp-next') || 'null'); sessionStorage.removeItem('pfp-next'); } catch (e) { }
+  if (location.hash.startsWith('#demo=')) msg = await demoStart();
+  else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
+  if (DEMO) demoBand();
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();

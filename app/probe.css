@@ -557,3 +557,10 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .sol-past > summary { cursor: pointer; margin: 10px 0 4px; font-weight: 600; color: var(--ink-2); }
 .u-st.sol-no { color: #b3261e; font-weight: 700; }
 .sol-overhint > div { margin-top: 4px; }
+/* Demo-Konto: Pille „Player für Schüler:innen ansehen“ (unten rechts) */
+.play-pill { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: var(--a1); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.play-pill:hover { filter: brightness(1.08); }
+.play-pill svg { width: 20px; height: 20px; flex: none; }
+@media print { .play-pill { display: none; } }

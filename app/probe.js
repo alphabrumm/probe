@@ -95,9 +95,21 @@ function drawNav() {
 }
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
+/** Demo-Konto: schwebende Pille unten rechts – öffnet PathFinder Play als Schülerin Anna Alm (app/playdemo.js) */
+function playPill() {
+  let p = $('#playPill'); const on = !!(S.user?.is_demo && S.priv);
+  if (!on) { p?.remove(); return; } if (p) return;
+  p = document.createElement('button'); p.id = 'playPill'; p.type = 'button'; p.className = 'play-pill';
+  p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'PathFinder Play als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
+  p.onclick = async () => { const win = window.open('', '_blank'); // sofort öffnen (iPad: Fenster nur direkt nach dem Tippen)
+    try { win?.document.write('<p style="font:16px system-ui;padding:24px">Play wird vorbereitet …</p>'); } catch (e) { }
+    (await import('./playdemo.js')).openPlayDemo(helpers(), win); };
+  document.body.appendChild(p);
+}
 function drawWho() {
   const w = $('#who');
   drawNav();
+  playPill();
   if (!S.user || !S.priv) { w.innerHTML = ''; return; }
   w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾</button></span>`;
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);

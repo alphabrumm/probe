@@ -9,6 +9,7 @@ const KLASSE = [
   ['Anna', 'Alm'], ['Berti', 'Brehm'], ['Chiara', 'Christ'], ['Dennis', 'Dorn'], ['Emma', 'Eck'], ['Felix', 'Fink'], ['Greta', 'Graf'], ['Hannes', 'Hahn'],
   ['Ida', 'Imhof'], ['Jonas', 'Jung'], ['Klara', 'Kunz'], ['Lukas', 'Lang'], ['Mia', 'Moser'], ['Noah', 'Nagel'], ['Olivia', 'Ott'],
 ].map(([v, n]) => ({ v, n }));
+export const DEMO_KLASSE = KLASSE; // auch für die Kurse der Play-Demo (playdemo.js)
 
 /** kurze Prüfung Magnetismus (7. Klasse), 16 Punkte */
 function magnetismus(klasse) {
