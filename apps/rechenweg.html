@@ -736,8 +736,8 @@ const RW_CSS = `
 .rw-ghost { position: fixed; z-index: 990; pointer-events: none; padding: 2px 10px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 6px 18px rgba(0,0,0,.3); font: 21px/1.5 "Times New Roman", Times, serif; transform: translate(-50%, -130%); white-space: nowrap; }
 .rw-skw { position: fixed; z-index: 990; width: 0; height: 0; pointer-events: none; }
 .rw-skw .gq { position: absolute; left: 0; transform: translateX(-50%); padding: 0 8px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b, 0 6px 18px rgba(0,0,0,.3); font-family: "Times New Roman", Times, serif; line-height: 1.4; white-space: nowrap; }
-.rw-skw i { position: absolute; left: -1px; width: 2.5px; border-radius: 2px; }
-.rw-skw b { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", Times, serif; box-shadow: 0 0 0 3px #fde68a, 0 4px 12px rgba(0,0,0,.3); }
+.rw-skw > i { position: absolute; left: -1px; width: 2.5px; border-radius: 2px; }
+.rw-skw > b { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", Times, serif; box-shadow: 0 0 0 3px #fde68a, 0 4px 12px rgba(0,0,0,.3); }
 .rw-b.op.pulse { background: var(--racc); border-color: var(--racc); color: var(--rcard); animation: rwpulse 1.6s ease-in-out infinite; }
 @keyframes rwpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, .5); transform: scale(1); } 50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .rw-b.op.pulse { animation: none; } }
