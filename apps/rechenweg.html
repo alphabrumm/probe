@@ -694,8 +694,8 @@ const RW_CSS = `
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-chip.geg { border-color: #0e7490; } .rw-chip.ges { border-color: #b45309; border-style: dashed; } .rw-chip.fo { border-radius: 10px; }
 .rw-chip.add { border-style: dashed; color: var(--rink2); padding: 2px 9px; } .rw-chip.sug { border-style: dotted; color: var(--rink2); font-size: 14px; min-height: 32px; }
-.rw-chip { position: relative; } /* Entfernen: weißes Minus im roten Kreis rechts oben (kein „x“, das wie eine Variable aussieht) */
-.rw .rw-chip .del { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--rcard); background: #dc2626; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; z-index: 2; }
+.rw-chip { position: relative; } /* Entfernen: weißes Minus im zart grauen Kreis rechts oben (kein „x“, das wie eine Variable aussieht) */
+.rw .rw-chip .del { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--rcard); background: #a3a8b8; box-shadow: 0 1px 3px rgba(0,0,0,.18); cursor: pointer; z-index: 2; }
 .rw .rw-chip .del::before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 2.5px; border-radius: 2px; background: #fff; transform: translate(-50%, -50%); }
 .rw .rw-chip .del::after { content: ''; position: absolute; inset: -11px; } /* größere Trefferfläche */
 
