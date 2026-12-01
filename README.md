@@ -364,6 +364,13 @@ Nachnamen zu; ein eindeutiger Vorname (oder abgekürzter Nachname) ist nur ein V
 PlanPad-Klasse, aus der die Noten kommen; passt nicht einmal die Hälfte der Namen, warnt probe „Ist das die richtige Klasse?“; PlanPad-Noten sind in probe nur lesbar, „zählt als“ lässt sich
 ändern (`marks.ov`). „Verbindung trennen“ löscht die Ablage.
 
+### Links zu Lernplattform und Cloud-Speicher (DB-Version 42)
+- **Cloud-Speicher der Schule** (Admin → Links): Name und allgemeine Startadresse (`settings`, Klartext – nicht geheim). Freigabelinks mit
+  Zugangsschlüssel lehnt der Server ab (`plain_url`: kein `?…`/`#…`, keine Pfade wie `/s/…`). Erscheint oben in probe und an jeder Kurs-Kachel in Play.
+- **Kurs auf der Lernplattform** (beim Anlegen/Bearbeiten eines Kurses: „Möchtest du deinen Kurs mit der … verlinken?“): `classes.link_enc`,
+  im Browser mit dem Klassenschlüssel verschlüsselt (`sealExamDoc`; fehlt der Schlüssel, entsteht er dabei). Play entschlüsselt ihn mit dem
+  Schlüssel aus der Kopplung. Name der Lernplattform (Admin) steht auf dem Knopf. Links öffnen die Web-Version in Safari (`target="_blank"`).
+
 ## Notizen
 
 Bereich **Notizen** (intern `talks`, früher „Gespräche“): einzelne Gesprächsnotizen mit Schüler:innen, Eltern, Kolleg:innen oder frei – mit wem, Klasse, wann,

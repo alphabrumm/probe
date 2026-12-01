@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 41;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 42;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -612,6 +612,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE units ADD COLUMN author_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
         CREATE TABLE sol_vertretung (class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (class_id, user_id, day));
         PRAGMA user_version = 41;
+        SQL);
+    }
+    if ($v < 42) { // Links: Lernplattform-Kurs je Kurs (mit dem Klassenschlüssel verschlüsselt) und Cloud-Speicher der Schule (Einstellung, allgemeine Adresse)
+        $pdo->exec(<<<SQL
+        ALTER TABLE classes ADD COLUMN link_enc TEXT;
+        CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated INTEGER NOT NULL);
+        PRAGMA user_version = 42;
         SQL);
     }
 }

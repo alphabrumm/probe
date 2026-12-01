@@ -1,6 +1,6 @@
 // probe – Oberfläche: Einrichtung, Anmeldung, Prüfungen der Lehrkraft, Admin.
 // Alles Persönliche (Schülernamen, Inhalte mit Lösungen) wird hier im Browser verschlüsselt, bevor es zum Server geht.
-import './icons.js';
+import { ic } from './icons.js';
 import { tip, ensureTokens, keepTokens, qrSheetPdf } from './pqr.js';
 import * as K from './crypto.js';
 import { viewLive, viewEval, stopLive } from './run.js';
@@ -99,7 +99,7 @@ function drawWho() {
   const w = $('#who');
   drawNav();
   if (!S.user || !S.priv) { w.innerHTML = ''; return; }
-  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾</button></span>`;
+  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾</button></span>`;
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);
   $('#bMe').onclick = () => {
     const d = dialog(esc(S.user.name || S.user.kuerzel), `<div class="help">Angemeldet als <b>${esc(S.user.kuerzel)}</b>${S.user.is_admin ? ' · Admin' : ''}${S.user.fachleitung.length ? ' · Fachleitung ' + S.user.fachleitung.map(f => esc(f.name)).join(', ') : ''}</div>
@@ -673,10 +673,20 @@ async function drawPruefbetrieb() {
     <div class="pb-row"><b>Demnächst</b> ${P.demnaechst.length ? P.demnaechst.map(x => `<span class="chip${x.datum === heute ? ' warn' : ''}">${x.datum === heute ? 'heute' : tag(x.datum)}: ${x.n}</span>`).join('') : '<span class="help">in den nächsten 14 Tagen keine Prüfung geplant</span>'}</div>
     <p class="help" style="margin:4px 0 0">Nur Anzahlen – ohne Lehrkraft, Klasse, Fach und Titel.</p>`;
 }
+/** Admin: Cloud-Speicher der Schule (allgemeine Adresse) und Name der Lernplattform */
+async function adminLinks() {
+  const box = $('#lnbox'); let L; try { L = await api('adm_links'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  box.innerHTML = `<div class="row">${field('Name des Cloud-Speichers', `<input id="lcn" maxlength="40" placeholder="z. B. ByCS-Drive" value="${esc(L.cloud_name)}">`)}${field('Adresse (https)', `<input id="lcu" type="url" maxlength="300" placeholder="https://…" value="${esc(L.cloud_url)}" autocapitalize="off" spellcheck="false">`, 'Nur die allgemeine Startadresse, keine Freigabelinks – probe lehnt Adressen mit Zugangsschlüssel ab.')}</div>
+    <div class="row">${field('Name der Lernplattform', `<input id="lpn" maxlength="40" placeholder="z. B. ByCS-Lernplattform" value="${esc(L.lp_name)}">`, 'Erscheint auf dem Knopf an der Kurs-Kachel. Den Link zum jeweiligen Kurs trägt jede Lehrkraft beim Kurs ein (verschlüsselt).')}</div>
+    <div class="err" id="lnerr"></div><div class="btns"><button class="btn pri" id="lnsave">Speichern</button></div>`;
+  $('#lnsave').onclick = async () => { $('#lnerr').textContent = '';
+    try { await api('adm_links', { save: 1, cloud_name: $('#lcn').value, cloud_url: $('#lcu').value, lp_name: $('#lpn').value }); const r = await api('adm_links'); S.user.links = { cloud: r.cloud_url ? { name: r.cloud_name || 'Cloud-Speicher', url: r.cloud_url } : null, lp: r.lp_name || 'Lernplattform' }; drawWho(); toast('✓ Links gespeichert'); }
+    catch (e) { $('#lnerr').textContent = e.message; } };
+}
 async function viewAdmin() {
   let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
-  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['si', 'Sicherheit']];
+  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links'], ['si', 'Sicherheit']];
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
     <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
@@ -701,10 +711,12 @@ async function viewAdmin() {
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) im Modul Unterricht nutzen dürfen. Ohne eigene Freigabe gilt das Fach aus dem Steckbrief der App. Eigene Apps einer Lehrkraft darf nur sie selbst nutzen.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
+  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in PathFinder Play an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
+    <div id="lnbox">lädt …</div>`;
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut. Die letzten Sicherungen bleiben, ältere werden gelöscht.
     Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>`;
-  main.innerHTML = h + '</section>'; drawPruefbetrieb(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
+  main.innerHTML = h + '</section>'; drawPruefbetrieb(); if (adminTab === 'ln') adminLinks(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
   main.onclick = async ev => {
     const t = ev.target.closest('button'); if (!t) return;
     const d = t.dataset;

@@ -4,7 +4,7 @@
 //   🟢 laufende Einheiten (der Stand geht verschlüsselt an die Lehrkraft), 🔴 beendete (nur ansehen),
 //   🟡 private Kopien (die Lehrkraft sieht Änderungen nicht – „An Lehrkraft schicken“ bittet sie, die Kopie zu übernehmen),
 //   Apps, die die Lehrkraft für die Klasse freigegeben hat (eigene Projekte nur auf dem iPad, „Mit Lehrkraft teilen“).
-import './icons.js';
+import { ic } from './icons.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
 import { openScanner } from './qrscan.js';
@@ -280,6 +280,14 @@ function solOpen(c, id) {
     catch (er) { b.disabled = false; alert(er.message); if (er.status === 409) { box.remove(); await pollAll(); drawHome(); } }
   };
 }
+/* Links an der Kurs-Kachel: Kurs auf der Lernplattform (von der Lehrkraft, verschlüsselt) und Cloud-Speicher der Schule – öffnen die Web-Version in Safari */
+const LINKS = { course: new Map(), enc: new Map(), common: null };
+function tileLinks(c, big = false) {
+  const L = LINKS.course.get(c), C = LINKS.common?.cloud, lp = LINKS.common?.lp || 'Lernplattform'; let h = '';
+  if (L && /^https:\/\//i.test(L)) h += `<a class="u-lk" href="${esc(L)}" target="_blank" rel="noopener noreferrer" title="Kurs auf der ${esc(lp)} öffnen" aria-label="Kurs auf der ${esc(lp)} öffnen">${ic('cap')}${big ? `<span>${esc(lp)}</span>` : ''}</a>`;
+  if (C && /^https:\/\//i.test(C.url)) h += `<a class="u-lk" href="${esc(C.url)}" target="_blank" rel="noopener noreferrer" title="${esc(C.name)} öffnen" aria-label="${esc(C.name)} öffnen">${ic('cloud')}${big ? `<span>${esc(C.name)}</span>` : ''}</a>`;
+  return h ? `<div class="u-tlinks${big ? ' big' : ''}">${h}</div>` : '';
+}
 async function drawHome(msg = '') {
   KL = await allK(); PL = await allP().catch(() => []);
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
@@ -289,9 +297,9 @@ async function drawHome(msg = '') {
     ${MOVE ? INSTALL : ''}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
-      return `<button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
+      return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
-        <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>`; }).join('')}</div>
+        <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
   zoomLabel();
@@ -302,7 +310,7 @@ function drawClass(k, msg = '') {
   const apps = [...APPD.entries()].filter(([key]) => key.startsWith(k.c + ':')).map(([, a]) => a);
   home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${msg}${MOVE ? INSTALL : ''}
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
-    <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>
+    <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
@@ -344,6 +352,9 @@ async function pollAll() {
       for (const s of r.shares || []) if (s.reply_enc && !REPLY.has(+s.id)) try { REPLY.set(+s.id, (await K.openExamDoc(k.k, s.reply_enc)).list || []); } catch (er) { }
       for (const t of r.sol || []) { const key = `${k.c}:${t.id}:${t.updated}`; if (!SOLD.has(key)) try { SOLD.set(key, await K.openExamDoc(k.k, t.data_enc)); } catch (er) { SOLD.set(key, { t: '(nicht lesbar)' }); } }
       if (r.sol) r.skew = (r.now || 0) * 1000 - Date.now(); // Uhr des iPads kann abweichen: Fälligkeit nach der Serverzeit
+      LINKS.common = r.links || LINKS.common; // Cloud-Speicher der Schule (für alle gleich), Name der Lernplattform
+      if (r.class?.link_enc) { if (LINKS.enc.get(k.c) !== r.class.link_enc) try { const u = (await K.openExamDoc(k.k, r.class.link_enc)).url; if (/^https:\/\//i.test(u || '')) LINKS.course.set(k.c, u); LINKS.enc.set(k.c, r.class.link_enc); } catch (er) { } }
+      else { LINKS.course.delete(k.c); LINKS.enc.delete(k.c); }
       INFO.set(k.c, r);
       await mergeTaken(k, r);
     } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, units: [] }); }

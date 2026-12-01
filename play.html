@@ -65,7 +65,14 @@
   /* Kacheln je Klasse, Klassenansicht */
   .u-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
   .u-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; min-height: 116px; border: 0; border-radius: 16px; padding: 14px 16px; background: #fff; box-shadow: 0 1px 4px #0001; font: inherit; color: inherit; cursor: pointer; border-top: 6px solid #2b46b5; }
-  .u-tile:nth-child(6n+2) { border-top-color: #2f9e5b; } .u-tile:nth-child(6n+3) { border-top-color: #c2410c; } .u-tile:nth-child(6n+4) { border-top-color: #7c3aed; } .u-tile:nth-child(6n+5) { border-top-color: #0e7490; } .u-tile:nth-child(6n) { border-top-color: #be185d; }
+  .u-tilew:nth-child(6n+2) > .u-tile { border-top-color: #2f9e5b; } .u-tilew:nth-child(6n+3) > .u-tile { border-top-color: #c2410c; } .u-tilew:nth-child(6n+4) > .u-tile { border-top-color: #7c3aed; } .u-tilew:nth-child(6n+5) > .u-tile { border-top-color: #0e7490; } .u-tile:nth-child(6n) { border-top-color: #be185d; }
+  .u-tilew { position: relative; display: flex; } .u-tilew > .u-tile { flex: 1; width: 100%; }
+  .u-tlinks { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+  .u-tlinks.big { position: static; margin: 10px 0 4px; flex-wrap: wrap; }
+  .u-lk { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 12px; background: #eef1fa; color: #2b46b5; border: 1px solid #d5dbec; text-decoration: none; font-weight: 600; font-size: 15px; }
+  .u-lk .ic { width: 22px; height: 22px; }
+  html.ps-on .u-lk { background: var(--ps-card); color: var(--ps-acc); border-color: var(--ps-line); }
+  @media (prefers-color-scheme: dark) { .u-lk { background: #242a3d; border-color: #343c55; color: #9db0ff; } }
   .u-tile .u-tk { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #667; } .u-tile b { font-size: 19px; } .u-tile .help { color: #667; font-size: 13px; }
   .u-dots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; font-size: 13px; }
   .u-back { border: 0; background: none; color: #2b46b5; font: 600 16px system-ui, sans-serif; padding: 6px 0; cursor: pointer; }

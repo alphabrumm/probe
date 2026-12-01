@@ -60,6 +60,7 @@ export const PATHS = {
   phone: "M9.5 3h5a2.5 2.5 0 0 1 2.5 2.5v13a2.5 2.5 0 0 1 -2.5 2.5h-5a2.5 2.5 0 0 1 -2.5 -2.5v-13a2.5 2.5 0 0 1 2.5 -2.5zM11 17.5h2",
   hand: "M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11.5V5a1.5 1.5 0 0 1 3 0v6.5M14 11.5V6.5a1.5 1.5 0 0 1 3 0V14a6.5 6.5 0 0 1-6.5 6.5h-.3a6 6 0 0 1-4.8-2.4L3.2 14.5a1.5 1.5 0 0 1 2.3-1.9L8 15",
   ticket: "M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4zM14 6v12",
+  cloud: "M7 18.5h10.2a4.2 4.2 0 0 0 .5-8.4A5.6 5.6 0 0 0 7 9.3a4.6 4.6 0 0 0 0 9.2z",
   cap: "M2.5 9.5L12 5l9.5 4.5L12 14zM6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V14",
   sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z",
   menu: "M4 7h16M4 12h16M4 17h16",
@@ -86,7 +87,7 @@ export const LABEL = { eye: 'Ansehen', comment: 'Kommentar', apps: 'Apps', inbox
   bolt: 'Challenge', print: 'Drucken', clip: 'Kopieren', x: 'Schließen', file: 'Datei', share: 'Teilen', folder: 'Öffnen', box: 'Archiv', chart: 'Statistik',
   pause: 'Pause', alarm: 'Zeit', shield: 'Geschützt', note: 'Notiz', down: 'Aufklappen', up: 'Zuklappen', mail: 'Nachricht', hourglass: 'Warten', timer: 'Zeit',
   link: 'Link', user: 'Person', users: 'Personen', full: 'Vollbild', board: 'Tafel', db: 'Datenbank', search: 'Suchen', flow: 'Flussdiagramm', camera: 'Foto',
-  phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen', megaphone: 'Ansage', flag: 'Ziel', new: 'Neu', palette: 'Style',
+  phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', cloud: 'Cloud-Speicher', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen', megaphone: 'Ansage', flag: 'Ziel', new: 'Neu', palette: 'Style',
   live: 'läuft', ended: 'beendet', copy_: 'private Kopie' };
 /** Icon als SVG-Text; label = Bezeichnung für Screenreader (sonst nur Schmuck) */
 export function ic(name, label = '') {

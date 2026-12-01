@@ -113,11 +113,22 @@ function uapps(): array {
     return $o;
 }
 function ip(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
+/* Schulweite Einstellungen (nur Unkritisches im Klartext) */
+function setting(string $k): ?string { $st = db()->prepare('SELECT v FROM settings WHERE k = ?'); $st->execute([$k]); $v = $st->fetchColumn(); return $v === false ? null : (string)$v; }
+function set_setting(string $k, ?string $v): void { if ($v === null || $v === '') db()->prepare('DELETE FROM settings WHERE k = ?')->execute([$k]); else db()->prepare('INSERT INTO settings (k, v, updated) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = excluded.updated')->execute([$k, $v, time()]); }
+/** Links für alle: Cloud-Speicher der Schule (allgemeine Adresse) und Name der Lernplattform */
+function links_public(): array { $u = setting('cloud_url'); return ['cloud' => $u ? ['name' => setting('cloud_name') ?: 'Cloud-Speicher', 'url' => $u] : null, 'lp' => setting('lp_name') ?: 'Lernplattform']; }
+/** Allgemeine https-Adresse ohne Freigabe-Token (kein ?…, kein #…, keine Freigabe-Pfade wie /s/…) – sonst Fehlermeldung */
+function plain_url(string $u): string {
+    $p = parse_url($u); if (!$p || strtolower($p['scheme'] ?? '') !== 'https' || empty($p['host'])) fail('Bitte eine Adresse mit https:// eintragen.');
+    if (isset($p['query']) || isset($p['fragment']) || isset($p['user']) || preg_match('~/(s|f|share|shares|invite|public|index\.php/s)/~i', ($p['path'] ?? '') . '/')) fail('Bitte nur die allgemeine Adresse eintragen (z. B. die Startseite des Speichers) – keine Freigabelinks mit Zugangsschlüssel.');
+    return $u;
+}
 function ufields(array $u): array {
     $fl = db()->prepare('SELECT f.id, f.name FROM fachleitungen l JOIN fachschaften f ON f.id = l.fachschaft_id WHERE l.user_id = ? ORDER BY f.name');
     $fl->execute([$u['id']]);
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
-        'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
+        'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'coaching', 'sol']; // ohne eigene Wahl an: Neue sehen Prüfungen und Coaching, der Rest ist zunächst aus
@@ -162,7 +173,7 @@ function exam_fachschaft(array $e): string {
 /** Schüler-Gerät im Modul Unterricht: Geräteschlüssel prüfen (gesperrte Geräte abweisen) */
 function ucoupling(array $in): array {
     $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
-    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
+    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind, c.link_enc FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
         if ($m->fetchColumn()) fail('Diese Kopplung ist jetzt im Symbol „PathFinder“ auf dem Home-Bildschirm. Öffne den Player bitte nur noch dort.', 401);
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
@@ -262,7 +273,7 @@ function class_meta(array $c): array {
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]);
     return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'name' => $c['name'], 'fach_id' => $c['fach_id'] ? (int)$c['fach_id'] : null, 'fach' => $c['fach'],
         'oberstufe' => !empty($c['oberstufe']), 'has_roster' => !empty($c['roster_enc']),
-        'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
+        'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'link_enc' => $c['link_enc'] ?? null, 'ukey_enc' => $c['ukey_enc'] ?? null, 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
 }
 const STATES = ['entwurf', 'offen', 'geschlossen', 'beendet', 'veroeffentlicht'];
 function new_code(): string {
@@ -861,10 +872,13 @@ case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
         $c = own_class($u, $id); $ob = array_key_exists('oberstufe', $in) ? (!empty($in['oberstufe']) ? 1 : 0) : (int)$c['oberstufe'];
         $pdo->prepare('UPDATE classes SET name = ?, fach_id = ?, fach = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, gewicht = ?, oberstufe = ?, updated = ? WHERE id = ?')
             ->execute([$name, $fid ?: null, $fach, $roster, $roster !== null ? $n : (int)$c['roster_n'], $gw, $ob, $now, $id]);
+        if (array_key_exists('link_enc', $in)) { // Link zum Kurs der Lernplattform: nur verschlüsselt (Klassenschlüssel); leer = entfernen
+            if (!empty($in['ukey_enc']) && empty($c['ukey_enc'])) $pdo->prepare('UPDATE classes SET ukey_enc = ? WHERE id = ? AND ukey_enc IS NULL')->execute([str($in, 'ukey_enc', 4000), $id]);
+            $pdo->prepare('UPDATE classes SET link_enc = ? WHERE id = ?')->execute([str($in, 'link_enc', 4000) ?: null, $id]); }
     } else {
         $sj = str($in, 'schuljahr', 9) ?: schuljahr();
-        $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, oberstufe, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$u['id'], $sj, $name, $fid ?: null, $fach, $roster, $n, $gw, !empty($in['oberstufe']) ? 1 : 0, $now, $now]);
+        $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, oberstufe, created, updated, ukey_enc, link_enc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$u['id'], $sj, $name, $fid ?: null, $fach, $roster, $n, $gw, !empty($in['oberstufe']) ? 1 : 0, $now, $now, str($in, 'ukey_enc', 4000) ?: null, str($in, 'link_enc', 4000) ?: null]);
         $id = (int)$pdo->lastInsertId();
         // vorhandene Prüfungen dieser Klasse (gleicher Name, gleiches Schuljahr, gleiches Fach falls angegeben) gehören dazu
         $pdo->prepare('UPDATE exams SET class_id = ? WHERE owner_id = ? AND class_id IS NULL AND schuljahr = ? AND klasse = ? COLLATE NOCASE' . ($fid ? ' AND fach_id = ?' : ''))
@@ -1932,6 +1946,12 @@ case 'adm_papp_rule': {
     db()->prepare('INSERT INTO papp_rules (app_id, rule, updated) VALUES (?,?,?) ON CONFLICT(app_id) DO UPDATE SET rule = excluded.rule, updated = excluded.updated')->execute([$id, json_encode($rule, JSON_UNESCAPED_UNICODE), time()]);
     out([]);
 }
+case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adresse) und Name der Lernplattform – für alle sichtbar, nicht geheim
+    admin();
+    if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
+        set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40))); }
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '']);
+}
 case 'adm_teachers': { admin(); out(['items' => db()->query('SELECT id, kuerzel, name FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll()]); }
 case 'ut_class_apps': { // Apps, die die Schüler dieser Klasse frei nutzen dürfen; docs = je App ihr Inhalt (mit dem Klassenschlüssel verschlüsselt)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $pdo->beginTransaction();
@@ -2110,7 +2130,7 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         foreach ($q->fetchAll() as $y) $A[] = ['id' => $y['app_id'], 'v' => (int)$y['updated']] + (in_array($y['app_id'] . ':' . $y['updated'], $ha, true) ? [] : ['doc_enc' => $y['doc_enc']]); }
     $q = $pdo->prepare("SELECT id, local_id, kind, status, decided, hash, reply_enc FROM ushare WHERE class_id = ? AND sid = ? AND created > ? ORDER BY id"); $q->execute([$k['class_id'], $k['sid'], time() - 120 * 86400]);
     $SOLT = $k['kind'] === 'sol' ? sol_for_sid((int)$k['class_id'], (string)$k['sid']) : null;
-    out(['sol' => $SOLT, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind']], 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    out(['sol' => $SOLT, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

@@ -2,6 +2,7 @@
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
 import { keepSids, loadClass } from './klassen.js';
+import { ic } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -41,7 +42,7 @@ export async function viewKlassen(H) {
     const done = E.filter(e => ['beendet', 'veroeffentlicht'].includes(e.status)).sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || b.id - a.id)[0];
     const prep = E.filter(e => ['entwurf', 'offen', 'geschlossen'].includes(e.status)).sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || a.id - b.id);
     const Eshow = [done, ...prep].filter(Boolean);
-    return `<div class="kl-f"><div class="kl-fh"><b>${esc(kurs ? classLabel(c) : c.fach || 'ohne Fach')}</b><span class="help">${c.has_roster && c.roster_n ? plural(c.roster_n, 'Schüler:in', 'Schüler:innen') : '⚠ noch keine Namen'}</span>${c.sol ? `<span class="chip sol-chip" title="Laufender SOL-Auftrag aus diesem Kurs (fällig ${new Date(c.sol.due * 1000).toLocaleDateString('de-DE')}): ${c.sol.done} von ${c.sol.n} Kindern erledigt">SOL ${c.sol.done}/${c.sol.n}</span>` : ''}<span class="sp"></span><button class="btn sm ghost" data-ced="${c.id}" title="Name, Fach, Namensliste">✎</button></div>
+    return `<div class="kl-f"><div class="kl-fh"><b>${esc(kurs ? classLabel(c) : c.fach || 'ohne Fach')}</b><span class="help">${c.has_roster && c.roster_n ? plural(c.roster_n, 'Schüler:in', 'Schüler:innen') : '⚠ noch keine Namen'}</span>${c.sol ? `<span class="chip sol-chip" title="Laufender SOL-Auftrag aus diesem Kurs (fällig ${new Date(c.sol.due * 1000).toLocaleDateString('de-DE')}): ${c.sol.done} von ${c.sol.n} Kindern erledigt">SOL ${c.sol.done}/${c.sol.n}</span>` : ''}<span class="sp"></span>${c.link_enc ? `<a class="chip kl-lp" data-lplink="${c.id}" target="_blank" rel="noopener noreferrer" hidden>${ic('cap')} ${esc(S.user.links?.lp || 'Lernplattform')}</a>` : ''}<button class="btn sm ghost" data-ced="${c.id}" title="Name, Fach, Namensliste, Lernplattform">✎</button></div>
       ${onP ? `<div class="kl-line"><span class="kl-lab">Prüfungen</span>${Eshow.length ? Eshow.map(exChip).join('') : '<span class="help">–</span>'}${E.some(e => ['beendet', 'veroeffentlicht'].includes(e.status)) ? `<a class="btn sm ghost" href="#/k/${c.id}">📊 Noten</a>` : ''}</div>` : ''}
       ${onU ? `<div class="kl-line"><span class="kl-lab">Unterricht</span>${Ur.length ? Ur.map(u => unChip(u, c.id)).join('') : `<a class="help" href="#/uk/${c.id}">${Ue ? plural(Ue, 'Einheit beendet', 'Einheiten beendet') : 'noch keine Einheit'}</a>`}<span class="help">· ${c.paired} gekoppelt</span></div>` : ''}
       ${kurs && coHtml('k' + c.id) ? `<div class="kl-line">${coHtml('k' + c.id)}</div>` : ''}
@@ -58,6 +59,7 @@ export async function viewKlassen(H) {
       ${onC && loose.length ? `<h2>Coachings ohne Klasse</h2><div class="kl-line">${loose.map(co => `<a class="chip kl-co" href="#/c/${co.id}">🦉 ${esc(co.klasse)} · ${esc(co.titel || 'Coaching')}</a>`).join('')}</div>` : ''}`
     : `<div class="empty"><h2>Noch kein Kurs in ${esc(S.sj)}</h2><p>Lege zuerst deine Kurse an – Klasse, Fach und Namensliste (z. B. 8a Physik). Unterrichtest du eine Klasse in zwei Fächern, legst du zwei Kurse an (die Namen übernimmst du dabei aus dem ersten). Danach planst du für sie Prüfungen, Unterricht und Coachings.</p><button class="btn pri" id="neuk2">＋ Ersten Kurs anlegen</button></div>`}`;
   const again = () => viewKlassen(H);
+  for (const a of main.querySelectorAll('[data-lplink]')) { const c = byId.get(+a.dataset.lplink); courseLink(H, c).then(u => { if (u) { a.href = u; a.hidden = false; a.title = u; } }).catch(() => { }); }
   $('#sj').onchange = e => { S.sj = e.target.value; again(); };
   $('#neuk').onclick = () => classForm(H, null, { onSaved: again });
   $('#neuk2') && ($('#neuk2').onclick = () => classForm(H, null, { onSaved: again }));
@@ -120,16 +122,22 @@ export async function classForm(H, D, preset = {}) {
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
     ${field('Schüler:innen', `<textarea id="cl" rows="8" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.')}
     ${namesToolsHtml(H, CL)}
+    ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   namesTools(H, d.el, { ta: $('#cl', d.el) });
   $('#ob', d.el).onchange = e => { $('#obh', d.el).hidden = !e.target.checked; };
   if (preset.from && !names) { const s = $('.nm-from', d.el); if (s && [...s.options].some(o => +o.value === +preset.from)) setTimeout(() => { s.value = String(preset.from); s.dispatchEvent(new Event('change')); }, 150); } // „＋ Fach“: Namen der Klasse anbieten
+  if (c?.link_enc) courseLink(H, c).then(u => { if (u && !$('#lk', d.el).value) $('#lk', d.el).value = u; }).catch(() => { });
   $('#go', d.el).onclick = async () => {
     const name = $('#cn', d.el).value.trim(); if (!name) { $('#err', d.el).textContent = 'Bitte den Namen der Klasse eintragen.'; return; }
+    let lx = {}; const url = $('#lk', d.el).value.trim();
+    if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)) { $('#err', d.el).textContent = 'Bitte für die Lernplattform eine Adresse mit https:// eintragen.'; return; }
+    try { if (url) { let ukey_enc = c?.ukey_enc || null, k; if (ukey_enc) k = (await K.open(S.priv, ukey_enc)).k; else { k = K.newExamKey(); ukey_enc = await K.seal(S.keys.pub_key, { k }); }
+        lx = { link_enc: await K.sealExamDoc(k, { url }), ...(c?.ukey_enc ? {} : { ukey_enc }) }; } else if (c?.link_enc) lx = { link_enc: '' }; } catch (er) { $('#err', d.el).textContent = 'Der Link ließ sich nicht verschlüsseln: ' + er.message; return; }
     const R = keepSids(D?.roster || [], parseNames($('#cl', d.el).value));
     try {
-      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length }));
+      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length , ...lx}));
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
     } catch (er) { $('#err', d.el).textContent = er.message; }
   };
@@ -140,6 +148,8 @@ export async function classForm(H, D, preset = {}) {
   });
 }
 const done = (H, r, preset, msg) => { H.toast(msg, 5000); if (preset.onSaved) preset.onSaved(r.class); else if (location.hash === '#/klassen') viewKlassen(H); else location.hash = '#/klassen'; };
+/** Link zum Kurs der Lernplattform (mit dem Klassenschlüssel verschlüsselt) – nur https */
+export async function courseLink(H, c) { if (!c?.link_enc || !c.ukey_enc) return null; const k = (await H.K.open(H.S.priv, c.ukey_enc)).k, L = await H.K.openExamDoc(k, c.link_enc); return /^https:\/\//i.test(L?.url || '') ? L.url : null; }
 /** Hinweis, wenn eine Prüfung oder ein Unterricht ohne Klasse angelegt werden soll */
 export function needClass(H, was = 'eine Prüfung') {
   const d = H.dialog('Zuerst ein Kurs', `<p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du für ihn ${was} planen.</p><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Zu den Kursen</button></div>`);
