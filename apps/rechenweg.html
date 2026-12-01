@@ -7,7 +7,7 @@
 {
  "name": "Rechenweg",
  "icon": "🧮",
- "beschreibung": "Rechenwege Zeile für Zeile notieren, ohne abzuschreiben: Gleichungen umformen (Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten, zusammenfassen), Gegeben/Gesucht als Chips, Formeln aus der Aufgabe oder der Sammlung, Werte einsetzen, Formel in Formel einsetzen, Einheiten umrechnen. Drei Stufen der Führung: geführt, halb, frei. Dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben.",
+ "beschreibung": "Rechenwege Zeile für Zeile notieren, ohne abzuschreiben: Gleichungen umformen nur mit Kugeln an Stäben (koppeln, Rechenart wählen und über das Gleichheitszeichen ziehen, vereinfachen, ausklammern, zusammenfassen), Gegeben/Gesucht aus Vorschlagslisten, Formeln aus der Aufgabe oder der Sammlung, Werte einsetzen, Formel in Formel einsetzen, Einheiten umrechnen. Drei Stufen der Führung: geführt, halb, frei. Dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben.",
  "fach": "Mathematik, Physik, Chemie, Informatik, Natur und Technik",
  "jg": "5-13",
  "version": "1",
@@ -55,7 +55,7 @@
    "text": "ein Ergebnis in eine andere Einheit umgerechnet"
   }
  ],
- "regeln": "Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Führung „geführt“: Term mit dem Finger über das Gleichheitszeichen ziehen oder Rechenzeichen wählen, die App rechnet sofort aus; „Vereinfachen“ multipliziert aus und fasst zusammen. Führung „halb“: dieselben Gesten, aber das Zusammenfassen und Ausrechnen tippen die Schüler selbst ein (die App prüft es). Führung „frei“: die Schüler wählen zuerst die Rechenart (+ − · : x² √); dann ziehen sie einen Teil an die gewünschte Stelle (eine Live-Vorschau zeigt die entstehende Zeile, hinter dem letzten Teil kommt bei · und : je nach Zugweite mehr in die Klammer) bzw. tippen bei x² und √ an, was quadriert oder unter die Wurzel soll; neue Zahlen ziehen sie als gelben Chip auf eine oder beide Seiten und übernehmen dann. Die App rechnet nichts aus und zeigt nur, ob die Zeile zu einer früheren passt (Haken, Kreuz oder Warnung, wenn eine Lösung verloren geht); Zeilen lassen sich auch mit der Formel-Tastatur schreiben. Mit Führung schlägt die App Zahlen mit Einheit aus dem Aufgabentext („text:“) als gegebene Größen vor. Einheiten rechnen mit (120 m : 8 s = 15 m/s; Umrechnen z. B. in km/h, N, kJ). Kann: lineare Gleichungen, Klammern, Brüche, Formeln mit Produkten, Quotienten, Quadraten und Wurzeln, Formel in Formel einsetzen. Kann nicht: quadratische Gleichungen per Geste lösen (nur prüfen), Gleichungssysteme, Trigonometrie, Ungleichungen, Funktionsgraphen. Kein Prüfungsmodus. Aufgaben so stellen, dass das Ergebnis eine Zahl (mit Einheit) ist, und im Aufgabentext sagen, welche Handgriffe geübt werden.",
+ "regeln": "Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Bedienung in allen Stufen gleich: unter jeder Zahl und Variable hängt eine Kugel an einem Stab; Kugel auf eine Kugel derselben Seite ziehen koppelt (Kopplungen bleiben über die Zeilen bestehen, bis man entkoppelt); zum Umformen zuerst die Rechenart wählen (+ − · : x² √), dann eine Kugel über das Gleichheitszeichen ziehen – mit Live-Vorschau, die Rechnung gilt für beide Seiten. Eine gekoppelte Kugel antippen bietet „Vereinfachen“ (Klammern), „Ausklammern“ (gemeinsamer Faktor; nicht eindeutig: Faktor durch Koppeln wählen) oder „Zusammenfassen“. Führung „geführt“: die App schlägt den nächsten Schritt vor (Kugel gekoppelt, Rechenart vorgewählt, beides pulsiert). Führung „halb“ (Standard): Zahlen (auch mit Einheiten) und gleichartige Terme rechnet die App nach dem Loslassen aus. Führung „frei“: nur Zahlen werden ausgerechnet; anderes fassen die Schüler zusammen und tippen das Ergebnis in ein kleines Eingabefeld, eigene Zeilen dürfen sie auch schreiben. Die App prüft jede Zeile gegen die vorige.",
  "vorlagen": "Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).",
  "vorlageBeispiel": "führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t",
  "pruefung": "Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).",
@@ -102,7 +102,7 @@
   "muster": "Karo",
   "deko": "Karopapier-Zettel mit Rechenzeilen, ein Bleistift, ein Gleichheitszeichen und kleine Pfeile, die einen Term auf die andere Seite tragen – in Indigo, Petrol und Gelb"
  },
- "demo": "# Demo: Rechenweg\nUntertitel: Rechenwege notieren, ohne jede Zeile neu zu schreiben\nArt: Lernpfad\nKopfzeile: probe-App · Mathematik und Physik\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Drei Stufen | Wie viel hilft dir die App?\nStations-Deko: anhang:stift | rechts\nLinks ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du formst um, statt abzuschreiben. Wie viel die App dabei übernimmt, stellt deine Lehrkraft ein. Hier probierst du alle drei Stufen an fast derselben Gleichung aus:\n\n- **Geführt:** Du entscheidest den Schritt, die App rechnet ihn aus.\n- **Halb:** Die App formt um, das Ausrechnen übernimmst du.\n- **Frei:** Du wählst erst die Rechenart und ziehst dann selbst; jede Zahl und Variable hat einen eigenen Griff. Die App zeigt dir vorher, was entsteht, rechnet nur einfache Zahlenrechnungen aus und prüft.\n\nDie Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Ziehst du eine Kugel auf eine andere Kugel derselben Seite, **koppelst** du beide zu einer Einheit – so nimmst du mehrere Teile zusammen. Mit „Stäbe“ blendest du die Stäbe aus.\n\n### App-Aufgabe: Geführt – du entscheidest, die App rechnet\nLöse $2x + 6 = 14$. Leg den Finger auf die **6** – oder auf ihren grünen Griff darunter – und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).\n```vorlage\nführung: geführt\nstart: 2x + 6 = 14\ngesucht: x\n```\nPrüfung: ergebnis: x = 4\nTipp: Erst der Summand (die 6), dann der Faktor (die 2). Tippst du einen Griff an, erscheinen darunter die Griffe seiner Teile. Mit dem Pfeil unten links nimmst du einen Schritt zurück.\nXP: 10\n\n### App-Aufgabe: Halb – du rechnest selbst aus\nLöse $3x + 4 = 19$. Zieh die 4 hinüber – rechts steht jetzt „19 − 4“. Zieh die Kugel der **4** auf die Kugel der **19**: Beide koppeln zu „19 − 4“. Tippe die neue Kugel an, dann auf **Zusammenfassen** und gib das Ergebnis ein. Nach dem Teilen koppelst du Zähler und Nenner genauso.\n```vorlage\nführung: halb\nstart: 3x + 4 = 19\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nTipp: Eine gekoppelte Kugel zeigt beim Antippen ihre Teile; mit „Entkoppeln“ löst du die Kopplung wieder.\nXP: 10\n\n### App-Aufgabe: Frei – du koppelst, rechnest und ziehst selbst\nLöse $5x = 2x + 12$. In „frei“ hat **jede Zahl und jede Variable einen eigenen Griff**. Was zusammengehört, koppelst du selbst:\n1. Solange du keine Rechenart gewählt hast, kannst du koppeln: Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.\n2. Tippe unten auf **−** – die Taste pulsiert. Zieh den Griff „2x“ nach links hinter die 5x. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht.\n3. „2x“ ist in der neuen Zeile noch gekoppelt – Kopplungen bleiben, bis du sie löst. Zieh nun die Kugel der **5** auf die Kugel „2x“ – die Kugel umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)\n4. Wähle **:** und zieh die **3** nach rechts. Einfache Rechnungen mit Zahlen rechnet die App nach dem Loslassen selbst aus – 12 : 3 wird zu 4.\n\nEin grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).\n```vorlage\nführung: frei\nstart: 5x = 2x + 12\ngesucht: x\n```\nPrüfung: ergebnis: x = 4\nTipp: Deine Rechnung gilt immer für beide Seiten: Was sich dort nicht weghebt, bleibt stehen (z. B. „(−3)·3“) und wird danach ausgerechnet. Wo du loslässt, entscheidet, wohin der Teil kommt; ziehst du ganz nach rechts, kommt bei · und : mehr in die Klammer.\nXP: 10\n\n## Station: Handgriffe | Was du im Rechenweg tun kannst\nStations-Deko: anhang:stift | links\nJetzt übst du jeden Handgriff einzeln. Die Knöpfe findest du unter dem Rechenweg.\n\n### App-Aufgabe: Einen Term hinüberziehen\nLeg den Finger auf die **7** und zieh sie über das Gleichheitszeichen nach rechts. Lass los, sobald die rechte Seite aufleuchtet.\n```vorlage\nführung: geführt\nstart: x + 7 = 10\n```\nEreignis: term-gezogen\nTipp: Aus „+ 7“ wird auf der anderen Seite „− 7“. Das steht auch als Vermerk am Rand.\nXP: 5\n\n### App-Aufgabe: Auf beiden Seiten rechnen\nStatt zu ziehen, kannst du sagen, was auf beiden Seiten geschehen soll: Tippe unten auf **−**, gib 2 ein und bestätige mit dem grünen Haken.\n```vorlage\nführung: halb\nstart: x/4 + 2 = 5\n```\nEreignis: operation\nXP: 5\n\n### App-Aufgabe: Zusammenfassen\nLinks steht „+ 2 − 2“. Zieh die Kugel der einen 2 auf die Kugel der anderen – sie koppeln zu „2 − 2“. Tippe die gekoppelte Kugel an, dann auf **Zusammenfassen** und gib ein, was herauskommt.\n```vorlage\nführung: halb\nstart: x + 2 - 2 = 5 - 2\n```\nEreignis: zusammengefasst\nTipp: 2 − 2 ist 0. Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.\nXP: 5\n\n### App-Aufgabe: Eine Zeile selbst schreiben\nTippe auf **Nächste Zeile**. Die Gleichung steht zum Ändern bereit: Lösche sie mit der Rücktaste und schreib $x = 5$. Der grüne Haken zeigt, dass deine Zeile zur vorigen passt.\n```vorlage\nführung: frei\nstart: 2x = 10\n```\nEreignis: zeile-richtig\nTipp: Das x findest du in der Reihe über den Zahlen, das Gleichheitszeichen unten rechts.\nXP: 5\n\n### App-Aufgabe: Klammer auflösen\nLöse $2(x + 3) = 16$. Zieh die Kugel der **2** auf die Kugel der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann auf **Vereinfachen** – die App multipliziert aus. Danach wie gewohnt.\n```vorlage\nführung: geführt\nstart: 2(x + 3) = 16\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nXP: 10\n\n## Station: Physik | Gegeben, gesucht, Formel\nStations-Deko: anhang:stift | rechts\nBei Sachaufgaben notierst du zuerst, was **gegeben** und was **gesucht** ist. Dann wählst du eine **Formel**, stellst sie um und setzt die Werte ein. Auch hier gibt es die drei Stufen.\n\n### App-Aufgabe: Gegeben und gesucht notieren\nEin Radfahrer fährt 120 m in 8 s. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe einen Vorschlag an, gib den Buchstaben der Größe ein (s für die Strecke, t für die Zeit) und bestätige. Mit dem **+** bei „Gesucht“ trägst du v ein.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\n```\nEreignis: gegeben-notiert\nAnzahl: 2\nTipp: Ohne Vorschlag geht es über das + bei „Gegeben“: Größe, Gleichheitszeichen, Zahl und dann die Taste „Einheit“.\nXP: 5\n\n### App-Aufgabe: Eine Formel holen\nTippe bei „Formeln“ auf **Sammlung** und wähle die Formel für die Geschwindigkeit. Sie erscheint als erste Zeile im Rechenweg.\n```vorlage\nführung: geführt\nfach: Physik\njg: 8\n```\nEreignis: formel-gewaehlt\nXP: 5\n\n### App-Aufgabe: Geführt – vom Text zum Ergebnis\nEin Radfahrer fährt 120 m in 8 s. Wie schnell ist er?\n1. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe sie an und gib an, welche Größe das ist (s und t).\n2. Tippe die Formel $v = \\frac{s}{t}$ an.\n3. **Werte einsetzen**, dann **Vereinfachen**.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\ngesucht: v in m/s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: v = 15 m/s; gegeben: 2\nTipp: Die gesuchte Größe v ist schon eingetragen. Buchstaben findest du auf der Tastatur unter „abc“.\nXP: 15\n\n### App-Aufgabe: Halb – umstellen und selbst rechnen\nEin Zug fährt mit 25 m/s. Wie lange braucht er für 400 m? Die Größen sind schon notiert.\n1. Tippe die Formel an und stelle sie nach **t** um: Zieh erst t, dann v auf die andere Seite.\n2. **Werte einsetzen**.\n3. Rechts steht jetzt ein Bruch: Zieh die Kugel des Zählers auf die des Nenners, tippe die gekoppelte Kugel an, dann **Zusammenfassen**. Gib die Zahl ein und wähle über **Einheit** die Sekunde.\n```vorlage\nführung: halb\nfach: Physik\ngegeben: v = 25 m/s; s = 400 m\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: t = 16 s\nTipp: Nach dem Umstellen steht da „t = s/v“. Steht t rechts, tauschst du die Seiten mit dem Doppelpfeil.\nXP: 15\n\n### App-Aufgabe: Frei – alles selbst\nEin Auto fährt 3,5 s lang mit 20 m/s. Wie weit kommt es? Notiere Gegeben mit dem **+**, hol dir die Formel und schreib die Zeilen selbst. Gegebene Werte fügst du beim Schreiben ein, indem du ihren Chip antippst.\n```vorlage\nführung: frei\nfach: Physik\ngesucht: s in m\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: s = 70 m\nTipp: Eine mögliche Folge: „s = v·t“, dann „s = 20 m/s · 3,5 s“, dann „s = 70 m“.\nXP: 20\n\n## Station: Noch mehr | Einheiten und verbundene Formeln\nStations-Deko: anhang:stift | links\n\n### App-Aufgabe: Einheit umrechnen\nTippe die Kugel von **8 m/s** an, dann auf **Einheit** und wähle km/h.\n```vorlage\nführung: geführt\nfach: Physik\nstart: v = 8 m/s\n```\nEreignis: einheit-umgerechnet\nXP: 5\n\n### App-Aufgabe: Eine Formel in eine andere einsetzen\nTippe $F = m \\cdot a$ an. Tippe in der Zeile die Kugel des **a** an und dann **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.\n```vorlage\nführung: geführt\nfach: Physik\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nEreignis: formel-eingesetzt\nXP: 5\n\n### App-Aufgabe: Alles zusammen – die Kraft\nEin Auto (1200 kg) wird in 5 s um 10 m/s schneller. Welche Kraft wirkt? Setze wie eben die Formel für a ein, dann **Werte einsetzen**, **Vereinfachen** und über **Einheit** in N umrechnen.\n```vorlage\nführung: geführt\nfach: Physik\ngegeben: m = 1200 kg; Δv = 10 m/s; Δt = 5 s\ngesucht: F in N\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nPrüfung: ergebnis: F = 2400 N\nTipp: Nach dem Vereinfachen steht da „2400 kg·m/s²“ – das ist dasselbe wie 2400 N.\nXP: 20\n\n### Quiz\n? Bei welcher Stufe musst du nach dem Hinüberziehen selbst ausrechnen?\n[ ] geführt\n[x] halb\n[ ] frei // bei „frei“ rechnet die App gar nichts aus – du ziehst und fasst selbst zusammen\n\n### Quiz\n? Was bedeutet der Vermerk „| : 3“ am Rand einer Zeile?\n[x] Beide Seiten wurden durch 3 geteilt.\n[ ] Die Zeile ist die dritte.\n[ ] Es fehlen noch 3 Schritte.\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"36\" fill=\"#e0e7ff\"/><rect x=\"26\" y=\"40\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"84\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"128\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#4f46e5\" stroke-width=\"6\"/><path d=\"M42 57h30M82 52v10M77 57h10M97 57h18M125 53h12M125 61h12M147 57h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M42 101h30M125 97h12M125 105h12M147 101h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M52 145h14M125 141h12M125 149h12M147 145h8\" stroke=\"#0e7490\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M104 66c20 8 22 22 6 30\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 9\"/><circle cx=\"104\" cy=\"57\" r=\"9\" fill=\"#fde68a\" stroke=\"#f59e0b\" stroke-width=\"4\"/><\/svg>\nstift: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v120\" stroke=\"#a5b4fc\" stroke-width=\"3\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"110\" rx=\"4\" fill=\"#6366f1\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"18\" rx=\"4\" fill=\"#f9a8d4\"/><path d=\"M28 230h24l-12 34z\" fill=\"#fcd34d\"/><path d=\"M36 252h8l-4 12z\" fill=\"#312e81\"/><\/svg>\n"
+ "demo": "# Demo: Rechenweg\nUntertitel: Rechenwege notieren, ohne jede Zeile neu zu schreiben\nArt: Lernpfad\nKopfzeile: probe-App · Mathematik und Physik\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Drei Stufen | Wie viel hilft dir die App?\nStations-Deko: anhang:stift | rechts\nLinks ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du formst um, statt abzuschreiben. Unter jeder Zahl und jeder Variable hängt ein **Stab mit einer Kugel**. Mit den Kugeln machst du alles:\n\n- **Koppeln:** Zieh eine Kugel auf eine andere Kugel derselben Seite – beide werden zu einer Einheit (z. B. 5 und x zu „5x“). Kopplungen bleiben bestehen, bis du sie löst. Tippst du eine gekoppelte Kugel an, siehst du ihre Teile und den Knopf „Entkoppeln“.\n- **Rechnen:** Wähle unten zuerst die Rechenart (+ − · :) – die Taste pulsiert. Dann ziehst du eine Kugel über das Gleichheitszeichen. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht; die Rechnung gilt für beide Seiten.\n\nWie viel die App dir abnimmt, stellt deine Lehrkraft ein:\n- **Geführt:** Die App schlägt den nächsten Schritt vor – die passende Kugel und die Rechenart pulsieren schon.\n- **Halb:** Du entscheidest selbst. Einfaches (12 − 4, 5x − 2x, 120 m : 8 s) rechnet die App nach dem Loslassen aus.\n- **Frei:** Die App rechnet nur Zahlen aus. Alles andere fasst du selbst zusammen und tippst das Ergebnis in ein kleines Eingabefeld.\n\nMit **+** und **−** rechts über der Zeile machst du sie größer oder kleiner.\n\n### App-Aufgabe: Geführt – die App zeigt den nächsten Schritt\nLöse $2x + 6 = 14$. Die Kugel der **6** pulsiert, und die Rechenart **−** ist schon gewählt: Zieh die Kugel über das Gleichheitszeichen nach rechts. Danach pulsiert die **2** mit **:** – zieh sie ebenfalls hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).\n```vorlage\nführung: geführt\nstart: 2x + 6 = 14\ngesucht: x\n```\nPrüfung: ergebnis: x = 4\nTipp: Willst du etwas anderes tun, tippst du auf „Abbrechen“ oder eine andere Rechenart. Mit dem Pfeil unten links nimmst du einen Schritt zurück.\nXP: 10\n\n### App-Aufgabe: Halb – du entscheidest selbst\nLöse $3x + 4 = 19$. Wähle **−** und zieh die Kugel der **4** nach rechts – aus „19 − 4“ wird nach dem Loslassen gleich 15. Dann wählst du **:** und ziehst die **3** hinüber.\n```vorlage\nführung: halb\nstart: 3x + 4 = 19\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nTipp: Die gelb blinkenden Stellen rechnet die App für dich aus.\nXP: 10\n\n### App-Aufgabe: Frei – du koppelst, rechnest und fasst selbst zusammen\nLöse $5x = 2x + 12$.\n1. Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.\n2. Wähle **−** und zieh die Kugel „2x“ nach links hinter die 5x.\n3. „2x“ ist in der neuen Zeile noch gekoppelt. Zieh die Kugel der **5** auf die Kugel „2x“ – die Kugel umfasst jetzt „5x − 2x“. Tippe sie an, dann **Zusammenfassen …** und tippe „3x“ in das Eingabefeld.\n4. Wähle **:** und zieh die **3** nach rechts – 12 : 3 wird zu 4.\n```vorlage\nführung: frei\nstart: 5x = 2x + 12\ngesucht: x\n```\nPrüfung: ergebnis: x = 4\nTipp: Wo du loslässt, entscheidet, wohin der Teil kommt; ziehst du bei · und : ganz nach rechts, kommt mehr in die Klammer.\nXP: 10\n\n## Station: Handgriffe | Koppeln, vereinfachen, ausklammern\nStations-Deko: anhang:stift | links\nJetzt übst du die Handgriffe einzeln – alles mit den Kugeln.\n\n### App-Aufgabe: Einen Term hinüberziehen\nDie Rechenart **−** ist schon gewählt. Zieh die Kugel der **7** über das Gleichheitszeichen nach rechts.\n```vorlage\nführung: geführt\nstart: x + 7 = 10\n```\nEreignis: term-gezogen\nTipp: Aus „+ 7“ wird auf beiden Seiten „− 7“ – links hebt es sich weg. Das steht auch als Vermerk am Rand.\nXP: 5\n\n### App-Aufgabe: Selbst ziehen – die App prüft\nIn „frei“ wählst du die Rechenart selbst. Wähle **−** und zieh die Kugel der **3** nach rechts. Der grüne Haken zeigt, dass deine neue Zeile zur vorigen passt.\n```vorlage\nführung: frei\nstart: x + 3 = 10\n```\nEreignis: zeile-richtig\nTipp: Wählst du die falsche Rechenart, erscheint ein Kreuz – mit dem Pfeil unten links nimmst du den Schritt zurück.\nXP: 5\n\n### App-Aufgabe: Wurzel ziehen\nLöse $x^2 = 49$. Wähle **√**, tippe die Kugeln beider Seiten an und dann **Übernehmen**. Die App rechnet √49 = 7 aus – und erinnert dich daran, dass dabei eine Lösung verloren geht: Auch (−7)² ist 49.\n```vorlage\nführung: halb\nstart: x^2 = 49\n```\nEreignis: operation\nTipp: Was unter die Wurzel kommt, wählst du durch Antippen; noch einmal tippen nimmt mehr dazu.\nXP: 5\n\n### App-Aufgabe: Koppeln und zusammenfassen\nLinks steht „+ 2 − 2“. Zieh die Kugel der einen 2 auf die Kugel der anderen – sie koppeln zu „2 − 2“. Tippe die gekoppelte Kugel an und dann auf **Zusammenfassen**.\n```vorlage\nführung: halb\nstart: x + 2 - 2 = 5 - 2\n```\nEreignis: zusammengefasst\nTipp: Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.\nXP: 5\n\n### App-Aufgabe: Klammer auflösen\nLöse $2(x + 3) = 16$. Zieh die Kugel der **2** auf eine Kugel in der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann **Vereinfachen**: Die App multipliziert aus. Danach wie gewohnt.\n```vorlage\nführung: halb\nstart: 2(x + 3) = 16\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nTipp: Der Knopf „Vereinfachen“ erscheint, sobald in deiner Kopplung eine Klammer steckt.\nXP: 10\n\n### App-Aufgabe: Ausklammern\nLöse $3x + 6 = 21$. Kopple **3x** und **6** (Kugel der 6 auf die Kugel der 3), tippe die Kugel an und dann **Ausklammern** – die App klammert die 3 aus. Danach teilst du durch 3.\n```vorlage\nführung: halb\nstart: 3x + 6 = 21\ngesucht: x\n```\nPrüfung: ergebnis: x = 5\nXP: 10\n\n### App-Aufgabe: Ausklammern – du wählst den Faktor\nLinks steht $2ab + 4a$. Kopple die beiden Summanden (Kugel der 4 auf die Kugel der 2) und tippe auf **Ausklammern**. Jetzt wird die Kopplung grau und ihre Teile erscheinen als einzelne Kugeln: Zieh die **2** auf das **a** daneben – das gibt „2a“. Tippe **OK**.\n```vorlage\nführung: halb\nstart: 2ab + 4a = 12\n```\nEreignis: zusammengefasst\nTipp: Was du ausklammerst, muss in jedem Summanden stecken – sonst meldet sich die App.\nXP: 10\n\n## Station: Physik | Gegeben, gesucht, Formel\nStations-Deko: anhang:stift | rechts\nBei Sachaufgaben notierst du zuerst, was **gegeben** und was **gesucht** ist. Dann wählst du eine **Formel**, stellst sie um und setzt die Werte ein.\n\n### App-Aufgabe: Gegeben und gesucht notieren\nEin Radfahrer fährt 120 m in 8 s. Tippe bei „Gegeben“ auf **+**: Die App zeigt eine Liste mit Vorschlägen aus dem Text. Wähle **s = 120 m** und **t = 8 s**.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\n```\nEreignis: gegeben-notiert\nAnzahl: 2\nTipp: Zu jeder Einheit schlägt die App passende Größen vor – zu „m“ zum Beispiel s für die Strecke oder h für die Höhe.\nXP: 5\n\n### App-Aufgabe: Eine Formel holen\nTippe bei „Formeln“ auf **Sammlung** und wähle die Formel für die Geschwindigkeit. Sie erscheint als erste Zeile im Rechenweg.\n```vorlage\nführung: geführt\nfach: Physik\njg: 8\n```\nEreignis: formel-gewaehlt\nXP: 5\n\n### App-Aufgabe: Geführt – vom Text zum Ergebnis\nEin Radfahrer fährt 120 m in 8 s. Wie schnell ist er?\n1. Wähle unter „Gegeben“ **s = 120 m** und **t = 8 s** aus der Liste.\n2. Tippe die Formel $v = \\frac{s}{t}$ an.\n3. **Werte einsetzen** pulsiert – tippe darauf. Die App rechnet 120 m : 8 s aus.\n```vorlage\nführung: geführt\nfach: Physik\ntext: Ein Radfahrer fährt 120 m in 8 s.\ngesucht: v in m/s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: v = 15 m/s; gegeben: 2\nXP: 15\n\n### App-Aufgabe: Halb – umstellen und ausrechnen\nEin Zug fährt mit 25 m/s. Wie lange braucht er für 400 m? Die Größen sind schon notiert.\n1. Tippe die Formel an. Wähle **·** und zieh die Kugel des **t** nach links – es entsteht „v · t = s“.\n2. Wähle **:** und zieh die Kugel des **v** nach rechts – jetzt steht „t = s/v“ da.\n3. Tippe auf **Werte einsetzen** – die App rechnet 400 m : 25 m/s aus.\n```vorlage\nführung: halb\nfach: Physik\ngegeben: v = 25 m/s; s = 400 m\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: t = 16 s\nTipp: Steht t rechts, tauschst du die Seiten mit dem Doppelpfeil unten.\nXP: 15\n\n### App-Aufgabe: Frei – selbst umstellen\nEin Auto fährt 3,5 s lang mit 20 m/s. Wie weit kommt es? Wähle unter „Gegeben“ die beiden Werte, tippe die Formel an, stelle sie mit **·** nach s um und setze die Werte ein.\n```vorlage\nführung: frei\nfach: Physik\ntext: Ein Auto fährt 3,5 s lang mit 20 m/s.\ngesucht: s in m\nformel: Geschwindigkeit :: v = s/t\n```\nPrüfung: ergebnis: s = 70 m\nTipp: Zieh mit **·** die Kugel des t nach links: „v · t = s“. Dann die Seiten tauschen und die Werte einsetzen.\nXP: 20\n\n## Station: Noch mehr | Einheiten und verbundene Formeln\nStations-Deko: anhang:stift | links\n\n### App-Aufgabe: Einheit umrechnen\nTippe die Kugel von **8 m/s** an, dann auf **Einheit** und wähle km/h.\n```vorlage\nführung: geführt\nfach: Physik\nstart: v = 8 m/s\n```\nEreignis: einheit-umgerechnet\nXP: 5\n\n### App-Aufgabe: Eine Formel in eine andere einsetzen\nTippe $F = m \\cdot a$ an. Tippe in der Zeile die Kugel des **a** an und dann **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.\n```vorlage\nführung: geführt\nfach: Physik\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nEreignis: formel-eingesetzt\nXP: 5\n\n### App-Aufgabe: Alles zusammen – die Kraft\nEin Auto (1200 kg) wird in 5 s um 10 m/s schneller. Welche Kraft wirkt? Setze wie eben die Formel für a ein, dann **Werte einsetzen** – die App rechnet aus. Rechne über **Einheit** in N um.\n```vorlage\nführung: geführt\nfach: Physik\ngegeben: m = 1200 kg; Δv = 10 m/s; Δt = 5 s\ngesucht: F in N\nformel: Kraft :: F = m*a\nformel: Beschleunigung :: a = Δv/Δt\nsammlung: aus\n```\nPrüfung: ergebnis: F = 2400 N\nTipp: Steht da „2400 kg·m/s²“, ist das dasselbe wie 2400 N – die Einheit rechnest du über „Einheit“ um.\nXP: 20\n\n### Quiz\n? Bei welcher Stufe fasst du „5x − 2x“ selbst zusammen und tippst das Ergebnis ein?\n[ ] geführt\n[ ] halb // bei „halb“ rechnet die App gleichartige Terme selbst aus\n[x] frei\n\n### Quiz\n? Was bedeutet der Vermerk „| : 3“ am Rand einer Zeile?\n[x] Beide Seiten wurden durch 3 geteilt.\n[ ] Die Zeile ist die dritte.\n[ ] Es fehlen noch 3 Schritte.\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"36\" fill=\"#e0e7ff\"/><rect x=\"26\" y=\"40\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"84\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#312e81\" stroke-width=\"5\"/><rect x=\"26\" y=\"128\" width=\"148\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#4f46e5\" stroke-width=\"6\"/><path d=\"M42 57h30M82 52v10M77 57h10M97 57h18M125 53h12M125 61h12M147 57h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M42 101h30M125 97h12M125 105h12M147 101h14\" stroke=\"#4f46e5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M52 145h14M125 141h12M125 149h12M147 145h8\" stroke=\"#0e7490\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M104 66c20 8 22 22 6 30\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"2 9\"/><circle cx=\"104\" cy=\"57\" r=\"9\" fill=\"#fde68a\" stroke=\"#f59e0b\" stroke-width=\"4\"/><\/svg>\nstift: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 300\"><path d=\"M40 0v120\" stroke=\"#a5b4fc\" stroke-width=\"3\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"110\" rx=\"4\" fill=\"#6366f1\"/><rect x=\"28\" y=\"120\" width=\"24\" height=\"18\" rx=\"4\" fill=\"#f9a8d4\"/><path d=\"M28 230h24l-12 34z\" fill=\"#fcd34d\"/><path d=\"M36 252h8l-4 12z\" fill=\"#312e81\"/><\/svg>\n"
 }
 </script>
 <style>
@@ -473,6 +473,7 @@ function parseTokens(T) {
   const expr = () => { const L = [term()]; while (isO('+') || isO('-')) { const o = T[i++].v, t = term(); L.push(o === '-' ? neg(t) : t); } return add(L); };
   const startsAtom = () => { const t = peek(); return t && (t.k === 'n' || t.k === 'v' || t.k === 'U' || t.k === 'f' || (t.k === 'o' && t.v === '(')); };
   const term = () => {
+    if (isO('-')) { i++; return neg(term()); } // „−20x“ ist −(20x), nicht (−20)·x
     let x = unary();
     for (;;) {
       if (isO('*')) { i++; x = mul([x, unary()]); }
@@ -752,10 +753,26 @@ const RW_CSS = `
 @keyframes rwcalc { 50% { background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
 .rw-stage .rw-eqn.calcin { animation: rwcalcin .45s ease-out; }
 @keyframes rwcalcin { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
+.rw-dd { position: absolute; z-index: 30; width: 260px; max-height: 330px; overflow: auto; background: var(--rcard); color: var(--rink); border: 1px solid var(--rline); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 6px; }
+.rw-dd .dh { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); padding: 4px 8px 6px; }
+.rw .rw-ddi { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: 15px -apple-system, system-ui, sans-serif; }
+.rw .rw-ddi:hover, .rw .rw-ddi:active { background: var(--rsoft, rgba(99,102,241,.1)); } .rw .rw-ddi small { margin-left: auto; color: var(--rink2); font-size: 12px; } .rw .rw-ddi.done { opacity: .4; } .rw .rw-ddi.more { color: var(--racc); font-weight: 600; }
+.rw-ddn { padding: 8px 10px; color: var(--rink2); font-size: 14px; }
+.rw-kb.pad { position: absolute; z-index: 25; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(340px, 94%); border-radius: 20px; padding: 12px 12px 10px; box-shadow: 0 16px 44px rgba(10, 12, 40, .35); border: 1px solid var(--rline); background: var(--rcard); }
+.rw-kb.pad .rw-keys { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rw-kb.pad .rw-k { min-height: 48px; border-radius: 14px; font-size: 19px; }
+.rw-kb.pad .rw-k.w2 { grid-column: span 2; }
+.rw-kb.pad .rw-kq { font-size: 15px; }
 .rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform .32s cubic-bezier(.5, 0, .3, 1), opacity .32s; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .rw .rw-gp.cpl { z-index: 7; box-shadow: 0 0 0 3px #fde68a, 0 8px 18px rgba(0,0,0,.3); transition: none; }
 .rw .rw-gp.cpl-tg { transform: translate(-50%, -50%) scale(1.22); box-shadow: 0 0 0 4px #fde68a, 0 0 18px 6px rgba(253, 230, 138, .75); }
 .rw .rw-gp.cpl-no { opacity: .45; }
+.rw .rw-gp.grey { opacity: .28; filter: grayscale(1); cursor: default; }
+.rw .rw-gp.sug { animation: rwsug 1.3s ease-in-out infinite; }
+@keyframes rwsug { 50% { box-shadow: 0 0 0 5px #fde68a, 0 0 16px 4px rgba(253, 230, 138, .8); } }
+.rw .rw-b.op.sug:not(.pulse) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb 1.3s ease-in-out infinite; }
+.rw .rw-b.sug:not(.op) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb 1.3s ease-in-out infinite; }
+@keyframes rwsugb { 50% { box-shadow: 0 0 0 5px #fde68a; } }
 .rw .rw-gp.merged { animation: rwmerge .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes rwmerge { 0% { transform: translate(-50%, -50%) scale(.3); } 60% { transform: translate(-50%, -50%) scale(1.18); box-shadow: 0 0 0 8px rgba(253, 230, 138, .7); } 100% { transform: translate(-50%, -50%) scale(1); } }
 .rw .rw-unl { position: absolute; transform: translateY(-50%); z-index: 6; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--rink); color: var(--rcard); display: inline-flex; align-items: center; gap: 6px; font: 650 14px -apple-system, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }
@@ -811,7 +828,7 @@ const gegHtml = g => `<span class="rw-eqn" style="font-size:17px;padding:0">${sy
 
 function openRechenweg(o = {}) {
   if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
-  const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'frei', manip = !readonly, FREI = guide === 'frei';
+  const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'halb', manip = !readonly, FREI = guide === 'frei', GEF = guide === 'gefuehrt';
   let view = o.view === 'voll' ? 'voll' : o.view === 'geteilt' ? 'geteilt' : 'fenster'; // voll: füllt das Element o.mount (probe-App „Rechenweg“)
   const ev = n => { if (!readonly) try { o.onEvent?.(n); } catch (e) { } };
   /* ----- Stand ----- */
@@ -903,16 +920,43 @@ function openRechenweg(o = {}) {
 
   /* ----- Zeichnen ----- */
   const taskFormeln = () => (cfg.formeln || []).map(f => { try { const m = String(f).split('::'); const eq = K.parseEq(m[m.length - 1]); return { name: m.length > 1 ? m[0].trim() : '', eq }; } catch (e) { return null; } }).filter(Boolean);
+  /* Größen nach Dimension der Einheit: [Basis, Zeichen, Name, Standardeinheit] */
+  const DIMS = [[{ m: 1 }, ['s', 'h', 'l', 'd', 'r'], 'Strecke', 'm'], [{ s: 1 }, ['t', 'T'], 'Zeit', 's'], [{ m: 1, s: -1 }, ['v'], 'Geschwindigkeit', 'm/s'], [{ m: 1, s: -2 }, ['a', 'g'], 'Beschleunigung', 'm/s²'],
+    [{ kg: 1 }, ['m'], 'Masse', 'kg'], [{ kg: 1, m: 1, s: -2 }, ['F'], 'Kraft', 'N'], [{ kg: 1, m: 2, s: -2 }, ['E', 'W'], 'Energie', 'J'], [{ kg: 1, m: 2, s: -3 }, ['P'], 'Leistung', 'W'], [{ kg: 1, m: -1, s: -2 }, ['p'], 'Druck', 'Pa'],
+    [{ kg: 1, m: -3 }, ['ρ'], 'Dichte', 'kg/m³'], [{ m: 3 }, ['V'], 'Volumen', 'm³'], [{ m: 2 }, ['A'], 'Fläche', 'm²'], [{ s: -1 }, ['f'], 'Frequenz', 'Hz'], [{ A: 1 }, ['I'], 'Stromstärke', 'A'],
+    [{ kg: 1, m: 2, s: -3, A: -1 }, ['U'], 'Spannung', 'V'], [{ kg: 1, m: 2, s: -3, A: -2 }, ['R'], 'Widerstand', 'Ω'], [{ A: 1, s: 1 }, ['Q'], 'Ladung', 'C'], [{ K: 1 }, ['T', 'ϑ'], 'Temperatur', 'K']];
+  const WORDS = { Geschwindigkeit: /schnell|geschwindigkeit|tempo/i, Strecke: /weit|strecke|weg\b|entfernung|höhe|lang\b|länge/i, Zeit: /lange|dauer|zeit|wann/i, Beschleunigung: /beschleunig/i, Kraft: /kraft/i, Masse: /masse|schwer/i, Energie: /energie|arbeit/i, Leistung: /leistung/i, Druck: /druck/i, Dichte: /dichte/i };
+  const dimOf = u => { try { const b = K.unitBase(K.parseUnit(u).f).b; return DIMS.find(d => Object.keys(b).every(k => (b[k] || 0) === (d[0][k] || 0))) || null; } catch (e) { return null; } };
+  /** Vorschläge für „Gegeben“: Werte aus dem Text mit passender Größe */
+  function gegList() { const out = []; for (const sg of suggestions()) { const d = dimOf(sg.u), syms = d ? d[1] : []; syms.forEach((sy, i) => { if (!S.geg.some(g => g.s === sy)) out.push({ s: sy, v: sg.v, u: sg.u, main: i === 0, name: d[2] }); }); } return out.sort((a, b) => b.main - a.main).slice(0, 10); }
+  /** Vorschläge für „Gesucht“: Größen aus Formeln/Gleichung und Text, mit der verlangten Einheit */
+  function gesList() {
+    const t = String(o.text || ''), want = (t.match(/\bin\s+([A-Za-zµΩ°/²³]+)\s*(?:an|\?|\.|$)/) || [])[1], wd = want && K.parseUnit(want) ? dimOf(want) : null, out = [], add = (s2, u, why) => { if (out.some(x => x.s === s2 && x.u === u) || S.ges.some(g => g.s === s2) || S.geg.some(g => g.s === s2)) return; out.push({ s: s2, u, why }); };
+    if (wd) wd[1].forEach(sy => add(sy, K.unitText(K.parseUnit(want).f), wd[2]));
+    for (const d of DIMS) if (WORDS[d[2]] && WORDS[d[2]].test(t)) d[1].slice(0, 1).forEach(sy => add(sy, wd && wd === d ? K.unitText(K.parseUnit(want).f) : d[3], d[2]));
+    const vs = new Set(); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => vs.add(v))); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => vs.add(v)); });
+    for (const v of vs) { const d = DIMS.find(x => x[1].includes(v)); add(v, d ? d[3] : '', d ? d[2] : ''); }
+    return out.slice(0, 10);
+  }
+  /** kleine Liste direkt unter einer Pille */
+  function dropdown(anchor, title, items, onPick, more) {
+    closePop(); const r = anchor.getBoundingClientRect(), er = el.getBoundingClientRect(); popEl = document.createElement('div'); popEl.className = 'rw-dd';
+    popEl.innerHTML = `<div class="dh">${esc(title)}</div>${items.length ? items.map((it, i) => `<button class="rw-ddi" data-i="${i}">${it}</button>`).join('') : '<div class="rw-ddn">Keine Vorschläge.</div>'}${more ? `<button class="rw-ddi more" data-more="1">${esc(more)}</button>` : ''}`;
+    popEl.style.left = Math.max(6, Math.min(r.left - er.left, er.width - 270)) + 'px'; popEl.style.top = (r.bottom - er.top + 6) + 'px'; el.appendChild(popEl);
+    popEl.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { onPick(+b.dataset.i, b); return; } if (e.target.closest('[data-more]')) { closePop(); more && onPick(-1); } });
+    setTimeout(() => { const off = e => { if (popEl && !popEl.contains(e.target) && !anchor.contains(e.target)) { closePop(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+  }
   function suggestions() { // Zahlen mit Einheit aus dem Aufgabentext (nur mit Führung)
-    if (!manip || FREI || !o.text) return []; const out = [], seen = new Set(S.geg.map(g => g.v + '|' + g.u));
-    for (const m of String(o.text).matchAll(/(\d+(?:[.,]\d+)?)\s*([A-Za-zµΩ°%][A-Za-zµΩ/²³^0-9·*]*)?/g)) { let u = m[2] || ''; while (u && !K.parseUnit(u)) u = u.slice(0, -1); if (!u) continue; const v = m[1].replace('.', ','), key = v + '|' + K.unitText(K.parseUnit(u).f); if (seen.has(key)) continue; seen.add(key); out.push({ v, u: K.unitText(K.parseUnit(u).f) }); if (out.length >= 6) break; }
+    if (!manip || !o.text) return []; const out = [], seen = new Set(S.geg.map(g => g.v + '|' + g.u));
+    for (const m of String(o.text).matchAll(/(\d+(?:[.,]\d+)?)\s*([A-Za-zµΩ°%][A-Za-zµΩ/²³^0-9·*]*)?/g)) { let u = m[2] || ''; while (u && !K.parseUnit(u)) u = u.slice(0, -1); if (!u) continue; const v = m[1].replace('.', ','), key = v + '|' + K.unitText(K.parseUnit(u).f); if (seen.has(key)) continue; seen.add(key); out.push({ v, u: K.unitText(K.parseUnit(u).f) }); if (out.length >= 8) break; }
     return out;
   }
   function draw() {
+    applySug();
     const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
     let h = '';
     const showGG = S.geg.length || S.ges.length || !readonly;
-    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}${suggestions().map(s => `<button class="rw-chip sug" data-sug="${esc(s.v)}|${esc(s.u)}">${esc(s.v)} ${esc(s.u)}</button>`).join('')}</div></div>
+    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>
       <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
     if (!readonly) h += `<div class="rw-sec rw-fo"><div class="rw-lab">Formeln</div><div class="rw-chips">${TF.map((f, i) => `<button class="rw-chip fo" data-tf="${i}" title="${esc(f.name)}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span></button>`).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic('book')} Sammlung</button>`}</div></div>`;
     h += `<div class="rw-sec"><div class="rw-lab">Rechenweg</div><div class="rw-lines">`;
@@ -921,9 +965,9 @@ function openRechenweg(o = {}) {
       const eq = eqOf(L), act = A && L.id === A.id, st = feedback ? L.st : null;
       const shown = act && draft ? draft : act && calcShow && calcShow.id === L.id ? calcShow.eq : eq, eqh = shown ? K.eqHtml(shown, { dec: dec || undefined }) : '<i>?</i>', stIc = st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : '';
       if (act) { const zi = ZOOMS.indexOf(pref.zoom);
-        h += `<div class="rw-line act${manip ? ' manip' : ''}${manip && FREI ? ' frei' : ''}${manip && pref.sticks ? ' sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
-          <span class="rw-zm">${manip ? `<button class="rw-zb${pref.sticks ? ' on' : ''}" data-z="sticks" title="Stäbe mit Griffen ein- oder ausblenden" aria-pressed="${pref.sticks}">Stäbe</button>` : ''}${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
-          ${FREI && manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
+        h += `<div class="rw-line act${manip ? ' manip' : ''}${manip ? ' frei sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
+          <span class="rw-zm">${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
+          ${manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
       h += `<div class="rw-line" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eqh}</div>
         <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
     });
@@ -931,7 +975,7 @@ function openRechenweg(o = {}) {
     const top = body.scrollTop; body.innerHTML = h; body.scrollTop = top;
     if (A && manip) for (const p of usel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('usel'); }
     if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
-    layoutAct(); if (FREI && usel.length) showPrev(unaryEq(), null);
+    layoutAct(); if (usel.length) showPrev(unaryEq(), null);
     drawTools();
   }
   /* Bewegliche Teile einer Seite: Summanden; sonst Faktoren, Zähler/Nenner (bzw. deren Faktoren). kids: Teile eines Summanden (nur zum Auswählen) */
@@ -956,14 +1000,17 @@ function openRechenweg(o = {}) {
     let fs = BASE * pref.zoom; eqn.style.fontSize = fs + 'px';
     for (let i = 0; i < 12 && eqn.scrollWidth > eqn.clientWidth + 1 && fs > BASE; i++) { fs = Math.max(BASE, fs * .9); eqn.style.fontSize = fs + 'px'; }
     stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
-    const A = actLine(), eq = draft || eqOf(A); if (!eq || !manip || !pref.sticks) return;
+    const A = actLine(), eq = draft || eqOf(A); if (!eq || !manip) return;
     const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = []; let kids = [];
     { // Griffe: einzelne Teile (in „frei“ jedes Element) und gekoppelte Gruppen; eine geöffnete Gruppe zeigt ihre Teile gestrichelt
       freiHandles(eq).forEach(h => units.push({ key: h.key, s: h.s, node: h.node, el: h.el, gi: h.gi, kids: h.kids || [] })); units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
       const og = units.find(u => u.gi != null && u.gi === openG);
-      if (og) kids = gAtoms(eq, groups[openG]).map(p => ({ key: pkey(og.s, p), s: og.s, node: K.getAt(eq[og.s], p), el: [pkey(og.s, p)], col: og.col, kid: 1, nodrag: 1 }));
-      else if (!FREI) { // ausgewählter Summand: seine Teile als zweite Ebene (zum Herausziehen eines Faktors)
-        const open = units.find(u => u.gi == null && u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))); kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : []; }
+      if (factorM) { // Ausklammern: Kopplung grau, ihre Elemente als einzelne Kugeln, gewählter Faktor als eine Kugel
+        units.forEach(u => { u.grey = 1; u.nodrag = 1; }); const s2 = factorM.s, P = [...factorM.picked];
+        kids = factorM.atoms.filter(p => !factorM.picked.has(p.join('.'))).map(p => ({ key: pkey(s2, p), s: s2, node: K.getAt(eq[s2], p), el: [pkey(s2, p)], col: '#64748b', kid: 1 }));
+        if (P.length) { const ps = P.map(k => k.split('.').map(Number)); kids.push({ key: 'fac', s: s2, node: ps.length === 1 ? K.getAt(eq[s2], ps[0]) : K.mul(ps.map(p => K.getAt(eq[s2], p))), el: ps.map(p => pkey(s2, p)), col: '#d97706', kid: 1, fac: 1 }); }
+      }
+      else if (og) kids = gAtoms(eq, groups[openG]).map(p => ({ key: pkey(og.s, p), s: og.s, node: K.getAt(eq[og.s], p), el: [pkey(og.s, p)], col: og.col, kid: 1, nodrag: 1 }));
     }
     const geom = L => L.map(u => { const els = (u.el || [u.key]).map(k => nodeEl(stage, k)).filter(Boolean); if (!els.length) return null; const R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), rr = Math.max(...R.map(r => r.right)), bt = Math.max(...R.map(r => r.bottom));
       return { ...u, x: (l + rr) / 2 - sb.left, l: l - sb.left, w: rr - l, b: bt - sb.top }; }).filter(Boolean);
@@ -973,9 +1020,9 @@ function openRechenweg(o = {}) {
     const all = [...G, ...GK];
     // Griffe erst bauen und messen, dann so legen, dass sie sich nie berühren
     for (const g of all) {
-      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) || (g.gi != null && g.gi === openG) ? ' sel' : '') + (g.nodrag ? ' nodrag' : ''); b.dataset.gp = g.key; b.dataset.col = g.kid ? mixCol(g.col) : g.col;
+      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) || (g.gi != null && g.gi === openG) ? ' sel' : '') + (g.nodrag ? ' nodrag' : '') + (g.grey ? ' grey' : '') + (g.fac ? ' fac' : '') + (sugKey && g.key === sugKey ? ' sug' : ''); b.dataset.gp = g.key; b.dataset.col = g.kid && !g.fac ? mixCol(g.col) : g.col;
       let t = K.toText(g.node); if (t.length > 6) t = t.slice(0, 5) + '…'; b.textContent = t; b.title = K.toText(g.node);
-      const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:0;top:0;visibility:hidden;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
+      const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:0;top:0;visibility:hidden;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid && !g.fac ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
       stage.appendChild(b); g.btn = b;
     }
     all.forEach(g => { g.gw = Math.max(g.btn.offsetWidth, g.kid ? d * .82 : d); });
@@ -995,7 +1042,7 @@ function openRechenweg(o = {}) {
         g.gx = best.gx; g.row = rows0 + best.r; P.push({ gx: g.gx, r: g.row, gw: g.gw }); });
       return Math.max(1, ...L.map(g => g.row - rows0 + 1)); };
     const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
-    const unl = openG >= 0 ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
+    const unl = openG >= 0 && !factorM ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
     const H = rowY(nKid + nTop - 1 + unl) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rw-stk'); svg.setAttribute('width', stage.clientWidth); svg.setAttribute('height', stage.clientHeight + 4);
     for (const g of all) {
@@ -1007,7 +1054,7 @@ function openRechenweg(o = {}) {
       const b = g.btn; b.dataset.len = Math.round(gy - g.b); b.dataset.ax = g.x; b.dataset.ay = g.b + 2; b.style.left = g.gx + 'px'; b.style.top = gy + 'px'; b.style.visibility = '';
     }
     stage.insertBefore(svg, stage.firstChild); svg.setAttribute('height', stage.scrollHeight);
-    if (openG >= 0) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
+    if (openG >= 0 && !factorM) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
   }
   const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
   const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (!a) return; const r = a.getBoundingClientRect(), br = body.getBoundingClientRect();
@@ -1016,35 +1063,37 @@ function openRechenweg(o = {}) {
     el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
     if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
     const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
-    if (manip && eq && FREI) {
-      const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']];
-      h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
+    if (manip && eq && factorM) { // Ausklammern: Faktor koppeln, dann OK
+      h += `<span class="rw-hint">Kopple die Teile, die du ausklammern willst (Kugel auf Kugel) – eine einzelne Kugel tippst du an.</span>`;
+      h += `<button class="rw-b good" data-a="factok"${factorM.picked.size ? '' : ' disabled'}>${ic('check')} OK</button><button class="rw-b" data-a="factx">${ic('x')} Abbrechen</button>`;
+    } else if (manip && eq) {
+      const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
+      h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
-        if (fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
+        if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b" data-a="fx">${ic('x')} Abbrechen</button>`;
-        h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh einen Griff an die Stelle, wo er hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
-      } else if (sel.length) h += `<button class="rw-b pri" data-a="combine">${ic('sum')} Zusammenfassen</button>`;
-      if (FREI && manip && !fop && !sel.length && pref.sticks && A) h += `<span class="rw-hint">Kugel auf eine Kugel derselben Seite ziehen koppelt beide. Zum Verschieben erst eine Rechenart wählen.</span>`;
-    }
-    if (manip && eq && !FREI) {
-      const selVar = sel.length === 1 ? nodeAt(eq, sel[0]) : null;
-      if (sel.length) {
-        h += `<button class="rw-b pri" data-a="combine">${ic('sum')} ${guide === 'gefuehrt' ? 'Vereinfachen' : 'Zusammenfassen'}</button>`;
+        h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh eine Kugel an die Stelle, wo sie hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
+      } else if (sel.length) {
+        const T = selTarget(eq), x = T && T.target, many = sel.length > 1 || openG >= 0;
+        if (x && !FREI && canExpand(x)) h += `<button class="rw-b pri" data-a="expand">${ic('sum')} Vereinfachen</button>`;
+        else if (x && !FREI && foldsTo(x)) h += `<button class="rw-b pri" data-a="fold">${ic('sum')} Zusammenfassen</button>`;
+        else if (x && !FREI && factorOf(x)) h += `<button class="rw-b pri" data-a="factor">${ic('sum')} Ausklammern</button>`;
+        else if (x && (many || FREI) && !atomic(x)) h += `<button class="rw-b pri" data-a="combine">${ic('sum')} Zusammenfassen …</button>`;
+        const selVar = sel.length === 1 ? nodeAt(eq, sel[0]) : null;
         if (selVar && selVar.t === 'v' && replacements(selVar.n, A).length) h += `<button class="rw-b" data-a="replace">${ic('arrow')} Ersetzen</button>`;
-        if (sel.length === 1 && qtyPath(eq, sel[0])) h += `<button class="rw-b" data-a="unit">${ic('unit')} Einheit</button>`;
+        if (sel.length === 1 && qtyPath(eq, sel[0])) h += `<button class="rw-b${sg && sg.btn === 'unit' ? ' sug' : ''}" data-a="unit">${ic('unit')} Einheit</button>`;
       } else {
-        h += ['+', '-', '*', ':'].map(op => `<button class="rw-b op" data-op="${op}" title="Auf beiden Seiten">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</button>`).join('') + `<button class="rw-b op" data-op="sq" title="Beide Seiten quadrieren">x²</button><button class="rw-b op" data-op="sqrt" title="Auf beiden Seiten die Wurzel ziehen">√</button>`;
-        if (guide === 'gefuehrt') h += `<button class="rw-b" data-a="combine">${ic('sum')} Vereinfachen</button>`;
-        if (S.geg.some(g => K.varsOf(eq.l).concat(K.varsOf(eq.r)).includes(g.s))) h += `<button class="rw-b" data-a="werte">Werte einsetzen</button>`;
+        if (S.geg.some(g => K.varsOf(eq.l).concat(K.varsOf(eq.r)).includes(g.s))) h += `<button class="rw-b${sg && sg.btn === 'werte' ? ' sug' : ''}" data-a="werte">Werte einsetzen</button>`;
         h += `<button class="rw-b" data-a="swap" title="Seiten tauschen">${ic('swap')}</button>`;
+        if (A) h += `<span class="rw-hint">${sg && sg.say ? esc(sg.say) : 'Kugel auf eine Kugel derselben Seite ziehen koppelt beide. Zum Verschieben erst eine Rechenart wählen.'}</span>`;
       }
     }
     h += `<span class="rw-gap"></span>`;
     const res = eq ? K.resultOf(eq) : null;
     if (res && o.onResult && (!S.ges.length || S.ges.some(g => g.s === res.name))) h += `<button class="rw-b good" data-a="result">${ic('check')} Ergebnis übernehmen</button>`;
     if (A && FREI && !fop) h += `<button class="rw-b${manip ? '' : ' pri'}" data-a="next">${ic('pen')} Nächste Zeile</button>`;
-    if (!fop) h += `<button class="rw-b${S.lines.length && manip ? '' : !A ? ' pri' : ''}" data-a="new">${ic('plus')} ${S.lines.length ? 'Gleichung' : 'Gleichung schreiben'}</button>`;
+    if (!fop && !factorM) h += `<button class="rw-b${S.lines.length && manip ? '' : !A ? ' pri' : ''}" data-a="new">${ic('plus')} ${S.lines.length ? 'Gleichung' : 'Gleichung schreiben'}</button>`;
     tools.innerHTML = h;
   }
   /* ----- „frei“: Ablagestellen, neue Gleichung bauen, Vorschau ----- */
@@ -1071,7 +1120,7 @@ function openRechenweg(o = {}) {
   }
   const pre = (a, b) => a.length <= b.length && a.every((v, i) => v === b[i]);
   /** Grund-Griffe: in „frei“ jedes Element, sonst die Teile (Summanden, Faktoren, Zähler/Nenner) */
-  const baseUnits = eq => FREI ? ['l', 'r'].flatMap(s2 => atomsOf(eq[s2]).map(p => ({ s: s2, p, kids: [] }))) : ['l', 'r'].flatMap(s2 => unitsOf(eq, s2).map(u => ({ s: s2, p: u.p, kids: u.kids })));
+  const baseUnits = eq => ['l', 'r'].flatMap(s2 => atomsOf(eq[s2]).map(p => ({ s: s2, p, kids: [] })));
   const covers = (g, s2, p) => g.s === s2 && pre(g.pp, p) && (!g.idx || (p.length > g.pp.length && g.idx.includes(p[g.pp.length])));
   const gAtoms = (eq, g) => baseUnits(eq).filter(b => covers(g, b.s, b.p)).map(b => b.p);
   const gNode = (eq, g) => { const par = K.getAt(eq[g.s], g.pp); if (!g.idx) return par; const L = g.idx.map(i => par.a[i]); return L.length === 1 ? L[0] : par.t === '+' ? K.add(L) : K.mul(L); };
@@ -1089,7 +1138,7 @@ function openRechenweg(o = {}) {
     if (new Set(hs.map(h => h.s)).size > 1) { if (!dry) say('Koppeln geht nur auf einer Seite des „=“.'); return false; }
     const s2 = hs[0].s, atoms = hs.flatMap(h => h.atoms); let lca = atoms[0].slice(); for (const a of atoms) { let i = 0; while (i < lca.length && i < a.length && lca[i] === a[i]) i++; lca = lca.slice(0, i); }
     let node = K.getAt(eq[s2], lca), g;
-    if ((node.t === '+' || (node.t === '*' && !node.q)) && atoms.every(a => a.length > lca.length)) { const idx = [...new Set(atoms.map(a => a[lca.length]))].sort((a, b) => a - b); g = { s: s2, pp: lca, idx: idx.length === node.a.length ? null : idx }; }
+    if ((node.t === '+' || (node.t === '*' && !node.q)) && atoms.every(a => a.length > lca.length)) { const ix = atoms.map(a => a[lca.length]), lo = Math.min(...ix), hi = Math.max(...ix), idx = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k); g = { s: s2, pp: lca, idx: idx.length === node.a.length ? null : idx }; }
     else g = { s: s2, pp: lca, idx: null };
     if (dry) return g;
     const mine = gAtoms(eq, g).map(a => a.join('.'));
@@ -1187,7 +1236,7 @@ function openRechenweg(o = {}) {
   /** Zeiger für „frei“ mit gewählter Operation: ziehen (+ − · :) oder antippen (² √) */
   let fd = null;
   function freiDown(e, src) {
-    if (calcShow) calcEnd();
+    if (calcShow) { calcEnd(); if (src.grip) { const k = src.grip.dataset.gp; src = { ...src, grip: body.querySelector(`.rw-line.act .rw-gp[data-gp="${k}"]`) }; if (!src.grip) return; } } // Animation beenden: Griffe sind danach neu gezeichnet
     const A = actLine(), base = draft || eqOf(A); if (!base) return;
     if (!src.chip) { const h = src.key && /^g\d+$/.test(src.key) ? freiHandles(base).find(x => x.key === src.key) : src.key ? handleOf(base, src.key) : null; if (!h) return; src = { ...src, key: h.key, h }; }
     if (fd) return;
@@ -1234,7 +1283,7 @@ function openRechenweg(o = {}) {
     g.style.left = x + 'px'; g.style.top = y + 'px';
     if (fd.path) fd.path.setAttribute('d', `M${g.dataset.ax} ${g.dataset.ay} L${x} ${y - hh}`);
     // Ziel: eine andere Kugel derselben Seite unter der gezogenen
-    let tg = null; for (const o of st.querySelectorAll('.rw-gp')) { if (o === g || o.classList.contains('nodrag')) continue; const r = o.getBoundingClientRect(); if (cx > r.left - 6 && cx < r.right + 6 && cy > r.top - 6 && cy < r.bottom + 6) { tg = o; break; } }
+    let tg = null, bd = 1e9; for (const o of st.querySelectorAll('.rw-gp')) { if (o === g || o.classList.contains('nodrag')) continue; const r = o.getBoundingClientRect(); if (cx > r.left - 6 && cx < r.right + 6 && cy > r.top - 6 && cy < r.bottom + 6) { const dd = Math.hypot(cx - (r.left + r.right) / 2, cy - (r.top + r.bottom) / 2); if (dd < bd) { bd = dd; tg = o; } } }
     let ok = null; if (tg) { const gr = couple(fd.base, [fd.h.key, tg.dataset.gp], true); if (gr) ok = gr; }
     st.querySelectorAll('.rw-gp.cpl-tg, .rw-gp.cpl-no').forEach(o => o.classList.remove('cpl-tg', 'cpl-no'));
     fd.cplTo = ok ? tg.dataset.gp : null;
@@ -1298,29 +1347,52 @@ function openRechenweg(o = {}) {
     return first || 'unklar';
   }
   /* Triviale Rechnungen mit Zahlen (+ − · :) ausrechnen → { eq, paths: [vorher markierte Stellen] } oder null */
-  const isC = x => x.t === 'n' || (x.t === 'neg' && isC(x.x)) || (x.t === '+' && x.a.every(isC)) || (x.t === '*' && !x.q && x.a.every(isC)) || (x.t === '/' && isC(x.n) && isC(x.d));
-  const hasOp = x => x.t === '+' || (x.t === '*' && !x.q) || (x.t === 'neg' ? hasOp(x.x) : x.t === '/' ? hasOp(x.n) || hasOp(x.d) : false);
+  /* Zahlen (auch mit Einheiten) und – außer in „frei“ – gleichartige Terme (5x − 25x, 72x² + 3x²) */
+  const isC = x => x.t === 'n' || x.t === 'U' || (x.t === 'neg' && isC(x.x)) || (x.t === 'sqrt' && isC(x.x)) || (x.t === '^' && isC(x.b) && isC(x.e)) || (x.t === '+' && x.a.every(isC)) || (x.t === '*' && x.a.every(isC)) || (x.t === '/' && isC(x.n) && isC(x.d));
+  const hasOp = x => x.t === '+' || x.t === 'sqrt' || x.t === '^' || (x.t === '*' && !x.q && !(x.a.length === 2 && x.a[0].t === 'n' && x.a[1].t === 'U')) || (x.t === 'neg' ? hasOp(x.x) : x.t === '/' ? true : false); /* 8/2 → 4; ein Bruch, der keine ganze Zahl ergibt (6/8), bleibt (siehe fracNN) */
   const intLike = x => x.t === 'n' || (x.t === 'neg' && x.x.t === 'n');
-  function foldC(x, p, marks) {
-    if (isC(x)) { if (x.t === 'n' || (x.t === 'neg' && x.x.t === 'n')) return x; let v; try { v = K.simplify(x); } catch (e) { return x; }
-      if (intLike(v) || hasOp(x)) { marks.push(p); return v; } return x; }
+  const fracNN = x => x.t === '/' && intLike(x.n) && intLike(x.d);
+  /** Monom → Schlüssel des Variablenteils ('' = Zahl) oder null; Einheiten zählen wie Zahlen nur mit gleicher Einheit */
+  function monoKey(x) {
+    switch (x.t) {
+      case 'n': return ''; case 'v': return x.n + '^1'; case 'neg': return monoKey(x.x);
+      case '^': return x.b.t === 'v' && x.e.t === 'n' ? x.b.n + '^' + K.toText(x.e) : null;
+      case 'U': return '[' + K.unitText(x.f) + ']';
+      case '*': { const ks = []; for (const f of x.a) { const k = monoKey(f); if (k == null) return null; if (k) ks.push(k); } return ks.sort().join('·'); }
+      case '/': return isC(x.d) && !K.hasUnits(x.d) ? monoKey(x.n) : null;
+    }
+    return null;
+  }
+  const isMono = x => monoKey(x) != null;
+  function foldC(x, p, marks, like) {
+    if (isC(x)) { if (intLike(x) || !hasOp(x)) return x; let v; try { v = normNeg(simp(x)); } catch (e) { return x; }
+      if (intLike(v) || hasOp(x) && !fracNN(x)) { marks.push(p); return v; } return x; }
     if (x.t === '+' || (x.t === '*' && !x.q)) {
-      let a = x.a.map((y, i) => foldC(y, [...p, i], marks)); const ci = a.map((y, i) => (isC(y) ? i : -1)).filter(i => i >= 0);
-      if (ci.length >= 2) { const C = x.t === '+' ? K.add(ci.map(i => a[i])) : K.mul(ci.map(i => a[i])); let v; try { v = K.simplify(C); } catch (e) { v = null; }
-        if (v) { ci.forEach(i => marks.push([...p, i])); const neu = []; a.forEach((y, i) => { if (i === ci[0]) neu.push(v); else if (!ci.includes(i)) neu.push(y); }); a = neu; } }
-      a = a.filter(y => !(a.length > 1 && (x.t === '+' ? K.isZero(y) : y.t === 'n' && K.toText(y) === '1')));
+      let a = x.a.map((y, i) => foldC(y, [...p, i], marks, like));
+      // Zahlen zusammenfassen (Summe: auch gleichartige Terme)
+      const groupsBy = new Map(); a.forEach((y, i) => { const k = x.t === '+' ? (like ? monoKey(y) : (isC(y) ? '' : null)) : (isC(y) ? '' : null); if (k == null) return; if (!groupsBy.has(k)) groupsBy.set(k, []); groupsBy.get(k).push(i); });
+      for (const [, ci] of groupsBy) { if (ci.length < 2) continue; const C = x.t === '+' ? K.add(ci.map(i => a[i])) : K.mul(ci.map(i => a[i])); let v; try { v = normNeg(simp(C)); } catch (e) { v = null; }
+        if (v && (x.t === '*' || isMono(v) || isC(v))) { ci.forEach(i => marks.push([...p, i])); a = a.map((y, i) => (i === ci[0] ? v : ci.includes(i) ? null : y)); } }
+      a = a.filter(Boolean); a = a.filter(y => !(a.length > 1 && (x.t === '+' ? K.isZero(y) : y.t === 'n' && K.toText(y) === '1')));
+      if (x.t === '*' && like && a.length > 1 && a.every(isMono) && a.filter(y => !isC(y)).length === 1) { // 3·4x → 12x (Exponent bleibt)
+        const C = K.mul(a); let v; try { v = normNeg(simp(C)); } catch (e) { v = null; } if (v && isMono(v)) { marks.push(p); return v; } }
       return a.length === 1 ? a[0] : x.t === '+' ? K.add(a) : K.mul(a);
     }
-    if (x.t === 'neg') { const y = foldC(x.x, [...p, 0], marks); return y === x.x ? x : { t: 'neg', x: y }; }
-    if (x.t === '/') { const n = foldC(x.n, [...p, 0], marks), d = foldC(x.d, [...p, 1], marks); return n === x.n && d === x.d ? x : K.frac(n, d, x.inl); }
+    if (x.t === 'neg') { const y = foldC(x.x, [...p, 0], marks, like); return y === x.x ? x : { t: 'neg', x: y }; }
+    if (x.t === 'sqrt' && like && x.x.t === '^' && x.x.b.t === 'v' && x.x.e.t === 'n' && K.toText(x.x.e) === '2') { marks.push(p); return x.x.b; } // √(x²) → x (Schulmathematik: positive Lösung)
+    if (x.t === '/') { const n = foldC(x.n, [...p, 0], marks, like), d = foldC(x.d, [...p, 1], marks, like);
+      if (like && isC(d) && !K.hasUnits(d) && isMono(n) && !isC(n)) { let v; try { v = normNeg(simp(K.frac(n, d))); } catch (e) { v = null; } if (v && isMono(v) && v.t !== '/') { marks.push(p); return v; } } // 15x/5 → 3x
+      return n === x.n && d === x.d ? x : K.frac(n, d, x.inl); }
     return x;
   }
-  function foldEq(eq) { const m = []; const l = foldC(eq.l, ['l'], m), r = foldC(eq.r, ['r'], m); return m.length ? { eq: K.EQ(l, r), paths: m.map(q => q.join('.')) } : null; }
-  let calcShow = null, calcT = 0; // { id, eq (vorher), paths }
+  /** (−20)·x → −20x */
+  const normNeg = v => { if (v && v.t === '*' && !v.q && v.a[0].t === 'neg' && v.a[0].x.t === 'n') return { t: 'neg', x: K.mul([v.a[0].x, ...v.a.slice(1)]) }; if (v && v.t === '*' && !v.q && v.a[0].t === 'n' && v.a[0].r.p < 0n) return { t: 'neg', x: K.mul([K.N(Number(-v.a[0].r.p) / Number(v.a[0].r.q)), ...v.a.slice(1)]) }; if (v && v.t === 'n' && v.r.p < 0n) return { t: 'neg', x: K.N(Number(-v.r.p) / Number(v.r.q)) }; return v; };
+  function foldEq(eq) { const m = [], like = !FREI; const l = foldC(eq.l, ['l'], m, like), r = foldC(eq.r, ['r'], m, like); return m.length ? { eq: K.EQ(l, r), paths: m.map(q => q.join('.')) } : null; }
+  let calcShow = null, calcT = 0, noFold = false; // { id, eq (vorher), paths }
   function calcEnd() { if (!calcShow) return; clearTimeout(calcT); const id = calcShow.id; calcShow = null; draw();
     body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
   function addLine(eq, note, k, baseId, st) {
-    if (k === 'frei' && FREI && !st) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; addLine(f.eq, note, 'frei', baseId); const L1 = S.lines[S.lines.length - 1];
+    if ((k === 'frei' || k === 'op') && manip && !noFold) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; noFold = true; try { addLine(f.eq, note, k, baseId, st); } finally { noFold = false; } const L1 = S.lines[S.lines.length - 1];
       if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); } return; } }
     const A0 = actLine(), e0 = A0 && eqOf(A0), mv = lastMove; lastMove = null; let g1 = []; try { g1 = remapG(e0, groups, eq, mv); } catch (er) { g1 = []; }
     const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; if (g1.length) L.g = g1; groups = g1.map(g => ({ ...g })); openG = -1; shiftA = null;
@@ -1332,7 +1404,7 @@ function openRechenweg(o = {}) {
   const simp = x => K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) });
   const simpEq = eq => K.EQ(simp(eq.l), simp(eq.r));
   /** nach einer Umformung: mit voller Führung rechnet die App gleich aus */
-  function derived(eq, note, raw) { snap(); try { addLine(guide === 'gefuehrt' && !raw ? simpEq(eq) : eq, note, 'op', null, feedback ? 'ok' : null); } catch (e) { undo.pop(); say(e.message, 'bad'); } }
+  function derived(eq, note, raw) { snap(); try { addLine(eq, note, 'op', null, feedback ? 'ok' : null); } catch (e) { undo.pop(); say(e.message, 'bad'); } }
 
   /* ----- Aktionen ----- */
   function replacements(name, A) { // womit lässt sich die Variable ersetzen?
@@ -1341,6 +1413,110 @@ function openRechenweg(o = {}) {
     const seen = new Set();
     for (const s of srcs) { if (!s.eq || K.solvedFor(s.eq) !== name) continue; const x = K.solvedSide(s.eq, name), key = K.toSrc(x); if (seen.has(key)) continue; const own = eqOf(A) && K.solvedFor(eqOf(A)) === name ? K.solvedSide(eqOf(A), name) : null; if (own && K.toSrc(own) === key) continue; /* nicht durch sich selbst ersetzen */ seen.add(key); out.push({ label: `<span class="rw-eqn" style="font-size:18px">${K.eqHtml(K.EQ(K.V(name), x))}</span><small>${esc(s.tag)}</small>`, node: x, note: 'eingesetzt' }); }
     return out;
+  }
+  /** ausgewählte Kugel(n) → { target, apply(y) → neue Seite, s } */
+  function selTarget(eq) {
+    if (!sel.length) return null; const q = sel.map(splitP), s2 = q[0].s;
+    if (q.length === 1) { const target = K.getAt(eq[s2], q[0].path); return target ? { s: s2, target, apply: y => K.setAt(eq[s2], q[0].path, y) } : null; }
+    const pp = q[0].path.slice(0, -1), par = K.getAt(eq[s2], pp); if (!par || !par.a) return null; const idx = q.map(x => x.path[x.path.length - 1]).sort((a, b) => a - b);
+    const target = par.t === '+' ? K.add(idx.map(i => par.a[i])) : K.mul(idx.map(i => par.a[i]));
+    return { s: s2, target, apply: y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)), drop = kidsNew.length && y.t === 'n' && (par.t === '+' ? y.r.p === 0n : y.r.p === 1n && y.r.q === 1n); if (!drop) kidsNew.splice(idx[0], 0, y); return K.setAt(eq[s2], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); } };
+  }
+  const atomic = x => x.t === 'n' || x.t === 'v' || x.t === 'U' || (x.t === '*' && x.q) || (x.t === 'neg' && atomic(x.x));
+  /** enthält eine Klammer, die sich auflösen lässt (Summe unter einem Produkt, Bruch, Minus oder einer Potenz) */
+  function canExpand(x, par) { if (x.t === '+' && par && par.t !== '+') return true; return K.kids(x).some(k => canExpand(k, x)); }
+  /** Monom → { c: Zahl (Knoten), v: { Variable: Hochzahl } } oder null */
+  function monoOf(x) {
+    if (x.t === 'n') return { c: x, v: {} }; if (x.t === 'v') return { c: K.N(1), v: { [x.n]: 1 } };
+    if (x.t === '^' && x.b.t === 'v' && x.e.t === 'n' && x.e.r.q === 1n && x.e.r.p > 0n) return { c: K.N(1), v: { [x.b.n]: Number(x.e.r.p) } };
+    if (x.t === 'neg') { const m = monoOf(x.x); return m && { c: K.neg(m.c), v: m.v }; }
+    if (x.t === '*' && !x.q) { let c = K.N(1); const v = {}; for (const f of x.a) { const m = monoOf(f); if (!m) return null; c = simp(K.mul([c, m.c])); for (const k in m.v) v[k] = (v[k] || 0) + m.v[k]; } return { c, v }; }
+    return null;
+  }
+  const gcdI = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+  /** gemeinsamer Faktor einer Summe → { f: Knoten, trivial } oder null (kein gemeinsamer Faktor) */
+  function factorOf(x) {
+    if (x.t !== '+' || x.a.length < 2 || !K.varsOf(x).length) return null; const M = x.a.map(monoOf); if (M.some(m => !m || m.c.t === 'neg' ? !m || m.c.x.t !== 'n' || m.c.x.r.q !== 1n : m.c.t !== 'n' || m.c.r.q !== 1n)) return null;
+    const ci = m => (m.c.t === 'neg' ? m.c.x.r.p : m.c.r.p); let g = 0n; M.forEach(m => { g = gcdI(g, ci(m)); });
+    const vars = Object.keys(M[0].v).filter(k => M.every(m => m.v[k])), pw = {}; vars.forEach(k => { pw[k] = Math.min(...M.map(m => m.v[k])); });
+    const parts = []; if (g > 1n) parts.push(K.N(Number(g))); vars.forEach(k => parts.push(pw[k] === 1 ? K.V(k) : K.pow(K.V(k), K.N(pw[k]))));
+    if (!parts.length) return null; const trivial = parts.length === 1 && (parts[0].t === 'n' || parts[0].t === 'v');
+    return { f: parts.length === 1 ? parts[0] : K.mul(parts), trivial };
+  }
+  /** Summe durch Faktor F teilen → ausgeklammerte Form oder null, wenn F nicht in jedem Summanden steckt */
+  function factorOut(x, F) {
+    const Q = []; for (const t of x.a) { let q; try { q = simp(K.frac(t, F)); } catch (e) { return null; } let bad = false; K.walk(q, n => { if (n.t === '/' && K.varsOf(n.d).length) bad = true; if (n.t === '^' && n.e.t === 'neg') bad = true; }); if (bad) return null; Q.push(q); }
+    return K.mul([F, K.add(Q)]);
+  }
+  /** lässt sich die Auswahl trivial ausrechnen (Zahlen, gleichartige Terme)? → Ergebnis oder null */
+  function foldsTo(x) { const m = []; let y; try { y = foldC(x, [], m, true); } catch (e) { return null; } if (!m.length || K.toSrc(y) === K.toSrc(x)) return null; try { if (K.toSrc(normNeg(simp(y))) !== K.toSrc(y)) return null; } catch (e) { return null; } return y; } // nur, wenn danach nichts mehr zu tun bleibt (sonst Eingabefeld)
+  function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); sel = []; openG = -1; addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); }
+  function expandSel() {
+    const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; let y; try { y = simp(T.target); } catch (e) { say(e.message, 'bad'); return; }
+    if (K.toSrc(y) === K.toSrc(T.target)) { say('Hier gibt es nichts zu vereinfachen.'); return; }
+    const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
+  }
+  /* ----- „geführt“: nächster Schritt als Vorschlag (Kopplung angelegt, Rechenart vorgewählt, Kugel pulsiert) ----- */
+  let sugDone = '', sugKey = null;
+  const sameG = (g, c) => g.s === c.s && g.pp.join('.') === c.pp.join('.') && String(g.idx) === String(c.idx);
+  /** Teil (Pfad) als Kugel: einzelnes Element → sein Schlüssel; sonst Kopplung nötig */
+  function ballFor(eq, s2, path) { let p = path, n = K.getAt(eq[s2], p); if (n && n.t === 'neg') { p = [...p, 0]; n = n.x; } const at = atomsOf(n, p); return at.length === 1 ? { key: pkey(s2, at[0]) } : { couple: { s: s2, pp: p, idx: null } }; }
+  function suggestion() {
+    const A = actLine(), eq = A && eqOf(A); if (!eq) return null;
+    const vs = [...new Set([...K.varsOf(eq.l), ...K.varsOf(eq.r)])], T = (S.ges[0] && S.ges[0].s) || cfg.ges?.[0]?.split(/[\s=]/)[0] || (vs.length === 1 ? vs[0] : vs.includes('x') ? 'x' : null); if (!T) return null;
+    const has = x => K.varsOf(x).includes(T), tl = has(eq.l), tr = has(eq.r); if (!tl && !tr) return null;
+    const move = (s2, path, node) => { const neg = node.t === 'neg'; return { ...ballFor(eq, s2, path), op: neg ? '+' : '-', say: 'Bring den Teil ohne ' + T + ' auf die andere Seite.' }; };
+    if (tl && tr) { const X = eq.r; if (X.t === '+') { const i = X.a.findIndex(has); return { ...move('r', [i], X.a[i]), say: 'Bring alles mit ' + T + ' auf die linke Seite.' }; } return { ...ballFor(eq, 'r', []), op: X.t === 'neg' ? '+' : '-', say: 'Bring alles mit ' + T + ' auf die linke Seite.' }; }
+    const S2 = tl ? 'l' : 'r', O = tl ? 'r' : 'l', X = eq[S2];
+    if (X.t === 'v' && X.n === T) { // freigestellt
+      if (S2 === 'r') return { btn: 'swap', say: 'Tausche die Seiten, damit ' + T + ' links steht.' };
+      if (S.geg.some(g => K.varsOf(eq[O]).includes(g.s))) return { btn: 'werte', say: 'Setze jetzt die gegebenen Werte ein.' };
+      const g = S.ges.find(x => x.s === T), r = K.resultOf(eq); if (g && g.u && r && r.unit && r.unit !== g.u) { const qp = qtyPath(eq, O); return { key: qp ? pkey(O, splitP(qp).path) : null, btn: 'unit', say: 'Tippe die Kugel an und rechne in ' + g.u + ' um.' }; }
+      return r ? { say: 'Geschafft – übernimm das Ergebnis.' } : null; }
+    if (X.t === '+') { const j = X.a.findIndex(y => !has(y)); if (j >= 0) return move(S2, [j], X.a[j]);
+      return { couple: { s: S2, pp: [], idx: null }, btn: 'factor', say: 'Tippe die gekoppelte Kugel an und klammere ' + T + ' aus.' }; }
+    if (X.t === '*' && !X.q) { const idx = X.a.map((y, i) => (has(y) ? -1 : i)).filter(i => i >= 0); if (!idx.length) return null;
+      const b = idx.length === 1 ? ballFor(eq, S2, [idx[0]]) : { couple: { s: S2, pp: [], idx } }; return { ...b, op: ':', say: 'Teile durch den Faktor vor ' + T + '.' }; }
+    if (X.t === '/') return { ...ballFor(eq, S2, [1]), op: '*', say: 'Multipliziere mit dem Nenner.' };
+    if (X.t === '^' && X.e.t === 'n' && K.toText(X.e) === '2') return { op: 'sqrt', say: 'Ziehe auf beiden Seiten die Wurzel (beide Seiten antippen).' };
+    if (X.t === 'sqrt') return { op: 'sq', say: 'Quadriere beide Seiten (beide Seiten antippen).' };
+    return null;
+  }
+  function applySug() {
+    sugKey = null; if (!GEF || !manip || factorM || draft) return; const A = actLine(), eq = A && eqOf(A); if (!eq) return;
+    const sg = suggestion(); if (!sg) return; const id = A.id + '|' + A.src;
+    if (sg.couple && validG(eq, sg.couple)) { let i = groups.findIndex(g => sameG(g, sg.couple)); if (i < 0 && sugDone !== id && !groups.some(o => o.s === sg.couple.s && gAtoms(eq, o).some(a => covers(sg.couple, sg.couple.s, a)))) { groups.push({ ...sg.couple, pp: sg.couple.pp.slice() }); i = groups.length - 1; saveG(); } if (i >= 0) sugKey = 'g' + i; }
+    else if (sg.key) sugKey = sg.key;
+    if (sugDone !== id) { sugDone = id; if (sg.op && !fop) fop = sg.op; }
+  }
+  let factorM = null; // { s, keys (Summanden), atoms: [Pfade], picked: Set(Pfad-Schlüssel), sum }
+  function factorSel() {
+    const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const fo = factorOf(T.target); if (!fo) { say('Hier gibt es keinen gemeinsamen Faktor.'); return; }
+    if (fo.trivial) { const y = factorOut(T.target, fo.f); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, K.toText(fo.f) + ' ausgeklammert', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); return; }
+    openG = -1; const sp = sel.map(splitP); factorM = { s: sp[0].s, sel: sel.slice(), atoms: baseUnits(eq).filter(b => b.s === sp[0].s && sp.some(q => pre(q.path, b.p))).map(b => b.p), picked: new Set() };
+    say('Kopple, was du ausklammern willst – dann OK.'); draw(); toEnd();
+  }
+  function factorDown(e, gp) {
+    const k = gp.dataset.gp; if (gp.classList.contains('grey')) return; e.preventDefault();
+    const st = gp.parentElement, r0 = gp.getBoundingClientRect(), ox = e.clientX - (r0.left + r0.width / 2), oy = e.clientY - (r0.top + r0.height / 2), x0 = parseFloat(gp.style.left), y0 = parseFloat(gp.style.top); let moved = false, tg = null;
+    const path = st.querySelector(`.rw-stk path[data-gp="${k}"]`);
+    const mv = ev2 => { if (!moved && Math.hypot(ev2.clientX - e.clientX, ev2.clientY - e.clientY) < 9) return; moved = true; ev2.preventDefault();
+      const sb = st.getBoundingClientRect(), cx = ev2.clientX - ox, cy = ev2.clientY - oy, x = cx - sb.left, y = cy - sb.top; gp.style.left = x + 'px'; gp.style.top = y + 'px'; gp.classList.add('cpl');
+      if (path) path.setAttribute('d', `M${gp.dataset.ax} ${gp.dataset.ay} L${x} ${y - gp.offsetHeight / 2}`);
+      tg = null; st.querySelectorAll('.rw-gp.cpl-tg').forEach(o => o.classList.remove('cpl-tg'));
+      let bd = 1e9; for (const o of st.querySelectorAll('.rw-gp.kid')) { if (o === gp) continue; const r = o.getBoundingClientRect(); if (cx > r.left - 6 && cx < r.right + 6 && cy > r.top - 6 && cy < r.bottom + 6) { const dd = Math.hypot(cx - (r.left + r.right) / 2, cy - (r.top + r.bottom) / 2); if (dd < bd) { bd = dd; tg = o; } } } if (tg) tg.classList.add('cpl-tg'); };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      const pk = key => key === 'fac' ? null : splitP(key).path.join('.');
+      if (!moved) { if (k === 'fac') factorM.picked.clear(); else factorM.picked.add(pk(k)); draw(); toEnd(); return; }
+      if (tg) { const from = gripPos([k, tg.dataset.gp]); [k, tg.dataset.gp].forEach(x => { const p = pk(x); if (p != null) factorM.picked.add(p); }); draw(); toEnd(); mergeAnim(from, 'fac'); return; }
+      draw(); };
+    document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  }
+  function factorOk() {
+    const A = actLine(), eq = eqOf(A); if (!factorM || !eq) return; const save = sel; sel = factorM.sel; const T = selTarget(eq); sel = save; if (!T) { factorM = null; draw(); return; }
+    const P = [...factorM.picked].map(k => k.split('.').map(Number)).sort((a, b) => (a.join('.') < b.join('.') ? -1 : 1)), F = P.length === 1 ? K.getAt(eq[factorM.s], P[0]) : K.mul(P.map(p => K.getAt(eq[factorM.s], p)));
+    const Fc = F.t === 'neg' ? F.x : F, y = factorOut(T.target, Fc); if (!y) { say('„' + K.toText(Fc) + '“ steckt nicht in jedem Summanden – wähle einen anderen Faktor.', 'bad'); return; }
+    factorM = null; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); sel = []; addLine(n, K.toText(Fc) + ' ausgeklammert', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
   }
   function combine() {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
@@ -1353,8 +1529,7 @@ function openRechenweg(o = {}) {
     else { const pp = q[0].path.slice(0, -1), par = K.getAt(eq[s], pp), idx = q.map(x => x.path[x.path.length - 1]).sort((a, b) => a - b); target = par.t === '+' ? K.add(idx.map(i => par.a[i])) : K.mul(idx.map(i => par.a[i]));
       apply = y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)), drop = kidsNew.length && y.t === 'n' && (par.t === '+' ? y.r.p === 0n : y.r.p === 1n && y.r.q === 1n); if (!drop) kidsNew.splice(idx[0], 0, y); /* „+ 0“ und „· 1“ fallen weg */ return K.setAt(eq[s], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); }; }
     const done = (y, note) => { const side = apply(y), n = s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
-    if (guide === 'gefuehrt') { let y; try { y = simp(target); } catch (e) { say(e.message, 'bad'); return; } if (K.toSrc(y) === K.toSrc(target)) { say('Hier gibt es nichts zusammenzufassen.'); return; } done(y, 'vereinfacht'); return; }
-    kbOpen({ mode: 'expr', q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
+    kbOpen({ mode: 'expr', pad: { vars: K.varsOf(target) }, q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
   }
   const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
   function doOp(op) {
@@ -1370,7 +1545,9 @@ function openRechenweg(o = {}) {
     if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
     if (readonly) return;
     if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); loadG(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
+    if (a === 'geg' && btn && !btn.dataset.kb) { const L = gegList(); return dropdown(btn, 'Was ist gegeben?', L.map(x => `${gegHtml(x)}<small>${esc(x.name)}</small>`), (i, b) => { if (i < 0) { act('geg', { dataset: { kb: 1 } }); return; } const x = L[i]; snap(); const j = S.geg.findIndex(g => g.s === x.s); const q = { s: x.s, v: x.v, u: x.u }; if (j >= 0) S.geg[j] = q; else S.geg.push(q); changed(); ev('gegeben-notiert'); b.disabled = true; b.classList.add('done'); draw(); }, FREI || !L.length ? 'Eigene eingeben …' : ''); }
     if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } });
+    if (a === 'ges' && btn && !btn.dataset.kb) { const L = gesList(); return dropdown(btn, 'Was ist gesucht?', L.map(x => `<span class="rw-eqn" style="font-size:18px;padding:0">${symHtml(x.s)}</span>${x.u ? ` <span class="rw-u">in ${esc(x.u)}</span>` : ''}${x.why ? `<small>${esc(x.why)}</small>` : ''}`), i => { if (i < 0) { act('ges', { dataset: { kb: 1 } }); return; } const x = L[i]; closePop(); snap(); if (!S.ges.some(g => g.s === x.s)) S.ges.push({ s: x.s, u: x.u }); changed(); draw(); ev('gesucht-notiert'); }, FREI || !L.length ? 'Eigene eingeben …' : ''); }
     if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); ev('gesucht-notiert'); } });
     if (a === 'sammlung') return openSammlung();
     if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
@@ -1381,6 +1558,11 @@ function openRechenweg(o = {}) {
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
     if (a === 'combine') return combine();
+    if (a === 'expand') return expandSel();
+    if (a === 'fold') return foldSel();
+    if (a === 'factor') return factorSel();
+    if (a === 'factok') return factorOk();
+    if (a === 'factx') { factorM = null; say(''); draw(); return; }
     if (a === 'swap') { snap(); addLine(K.EQ(eq.r, eq.l), 'Seiten getauscht', 'op', null, feedback ? 'ok' : null); return; }
     if (a === 'werte') { const n = K.EQ(gegSub(eq.l), gegSub(eq.r)); if (K.eqSrc(n) === K.eqSrc(eq)) return; derived(n, 'Werte eingesetzt', true); ev('werte-eingesetzt'); return; }
     if (a === 'result') { const r = K.resultOf(eq); if (!r) return; let v = r.value; const g = S.ges.find(x => x.s === r.name); if (g && g.u && r.unit && g.u !== r.unit) { const a1 = K.unitBase(K.parseUnit(r.unit).f), b1 = K.unitBase(K.parseUnit(g.u).f); v = v * a1.f / b1.f; } try { o.onResult((+v.toPrecision(6)).toString().replace('.', ','), g?.u || r.unit); say('Ergebnis in das Antwortfeld übernommen.', 'ok'); } catch (e) { } return; }
@@ -1428,10 +1610,15 @@ function openRechenweg(o = {}) {
       + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('√', 'sqrt', '', 'Wurzel') + K8('=', 'o:=', 'o') + K8('abc', 'abc:1', 'sm', 'Buchstaben')
       + K8(ic('left'), 'left', '', 'nach links') + K8(ic('right'), 'right', '', 'nach rechts') + (kb.units ? K8('Einheit', 'unit', 'sm w2') : '<span class="w2" style="grid-column:span 2"></span>') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
     if (kb.abc) keys += K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+    if (kb.pad && !kb.abc) { // schwebendes Pad: Ziffern, Vorzeichen, die Variablen der Kopplung, Hochzahl
+      const pv = (kb.pad.vars || []).map(v => K8(symHtml(v), 'v:' + v, 'v')).join('');
+      keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8(ic('back'), 'bs', '', 'Löschen') + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('−', 'o:-', 'o') + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('+', 'o:+', 'o')
+        + K8('0', '0') + K8(',', ',') + K8('xⁿ', 'o:^', '', 'Hochzahl') + K8('<span style="font-size:13px">a/b</span>', 'o:/', '', 'Bruch') + pv + (kb.units ? K8('Einheit', 'unit', 'sm w2') : '') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+      kbEl.classList.add('pad'); } else kbEl.classList.remove('pad');
     kbEl.innerHTML = `<div class="rw-kq">${kb.q || ''}</div>
       <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
       <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
-      ${V.length ? `<div class="rw-vars">${V.map(v => `<button class="rw-k v" data-key="v:${esc(v)}">${symHtml(v)}</button>`).join('')}</div>` : ''}
+      ${V.length && !kb.pad ? `<div class="rw-vars">${V.map(v => `<button class="rw-k v" data-key="v:${esc(v)}">${symHtml(v)}</button>`).join('')}</div>` : ''}
       <div class="rw-keys">${keys}</div>`;
   }
   function kbKey(key) {
@@ -1462,8 +1649,9 @@ function openRechenweg(o = {}) {
   /* ----- Tippen und Ziehen in der aktiven Zeile ----- */
   let drag = null;
   body.addEventListener('pointerdown', e => {
-    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'), n = e.target.closest('.rw-n'); if (!line || (!n && !gp)) return;
-    if (FREI) { if (gp && gp.classList.contains('nodrag')) return; freiDown(e, { key: gp ? gp.dataset.gp : n.dataset.p, grip: gp || null }); return; }
+    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'); if (!line || !gp) return; // nur die Kugeln sind anfassbar
+    if (factorM) { factorDown(e, gp); return; }
+    if (gp.classList.contains('nodrag')) return; freiDown(e, { key: gp.dataset.gp, grip: gp }); return;
     if (gp) e.preventDefault();
     if (gp && gp.classList.contains('nodrag')) return;
     drag = { p: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null, kid: !!(gp && gp.classList.contains('kid')), sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
@@ -1526,7 +1714,7 @@ function openRechenweg(o = {}) {
   };
   body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
 
-  tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && FREI && fop && chip) freiDown(e, { chip: true }); });
+  tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && fop && chip) freiDown(e, { chip: true }); });
   el.addEventListener('click', e => {
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
     if (t.closest('.rw-pop')) return;

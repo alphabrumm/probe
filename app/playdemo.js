@@ -128,8 +128,8 @@ Rechenweg-Start: 3x + 5 = 11
 Rechenweg-Gesucht: x
 XP: 10
 
-### Aufgabe: Jetzt fasst du selbst zusammen
-Löse $4x - 7 = 13$. Die App formt um, das Ausrechnen übernimmst du: Zieh die Kugel eines Terms auf die Kugel des anderen, um sie zu koppeln, tippe die gekoppelte Kugel an und dann auf „Zusammenfassen“.
+### Aufgabe: Jetzt ziehst du selbst
+Löse $4x - 7 = 13$. Wähle unten die Rechenart und zieh eine Kugel über das Gleichheitszeichen – Einfaches wie 13 + 7 rechnet die App nach dem Loslassen aus.
 Antwort: 5
 Rechenweg: fenster, halb
 Rechenweg-Start: 4x - 7 = 13

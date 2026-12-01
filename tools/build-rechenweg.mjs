@@ -23,112 +23,136 @@ Kopfbild-Art: klein
 
 ## Station: Drei Stufen | Wie viel hilft dir die App?
 Stations-Deko: anhang:stift | rechts
-Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du formst um, statt abzuschreiben. Wie viel die App dabei übernimmt, stellt deine Lehrkraft ein. Hier probierst du alle drei Stufen an fast derselben Gleichung aus:
+Links ist der **Rechenweg**. Jede Zeile entsteht dort aus der vorigen – du formst um, statt abzuschreiben. Unter jeder Zahl und jeder Variable hängt ein **Stab mit einer Kugel**. Mit den Kugeln machst du alles:
 
-- **Geführt:** Du entscheidest den Schritt, die App rechnet ihn aus.
-- **Halb:** Die App formt um, das Ausrechnen übernimmst du.
-- **Frei:** Du wählst erst die Rechenart und ziehst dann selbst; jede Zahl und Variable hat einen eigenen Griff. Die App zeigt dir vorher, was entsteht, rechnet nur einfache Zahlenrechnungen aus und prüft.
+- **Koppeln:** Zieh eine Kugel auf eine andere Kugel derselben Seite – beide werden zu einer Einheit (z. B. 5 und x zu „5x“). Kopplungen bleiben bestehen, bis du sie löst. Tippst du eine gekoppelte Kugel an, siehst du ihre Teile und den Knopf „Entkoppeln“.
+- **Rechnen:** Wähle unten zuerst die Rechenart (+ − · :) – die Taste pulsiert. Dann ziehst du eine Kugel über das Gleichheitszeichen. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht; die Rechnung gilt für beide Seiten.
 
-Die Zeile, an der du gerade arbeitest, ist groß dargestellt. Mit **+** und **−** rechts daneben machst du sie noch größer oder wieder kleiner. Unter jedem Teil hängt ein **Stab mit Griff** in seiner Farbe: Am Griff kannst du ziehen, ohne die Formel zu verdecken. Ziehst du eine Kugel auf eine andere Kugel derselben Seite, **koppelst** du beide zu einer Einheit – so nimmst du mehrere Teile zusammen. Mit „Stäbe“ blendest du die Stäbe aus.
+Wie viel die App dir abnimmt, stellt deine Lehrkraft ein:
+- **Geführt:** Die App schlägt den nächsten Schritt vor – die passende Kugel und die Rechenart pulsieren schon.
+- **Halb:** Du entscheidest selbst. Einfaches (12 − 4, 5x − 2x, 120 m : 8 s) rechnet die App nach dem Loslassen aus.
+- **Frei:** Die App rechnet nur Zahlen aus. Alles andere fasst du selbst zusammen und tippst das Ergebnis in ein kleines Eingabefeld.
 
-### App-Aufgabe: Geführt – du entscheidest, die App rechnet
-Löse $2x + 6 = 14$. Leg den Finger auf die **6** – oder auf ihren grünen Griff darunter – und zieh sie über das Gleichheitszeichen. Danach ziehst du die **2** hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).
+Mit **+** und **−** rechts über der Zeile machst du sie größer oder kleiner.
+
+### App-Aufgabe: Geführt – die App zeigt den nächsten Schritt
+Löse $2x + 6 = 14$. Die Kugel der **6** pulsiert, und die Rechenart **−** ist schon gewählt: Zieh die Kugel über das Gleichheitszeichen nach rechts. Danach pulsiert die **2** mit **:** – zieh sie ebenfalls hinüber. Am Rand steht, was du getan hast (z. B. „| − 6“).
 \`\`\`vorlage
 führung: geführt
 start: 2x + 6 = 14
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 4
-Tipp: Erst der Summand (die 6), dann der Faktor (die 2). Tippst du einen Griff an, erscheinen darunter die Griffe seiner Teile. Mit dem Pfeil unten links nimmst du einen Schritt zurück.
+Tipp: Willst du etwas anderes tun, tippst du auf „Abbrechen“ oder eine andere Rechenart. Mit dem Pfeil unten links nimmst du einen Schritt zurück.
 XP: 10
 
-### App-Aufgabe: Halb – du rechnest selbst aus
-Löse $3x + 4 = 19$. Zieh die 4 hinüber – rechts steht jetzt „19 − 4“. Zieh die Kugel der **4** auf die Kugel der **19**: Beide koppeln zu „19 − 4“. Tippe die neue Kugel an, dann auf **Zusammenfassen** und gib das Ergebnis ein. Nach dem Teilen koppelst du Zähler und Nenner genauso.
+### App-Aufgabe: Halb – du entscheidest selbst
+Löse $3x + 4 = 19$. Wähle **−** und zieh die Kugel der **4** nach rechts – aus „19 − 4“ wird nach dem Loslassen gleich 15. Dann wählst du **:** und ziehst die **3** hinüber.
 \`\`\`vorlage
 führung: halb
 start: 3x + 4 = 19
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 5
-Tipp: Eine gekoppelte Kugel zeigt beim Antippen ihre Teile; mit „Entkoppeln“ löst du die Kopplung wieder.
+Tipp: Die gelb blinkenden Stellen rechnet die App für dich aus.
 XP: 10
 
-### App-Aufgabe: Frei – du koppelst, rechnest und ziehst selbst
-Löse $5x = 2x + 12$. In „frei“ hat **jede Zahl und jede Variable einen eigenen Griff**. Was zusammengehört, koppelst du selbst:
-1. Solange du keine Rechenart gewählt hast, kannst du koppeln: Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.
-2. Tippe unten auf **−** – die Taste pulsiert. Zieh den Griff „2x“ nach links hinter die 5x. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht.
-3. „2x“ ist in der neuen Zeile noch gekoppelt – Kopplungen bleiben, bis du sie löst. Zieh nun die Kugel der **5** auf die Kugel „2x“ – die Kugel umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
-4. Wähle **:** und zieh die **3** nach rechts. Einfache Rechnungen mit Zahlen rechnet die App nach dem Loslassen selbst aus – 12 : 3 wird zu 4.
-
-Ein grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).
+### App-Aufgabe: Frei – du koppelst, rechnest und fasst selbst zusammen
+Löse $5x = 2x + 12$.
+1. Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.
+2. Wähle **−** und zieh die Kugel „2x“ nach links hinter die 5x.
+3. „2x“ ist in der neuen Zeile noch gekoppelt. Zieh die Kugel der **5** auf die Kugel „2x“ – die Kugel umfasst jetzt „5x − 2x“. Tippe sie an, dann **Zusammenfassen …** und tippe „3x“ in das Eingabefeld.
+4. Wähle **:** und zieh die **3** nach rechts – 12 : 3 wird zu 4.
 \`\`\`vorlage
 führung: frei
 start: 5x = 2x + 12
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 4
-Tipp: Deine Rechnung gilt immer für beide Seiten: Was sich dort nicht weghebt, bleibt stehen (z. B. „(−3)·3“) und wird danach ausgerechnet. Wo du loslässt, entscheidet, wohin der Teil kommt; ziehst du ganz nach rechts, kommt bei · und : mehr in die Klammer.
+Tipp: Wo du loslässt, entscheidet, wohin der Teil kommt; ziehst du bei · und : ganz nach rechts, kommt mehr in die Klammer.
 XP: 10
 
-## Station: Handgriffe | Was du im Rechenweg tun kannst
+## Station: Handgriffe | Koppeln, vereinfachen, ausklammern
 Stations-Deko: anhang:stift | links
-Jetzt übst du jeden Handgriff einzeln. Die Knöpfe findest du unter dem Rechenweg.
+Jetzt übst du die Handgriffe einzeln – alles mit den Kugeln.
 
 ### App-Aufgabe: Einen Term hinüberziehen
-Leg den Finger auf die **7** und zieh sie über das Gleichheitszeichen nach rechts. Lass los, sobald die rechte Seite aufleuchtet.
+Die Rechenart **−** ist schon gewählt. Zieh die Kugel der **7** über das Gleichheitszeichen nach rechts.
 \`\`\`vorlage
 führung: geführt
 start: x + 7 = 10
 \`\`\`
 Ereignis: term-gezogen
-Tipp: Aus „+ 7“ wird auf der anderen Seite „− 7“. Das steht auch als Vermerk am Rand.
+Tipp: Aus „+ 7“ wird auf beiden Seiten „− 7“ – links hebt es sich weg. Das steht auch als Vermerk am Rand.
 XP: 5
 
-### App-Aufgabe: Auf beiden Seiten rechnen
-Statt zu ziehen, kannst du sagen, was auf beiden Seiten geschehen soll: Tippe unten auf **−**, gib 2 ein und bestätige mit dem grünen Haken.
+### App-Aufgabe: Selbst ziehen – die App prüft
+In „frei“ wählst du die Rechenart selbst. Wähle **−** und zieh die Kugel der **3** nach rechts. Der grüne Haken zeigt, dass deine neue Zeile zur vorigen passt.
+\`\`\`vorlage
+führung: frei
+start: x + 3 = 10
+\`\`\`
+Ereignis: zeile-richtig
+Tipp: Wählst du die falsche Rechenart, erscheint ein Kreuz – mit dem Pfeil unten links nimmst du den Schritt zurück.
+XP: 5
+
+### App-Aufgabe: Wurzel ziehen
+Löse $x^2 = 49$. Wähle **√**, tippe die Kugeln beider Seiten an und dann **Übernehmen**. Die App rechnet √49 = 7 aus – und erinnert dich daran, dass dabei eine Lösung verloren geht: Auch (−7)² ist 49.
 \`\`\`vorlage
 führung: halb
-start: x/4 + 2 = 5
+start: x^2 = 49
 \`\`\`
 Ereignis: operation
+Tipp: Was unter die Wurzel kommt, wählst du durch Antippen; noch einmal tippen nimmt mehr dazu.
 XP: 5
 
-### App-Aufgabe: Zusammenfassen
-Links steht „+ 2 − 2“. Zieh die Kugel der einen 2 auf die Kugel der anderen – sie koppeln zu „2 − 2“. Tippe die gekoppelte Kugel an, dann auf **Zusammenfassen** und gib ein, was herauskommt.
+### App-Aufgabe: Koppeln und zusammenfassen
+Links steht „+ 2 − 2“. Zieh die Kugel der einen 2 auf die Kugel der anderen – sie koppeln zu „2 − 2“. Tippe die gekoppelte Kugel an und dann auf **Zusammenfassen**.
 \`\`\`vorlage
 führung: halb
 start: x + 2 - 2 = 5 - 2
 \`\`\`
 Ereignis: zusammengefasst
-Tipp: 2 − 2 ist 0. Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.
-XP: 5
-
-### App-Aufgabe: Eine Zeile selbst schreiben
-Tippe auf **Nächste Zeile**. Die Gleichung steht zum Ändern bereit: Lösche sie mit der Rücktaste und schreib $x = 5$. Der grüne Haken zeigt, dass deine Zeile zur vorigen passt.
-\`\`\`vorlage
-führung: frei
-start: 2x = 10
-\`\`\`
-Ereignis: zeile-richtig
-Tipp: Das x findest du in der Reihe über den Zahlen, das Gleichheitszeichen unten rechts.
+Tipp: Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.
 XP: 5
 
 ### App-Aufgabe: Klammer auflösen
-Löse $2(x + 3) = 16$. Zieh die Kugel der **2** auf die Kugel der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann auf **Vereinfachen** – die App multipliziert aus. Danach wie gewohnt.
+Löse $2(x + 3) = 16$. Zieh die Kugel der **2** auf eine Kugel in der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann **Vereinfachen**: Die App multipliziert aus. Danach wie gewohnt.
 \`\`\`vorlage
-führung: geführt
+führung: halb
 start: 2(x + 3) = 16
+gesucht: x
+\`\`\`
+Prüfung: ergebnis: x = 5
+Tipp: Der Knopf „Vereinfachen“ erscheint, sobald in deiner Kopplung eine Klammer steckt.
+XP: 10
+
+### App-Aufgabe: Ausklammern
+Löse $3x + 6 = 21$. Kopple **3x** und **6** (Kugel der 6 auf die Kugel der 3), tippe die Kugel an und dann **Ausklammern** – die App klammert die 3 aus. Danach teilst du durch 3.
+\`\`\`vorlage
+führung: halb
+start: 3x + 6 = 21
 gesucht: x
 \`\`\`
 Prüfung: ergebnis: x = 5
 XP: 10
 
+### App-Aufgabe: Ausklammern – du wählst den Faktor
+Links steht $2ab + 4a$. Kopple die beiden Summanden (Kugel der 4 auf die Kugel der 2) und tippe auf **Ausklammern**. Jetzt wird die Kopplung grau und ihre Teile erscheinen als einzelne Kugeln: Zieh die **2** auf das **a** daneben – das gibt „2a“. Tippe **OK**.
+\`\`\`vorlage
+führung: halb
+start: 2ab + 4a = 12
+\`\`\`
+Ereignis: zusammengefasst
+Tipp: Was du ausklammerst, muss in jedem Summanden stecken – sonst meldet sich die App.
+XP: 10
+
 ## Station: Physik | Gegeben, gesucht, Formel
 Stations-Deko: anhang:stift | rechts
-Bei Sachaufgaben notierst du zuerst, was **gegeben** und was **gesucht** ist. Dann wählst du eine **Formel**, stellst sie um und setzt die Werte ein. Auch hier gibt es die drei Stufen.
+Bei Sachaufgaben notierst du zuerst, was **gegeben** und was **gesucht** ist. Dann wählst du eine **Formel**, stellst sie um und setzt die Werte ein.
 
 ### App-Aufgabe: Gegeben und gesucht notieren
-Ein Radfahrer fährt 120 m in 8 s. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe einen Vorschlag an, gib den Buchstaben der Größe ein (s für die Strecke, t für die Zeit) und bestätige. Mit dem **+** bei „Gesucht“ trägst du v ein.
+Ein Radfahrer fährt 120 m in 8 s. Tippe bei „Gegeben“ auf **+**: Die App zeigt eine Liste mit Vorschlägen aus dem Text. Wähle **s = 120 m** und **t = 8 s**.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
@@ -136,7 +160,7 @@ text: Ein Radfahrer fährt 120 m in 8 s.
 \`\`\`
 Ereignis: gegeben-notiert
 Anzahl: 2
-Tipp: Ohne Vorschlag geht es über das + bei „Gegeben“: Größe, Gleichheitszeichen, Zahl und dann die Taste „Einheit“.
+Tipp: Zu jeder Einheit schlägt die App passende Größen vor – zu „m“ zum Beispiel s für die Strecke oder h für die Höhe.
 XP: 5
 
 ### App-Aufgabe: Eine Formel holen
@@ -151,9 +175,9 @@ XP: 5
 
 ### App-Aufgabe: Geführt – vom Text zum Ergebnis
 Ein Radfahrer fährt 120 m in 8 s. Wie schnell ist er?
-1. Unter „Gegeben“ schlägt die App **120 m** und **8 s** vor. Tippe sie an und gib an, welche Größe das ist (s und t).
+1. Wähle unter „Gegeben“ **s = 120 m** und **t = 8 s** aus der Liste.
 2. Tippe die Formel $v = \\frac{s}{t}$ an.
-3. **Werte einsetzen**, dann **Vereinfachen**.
+3. **Werte einsetzen** pulsiert – tippe darauf. Die App rechnet 120 m : 8 s aus.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
@@ -162,14 +186,13 @@ gesucht: v in m/s
 formel: Geschwindigkeit :: v = s/t
 \`\`\`
 Prüfung: ergebnis: v = 15 m/s; gegeben: 2
-Tipp: Die gesuchte Größe v ist schon eingetragen. Buchstaben findest du auf der Tastatur unter „abc“.
 XP: 15
 
-### App-Aufgabe: Halb – umstellen und selbst rechnen
+### App-Aufgabe: Halb – umstellen und ausrechnen
 Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m? Die Größen sind schon notiert.
-1. Tippe die Formel an und stelle sie nach **t** um: Zieh erst t, dann v auf die andere Seite.
-2. **Werte einsetzen**.
-3. Rechts steht jetzt ein Bruch: Zieh die Kugel des Zählers auf die des Nenners, tippe die gekoppelte Kugel an, dann **Zusammenfassen**. Gib die Zahl ein und wähle über **Einheit** die Sekunde.
+1. Tippe die Formel an. Wähle **·** und zieh die Kugel des **t** nach links – es entsteht „v · t = s“.
+2. Wähle **:** und zieh die Kugel des **v** nach rechts – jetzt steht „t = s/v“ da.
+3. Tippe auf **Werte einsetzen** – die App rechnet 400 m : 25 m/s aus.
 \`\`\`vorlage
 führung: halb
 fach: Physik
@@ -178,19 +201,20 @@ gesucht: t in s
 formel: Geschwindigkeit :: v = s/t
 \`\`\`
 Prüfung: ergebnis: t = 16 s
-Tipp: Nach dem Umstellen steht da „t = s/v“. Steht t rechts, tauschst du die Seiten mit dem Doppelpfeil.
+Tipp: Steht t rechts, tauschst du die Seiten mit dem Doppelpfeil unten.
 XP: 15
 
-### App-Aufgabe: Frei – alles selbst
-Ein Auto fährt 3,5 s lang mit 20 m/s. Wie weit kommt es? Notiere Gegeben mit dem **+**, hol dir die Formel und schreib die Zeilen selbst. Gegebene Werte fügst du beim Schreiben ein, indem du ihren Chip antippst.
+### App-Aufgabe: Frei – selbst umstellen
+Ein Auto fährt 3,5 s lang mit 20 m/s. Wie weit kommt es? Wähle unter „Gegeben“ die beiden Werte, tippe die Formel an, stelle sie mit **·** nach s um und setze die Werte ein.
 \`\`\`vorlage
 führung: frei
 fach: Physik
+text: Ein Auto fährt 3,5 s lang mit 20 m/s.
 gesucht: s in m
 formel: Geschwindigkeit :: v = s/t
 \`\`\`
 Prüfung: ergebnis: s = 70 m
-Tipp: Eine mögliche Folge: „s = v·t“, dann „s = 20 m/s · 3,5 s“, dann „s = 70 m“.
+Tipp: Zieh mit **·** die Kugel des t nach links: „v · t = s“. Dann die Seiten tauschen und die Werte einsetzen.
 XP: 20
 
 ## Station: Noch mehr | Einheiten und verbundene Formeln
@@ -219,7 +243,7 @@ Ereignis: formel-eingesetzt
 XP: 5
 
 ### App-Aufgabe: Alles zusammen – die Kraft
-Ein Auto (1200 kg) wird in 5 s um 10 m/s schneller. Welche Kraft wirkt? Setze wie eben die Formel für a ein, dann **Werte einsetzen**, **Vereinfachen** und über **Einheit** in N umrechnen.
+Ein Auto (1200 kg) wird in 5 s um 10 m/s schneller. Welche Kraft wirkt? Setze wie eben die Formel für a ein, dann **Werte einsetzen** – die App rechnet aus. Rechne über **Einheit** in N um.
 \`\`\`vorlage
 führung: geführt
 fach: Physik
@@ -230,14 +254,14 @@ formel: Beschleunigung :: a = Δv/Δt
 sammlung: aus
 \`\`\`
 Prüfung: ergebnis: F = 2400 N
-Tipp: Nach dem Vereinfachen steht da „2400 kg·m/s²“ – das ist dasselbe wie 2400 N.
+Tipp: Steht da „2400 kg·m/s²“, ist das dasselbe wie 2400 N – die Einheit rechnest du über „Einheit“ um.
 XP: 20
 
 ### Quiz
-? Bei welcher Stufe musst du nach dem Hinüberziehen selbst ausrechnen?
+? Bei welcher Stufe fasst du „5x − 2x“ selbst zusammen und tippst das Ergebnis ein?
 [ ] geführt
-[x] halb
-[ ] frei // bei „frei“ rechnet die App gar nichts aus – du ziehst und fasst selbst zusammen
+[ ] halb // bei „halb“ rechnet die App gleichartige Terme selbst aus
+[x] frei
 
 ### Quiz
 ? Was bedeutet der Vermerk „| : 3“ am Rand einer Zeile?
@@ -252,7 +276,7 @@ stift: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 300"><path d="M40
 
 const MANIFEST = {
   name: 'Rechenweg', icon: '🧮',
-  beschreibung: 'Rechenwege Zeile für Zeile notieren, ohne abzuschreiben: Gleichungen umformen (Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten, zusammenfassen), Gegeben/Gesucht als Chips, Formeln aus der Aufgabe oder der Sammlung, Werte einsetzen, Formel in Formel einsetzen, Einheiten umrechnen. Drei Stufen der Führung: geführt, halb, frei. Dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben.',
+  beschreibung: 'Rechenwege Zeile für Zeile notieren, ohne abzuschreiben: Gleichungen umformen nur mit Kugeln an Stäben (koppeln, Rechenart wählen und über das Gleichheitszeichen ziehen, vereinfachen, ausklammern, zusammenfassen), Gegeben/Gesucht aus Vorschlagslisten, Formeln aus der Aufgabe oder der Sammlung, Werte einsetzen, Formel in Formel einsetzen, Einheiten umrechnen. Drei Stufen der Führung: geführt, halb, frei. Dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben.',
   fach: 'Mathematik, Physik, Chemie, Informatik, Natur und Technik', jg: '5-13', version: '1',
   summary: 'Anteil der erfüllten Bedingungen der geöffneten Aufgabe (Ergebnis erreicht, Zeilen, Gegeben)',
   layout: 'geteilt',
@@ -268,7 +292,7 @@ const MANIFEST = {
     { name: 'formel-eingesetzt', text: 'eine Variable durch eine andere Formel oder Zeile ersetzt (auch Gleichsetzen)' },
     { name: 'einheit-umgerechnet', text: 'ein Ergebnis in eine andere Einheit umgerechnet' },
   ],
-  regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Führung „geführt“: Term mit dem Finger über das Gleichheitszeichen ziehen oder Rechenzeichen wählen, die App rechnet sofort aus; „Vereinfachen“ multipliziert aus und fasst zusammen. Führung „halb“: dieselben Gesten, aber das Zusammenfassen und Ausrechnen tippen die Schüler selbst ein (die App prüft es). Führung „frei“: die Schüler wählen zuerst die Rechenart (+ − · : x² √); dann ziehen sie einen Teil an die gewünschte Stelle (eine Live-Vorschau zeigt die entstehende Zeile, hinter dem letzten Teil kommt bei · und : je nach Zugweite mehr in die Klammer) bzw. tippen bei x² und √ an, was quadriert oder unter die Wurzel soll; neue Zahlen ziehen sie als gelben Chip auf eine oder beide Seiten und übernehmen dann. Die App rechnet nichts aus und zeigt nur, ob die Zeile zu einer früheren passt (Haken, Kreuz oder Warnung, wenn eine Lösung verloren geht); Zeilen lassen sich auch mit der Formel-Tastatur schreiben. Mit Führung schlägt die App Zahlen mit Einheit aus dem Aufgabentext („text:“) als gegebene Größen vor. Einheiten rechnen mit (120 m : 8 s = 15 m/s; Umrechnen z. B. in km/h, N, kJ). Kann: lineare Gleichungen, Klammern, Brüche, Formeln mit Produkten, Quotienten, Quadraten und Wurzeln, Formel in Formel einsetzen. Kann nicht: quadratische Gleichungen per Geste lösen (nur prüfen), Gleichungssysteme, Trigonometrie, Ungleichungen, Funktionsgraphen. Kein Prüfungsmodus. Aufgaben so stellen, dass das Ergebnis eine Zahl (mit Einheit) ist, und im Aufgabentext sagen, welche Handgriffe geübt werden.',
+  regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Bedienung in allen Stufen gleich: unter jeder Zahl und Variable hängt eine Kugel an einem Stab; Kugel auf eine Kugel derselben Seite ziehen koppelt (Kopplungen bleiben über die Zeilen bestehen, bis man entkoppelt); zum Umformen zuerst die Rechenart wählen (+ − · : x² √), dann eine Kugel über das Gleichheitszeichen ziehen – mit Live-Vorschau, die Rechnung gilt für beide Seiten. Eine gekoppelte Kugel antippen bietet „Vereinfachen“ (Klammern), „Ausklammern“ (gemeinsamer Faktor; nicht eindeutig: Faktor durch Koppeln wählen) oder „Zusammenfassen“. Führung „geführt“: die App schlägt den nächsten Schritt vor (Kugel gekoppelt, Rechenart vorgewählt, beides pulsiert). Führung „halb“ (Standard): Zahlen (auch mit Einheiten) und gleichartige Terme rechnet die App nach dem Loslassen aus. Führung „frei“: nur Zahlen werden ausgerechnet; anderes fassen die Schüler zusammen und tippen das Ergebnis in ein kleines Eingabefeld, eigene Zeilen dürfen sie auch schreiben. Die App prüft jede Zeile gegen die vorige.',
   vorlagen: 'Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).',
   vorlageBeispiel: 'führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t',
   pruefung: 'Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).',
