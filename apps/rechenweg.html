@@ -1409,7 +1409,10 @@ function openRechenweg(o = {}) {
     if (L.st === 'ok' && k === 'frei') ev('zeile-richtig'); const res = K.resultOf(eq); if (res && L.st !== 'falsch' && (!S.ges.length || S.ges.some(g => g.s === res.name))) ev('ergebnis');
     return L;
   }
-  const simp = x => K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) });
+  /** Zahl und Einheit bleiben zusammen: 1200·a·kg → 1200 kg · a */
+  const fixQ = x => K.mapTree(x, n => { if (n.t === '*' && !n.q) { const nums = n.a.filter(k => k.t === 'n'), us = n.a.filter(k => k.t === 'U'), rest = n.a.filter(k => k.t !== 'n' && k.t !== 'U');
+    if (us.length && nums.length === 1 && rest.length) return K.mul([K.qty(nums[0], us.length === 1 ? us[0] : K.U(us.flatMap(u => u.f))), ...rest.map(fixQ)]); } return null; });
+  const simp = x => fixQ(K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) }));
   const simpEq = eq => K.EQ(simp(eq.l), simp(eq.r));
   /** nach einer Umformung: mit voller Führung rechnet die App gleich aus */
   function derived(eq, note, raw) { snap(); try { addLine(eq, note, 'op', null, feedback ? 'ok' : null); } catch (e) { undo.pop(); say(e.message, 'bad'); } }
