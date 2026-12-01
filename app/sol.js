@@ -57,7 +57,7 @@ export async function viewSol(H) {
     ${tk ? '' : '<div class="c-hint">⏳ <b>SOL wird für dich freigeschaltet.</b> Den Schlüssel dafür gibt dir eine Kollegin oder ein Kollege, sobald sie probe öffnen – meist in wenigen Minuten. Schau einfach später noch einmal vorbei.</div>'}
     <div class="bar"><select id="sj" style="width:auto">${(C.schuljahre || [S.sj]).map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span>
       <button class="btn pri" id="solNew" title="Nur für Klassleitungen: den Lernplan der eigenen Klasse anlegen"${tk || !L.items.length ? '' : ''}>＋ Lernplan anlegen</button></div>
-    <h2>Meine Lernpläne</h2>
+    <h2>Lernpläne meiner Klassen</h2>
     ${mine.length ? `<div class="tiles">${mine.map(tile).join('')}</div>` : '<p class="help">Noch keiner. Unterrichtest du in einer Klasse, tippe unten bei ihrem Lernplan auf „Ich unterrichte hier“. Als Klassleitung legst du den Lernplan deiner Klasse an.</p>'}
     <h2 style="margin-top:26px">Alle Lernpläne</h2>
     ${rest.length ? [...groups].sort((a, b) => (a[0] ?? 99) - (b[0] ?? 99)).map(([j, ps]) => `<section class="card sol-jg"><h3>${j ? `Jahrgangsstufe ${j}` : 'Weitere'}</h3>${ps.sort((a, b) => sortK(a.name, b.name)).map(row).join('')}</section>`).join('')
