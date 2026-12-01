@@ -690,15 +690,17 @@ async function adminLinks() {
   const box = $('#lnbox'); let L; try { L = await api('adm_links'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   box.innerHTML = `<div class="row">${field('Name des Cloud-Speichers', `<input id="lcn" maxlength="40" placeholder="z. B. ByCS-Drive" value="${esc(L.cloud_name)}">`)}${field('Adresse (https)', `<input id="lcu" type="url" maxlength="300" placeholder="https://…" value="${esc(L.cloud_url)}" autocapitalize="off" spellcheck="false">`, 'Nur die allgemeine Startadresse, keine Freigabelinks – probe lehnt Adressen mit Zugangsschlüssel ab.')}</div>
     <div class="row">${field('Name der Lernplattform', `<input id="lpn" maxlength="40" placeholder="z. B. ByCS-Lernplattform" value="${esc(L.lp_name)}">`, 'Erscheint auf dem Knopf an der Kurs-Kachel. Den Link zum jeweiligen Kurs trägt jede Lehrkraft beim Kurs ein (verschlüsselt).')}</div>
+    <h3 style="margin:18px 0 4px">Prüfungsplan der Klassen</h3><p class="help">probe warnt beim Eintragen, wenn mehr Schulaufgaben anstehen als erlaubt (GSO: an einem Tag höchstens eine; pro Woche schulintern festlegen). Es sperrt nichts.</p>
+    <div class="row">${field('Schulaufgaben pro Tag höchstens', `<input id="ppt" type="number" min="1" max="5" value="${L.tag}">`)}${field('Schulaufgaben pro Kalenderwoche höchstens', `<input id="ppw" type="number" min="1" max="10" value="${L.woche}">`)}</div>
     <div class="err" id="lnerr"></div><div class="btns"><button class="btn pri" id="lnsave">Speichern</button></div>`;
   $('#lnsave').onclick = async () => { $('#lnerr').textContent = '';
-    try { await api('adm_links', { save: 1, cloud_name: $('#lcn').value, cloud_url: $('#lcu').value, lp_name: $('#lpn').value }); const r = await api('adm_links'); S.user.links = { cloud: r.cloud_url ? { name: r.cloud_name || 'Cloud-Speicher', url: r.cloud_url } : null, lp: r.lp_name || 'Lernplattform' }; drawWho(); toast('✓ Links gespeichert'); }
+    try { await api('adm_links', { save: 1, cloud_name: $('#lcn').value, cloud_url: $('#lcu').value, lp_name: $('#lpn').value, pp_tag: +$('#ppt').value || 1, pp_woche: +$('#ppw').value || 2 }); const r = await api('adm_links'); S.user.links = { cloud: r.cloud_url ? { name: r.cloud_name || 'Cloud-Speicher', url: r.cloud_url } : null, lp: r.lp_name || 'Lernplattform' }; drawWho(); toast('✓ Links gespeichert'); }
     catch (e) { $('#lnerr').textContent = e.message; } };
 }
 async function viewAdmin() {
   let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
-  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links'], ['si', 'Sicherheit']];
+  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['si', 'Sicherheit']];
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
     <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;

@@ -241,6 +241,34 @@ function sol_for_sid(int $cid, string $sid): array { $now = time();
     foreach ($T->fetchAll() as $t) { if (!in_array($sid, json_decode($t['targets'], true) ?: [], true)) continue;
         $o[] = ['id' => (int)$t['id'], 'due' => (int)$t['due'], 'minutes' => (int)$t['minutes'], 'late_ok' => (bool)$t['late_ok'], 'data_enc' => $t['data_enc'], 'updated' => (int)$t['updated'], 'unit' => $t['unit_id'] ? (int)$t['unit_id'] : null, 'state' => $t['state'] ?: 'neu', 'at' => $t['at'] ? (int)$t['at'] : null]; }
     return $o; }
+/* ---------- Prüfungsplan am Lernplan: Einträge mit dem Klassenschlüssel verschlüsselt (Datum, Fach, Art, Stoff – der Server sieht nichts davon) ---------- */
+const PP_ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL'];      // digitale Prüfungen, die von selbst im Plan erscheinen (Übungsprüfungen nicht)
+const PP_ROLE = 'termine', PP_MAX = 2;                        // Sonderrolle „Terminbeauftragte:r“: höchstens zwei je Klasse
+function pp_rules(): array { return ['tag' => max(1, min(5, (int)(setting('pplan_tag') ?: 1))), 'woche' => max(1, min(10, (int)(setting('pplan_woche') ?: 2)))]; }
+function pp_entries(int $cid): array { $q = db()->prepare('SELECT id, data_enc, by_sid, by_user, updated FROM pdates WHERE class_id = ? ORDER BY id'); $q->execute([$cid]);
+    return array_map(fn($x) => ['id' => (int)$x['id'], 'data_enc' => $x['data_enc'], 'by_sid' => $x['by_sid'], 'by_user' => $x['by_user'] ? (int)$x['by_user'] : null, 'updated' => (int)$x['updated']], $q->fetchAll()); }
+/** digitale Prüfungen der Kurse, die mit dem Lernplan verbunden sind (Datum, Art und Fach liegen ohnehin im Klartext); sids = Teilgruppe oder null */
+function pp_exams(int $cid): array {
+    $q = db()->prepare("SELECT DISTINCT e.id, e.datum, e.art, COALESCE(NULLIF(l.fach, ''), e.fach) AS fach, l.sids FROM sol_links l JOIN sol_members m ON m.id = l.member_id JOIN exams e ON e.class_id = l.kurs_id
+        WHERE m.class_id = ? AND m.status = 'aktiv' AND e.art IN ('Schulaufgabe', 'Kurzarbeit', 'AKL') AND e.datum >= ? ORDER BY e.datum");
+    $q->execute([$cid, date('Y-m-d', time() - 30 * 86400)]);
+    return array_map(fn($x) => ['id' => (int)$x['id'], 'd' => $x['datum'], 'a' => $x['art'] === 'AKL' ? 'angesagter Test' : $x['art'], 'f' => $x['fach'], 'sids' => $x['sids'] !== null ? json_decode($x['sids'], true) : null], $q->fetchAll());
+}
+function pp_roles(int $cid): array { $q = db()->prepare('SELECT sid FROM uroles WHERE class_id = ? AND role = ?'); $q->execute([$cid, PP_ROLE]); return $q->fetchAll(PDO::FETCH_COLUMN); }
+/** Eintrag anlegen, ändern oder löschen – mit Protokoll (wer, wann, welcher Stand) */
+function pp_put(int $cid, array $in, ?string $sid, ?int $uid): array {
+    $pdo = db(); $now = time(); $id = (int)($in['entry'] ?? 0); $del = !empty($in['del']); $old = null;
+    if ($id) { $q = $pdo->prepare('SELECT * FROM pdates WHERE id = ? AND class_id = ?'); $q->execute([$id, $cid]); $old = $q->fetch() ?: fail('Diesen Termin gibt es nicht mehr.', 404); }
+    $log = $pdo->prepare('INSERT INTO pdates_log (class_id, pdate_id, op, data_enc, by_sid, by_user, at) VALUES (?,?,?,?,?,?,?)');
+    $pdo->beginTransaction();
+    if ($del) { if (!$old) fail('Termin fehlt'); $pdo->prepare('DELETE FROM pdates WHERE id = ?')->execute([$id]); $log->execute([$cid, $id, 'geloescht', $old['data_enc'], $sid, $uid, $now]); }
+    else { $d = str($in, 'data_enc', 6000, true);
+        if ($old) { $pdo->prepare('UPDATE pdates SET data_enc = ?, by_sid = ?, by_user = ?, updated = ? WHERE id = ?')->execute([$d, $sid, $uid, $now, $id]); $log->execute([$cid, $id, 'geaendert', $d, $sid, $uid, $now]); }
+        else { $n = $pdo->prepare('SELECT COUNT(*) FROM pdates WHERE class_id = ?'); $n->execute([$cid]); if ((int)$n->fetchColumn() >= 400) fail('Zu viele Termine im Plan.');
+            $pdo->prepare('INSERT INTO pdates (class_id, data_enc, by_sid, by_user, created, updated) VALUES (?,?,?,?,?,?)')->execute([$cid, $d, $sid, $uid, $now, $now]); $id = (int)$pdo->lastInsertId(); $log->execute([$cid, $id, 'neu', $d, $sid, $uid, $now]); } }
+    $pdo->prepare('DELETE FROM pdates_log WHERE class_id = ? AND at < ?')->execute([$cid, $now - 400 * 86400]);
+    $pdo->commit(); return ['id' => $id];
+}
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
 function class_for(array $u, string $sj, string $klasse, int $fid): ?array {
@@ -1810,6 +1838,30 @@ case 'sol_vlog': { // Klassleitung: wer hat „Vertretung heute“ genutzt (letz
     $q = db()->prepare('SELECT v.day, v.at, x.kuerzel, x.name FROM sol_vertretung v JOIN users x ON x.id = v.user_id WHERE v.class_id = ? AND v.at > ? ORDER BY v.at DESC LIMIT 100'); $q->execute([$c['id'], time() - 60 * 86400]);
     out(['items' => $q->fetchAll()]);
 }
+case 'pp_get': { // Prüfungsplan des Lernplans: Einträge, digitale Prüfungen, Grenzen, Terminbeauftragte (Kennungen), Protokoll (Klassleitung)
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']); $act = $me && $me['status'] === 'aktiv'; $kl = $act && $me['role'] === 'kl';
+    if (!$act && !sol_names($u, (int)$c['id'], $me)) fail('Den Prüfungsplan sehen die Lehrkräfte der Klasse.', 403);
+    $L = []; if ($kl) { $q = db()->prepare('SELECT l.op, l.data_enc, l.by_sid, l.at, x.kuerzel FROM pdates_log l LEFT JOIN users x ON x.id = l.by_user WHERE l.class_id = ? ORDER BY l.at DESC, l.id DESC LIMIT 80'); $q->execute([$c['id']]); $L = $q->fetchAll(); }
+    $K = []; foreach (pp_entries((int)$c['id']) as $e) $K[] = $e['by_user']; $names = [];
+    if ($K = array_values(array_unique(array_filter($K)))) { $q = db()->prepare('SELECT id, kuerzel FROM users WHERE id IN (' . implode(',', array_fill(0, count($K), '?')) . ')'); $q->execute($K); foreach ($q->fetchAll() as $x) $names[(int)$x['id']] = $x['kuerzel']; }
+    out(['entries' => pp_entries((int)$c['id']), 'exams' => pp_exams((int)$c['id']), 'rules' => pp_rules(), 'roles' => pp_roles((int)$c['id']), 'log' => $L, 'kuerzel' => (object)$names, 'edit' => $act, 'kl' => $kl, 'sol_key_tk' => $c['sol_key_tk'], 'sol_roster_tk' => $c['sol_roster_tk']]);
+}
+case 'pp_save': { // Lehrkraft der Klasse: Termin anlegen, ändern, löschen
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $me = sol_me((int)$c['id'], (int)$u['id']); if (!$me || $me['status'] !== 'aktiv') fail('Termine tragen die Lehrkräfte der Klasse ein.', 403);
+    out(pp_put((int)$c['id'], $in, null, (int)$u['id']));
+}
+case 'pp_role': { // Klassleitung: Rolle „Terminbeauftragte:r“ vergeben oder entziehen (höchstens zwei)
+    $u = teacher(); $c = sol_plan($u, (int)($in['id'] ?? 0)); sol_kl($u, (int)$c['id']); $sid = str($in, 'sid', 40, true); if (!preg_match('~^[A-Za-z0-9_-]{1,40}$~', $sid)) fail('Kennung ungültig');
+    if (!empty($in['on'])) { $R = pp_roles((int)$c['id']); if (!in_array($sid, $R, true) && count($R) >= PP_MAX) fail('Höchstens ' . PP_MAX . ' Terminbeauftragte je Klasse – nimm zuerst jemandem die Rolle.');
+        db()->prepare('INSERT OR IGNORE INTO uroles (class_id, sid, role, created) VALUES (?,?,?,?)')->execute([$c['id'], $sid, PP_ROLE, time()]); }
+    else db()->prepare('DELETE FROM uroles WHERE class_id = ? AND sid = ? AND role = ?')->execute([$c['id'], $sid, PP_ROLE]);
+    out(['roles' => pp_roles((int)$c['id'])]);
+}
+case 'ut_pp_save': { // Schüler-Gerät (Terminbeauftragte:r): Termin anlegen, ändern, löschen
+    $k = ucoupling($in); if ($k['kind'] !== 'sol') fail('Nur im Lernplan', 400);
+    if (!in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)) fail('Termine eintragen dürfen nur die Terminbeauftragten der Klasse.', 403);
+    out(pp_put((int)$k['class_id'], $in, (string)$k['sid'], null));
+}
 case 'sol_demo': { // Demo-Modus: erfundene Lehrkräfte mit Fach und Teilgruppe in einen eigenen Lernplan setzen
     $u = teacher(); if (!$u['is_demo']) fail('Nur im Demo-Modus', 403); $pdo = db(); $c = sol_plan($u, (int)($in['id'] ?? 0)); $now = time();
     foreach (array_slice((array)($in['members'] ?? []), 0, 12) as $i => $x) {
@@ -1965,8 +2017,9 @@ case 'adm_papp_rule': {
 case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adresse) und Name der Lernplattform – für alle sichtbar, nicht geheim
     admin();
     if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
-        set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40))); }
-    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '']);
+        set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40)));
+        if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? ''] + pp_rules());
 }
 case 'adm_teachers': { admin(); out(['items' => db()->query('SELECT id, kuerzel, name FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll()]); }
 case 'ut_class_apps': { // Apps, die die Schüler dieser Klasse frei nutzen dürfen; docs = je App ihr Inhalt (mit dem Klassenschlüssel verschlüsselt)
@@ -2146,7 +2199,10 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         foreach ($q->fetchAll() as $y) $A[] = ['id' => $y['app_id'], 'v' => (int)$y['updated']] + (in_array($y['app_id'] . ':' . $y['updated'], $ha, true) ? [] : ['doc_enc' => $y['doc_enc']]); }
     $q = $pdo->prepare("SELECT id, local_id, kind, status, decided, hash, reply_enc FROM ushare WHERE class_id = ? AND sid = ? AND created > ? ORDER BY id"); $q->execute([$k['class_id'], $k['sid'], time() - 120 * 86400]);
     $SOLT = $k['kind'] === 'sol' ? sol_for_sid((int)$k['class_id'], (string)$k['sid']) : null;
-    out(['sol' => $SOLT, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    $PP = $k['kind'] === 'sol' ? ['entries' => array_map(fn($e) => ['id' => $e['id'], 'data_enc' => $e['data_enc'], 'updated' => $e['updated']], pp_entries((int)$k['class_id'])),
+        'exams' => array_values(array_map(fn($x) => array_diff_key($x, ['sids' => 1]), array_filter(pp_exams((int)$k['class_id']), fn($x) => $x['sids'] === null || in_array((string)$k['sid'], $x['sids'], true)))),
+        'rules' => pp_rules(), 'role' => in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)] : null;
+    out(['sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

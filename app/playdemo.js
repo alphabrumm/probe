@@ -182,6 +182,11 @@ async function solTask(H, sj, kursId) {
   await api('sol_task_save', { id: P.id, link_id: l.id, targets: sids, due: Math.round(x.getTime() / 1000), minutes: 15, late_ok: false,
     unit: { title: 'Magnet-Profi', form: 'challenge', doc_enc: await K.sealExamDoc(k, doc) },
     data_enc: await K.sealExamDoc(k, { t: 'Magnet-Profi: Wiederholung', x: 'Bearbeite die Challenge „Magnet-Profi“ und gib sie ab – sie bereitet dich auf die Kurzarbeit vor.', f: 'Physik', l: [] }) });
+  // Prüfungsplan: ein paar Termine, Anna ist Terminbeauftragte
+  const PP = await import('./pplan.js'), day = n => { const x = new Date(); x.setDate(x.getDate() + n); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
+  for (const e of [{ d: day(6), f: 'Deutsch', a: 'Referat', t: 'Buchvorstellung „Das fliegende Klassenzimmer“' }, { d: day(9), f: 'Mathematik', a: 'Schulaufgabe', t: 'Terme und Gleichungen' }, { d: day(13), f: 'Englisch', a: 'Kurzarbeit', t: 'Unit 4: simple past' }])
+    try { await api('pp_save', { id: P.id, data_enc: await PP.seal(K, k, e) }); } catch (er) { }
+  const anna = (await loadClass(H, P.id)).roster.find(r => r.v === ANNA.v && r.n === ANNA.n); if (anna) try { await api('pp_role', { id: P.id, sid: anna.sid, on: 1 }); } catch (er) { }
 }
 
 /** Einmal-Kopplung für Anna in einer Klasse bzw. einem Lernplan (wie der QR-Code der Lehrkraft) */

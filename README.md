@@ -180,6 +180,15 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 * **Vertretung heute** (Schritt 4, `sol_vertretung`): Lehrkräfte, die nicht zur Klasse gehören, sehen nach „Vertretung heute“ bis zum Abend die Namen beim
   Erledigt-Stand (der Server gibt sie sonst nur an Lehrkräfte der Klasse); die Klassleitung sieht unter „Wer hatte hier ‚Vertretung heute‘?“, wer es genutzt hat.
 
+
+### Prüfungsplan und Sonderrollen (Datenbank-Version 43)
+
+- Am Lernplan hängt ein **Prüfungsplan**: alle Kinder sehen ihn in PathFinder Play unter „Mein Lernplan“, die Lehrkräfte der Klasse im Lernplan in probe (`app/pplan.js`, gemeinsam für beide Seiten).
+- Einträge (Datum, Fach, Art, Stoff) sind mit dem Klassenschlüssel verschlüsselt (`pdates`); jede Änderung steht im Protokoll (`pdates_log`, nur für die Klassleitung).
+- **Sonderrolle „Terminbeauftragte:r“** (`uroles`, nur Kennung): vergibt die Klassleitung unter „Kinder“ → „Terminbeauftragte festlegen“, höchstens zwei. Sie tragen in Play ein (`ut_pp_save`), der Server prüft die Rolle.
+- Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test – keine Übungsprüfungen) der verbundenen Kurse erscheinen von selbst („aus probe“), bei Teilgruppen nur für deren Kinder.
+- Warnungen beim Eintragen: mehr Schulaufgaben an einem Tag oder in einer Kalenderwoche als erlaubt (Admin → „Links & Regeln“, Standard 1 und 2), weniger als eine Woche vorher angekündigt, Wochenende. Es wird nichts gesperrt.
+- Beim Stellen eines SOL-Auftrags zeigt probe die Prüfungen rund um die Fälligkeit.
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,

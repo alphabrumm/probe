@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 42;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 43;     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -619,6 +619,18 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE classes ADD COLUMN link_enc TEXT;
         CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated INTEGER NOT NULL);
         PRAGMA user_version = 42;
+        SQL);
+    }
+    if ($v < 43) { // Prüfungsplan am Lernplan (Einträge mit dem Klassenschlüssel verschlüsselt), Änderungsprotokoll, Sonderrollen der Schüler (nur Kennung, kein Name)
+        $pdo->exec(<<<SQL
+        CREATE TABLE pdates (id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, data_enc TEXT NOT NULL,
+            by_sid TEXT, by_user INTEGER REFERENCES users(id) ON DELETE SET NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX pdates_class ON pdates(class_id);
+        CREATE TABLE pdates_log (id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, pdate_id INTEGER, op TEXT NOT NULL,
+            data_enc TEXT, by_sid TEXT, by_user INTEGER REFERENCES users(id) ON DELETE SET NULL, at INTEGER NOT NULL);
+        CREATE INDEX pdates_log_class ON pdates_log(class_id, at);
+        CREATE TABLE uroles (class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, sid TEXT NOT NULL, role TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (class_id, sid, role));
+        PRAGMA user_version = 43;
         SQL);
     }
 }

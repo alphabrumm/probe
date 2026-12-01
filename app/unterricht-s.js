@@ -10,6 +10,7 @@ import * as K from './crypto.js';
 import { openScanner } from './qrscan.js';
 import { fachTag } from './fach.js';
 import * as PS from './playstyle.js';
+import * as PP from './pplan.js';
 
 const $ = s => document.querySelector(s), home = $('#home');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -255,6 +256,7 @@ async function styleDialog() {
 }
 
 /* ---------- Mein Lernplan (SOL): Board „Neu“, „In Arbeit“, Archiv ---------- */
+const PPD = new Map(); // Prüfungsplan je Lernplan (entschlüsselt)
 const SOLD = new Map(), WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const solNow = I => Date.now() + (I?.skew || 0);
 const fmtDue = t => { const d = new Date(t * 1000); return `${WDS[d.getDay()]} ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
@@ -274,8 +276,24 @@ function solBoard(k) {
       <div class="u-bc" data-col="work" data-c="${k.c}"><h3>In Arbeit <span>${wk.length}</span></h3>${wk.map(t => solCard(k, t, now)).join('') || '<p class="help">Tippe auf einen Auftrag und dann auf „Anfangen“.</p>'}</div>
       <div class="u-bc u-arch" data-col="arch" data-c="${k.c}"><h3>Archiv <span>${ar.length}</span></h3>${ar.slice(0, 3).map(t => solCard(k, t, now)).join('') || '<p class="help">noch leer</p>'}
         ${ar.length > 3 ? `<details><summary>ältere (${ar.length - 3})</summary>${ar.slice(3).map(t => solCard(k, t, now)).join('')}</details>` : ''}</div></div>`
-      : '<p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p>'}</div>`;
+      : '<p class="help" style="margin:0">Noch keine Aufträge. Hier erscheinen die SOL-Aufträge aller deiner Lehrkräfte.</p>'}
+    ${ppSection(k)}</div>`;
 }
+/** Prüfungsplan der Klasse: alle lesen, Terminbeauftragte tragen ein */
+function ppSection(k) {
+  const I = INFO.get(k.c), P = I?.pp; if (!P) return ''; PP.injectCss(); const L = PPD.get(k.c) || [];
+  return `<div class="u-pp"><div class="u-pph"><h3>Prüfungsplan</h3>${P.role ? `<span class="u-pprole">Du bist Terminbeauftragte:r</span><button class="u-ppadd" data-ppadd="${k.c}">＋ Termin</button>` : ''}</div>
+    ${PP.planHtml(L, { edit: !!P.role, rules: P.rules, weeks: 10 })}</div>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest?.('[data-ppadd],[data-ppedit]'); if (!b) return; ev.preventDefault();
+  const sec = b.closest('.u-sol'), c = +(b.dataset.ppadd || sec?.querySelector('[data-ppadd]')?.dataset.ppadd), k = KL.find(x => x.c === c), I = INFO.get(c); if (!k || !I?.pp?.role) return;
+  const L = PPD.get(c) || [], entry = b.dataset.ppedit ? L.find(x => String(x.id) === b.dataset.ppedit) : null;
+  const done = async () => { await pollAll(); drawHome(); };
+  PP.editDialog({ entry, list: L, rules: I.pp.rules,
+    onSave: async x => { await api('ut_pp_save', { token: k.token, ...(entry ? { entry: entry.id } : {}), data_enc: await PP.seal(K, k.k, x) }); await done(); },
+    onDelete: async () => { await api('ut_pp_save', { token: k.token, entry: entry.id, del: 1 }); await done(); } });
+});
 /* Karten ziehen: kurz gedrückt halten (Finger) bzw. ziehen (Maus) → Spalte wechseln = Anfangen / Erledigt / Zurückholen */
 const solNote = t => { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = t; document.body.appendChild(n); setTimeout(() => n.remove(), 3500); };
 let DRAG = null, DRAG_CLICK = 0;
@@ -411,6 +429,7 @@ async function pollAll() {
       for (const s of r.shares || []) if (s.reply_enc && !REPLY.has(+s.id)) try { REPLY.set(+s.id, (await K.openExamDoc(k.k, s.reply_enc)).list || []); } catch (er) { }
       for (const t of r.sol || []) { const key = `${k.c}:${t.id}:${t.updated}`; if (!SOLD.has(key)) try { SOLD.set(key, await K.openExamDoc(k.k, t.data_enc)); } catch (er) { SOLD.set(key, { t: '(nicht lesbar)' }); } }
       if (r.sol) r.skew = (r.now || 0) * 1000 - Date.now(); // Uhr des iPads kann abweichen: Fälligkeit nach der Serverzeit
+      if (r.pp) PPD.set(k.c, await PP.decrypt(K, k.k, r.pp.entries, r.pp.exams)); // Prüfungsplan der Klasse
       LINKS.common = r.links || LINKS.common; // Cloud-Speicher der Schule (für alle gleich), Name der Lernplattform
       if (r.class?.link_enc) { if (LINKS.enc.get(k.c) !== r.class.link_enc) try { const u = (await K.openExamDoc(k.k, r.class.link_enc)).url; if (/^https:\/\//i.test(u || '')) LINKS.course.set(k.c, u); LINKS.enc.set(k.c, r.class.link_enc); } catch (er) { } }
       else { LINKS.course.delete(k.c); LINKS.enc.delete(k.c); }

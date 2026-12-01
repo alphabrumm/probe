@@ -131,3 +131,11 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
 .u-demoend { max-width: 520px; margin: 18vh auto; padding: 24px; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
 @media print { .u-demoband { display: none; } }
 body:has(> .u-demoband) #home { padding-bottom: 72px; }
+/* Prüfungsplan im Lernplan */
+.u-pp { margin-top: 16px; border-top: 1px solid rgba(127,127,127,.25); padding-top: 10px; }
+.u-pph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.u-pph h3 { margin: 0; font-size: 17px; }
+.u-pprole { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: rgba(43,70,181,.12); color: #2b46b5; }
+.u-ppadd { margin-left: auto; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #2b46b5; color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+html.ps-on .u-pph h3 { color: var(--ps-text); }
+@media (prefers-color-scheme: dark) { .u-pprole { background: rgba(157,176,255,.15); color: #9db0ff; } }

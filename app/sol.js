@@ -104,8 +104,9 @@ async function getPlan(H, id) {
 export async function viewPlan(H, id) {
   const { api, main, esc, toast } = H;
   main.innerHTML = '<p class="help">entschlüsselt …</p>';
-  let P, TK; try { [P, TK] = await Promise.all([getPlan(H, id), api('sol_tasks', { id })]); } catch (er) { main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a><p class="err">${esc(er.message)}</p>`; return; }
+  let P, TK, PPR = null; try { [P, TK, PPR] = await Promise.all([getPlan(H, id), api('sol_tasks', { id }), api('pp_get', { id }).catch(() => null)]); } catch (er) { main.innerHTML = `<a class="back" href="#/sol">‹ SOL</a><p class="err">${esc(er.message)}</p>`; return; }
   await openTasks(H, P, TK);
+  const PPm = await import('./pplan.js'); PPm.injectCss(); const PPL = PPR && P.ck ? await PPm.decrypt(H.K, P.ck, PPR.entries, PPR.exams) : []; P.ppl = PPL;
   const me = P.me, act = me?.status === 'aktiv', kl = act && me.role === 'kl', p = P.plan, paired = P.names ? P.paired : {};
   const nPaired = P.names ? Object.keys(paired).length : P.paired, KL = P.members.filter(m => m.role === 'kl' && m.status === 'aktiv');
   const sidName = new Map(P.roster.map(r => [r.sid, r])), names = sids => (sids || []).map(s => sidName.get(s)).filter(Boolean).sort(byName).map(r => `${r.v} ${r.n}`).join(', ');
@@ -125,11 +126,14 @@ export async function viewPlan(H, id) {
       : '<section class="card"><p style="margin-top:0">Hast du heute Vertretung oder Aufsicht in dieser Klasse? Dann siehst du für heute auch, wer welche Aufträge erledigt hat.</p><button class="btn" id="sVt">Vertretung heute</button></section>') : ''}
     ${kl ? '<p class="help sol-vlog"><button class="linkbtn" id="sVlog">Wer hatte hier „Vertretung heute“?</button></p>' : ''}
     ${tasksHtml(H, P, TK, act)}
+    ${PPR ? `<section class="card"><div class="bar"><h2 style="margin:0">Prüfungsplan</h2><span class="sp"></span>${PPR.kl ? '<button class="btn sm" id="ppLog">Protokoll</button>' : ''}${PPR.edit && P.ck ? '<button class="btn sm pri" id="ppAdd">＋ Termin</button>' : ''}</div>
+      <p class="help">Die Kinder sehen den Plan in PathFinder Play unter „Mein Lernplan“. Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test) der verbundenen Kurse erscheinen von selbst. Terminbeauftragte: ${PPR.roles.length ? PPR.roles.map(s => { const r = P.roster.find(x => x.sid === s); return r ? esc(r.v + ' ' + r.n) : 'Kind'; }).join(', ') : 'noch niemand'}${kl ? ' – festlegen unten bei „Kinder“' : ''}.</p>
+      ${PPm.planHtml(PPL, { edit: PPR.edit && !!P.ck, rules: PPR.rules, who: x => { if (x.by_sid) { const r = P.roster.find(y => y.sid === x.by_sid); return r ? r.v + ' ' + r.n : 'Kind'; } return PPR.kuerzel[x.by_user] || ''; } })}</section>` : ''}
     <section class="card"><div class="bar"><h2 style="margin:0">Lehrkräfte der Klasse</h2><span class="sp"></span>${act ? '<button class="btn sm" id="sJoin2">＋ Weiteren Kurs verbinden</button>' : ''}</div>
       <p class="help">Lehrkräfte tragen sich selbst ein – mit ihrem Kurs und Fach, bei geteilten Fächern (z. B. Religion) nur mit einem Teil der Kinder. ${kl ? 'Gehört jemand nicht zur Klasse, widersprichst du – er ist dann ausgetragen, bis du ihn wieder freigibst.' : 'Die Klassleitung kann widersprechen.'}</p>
       <div class="scroll-x"><table class="t"><tr><th>Lehrkraft</th><th>Rolle</th><th>Fach · Kinder</th><th></th></tr>${P.members.map(mrow).join('')}</table></div></section>
-    <section class="card"><h2>Kinder</h2>${P.names ? `<div class="sol-kids">${kids.map(r => `<span class="chip${paired[r.sid] != null ? ' good' : ''}" title="${paired[r.sid] != null ? 'gekoppelt' : 'noch nicht gekoppelt'}">${esc(r.v)} ${esc(r.n)}</span>`).join('')}</div>
-      <p class="help">Grün = iPad gekoppelt. ${kl ? 'Koppeln: „▦ Kinder koppeln“ (persönliche QR-Codes oder der Tafel-QR-Code mit PIN).' : 'Die Kinder koppelt die Klassleitung.'}</p>` : `<p class="help" style="margin:0">${plural(p.roster_n, 'Kind', 'Kinder')} · die Namen sehen die Lehrkräfte der Klasse.</p>`}</section>`;
+    <section class="card"><h2>Kinder</h2>${P.names ? `<div class="sol-kids">${kids.map(r => `<span class="chip${paired[r.sid] != null ? ' good' : ''}" title="${paired[r.sid] != null ? 'gekoppelt' : 'noch nicht gekoppelt'}">${esc(r.v)} ${esc(r.n)}${PPR?.roles.includes(r.sid) ? ' <b title="Terminbeauftragte:r">T</b>' : ''}</span>`).join('')}</div>
+      <p class="help">Grün = iPad gekoppelt.${PPR?.roles.length ? ' T = Terminbeauftragte:r.' : ''} ${kl ? 'Koppeln: „▦ Kinder koppeln“ (persönliche QR-Codes oder der Tafel-QR-Code mit PIN).' : 'Die Kinder koppelt die Klassleitung.'}</p>${kl && PPR ? '<button class="btn sm" id="ppRole">Terminbeauftragte festlegen</button>' : ''}` : `<p class="help" style="margin:0">${plural(p.roster_n, 'Kind', 'Kinder')} · die Namen sehen die Lehrkräfte der Klasse.</p>`}</section>`;
   const seenNew = kl && P.members.some(m => !m.seen) ? api('sol_member', { id, op: 'seen' }) : null, seenOver = TK.tasks.some(t => t.mine && t.over && !t.over_seen && t.done < t.n) ? api('sol_over_seen', { id }) : null;
   if (seenNew || seenOver) Promise.all([seenNew, seenOver]).then(() => api('status')).then(st => { H.S.solReq = st.sol_req || 0; H.drawWho?.(); }).catch(() => { });
   const go = () => viewPlan(H, id), safe = fn => async (...a) => { try { await fn(...a); } catch (er) { toast('⚠ ' + esc(er.message), 5000); } };
@@ -142,10 +146,30 @@ export async function viewPlan(H, id) {
   $('#sVlog') && ($('#sVlog').onclick = safe(async () => { const L = (await api('sol_vlog', { id })).items;
     H.dialog('Vertretung heute – wer hat es genutzt?', `${L.length ? `<table class="t"><tr><th>Tag</th><th>Lehrkraft</th></tr>${L.map(x => `<tr><td>${esc(new Date(x.at * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(x.kuerzel)}${x.name ? ' · ' + esc(x.name) : ''}</td></tr>`).join('')}</table>` : '<p class="help">In den letzten 60 Tagen niemand.</p>'}<div class="btns"><button class="btn pri" data-close>OK</button></div>`); }));
   $('#sKl') && ($('#sKl').onclick = safe(() => klDialog(H, P, go)));
+  // Prüfungsplan: Termine der Lehrkräfte, Terminbeauftragte (Klassleitung), Protokoll
+  const ppEdit = entry => PPm.editDialog({ entry, list: PPL, rules: PPR.rules,
+    onSave: async x => { await api('pp_save', { id, ...(entry ? { entry: entry.id } : {}), data_enc: await PPm.seal(H.K, P.ck, x) }); toast('✓ Termin gespeichert'); go(); },
+    onDelete: async () => { await api('pp_save', { id, entry: entry.id, del: 1 }); toast('Termin gelöscht'); go(); } });
+  $('#ppAdd') && ($('#ppAdd').onclick = () => ppEdit(null));
+  $('#ppRole') && ($('#ppRole').onclick = () => {
+    const kids2 = [...P.roster].sort(byName), on = new Set(PPR.roles);
+    const d = H.dialog('Terminbeauftragte', `<p class="help">Höchstens zwei Kinder. Sie tragen in PathFinder Play Termine in den Prüfungsplan ein; alle Kinder der Klasse sehen ihn. Jede Änderung steht im Protokoll.</p>
+      <div class="sol-kids">${kids2.map(r => `<label class="chip"><input type="checkbox" data-pr="${esc(r.sid)}"${on.has(r.sid) ? ' checked' : ''}> ${esc(r.v)} ${esc(r.n)}${paired[r.sid] == null ? ' <span class="help">(nicht gekoppelt)</span>' : ''}</label>`).join('')}</div><p class="err" id="prErr"></p>`, { onClose: go });
+    d.el.addEventListener('change', safe(async e => { const c = e.target.closest('[data-pr]'); if (!c) return; $('#prErr', d.el).textContent = '';
+      try { PPR.roles = (await api('pp_role', { id, sid: c.dataset.pr, on: c.checked ? 1 : 0 })).roles; } catch (er) { c.checked = !c.checked; $('#prErr', d.el).textContent = er.message; return; }
+    }));
+  });
+  $('#ppLog') && ($('#ppLog').onclick = safe(async () => {
+    const who = x => { if (x.by_sid) { const r = P.roster.find(y => y.sid === x.by_sid); return r ? r.v + ' ' + r.n : 'Kind'; } return x.kuerzel || 'Lehrkraft'; };
+    const rows = []; for (const x of PPR.log) { let e = null; if (x.data_enc) try { e = await H.K.openExamDoc(P.ck, x.data_enc); } catch (er) { }
+      rows.push(`<tr><td class="nowrap">${esc(new Date(x.at * 1000).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(who(x))}</td><td>${{ neu: 'neu', geaendert: 'geändert', geloescht: 'gelöscht' }[x.op] || esc(x.op)}</td><td>${e ? esc(`${e.d.split('-').reverse().join('.')} · ${e.f} · ${e.a}`) : ''}</td></tr>`); }
+    H.dialog('Prüfungsplan – Protokoll', rows.length ? `<div class="scroll-x"><table class="t"><tr><th>Wann</th><th>Wer</th><th></th><th>Termin</th></tr>${rows.join('')}</table></div>` : '<p class="help">Noch keine Änderungen.</p>');
+  }));
   $('#sDel') && ($('#sDel').onclick = safe(async () => {
     if (!confirm(`Lernplan ${p.name} löschen?\n\nAlle Kopplungen der Kinder und die Eintragungen der Lehrkräfte gehen verloren.`) || !confirm('Wirklich endgültig löschen?')) return;
     await api('sol_delete', { id }); toast('🗑 Lernplan gelöscht'); location.hash = '#/sol'; }));
   main.onclick = safe(async ev => {
+    const pe = ev.target.closest('[data-ppedit]'); if (pe) { const x = PPL.find(y => String(y.id) === pe.dataset.ppedit); if (x) ppEdit(x); return; }
     const t = ev.target.closest('[data-tedit],[data-tdel]');
     if (t) { const x = TK.tasks.find(y => y.id === +(t.dataset.tedit || t.dataset.tdel)); if (!x) return;
       if (t.dataset.tedit) return taskDialog(H, P, TK, null, x, go);
@@ -201,6 +225,7 @@ const pad = n => String(n).padStart(2, '0');
 const dateVal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 /** Auftrag stellen oder ändern: Titel, Arbeitsauftrag, Links, Fälligkeit (Standard 8:30), Minuten, Nachreichen, Empfänger; Vorschau der Belastung */
 async function taskDialog(H, P, TK, link = null, task = null, done = null) {
+  let PPL = P.ppl; if (!PPL && P.ck) try { const r = await H.api('pp_get', { id: P.plan.id }); PPL = await (await import('./pplan.js')).decrypt(H.K, P.ck, r.entries, r.exams); } catch (e) { PPL = []; } // Prüfungen um die Fälligkeit
   const { api, K, dialog, esc, field, toast } = H, me = P.members.find(m => m.self), myLinks = me?.links || [], kl = P.me?.role === 'kl';
   if (!P.ck) throw new Error('Der Schlüssel des Lernplans lässt sich noch nicht öffnen – SOL wird für dich gerade freigeschaltet.');
   if (!link && task?.link_id) link = myLinks.find(l => l.id === task.link_id) || null;
@@ -221,7 +246,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
     <label class="ck"><input type="checkbox" id="tlo"${task?.late_ok ? ' checked' : ''}> Nach der Fälligkeit noch abgeben (wird als „zu spät“ markiert)</label>
     <fieldset class="sol-who"><legend>An wen?</legend><label class="ck"><input type="radio" name="tw" value="all"> <span id="twa"></span></label><label class="ck"><input type="radio" name="tw" value="some"> nur einzelne Kinder</label></fieldset>
     <div id="twl" hidden><div class="bar"><button class="btn sm" data-all>alle anhaken</button><button class="btn sm" data-none>keine</button><span class="help" id="twn"></span></div><div class="sol-pick" id="twk"></div></div>
-    <p class="sol-prev" id="tpv"></p>
+    <p class="sol-prev" id="tpv"></p><p class="help" id="tpp"></p>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${task ? 'Speichern' : 'Auftrag stellen'}</button></div>`, { wide: true });
   const el = dlg.el, q = s => $(s, el), cur = () => { const v = q('#tl') ? +q('#tl').value : (link?.id || 0); return myLinks.find(l => l.id === v) || null; };
   const unpicked = () => q('#tl') && q('#tl').value === ''; // mehrere Kurse/Fächer: bewusst wählen
@@ -233,6 +258,10 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   const boxes = () => [...el.querySelectorAll('#twk [data-sid]')], cnt = () => { q('#twn').textContent = `${boxes().filter(b => b.checked).length} ausgewählt`; prev(); };
   const targets = () => el.querySelector('[name=tw][value=some]').checked ? boxes().filter(b => b.checked).map(b => b.dataset.sid) : group().map(r => r.sid);
   const due = () => { const v = q('#tdd').value, t = q('#tdt').value || '08:30'; return v ? Math.round(new Date(`${v}T${t}`).getTime() / 1000) : 0; };
+  const ppNear = () => { const v = q('#tdd')?.value, o = q('#tpp'); if (!o) return; if (!v || !PPL?.length) { o.textContent = ''; return; }
+    const d0 = new Date(v + 'T12:00:00'), near = PPL.filter(x => Math.abs((new Date(x.d + 'T12:00:00') - d0) / 864e5) <= 3 && ['Schulaufgabe', 'Kurzarbeit', 'angesagter Test', 'Test'].includes(x.a));
+    o.innerHTML = near.length ? '<b>Prüfungsplan</b> rund um diesen Tag: ' + near.map(x => esc(`${new Date(x.d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${x.f} (${x.a})`)).join(' · ') : ''; };
+  el.addEventListener('input', e => { if (e.target.id === 'tdd') ppNear(); }); setTimeout(ppNear, 0);
   function prev() { // Vorschau: Minuten je Kind in den nächsten 7 Tagen mit diesem Auftrag
     const m = +q('#tm').value || 0, dd = due(), now = Date.now() / 1000, inWeek = dd > now && dd <= now + 7 * 86400, T = new Set(targets());
     if (!L.per) { q('#tpv').innerHTML = m && inWeek ? `Mit diesem Auftrag: Ø etwa <b>${Math.round(L.avg_min + m * T.size / L.n)} min</b> je Kind in den nächsten 7 Tagen (bisher Ø ${L.avg_min} min).` : ''; return; }
