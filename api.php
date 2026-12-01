@@ -104,7 +104,7 @@ function apps_cfg(): ?array {
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
 /** eingebaute Apps, die ein Admin für alle ändern kann: Datei-Apps (ganz) bzw. Apps mit eigener Adresse (Steckbrief) – Dateien siehe appfile.php */
-const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'inspectormusic' => 'file',
+const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'chemietoolbox' => 'file', 'inspectormusic' => 'file',
     'qpad' => 'url', 'flowpad' => 'url', 'hyperpad' => 'url', 'weos' => 'url'];
 const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {

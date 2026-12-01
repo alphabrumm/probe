@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chemie-Toolbox</title>
+<script type="application/json" id="probe-app">
+{
+  "name": "Chemie-Toolbox",
+  "icon": "⚗️",
+  "beschreibung": "Werkzeugkasten für die Schulchemie in acht Stationen: interaktives Periodensystem (Steckbrief, Schalenmodell, Einfärben nach Gruppe, Elektronegativität, Zustand; Elemente finden, Valenzelektronen, Schalen besetzen), Strukturformeln (Lewis-Formeln mit Bindungen, freien Elektronenpaaren und Ladungen bauen, Oktettregel prüfen, Molekülgestalt), Ionen und Salze (Verhältnisformel bilden, Salze benennen), Reaktionsgleichungen ausgleichen (mit Atombilanz), Redoxgleichungen Schritt für Schritt (Oxidationszahlen, Teilgleichungen sauer oder basisch, Elektronenausgleich, Gesamtgleichung), Rechnen (molare Masse, Stoffmenge, Konzentration, Teilchenzahl, Stöchiometrie), Säuren und Basen (pH-Wert, pH-Skala mit Universalindikator, Säure-Base-Paare, Titration) und ein Spickzettel mit den wichtigsten Kniffen. Mit Prüfungsmodus.",
+  "fach": "Chemie",
+  "jg": "8-13",
+  "version": "1",
+  "summary": "Anteil der gelösten Übungen je Station; in der Prüfung nur, was bearbeitet wurde",
+  "layout": "geteilt",
+  "events": [
+    { "name": "element-gefunden", "text": "ein gesuchtes Element im Periodensystem richtig angetippt" },
+    { "name": "valenz-richtig", "text": "Valenzelektronen eines Elements richtig angegeben" },
+    { "name": "schalen-richtig", "text": "das Schalenmodell eines Elements richtig besetzt" },
+    { "name": "struktur-richtig", "text": "eine Strukturformel (Lewis-Formel) ist vollständig richtig" },
+    { "name": "gestalt-richtig", "text": "die räumliche Gestalt des Moleküls richtig gewählt" },
+    { "name": "salzformel-richtig", "text": "eine Verhältnisformel aus zwei Ionen richtig gebildet" },
+    { "name": "salzname-richtig", "text": "den Namen eines Salzes richtig gewählt" },
+    { "name": "gleichung-ausgeglichen", "text": "eine Reaktionsgleichung richtig ausgeglichen" },
+    { "name": "oxzahlen-richtig", "text": "alle Oxidationszahlen einer Redoxreaktion richtig" },
+    { "name": "teilgleichung-richtig", "text": "Oxidation bzw. Reduktion als Teilgleichung richtig aufgestellt" },
+    { "name": "redox-geloest", "text": "eine Redoxgleichung vollständig aufgestellt" },
+    { "name": "rechenschritt-richtig", "text": "ein Rechenschritt (Rechnen oder Säuren und Basen) ist richtig" },
+    { "name": "rechnung-geloest", "text": "eine Rechenaufgabe ist vollständig gelöst" },
+    { "name": "ph-richtig", "text": "einen pH-Wert bzw. eine Konzentration aus dem pH-Wert richtig berechnet" },
+    { "name": "protolyse-richtig", "text": "Säure, Base und die korrespondierenden Teilchen richtig zugeordnet" },
+    { "name": "titration-geloest", "text": "eine Titration richtig ausgewertet" },
+    { "name": "uebung-geloest", "text": "irgendeine Übung der App vollständig gelöst" }
+  ],
+  "regeln": "Jede App-Aufgabe öffnet per Vorlage GENAU EINE Übung in genau einer Station. Ohne Vorlage wählen die Schüler oben die Station und unten Beispiel-Übungen (oder geben eigene ein). Formeln: Indizes einfach als Ziffern (H2SO4, Ca(OH)2, CuSO4·5H2O). Ladungen mit ^ oder Leerzeichen: Fe^3+, SO4^2-, Cr2O7^2-; einfach geladene Ionen auch NH4+, Cl-, OH-; bei einem einzelnen Element darf die Ladung direkt folgen (Fe3+, Cu2+, O2-). In Gleichungen steht + zwischen den Teilchen IMMER mit Leerzeichen (Cu2+ + Zn -> Cu + Zn2+), der Pfeil als -> oder →.\nPeriodensystem: Elemente finden (Name oder Symbol – die Schüler tippen das Element an), Valenzelektronen angeben (nur Hauptgruppen), Schalenmodell besetzen (Elektronen je Schale, Ordnungszahl bis 20 empfohlen). Strukturformeln: Lewis-Formel auf einem Raster bauen (Atome setzen, Bindungen einfach/doppelt/dreifach, freie Elektronenpaare als Striche, Ladungen); geprüft werden Summenformel, Gesamtladung, Oktett-/Duettregel, Formalladungen und Zusammenhang – jede richtige Struktur (auch Isomere) zählt; optional die Molekülgestalt nach dem Elektronenpaar-Abstoßungsmodell (nur bei einem Zentralatom). Ionen und Salze: Verhältnisformel aus Kation und Anion; Salznamen mit römischer Wertigkeit (Eisen(III)-chlorid). Ausgleichen: nur die Koeffizienten werden gesetzt, die App zeigt eine Atombilanz; verlangt wird die kleinste ganzzahlige Lösung. Redox: nur Reaktionen mit genau einem Element, das oxidiert, und einem, das reduziert wird (keine Disproportionierung); Schritte Oxidationszahlen → Oxidation/Reduktion zuordnen → Teilgleichungen (Ausgleich mit H⁺ und H₂O im Sauren, OH⁻ und H₂O im Basischen) → Elektronenausgleich (kgV) → Gesamtgleichung. Oxidationszahlen bestimmt die App selbst; nur bei mehrdeutigen Verbindungen mit „oxz: Cu=+2“ vorgeben. Rechnen: Zahlen mit Komma oder Punkt, Zehnerpotenzen als 6,022e23 oder 6,022·10^23; Toleranz 1 %. Säuren und Basen: starke Säuren und Basen vollständig protolysiert (H2SO4 und Ca(OH)2 zweifach), pH auf ±0,05.",
+  "vorlagen": "Zeilen „Schlüssel: Wert“; die erste Zeile legt die Station fest. Periodensystem: „finde: Natrium, Cl, Eisen“ (Namen oder Symbole) · „valenz: O, Na, Cl, Al“ · „schalen: Mg, S“ · „periodensystem: erkunden“ (nur ansehen) – optional „faerben: gruppe | en | zustand“. Strukturformeln: „struktur: H2O“ (auch Ionen wie NH4+ oder CO3^2-), optional „name: Wasser“, „gestalt: ja“ (danach die Molekülgestalt wählen). Ionen und Salze: „salze: Na+ Cl-; Al^3+ SO4^2-; Ca^2+ PO4^3-“ (je Paar Kation und Anion, mit ; getrennt) · „namen: CaCl2; Fe2(SO4)3; NH4NO3“ (Namen wählen). Ausgleichen: „ausgleichen: Fe + O2 -> Fe2O3“ (Koeffizienten weglassen; mehrere Gleichungen mit ; trennen). Redox: „redox: MnO4- + Fe2+ -> Mn2+ + Fe3+“, optional „milieu: sauer | basisch“ (Standard: sauer, wenn Sauerstoff übertragen wird), „schritte: alle | oxz | teil“ (nur Oxidationszahlen bzw. bis zu den Teilgleichungen), „oxz: Cu=+2“. Rechnen: „molmasse: H2SO4“ · „stoffmenge: H2O; m = 9 g“ · „masse: NaCl; n = 0,5 mol“ · „konzentration: n = 0,2 mol; V = 500 mL“ oder „konzentration: NaCl; m = 5,85 g; V = 250 mL“ · „teilchen: n = 2 mol“ oder „teilchen: H2O; m = 36 g“ · „stoechiometrie: 2 H2 + O2 -> 2 H2O; gegeben: H2, m = 4 g; gesucht: H2O, m“ (gesucht m oder n) – optional „rechner: an“ (Rechner für die molare Masse einblenden), „toleranz: 2“ (Prozent). Säuren und Basen: „ph: HCl; c = 0,01 mol/L“ (auch NaOH, H2SO4, Ca(OH)2 …) · „ph-zu-c: pH = 3“ · „protolyse: NH3 + H2O -> NH4+ + OH-“ · „titration: V(HCl) = 20 mL; c(NaOH) = 0,1 mol/L; V(NaOH) = 15 mL“ (auch H2SO4 als Probe). Spickzettel: „spick: redox“ (oxidationszahlen, redox, ausgleichen, salze, bindung, rechnen, saeuren, lewis, fehler).",
+  "vorlageBeispiel": "redox: MnO4- + Fe2+ -> Mn2+ + Fe3+\nmilieu: sauer",
+  "pruefung": "„gelöst“ – alle Teile der Übung sind richtig (alle Elemente gefunden, Struktur und ggf. Gestalt richtig, alle Formeln, Koeffizienten, Schritte bzw. Rechenschritte richtig). Zusatz „fehler: 2“ (höchstens so viele falsche Prüfungen bzw. Fehlversuche). In Prüfungen gibt es Teilpunkte: Anteil der richtigen Teile (Elemente, Atome, Formeln, Schritte); bei zu vielen Fehlversuchen halbe Punkte.",
+  "pruefungBeispiel": "gelöst; fehler: 2",
+  "pruefungsmodus": true,
+  "theme": { "farben": {
+      "hell": { "hintergrund": "#eef6f3", "flaeche": "#ffffff", "schrift": "#14261f", "linien": "#d3e3dc", "akzent1": "#0f8a6c", "akzent2": "#d9480f", "knoepfe": "#0f8a6c", "kopf": ["#0b5d4b", "#0f8a6c", "#2f6fb0"], "kopfschrift": "#ffffff" },
+      "dunkel": { "hintergrund": "#0d1714", "flaeche": "#15241f", "schrift": "#e3f1eb", "linien": "#28403a", "akzent1": "#45c9a3", "akzent2": "#ff8a4c", "knoepfe": "#2fb58e", "kopf": ["#083a2f", "#0b5d4b", "#1d4b7a"], "kopfschrift": "#ffffff" } },
+    "stationen": "rund", "bausteine": "rund, Schatten, Fläche", "knoepfe": "Pille, gefüllt", "schrift": "schlicht", "trenner": "Punkte", "muster": "Raster",
+    "deko": "Laborgeräte, die vom Baustein herabhängen: Erlenmeyerkolben mit grüner Flüssigkeit, Reagenzglas, Bürette mit Tropfen, ein Kugel-Stab-Modell eines Wassermoleküls und kleine Kacheln aus dem Periodensystem – in Grün, Petrol und Orange" },
+  "demo": "# Demo: Chemie-Toolbox\nUntertitel: Von Atomen zu Reaktionen – Chemie Klasse 9\nArt: Lernpfad\nKopfzeile: probe-App · Chemie\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Periodensystem | Elemente und Atombau\nStations-Deko: anhang:kolben | rechts\nLinks ist die **Chemie-Toolbox**. Tippe im Periodensystem ein Element an – du siehst seinen Steckbrief mit Schalenmodell.\n\n### App-Aufgabe: Elemente finden\nFinde die Elemente im Periodensystem.\n```vorlage\nfinde: Natrium, Chlor, Calcium, Kohlenstoff, Neon\n```\nPrüfung: gelöst\nXP: 10\n\n### App-Aufgabe: Valenzelektronen\nWie viele Valenzelektronen haben diese Atome? Die Hauptgruppe verrät es dir.\n```vorlage\nvalenz: O, Na, Cl, Al, N\n```\nPrüfung: gelöst; fehler: 2\nTipp: Bei den Hauptgruppen ist die Zahl der Valenzelektronen die letzte Ziffer der Gruppennummer (Gruppe 13 → 3).\nXP: 10\n\n### App-Aufgabe: Schalenmodell\nBesetze die Schalen von Magnesium und Schwefel.\n```vorlage\nschalen: Mg, S\n```\nPrüfung: gelöst\nXP: 10\n\n## Station: Strukturformeln | Lewis-Formeln bauen\nStations-Deko: anhang:molekuel | links\nSetze Atome aufs Raster, verbinde sie und vergiss die **freien Elektronenpaare** nicht. Jedes Atom (außer H) braucht ein Oktett.\n\n### App-Aufgabe: Wasser\n```vorlage\nstruktur: H2O\nname: Wasser\ngestalt: ja\n```\nPrüfung: gelöst\nXP: 15\n\n### App-Aufgabe: Kohlenstoffdioxid\n```vorlage\nstruktur: CO2\ngestalt: ja\n```\nPrüfung: gelöst\nTipp: Kohlenstoff bildet hier zwei Doppelbindungen.\nXP: 15\n\n### App-Aufgabe: Ammonium-Ion\n```vorlage\nstruktur: NH4+\n```\nEreignis: struktur-richtig\nXP: 10\n\n## Station: Ionen und Salze | Formeln und Namen\nStations-Deko: anhang:kolben | rechts\n### App-Aufgabe: Verhältnisformeln\n```vorlage\nsalze: Na+ Cl-; Mg^2+ Cl-; Al^3+ O^2-; Ca^2+ PO4^3-\n```\nPrüfung: gelöst\nXP: 15\n\n### App-Aufgabe: Salze benennen\n```vorlage\nnamen: CaCl2; FeCl3; Na2SO4; NH4NO3\n```\nPrüfung: gelöst\nXP: 10\n\n## Station: Reaktionsgleichungen | Ausgleichen\n[Merke] Du änderst nur die **Koeffizienten** vor den Formeln – nie die kleinen Zahlen in den Formeln.\n\n### App-Aufgabe: Rost und Knallgas\n```vorlage\nausgleichen: Fe + O2 -> Fe2O3; H2 + O2 -> H2O\n```\nPrüfung: gelöst\nXP: 15\n\n## Station: Redoxreaktionen | Schritt für Schritt\nStations-Deko: anhang:molekuel | links\n### App-Aufgabe: Zink in Kupfersulfat-Lösung\n```vorlage\nredox: Zn + Cu2+ -> Zn2+ + Cu\n```\nEreignis: redox-geloest\nXP: 15\n\n### App-Aufgabe: Permanganat und Eisen(II)\n```vorlage\nredox: MnO4- + Fe2+ -> Mn2+ + Fe3+\nmilieu: sauer\n```\nPrüfung: gelöst; fehler: 3\nTipp: Im Sauren gleichst du Sauerstoff mit H₂O und Wasserstoff mit H⁺ aus.\nXP: 25\n\n## Station: Rechnen | Stoffmenge und Stöchiometrie\n### App-Aufgabe: Stoffmenge von Wasser\n```vorlage\nstoffmenge: H2O; m = 9 g\n```\nPrüfung: gelöst\nXP: 10\n\n### App-Aufgabe: Wie viel Wasser entsteht?\n```vorlage\nstoechiometrie: 2 H2 + O2 -> 2 H2O; gegeben: H2, m = 4 g; gesucht: H2O, m\n```\nPrüfung: gelöst\nXP: 20\n\n## Station: Säuren und Basen | pH-Wert und Protolyse\nStations-Deko: anhang:kolben | rechts\n### App-Aufgabe: pH-Wert von Salzsäure\n```vorlage\nph: HCl; c = 0,01 mol/L\n```\nPrüfung: gelöst\nXP: 10\n\n### App-Aufgabe: Säure-Base-Paare\n```vorlage\nprotolyse: NH3 + H2O -> NH4+ + OH-\n```\nPrüfung: gelöst\nXP: 10\n\n### App-Aufgabe: Titration\n```vorlage\ntitration: V(HCl) = 20 mL; c(NaOH) = 0,1 mol/L; V(NaOH) = 15 mL\n```\nPrüfung: gelöst\nXP: 15\n\n### Quiz\n? Welche Lösung ist am stärksten sauer?\n[x] pH 1\n[ ] pH 6\n[ ] pH 13 // pH 13 ist stark basisch.\nXP: 5\n\n## Anhang\nkopf: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect width=\"200\" height=\"200\" rx=\"36\" fill=\"#e2f4ee\"/><path d=\"M78 30h44v14h-8v40l38 66a16 16 0 0 1-14 24H62a16 16 0 0 1-14-24l38-66V44h-8z\" fill=\"#fff\" stroke=\"#0b5d4b\" stroke-width=\"7\" stroke-linejoin=\"round\"/><path d=\"M66 130h68l12 22a8 8 0 0 1-7 12H61a8 8 0 0 1-7-12z\" fill=\"#0f8a6c\"/><circle cx=\"88\" cy=\"146\" r=\"6\" fill=\"#bff0df\"/><circle cx=\"112\" cy=\"138\" r=\"4\" fill=\"#bff0df\"/><rect x=\"130\" y=\"26\" width=\"44\" height=\"44\" rx=\"8\" fill=\"#d9480f\"/><text x=\"152\" y=\"58\" font-family=\"Arial, sans-serif\" font-size=\"24\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">Na</text></svg>\nkolben: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 240\"><path d=\"M36 0v120\" stroke=\"#9ab8ad\" stroke-width=\"2\"/><path d=\"M28 122h16v20l16 40a10 10 0 0 1-9 14H21a10 10 0 0 1-9-14l16-40z\" fill=\"#fff\" stroke=\"#0b5d4b\" stroke-width=\"3\"/><path d=\"M18 176h36l5 10a6 6 0 0 1-5 8H18a6 6 0 0 1-5-8z\" fill=\"#0f8a6c\"/></svg>\nmolekuel: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 240\"><path d=\"M36 0v130\" stroke=\"#9ab8ad\" stroke-width=\"2\"/><path d=\"M36 150l-20 26M36 150l20 26\" stroke=\"#14261f\" stroke-width=\"4\"/><circle cx=\"36\" cy=\"148\" r=\"16\" fill=\"#d9480f\"/><circle cx=\"14\" cy=\"180\" r=\"10\" fill=\"#fff\" stroke=\"#14261f\" stroke-width=\"2\"/><circle cx=\"58\" cy=\"180\" r=\"10\" fill=\"#fff\" stroke=\"#14261f\" stroke-width=\"2\"/></svg>\n"
+}
+</script>
+<style>
+  :root { --bg: #eef6f3; --card: #ffffff; --ink: #14261f; --ink2: #56706a; --line: #d3e3dc; --soft: #e6f2ed; --acc: #0f8a6c; --acc2: #d9480f; --acc3: #2f6fb0; --ok: #15803d; --okbg: #dcfce7; --bad: #b91c1c; --badbg: #fee2e2;
+    --sans: -apple-system, system-ui, "Segoe UI", sans-serif;
+    --c-a: #f6b26b; --c-e: #ffd966; --c-t: #b4c7e7; --c-m: #c9d7c1; --c-h: #a8dcc8; --c-n: #93d3a2; --c-x: #f4cccc; --c-g: #d5c3ef; --c-l: #f9d6b8; --c-c: #f3c1d6; --c-u: #e3e3e3; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1714; --card: #15241f; --ink: #e3f1eb; --ink2: #93ada5; --line: #28403a; --soft: #1b2e28; --acc: #45c9a3; --acc2: #ff8a4c; --acc3: #7fb3ec; --ok: #4ade80; --okbg: #14321f; --bad: #f87171; --badbg: #3b1717;
+    --c-a: #8a5a24; --c-e: #84701e; --c-t: #3d5374; --c-m: #4c5d45; --c-h: #2f6a58; --c-n: #2d6a3e; --c-x: #7a3a3a; --c-g: #59457a; --c-l: #7a5531; --c-c: #7a3a57; --c-u: #3a3a3a; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, select { -webkit-user-select: text; user-select: text; font: inherit; color: inherit; }
+  body > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: linear-gradient(110deg, #0b5d4b, #0f8a6c 60%, #2f6fb0); color: #fff; }
+  h1 { margin: 0 6px 0 0; font: 800 18px var(--sans); letter-spacing: -.01em; white-space: nowrap; }
+  .tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .tabs button { min-height: 38px; padding: 6px 11px; border-radius: 999px; border: 0; background: rgba(255,255,255,.16); color: #fff; font: 700 13.5px var(--sans); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #fff; color: #0b5d4b; }
+  .sp { flex: 1; }
+  .reset { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.6); background: transparent; color: #fff; font: 700 13px var(--sans); cursor: pointer; }
+  main { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; box-shadow: 0 4px 16px rgba(20, 38, 31, .08); }
+  .card h2 { margin: 0 0 6px; font: 800 13px var(--sans); text-transform: uppercase; letter-spacing: .07em; color: var(--acc); }
+  .card h3 { margin: 10px 0 6px; font: 800 15px var(--sans); }
+  .help { color: var(--ink2); font-size: 13.5px; margin: 0 0 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn { min-height: 44px; padding: 6px 16px; border-radius: 12px; border: 2px solid var(--acc); background: var(--card); color: var(--ink); font: 700 15px var(--sans); cursor: pointer; }
+  .btn.pri { background: var(--acc); color: #fff; }
+  .btn.sm { min-height: 38px; padding: 4px 12px; font-size: 14px; }
+  .btn[aria-pressed="true"] { background: var(--acc); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  select.sel { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); padding: 0 10px; max-width: 100%; }
+  input.num { width: 4.2em; min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); text-align: center; font: 700 17px var(--sans); }
+  input.val { width: 9em; min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); padding: 0 10px; font: 700 16px var(--sans); }
+  input.txt { flex: 1; min-width: 180px; min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); padding: 0 10px; font: 600 16px var(--sans); }
+  .good { border-color: var(--ok) !important; background: var(--okbg) !important; }
+  .wrong { border-color: var(--bad) !important; background: var(--badbg) !important; }
+  .msg { min-height: 0; padding: 0 12px; font-weight: 700; }
+  .msg:not(:empty) { padding: 8px 12px; background: var(--card); border-top: 1px solid var(--line); }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  sub, sup { font-size: .68em; line-height: 0; }
+  .f { white-space: nowrap; font-weight: 700; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .task { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); border: 2px solid transparent; }
+  .item .lab { min-width: 120px; font-weight: 700; }
+  .tick { font-weight: 800; color: var(--ok); } .cross { font-weight: 800; color: var(--bad); }
+  .tip { font-size: 13px; color: var(--ink2); }
+  /* Periodensystem */
+  .pse-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .pse { display: grid; grid-template-columns: repeat(18, minmax(38px, 1fr)); gap: 3px; min-width: 720px; }
+  .el { position: relative; aspect-ratio: 1 / 1.08; min-height: 40px; border-radius: 7px; border: 0; padding: 2px; background: var(--c-u); color: #14261f; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 15px var(--sans); }
+  @media (prefers-color-scheme: dark) { .el { color: #f1f7f4; } }
+  .el small { position: absolute; top: 2px; left: 3px; font: 600 9px var(--sans); opacity: .75; }
+  .el i { font: 500 8.5px var(--sans); font-style: normal; opacity: .75; }
+  .el.cur { outline: 3px solid var(--acc2); outline-offset: 1px; z-index: 1; }
+  .el.ok { outline: 3px solid var(--ok); }
+  .el.no { outline: 3px solid var(--bad); }
+  .el.gap { background: transparent; border: 1.5px dashed var(--line); color: var(--ink2); font-size: 10px; cursor: default; }
+  .pse .lbl { grid-column: span 1; font: 700 10px var(--sans); color: var(--ink2); text-align: center; align-self: end; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 12.5px; color: var(--ink2); }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; background: var(--sw); }
+  .steck { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+  .steck .big { width: 96px; height: 104px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 34px var(--sans); color: #14261f; position: relative; }
+  .steck .big small { position: absolute; top: 6px; left: 8px; font: 700 13px var(--sans); }
+  .steck .big i { font: 600 11px var(--sans); font-style: normal; }
+  .steck dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; }
+  .steck dt { color: var(--ink2); } .steck dd { margin: 0; font-weight: 600; }
+  .shells { display: block; margin: 6px auto 0; max-width: 260px; }
+  .shellin { display: flex; align-items: center; gap: 6px; }
+  /* Strukturformeln */
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tools button { min-width: 46px; min-height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 800 16px var(--sans); cursor: pointer; padding: 0 10px; }
+  .tools button[aria-pressed="true"] { border-color: var(--acc); background: var(--acc); color: #fff; }
+  .board { width: 100%; max-width: 640px; touch-action: manipulation; background: var(--soft); border-radius: 14px; display: block; }
+  .board .dot { fill: var(--line); }
+  .board text { font: 800 26px var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .board .q { font-size: 15px; }
+  .board .at { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+  .board .at.sel { stroke: var(--acc2); stroke-width: 4; }
+  .board .at.badat { stroke: var(--bad); stroke-width: 4; }
+  .board .bd, .board .lp { stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; }
+  .shape { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* Gleichungen */
+  .eqn { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 18px; }
+  .eqn .arrow { font-size: 22px; padding: 0 4px; }
+  .bal { border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .bal td, .bal th { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+  .step { border-left: 4px solid var(--line); padding: 4px 0 4px 12px; margin: 6px 0; }
+  .step.done { border-color: var(--ok); }
+  .step h3 { margin: 4px 0 6px; }
+  .oxg { display: flex; flex-wrap: wrap; gap: 10px; }
+  .oxg .sp1 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; background: var(--soft); border-radius: 10px; }
+  .oxg .sp1 .f { font-size: 18px; }
+  .oxg .ins { display: flex; gap: 4px; }
+  .oxg label { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--ink2); }
+  /* Säuren/Basen */
+  .phbar { display: grid; grid-template-columns: repeat(15, 1fr); border-radius: 10px; overflow: hidden; margin: 6px 0; }
+  .phbar span { height: 34px; display: flex; align-items: center; justify-content: center; font: 700 12px var(--sans); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .roles .btn { width: 100%; padding: 4px 8px; white-space: normal; line-height: 1.2; }
+  .btn.good, .btn.wrong { color: var(--ink) !important; }
+  .roles .item { flex-direction: column; align-items: stretch; }
+  details.sp2 { background: var(--soft); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+  details.sp2 summary { font-weight: 800; cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+  details.sp2 ul { margin: 6px 0; padding-left: 20px; } details.sp2 li { margin: 3px 0; }
+  table.t { border-collapse: collapse; font-size: 14px; } table.t td, table.t th { padding: 3px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  .exam-note { font-size: 13px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚗️ Chemie-Toolbox</h1>
+  <span class="tabs" role="tablist">
+    <button data-mod="pse">Periodensystem</button><button data-mod="struktur">Strukturformeln</button><button data-mod="ionen">Ionen &amp; Salze</button><button data-mod="ausgl">Ausgleichen</button><button data-mod="redox">Redox</button><button data-mod="rechnen">Rechnen</button><button data-mod="saeure">Säuren &amp; Basen</button><button data-mod="spick">Spickzettel</button>
+  </span>
+  <span class="sp"></span><button class="reset" id="reset">↺ Neu beginnen</button>
+</header>
+<main id="main"></main>
+<div class="msg" id="msg"></div>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
+  const fmt = (x, d = 3) => { if (!isFinite(x)) return '–'; if (x !== 0 && (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3)) { const e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); return (+m.toFixed(3)).toString().replace('.', ',') + ' · 10<sup>' + e + '</sup>'; } return String(+x.toFixed(d)).replace('.', ',').replace('-', '−'); };
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'c' + (h >>> 0).toString(36); };
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const lcm = (a, b) => a / gcd(a, b) * b;
+  const sgn = v => v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0';
+  const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+
+  /* ================= Elemente ================= */
+  // Z|Symbol|Name|Atommasse|Elektronegativität (Pauling)
+  const RAW = `1|H|Wasserstoff|1.008|2.20
+2|He|Helium|4.003|
+3|Li|Lithium|6.94|0.98
+4|Be|Beryllium|9.012|1.57
+5|B|Bor|10.81|2.04
+6|C|Kohlenstoff|12.011|2.55
+7|N|Stickstoff|14.007|3.04
+8|O|Sauerstoff|15.999|3.44
+9|F|Fluor|18.998|3.98
+10|Ne|Neon|20.180|
+11|Na|Natrium|22.990|0.93
+12|Mg|Magnesium|24.305|1.31
+13|Al|Aluminium|26.982|1.61
+14|Si|Silicium|28.085|1.90
+15|P|Phosphor|30.974|2.19
+16|S|Schwefel|32.06|2.58
+17|Cl|Chlor|35.45|3.16
+18|Ar|Argon|39.95|
+19|K|Kalium|39.098|0.82
+20|Ca|Calcium|40.078|1.00
+21|Sc|Scandium|44.956|1.36
+22|Ti|Titan|47.867|1.54
+23|V|Vanadium|50.942|1.63
+24|Cr|Chrom|51.996|1.66
+25|Mn|Mangan|54.938|1.55
+26|Fe|Eisen|55.845|1.83
+27|Co|Cobalt|58.933|1.88
+28|Ni|Nickel|58.693|1.91
+29|Cu|Kupfer|63.546|1.90
+30|Zn|Zink|65.38|1.65
+31|Ga|Gallium|69.723|1.81
+32|Ge|Germanium|72.630|2.01
+33|As|Arsen|74.922|2.18
+34|Se|Selen|78.971|2.55
+35|Br|Brom|79.904|2.96
+36|Kr|Krypton|83.798|3.00
+37|Rb|Rubidium|85.468|0.82
+38|Sr|Strontium|87.62|0.95
+39|Y|Yttrium|88.906|1.22
+40|Zr|Zirconium|91.224|1.33
+41|Nb|Niob|92.906|1.6
+42|Mo|Molybdän|95.95|2.16
+43|Tc|Technetium|98|1.9
+44|Ru|Ruthenium|101.07|2.2
+45|Rh|Rhodium|102.91|2.28
+46|Pd|Palladium|106.42|2.20
+47|Ag|Silber|107.87|1.93
+48|Cd|Cadmium|112.41|1.69
+49|In|Indium|114.82|1.78
+50|Sn|Zinn|118.71|1.96
+51|Sb|Antimon|121.76|2.05
+52|Te|Tellur|127.60|2.1
+53|I|Iod|126.90|2.66
+54|Xe|Xenon|131.29|2.60
+55|Cs|Caesium|132.91|0.79
+56|Ba|Barium|137.33|0.89
+57|La|Lanthan|138.91|1.10
+58|Ce|Cer|140.12|1.12
+59|Pr|Praseodym|140.91|1.13
+60|Nd|Neodym|144.24|1.14
+61|Pm|Promethium|145|1.13
+62|Sm|Samarium|150.36|1.17
+63|Eu|Europium|151.96|1.2
+64|Gd|Gadolinium|157.25|1.20
+65|Tb|Terbium|158.93|1.2
+66|Dy|Dysprosium|162.50|1.22
+67|Ho|Holmium|164.93|1.23
+68|Er|Erbium|167.26|1.24
+69|Tm|Thulium|168.93|1.25
+70|Yb|Ytterbium|173.05|1.1
+71|Lu|Lutetium|174.97|1.27
+72|Hf|Hafnium|178.49|1.3
+73|Ta|Tantal|180.95|1.5
+74|W|Wolfram|183.84|2.36
+75|Re|Rhenium|186.21|1.9
+76|Os|Osmium|190.23|2.2
+77|Ir|Iridium|192.22|2.20
+78|Pt|Platin|195.08|2.28
+79|Au|Gold|196.97|2.54
+80|Hg|Quecksilber|200.59|2.00
+81|Tl|Thallium|204.38|1.62
+82|Pb|Blei|207.2|2.33
+83|Bi|Bismut|208.98|2.02
+84|Po|Polonium|209|2.0
+85|At|Astat|210|2.2
+86|Rn|Radon|222|2.2
+87|Fr|Francium|223|0.7
+88|Ra|Radium|226|0.9
+89|Ac|Actinium|227|1.1
+90|Th|Thorium|232.04|1.3
+91|Pa|Protactinium|231.04|1.5
+92|U|Uran|238.03|1.38
+93|Np|Neptunium|237|1.36
+94|Pu|Plutonium|244|1.28
+95|Am|Americium|243|1.3
+96|Cm|Curium|247|1.3
+97|Bk|Berkelium|247|1.3
+98|Cf|Californium|251|1.3
+99|Es|Einsteinium|252|1.3
+100|Fm|Fermium|257|1.3
+101|Md|Mendelevium|258|1.3
+102|No|Nobelium|259|1.3
+103|Lr|Lawrencium|266|
+104|Rf|Rutherfordium|267|
+105|Db|Dubnium|268|
+106|Sg|Seaborgium|269|
+107|Bh|Bohrium|270|
+108|Hs|Hassium|277|
+109|Mt|Meitnerium|278|
+110|Ds|Darmstadtium|281|
+111|Rg|Roentgenium|282|
+112|Cn|Copernicium|285|
+113|Nh|Nihonium|286|
+114|Fl|Flerovium|289|
+115|Mc|Moscovium|290|
+116|Lv|Livermorium|293|
+117|Ts|Tenness|294|
+118|Og|Oganesson|294|`;
+  const SET = s => new Set(s.split(' ').map(Number));
+  const CAT_OF = [['a', SET('3 11 19 37 55 87')], ['e', SET('4 12 20 38 56 88')], ['x', SET('9 17 35 53 85 117')], ['g', SET('2 10 18 36 54 86 118')],
+    ['n', SET('1 6 7 8 15 16 34')], ['h', SET('5 14 32 33 51 52')], ['m', SET('13 31 49 50 81 82 83 84 113 114 115 116')]];
+  const CATN = { a: 'Alkalimetall', e: 'Erdalkalimetall', t: 'Übergangsmetall', m: 'Metall (Hauptgruppe)', h: 'Halbmetall', n: 'Nichtmetall', x: 'Halogen', g: 'Edelgas', l: 'Lanthanoid', c: 'Actinoid' };
+  const GAS = SET('1 2 7 8 9 10 17 18 36 54 86'), LIQ = SET('35 80');
+  const ELEM = RAW.trim().split('\n').map(l => { const [z, s, n, m, en] = l.split('|'), Z = +z;
+    let c = 't'; for (const [k, S] of CAT_OF) if (S.has(Z)) c = k; if (Z >= 57 && Z <= 71) c = 'l'; if (Z >= 89 && Z <= 103) c = 'c';
+    const p = Z <= 2 ? 1 : Z <= 10 ? 2 : Z <= 18 ? 3 : Z <= 36 ? 4 : Z <= 54 ? 5 : Z <= 86 ? 6 : 7;
+    const st = [0, 2, 10, 18, 36, 54, 86][p - 1], i = Z - st - 1; let g;
+    if (p === 1) g = Z === 1 ? 1 : 18; else if (p <= 3) g = i < 2 ? i + 1 : i + 11; else if (p <= 5) g = i + 1; else g = i < 2 ? i + 1 : (Z >= 57 && Z <= 71) || (Z >= 89 && Z <= 103) ? 3 : Z - (p === 6 ? 68 : 100);
+    return { z: Z, s, n, m: +m, en: en ? +en : null, c, p, g, st: GAS.has(Z) ? 'gasförmig' : LIQ.has(Z) ? 'flüssig' : Z > 103 ? 'unbekannt' : 'fest', radio: Z === 43 || Z === 61 || Z >= 84 };
+  });
+  const BY = {}; ELEM.forEach(e => { BY[e.s] = e; BY[e.n.toLowerCase()] = e; });
+  BY.silizium = BY.Si; BY.jod = BY.I; BY.wismut = BY.Bi; BY.cäsium = BY.Cs; BY.kobalt = BY.Co;
+  const isMetal = s => { const e = BY[s]; return e && 'aetmlc'.includes(e.c); };
+  const mainGroup = e => e.g <= 2 || e.g >= 13;
+  const valence = e => e.z === 2 ? 2 : e.g <= 2 ? e.g : e.g >= 13 ? e.g - 10 : null;
+  const SHELL_EX = { 24: [2, 8, 13, 1], 29: [2, 8, 18, 1], 42: [2, 8, 18, 13, 1], 47: [2, 8, 18, 18, 1], 46: [2, 8, 18, 18], 79: [2, 8, 18, 32, 18, 1], 78: [2, 8, 18, 32, 17, 1] };
+  function shells(z) { // Elektronen je Schale (Aufbauprinzip, bekannte Ausnahmen)
+    if (SHELL_EX[z]) return SHELL_EX[z].slice();
+    const order = [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1], [4, 0], [3, 2], [4, 1], [5, 0], [4, 2], [5, 1], [6, 0], [4, 3], [5, 2], [6, 1], [7, 0], [5, 3], [6, 2], [7, 1]];
+    const sh = []; let left = z; for (const [n, l] of order) { if (!left) break; const k = Math.min(left, 2 * (2 * l + 1)); sh[n - 1] = (sh[n - 1] || 0) + k; left -= k; }
+    for (let i = 0; i < sh.length; i++) sh[i] = sh[i] || 0; return sh;
+  }
+  const findEl = s => { s = String(s).trim(); return BY[s] || BY[s.toLowerCase()] || BY[s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()] || null; };
+
+  /* ================= Formeln ================= */
+  const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function norm(s) {
+    s = String(s).trim().replace(/[−–]/g, '-');
+    s = s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])\s*$/, (m, d, g) => '^' + Array.from(d).map(c => SUPD.indexOf(c)).join('') + (g === '⁺' ? '+' : '-'));
+    return s.replace(/[₀-₉]/g, c => SUBD.indexOf(c));
+  }
+  function splitQ(s) { // → [Formel, Ladung]
+    s = norm(s); let m = s.match(/^(.*?)(?:\^|\s+)(\d*)([+-])$/); if (m && m[1]) return [m[1].trim(), (m[2] ? +m[2] : 1) * (m[3] === '+' ? 1 : -1)];
+    m = s.match(/^(.*?)([+-]+)$/);
+    if (m && m[1]) { const one = m[1].match(/^([A-Z][a-z]?)(\d+)$/), sg = m[2][0] === '+' ? 1 : -1; if (one && m[2].length === 1 && BY[one[1]]) return [one[1], +one[2] * sg]; return [m[1], m[2].length * sg]; }
+    return [s, 0];
+  }
+  function comp(body) {
+    const tot = {};
+    for (let p of body.split(/[·*•]/)) { p = p.trim(); if (!p) continue; let k = 1; const mm = p.match(/^(\d+)\s*(.*)$/); if (mm) { k = +mm[1]; p = mm[2]; }
+      const c = grp(p); for (const e in c) tot[e] = (tot[e] || 0) + k * c[e]; }
+    return tot;
+  }
+  function grp(s) {
+    let i = 0; const num = () => { let d = ''; while (i < s.length && /\d/.test(s[i])) d += s[i++]; return d ? +d : 1; };
+    const rec = () => { const o = {};
+      while (i < s.length) { const ch = s[i];
+        if (ch === '(' || ch === '[') { i++; const inner = rec(); if (s[i] !== ')' && s[i] !== ']') throw Error('Klammer „)“ fehlt in ' + s); i++; const n = num(); for (const e in inner) o[e] = (o[e] || 0) + inner[e] * n; }
+        else if (ch === ')' || ch === ']') return o;
+        else if (/[A-Z]/.test(ch)) { let sym = ch; i++; if (i < s.length && /[a-z]/.test(s[i])) { sym += s[i]; i++; } if (!BY[sym] || BY[sym].s !== sym) throw Error('Unbekanntes Element „' + sym + '“'); const n = num(); o[sym] = (o[sym] || 0) + n; }
+        else if (ch === ' ') i++;
+        else throw Error('Unerwartetes Zeichen „' + ch + '“ in ' + s); }
+      return o; };
+    const r = rec(); if (i < s.length) throw Error('Klammer zu viel in ' + s); if (!Object.keys(r).length) throw Error('Leere Formel'); return r;
+  }
+  function sp(str) { const [b, q] = splitQ(str); return { f: str, body: b, q, el: comp(b) }; }
+  const spKey = x => Object.keys(x.el).sort().map(k => k + x.el[k]).join('') + '|' + x.q;
+  const molar = el => Object.keys(el).reduce((a, k) => a + BY[k].m * el[k], 0);
+  function fh(str) { // Formel als HTML: Indizes tief, Ladung hoch
+    const [b, q] = splitQ(str); let h = esc(b).replace(/([A-Za-z\)\]])(\d+)/g, '$1<sub>$2</sub>').replace(/[*•]/g, '·');
+    if (q) h += '<sup>' + (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−') + '</sup>'; return '<span class="f">' + h + '</span>';
+  }
+  function parseR(str) {
+    const p = String(str).split(/\s*(?:->|→|⟶|=>|=)\s*/); if (p.length !== 2) throw Error('Pfeil „->“ fehlt in „' + str + '“');
+    const side = t => t.split(/\s+\+\s+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d+)\s*([A-Z(\[].*)$/); const f = m ? m[2] : x; return Object.assign(sp(f), { k: m ? +m[1] : 1 }); });
+    const r = { l: side(p[0]), r: side(p[1]) }; if (!r.l.length || !r.r.length) throw Error('Gleichung unvollständig: ' + str); return r;
+  }
+  function parseNum(s) { // 0,5 · 1,2e24 · 6,022·10^23 · 6,022 x 10^23
+    s = String(s == null ? '' : s).trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/−/g, '-');
+    let m = s.match(/^([-+]?\d*\.?\d+)(?:[·*x×]10\^?([-+]?\d+))$/); if (m) return +m[1] * Math.pow(10, +m[2]);
+    if (/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(s)) return +s; return NaN;
+  }
+  const near = (a, b, rel) => isFinite(a) && Math.abs(a - b) <= Math.abs(b) * rel + 1e-12;
+  function qty(s) { // „m = 9 g“ → { k: 'm', v: 9, u: 'g' }
+    const m = String(s).trim().match(/^([A-Za-z]+)(?:\(([^)]*)\))?\s*=\s*([-+\d.,eE·^x×]+)\s*(\S.*)?$/); if (!m) return null;
+    let v = parseNum(m[3]), u = (m[4] || '').trim(); const f = { mg: 1e-3, kg: 1e3, ml: 1e-3, l: 1, mmol: 1e-3 }[u.toLowerCase()];
+    if (/^(mg|kg)$/i.test(u)) { v *= f; u = 'g'; } else if (/^ml$/i.test(u)) { v *= 1e-3; u = 'L'; } else if (/^mmol$/i.test(u)) { v *= 1e-3; u = 'mol'; } else if (/^mmol\/l$/i.test(u)) { v *= 1e-3; u = 'mol/L'; }
+    return { k: m[1], of: m[2] || '', v, u, raw: m[3] + (m[4] ? ' ' + m[4] : '') };
+  }
+
+  /* ================= Oxidationszahlen ================= */
+  const ANIONS = [['NO3-', 'Nitrat'], ['NO2-', 'Nitrit'], ['SO4^2-', 'Sulfat'], ['SO3^2-', 'Sulfit'], ['CO3^2-', 'Carbonat'], ['HCO3-', 'Hydrogencarbonat'], ['PO4^3-', 'Phosphat'],
+    ['HPO4^2-', 'Hydrogenphosphat'], ['H2PO4-', 'Dihydrogenphosphat'], ['HSO4-', 'Hydrogensulfat'], ['MnO4-', 'Permanganat'], ['CrO4^2-', 'Chromat'], ['Cr2O7^2-', 'Dichromat'],
+    ['ClO4-', 'Perchlorat'], ['ClO3-', 'Chlorat'], ['ClO-', 'Hypochlorit'], ['CH3COO-', 'Acetat'], ['OH-', 'Hydroxid'], ['F-', 'Fluorid'], ['Cl-', 'Chlorid'], ['Br-', 'Bromid'], ['I-', 'Iodid'],
+    ['O^2-', 'Oxid'], ['S^2-', 'Sulfid'], ['N^3-', 'Nitrid']].map(([f, n]) => Object.assign(sp(f), { name: n }));
+  const MULTI = SET('24 25 26 27 28 29 50 80 82'); // Metalle mit mehreren üblichen Ladungen → Wertigkeit im Namen
+  function oxOf(f, ov = {}) {
+    const x = typeof f === 'string' ? sp(f) : f, el = x.el, q = x.q, E = Object.keys(el), ox = {};
+    if (E.length === 1) { const v = q / el[E[0]]; if (v % 1) throw Error('Oxidationszahl in ' + x.f + ' ist nicht ganzzahlig'); ox[E[0]] = v; return ox; }
+    if (E.length === 2 && el.H === 2 && el.O === 2 && !q) return { H: 1, O: -1 }; // Wasserstoffperoxid
+    for (const e of E) { if (ov[e] != null) ox[e] = ov[e]; else if (e === 'F') ox.F = -1; else if (BY[e].c === 'a') ox[e] = 1; else if (BY[e].c === 'e') ox[e] = 2; else if (e === 'Al') ox.Al = 3; }
+    if (el.H && ox.H == null) ox.H = E.some(e => e !== 'H' && !isMetal(e)) ? 1 : -1;
+    if (el.O && ox.O == null && !el.F) ox.O = -2;
+    const solve = e => { let s = 0; for (const k of E) if (k !== e) s += ox[k] * el[k]; const v = (q - s) / el[e]; if (Math.abs(v - Math.round(v)) > 1e-9) throw Error('Oxidationszahl von ' + e + ' in ' + x.f + ' ist nicht ganzzahlig – bitte mit „oxz:“ vorgeben'); ox[e] = Math.round(v); };
+    let rest = E.filter(e => ox[e] == null);
+    if (rest.length === 1) { solve(rest[0]); return ox; }
+    if (!rest.length) return ox;
+    for (const A of ANIONS) { // bekanntes Anion abspalten (CuSO4, Fe2(SO4)3 …)
+      const ks = Object.keys(A.el); if (ks.length < 2 || !ks.every(k => el[k])) continue;
+      const k = Math.min(...ks.map(e => Math.floor(el[e] / A.el[e]))); if (!k) continue;
+      const left = {}; for (const e of E) { const n = el[e] - (A.el[e] || 0) * k; if (n) left[e] = n; }
+      const L = Object.keys(left); if (L.length !== 1 || A.el[L[0]] || !isMetal(L[0]) && L[0] !== 'N') continue;
+      if (L[0] === 'N') continue;
+      const inner = oxOf(A); Object.assign(ox, inner); const v = (q - k * A.q) / left[L[0]]; if (v % 1) continue; ox[L[0]] = v; return ox;
+    }
+    for (const e of rest) { if (['Cl', 'Br', 'I'].includes(e) && !el.O) ox[e] = -1; else if (e === 'S' && !el.O) ox.S = -2; else if (e === 'N' && !el.O && el.H) ox.N = -3; }
+    rest = E.filter(e => ox[e] == null); if (rest.length === 1) { solve(rest[0]); return ox; } if (!rest.length) return ox;
+    throw Error('Oxidationszahlen in ' + x.f + ' nicht eindeutig – bitte mit „oxz: Element=Zahl“ vorgeben');
+  }
+  const onlyHO = x => Object.keys(x.el).every(e => e === 'H' || e === 'O');
+
+  /* ================= Zustand ================= */
+  const MODS = ['pse', 'struktur', 'ionen', 'ausgl', 'redox', 'rechnen', 'saeure', 'spick'];
+  const MODN = { pse: 'Periodensystem', struktur: 'Strukturformeln', ionen: 'Ionen & Salze', ausgl: 'Ausgleichen', redox: 'Redox', rechnen: 'Rechnen', saeure: 'Säuren & Basen', spick: 'Spickzettel' };
+  const EX = {
+    pse: [['Elemente finden', 'finde: Natrium, Chlor, Eisen, Gold, Helium, Kohlenstoff'], ['Valenzelektronen', 'valenz: O, Na, Cl, Al, N, Mg, C'], ['Schalenmodell', 'schalen: Na, Cl, Ca'], ['Nur erkunden', 'periodensystem: erkunden']],
+    struktur: [['Wasser H₂O', 'struktur: H2O\ngestalt: ja'], ['Ammoniak NH₃', 'struktur: NH3\ngestalt: ja'], ['Methan CH₄', 'struktur: CH4\ngestalt: ja'], ['Kohlenstoffdioxid CO₂', 'struktur: CO2\ngestalt: ja'],
+      ['Blausäure HCN', 'struktur: HCN'], ['Ethen C₂H₄', 'struktur: C2H4'], ['Ethanol C₂H₆O', 'struktur: C2H6O\nname: Ethanol'], ['Methanal CH₂O', 'struktur: CH2O\ngestalt: ja'], ['Stickstoff N₂', 'struktur: N2'],
+      ['Ammonium-Ion NH₄⁺', 'struktur: NH4+\ngestalt: ja'], ['Oxonium-Ion H₃O⁺', 'struktur: H3O+\ngestalt: ja'], ['Hydroxid-Ion OH⁻', 'struktur: OH-']],
+    ionen: [['Verhältnisformeln', 'salze: Na+ Cl-; Mg^2+ Cl-; Al^3+ O^2-; Ca^2+ PO4^3-; NH4+ SO4^2-; Fe^3+ SO4^2-'], ['Salze benennen', 'namen: CaCl2; FeCl3; Na2SO4; NH4NO3; CuO; K2CO3']],
+    ausgl: [['Rost und Knallgas', 'ausgleichen: Fe + O2 -> Fe2O3; H2 + O2 -> H2O'], ['Verbrennung', 'ausgleichen: CH4 + O2 -> CO2 + H2O; C3H8 + O2 -> CO2 + H2O'], ['Thermit und Salze', 'ausgleichen: Al + Fe2O3 -> Al2O3 + Fe; Na + Cl2 -> NaCl; Al + HCl -> AlCl3 + H2'], ['Neutralisation', 'ausgleichen: H2SO4 + NaOH -> Na2SO4 + H2O; Ca(OH)2 + HCl -> CaCl2 + H2O']],
+    redox: [['Zink und Kupfer-Ionen', 'redox: Zn + Cu2+ -> Zn2+ + Cu'], ['Silber-Ionen und Kupfer', 'redox: Cu + Ag+ -> Cu2+ + Ag'], ['Permanganat und Eisen(II)', 'redox: MnO4- + Fe2+ -> Mn2+ + Fe3+\nmilieu: sauer'],
+      ['Dichromat und Iodid', 'redox: Cr2O7^2- + I- -> Cr3+ + I2\nmilieu: sauer'], ['Permanganat basisch', 'redox: MnO4- + SO3^2- -> MnO2 + SO4^2-\nmilieu: basisch'], ['Kupfer und Salpetersäure', 'redox: Cu + NO3- -> Cu2+ + NO\nmilieu: sauer']],
+    rechnen: [['Molare Masse', 'molmasse: H2SO4'], ['Stoffmenge', 'stoffmenge: H2O; m = 9 g'], ['Masse', 'masse: NaCl; n = 0,5 mol'], ['Konzentration', 'konzentration: NaCl; m = 5,85 g; V = 250 mL'],
+      ['Teilchenzahl', 'teilchen: H2O; m = 36 g'], ['Stöchiometrie', 'stoechiometrie: 2 H2 + O2 -> 2 H2O; gegeben: H2, m = 4 g; gesucht: H2O, m'], ['Stöchiometrie Kalk', 'stoechiometrie: CaCO3 -> CaO + CO2; gegeben: CaCO3, m = 50 g; gesucht: CO2, m']],
+    saeure: [['pH von Salzsäure', 'ph: HCl; c = 0,01 mol/L'], ['pH von Natronlauge', 'ph: NaOH; c = 0,001 mol/L'], ['Konzentration aus pH', 'ph-zu-c: pH = 3'], ['Säure-Base-Paare (Ammoniak)', 'protolyse: NH3 + H2O -> NH4+ + OH-'],
+      ['Säure-Base-Paare (Chlorwasserstoff)', 'protolyse: HCl + H2O -> H3O+ + Cl-'], ['Titration', 'titration: V(HCl) = 20 mL; c(NaOH) = 0,1 mol/L; V(NaOH) = 15 mL']],
+    spick: [['Spickzettel', 'spick: alles']]
+  };
+  let S = null, readonly = false, exam = false, loaded = false, T = null, SELEL = null, COLOR = 'gruppe';
+  const UI = { tool: 'C', pick: null };
+  const fresh = () => { const s = { mod: 'pse', cur: {}, docs: {}, geloest: {} }; MODS.forEach(m => { const v = EX[m][0][1], k = hash(v); s.docs[k] = newDoc(v); s.cur[m] = k; }); return s; };
+  const D = () => S.docs[S.cur[S.mod]];
+
+  /* ================= Vorlagen lesen ================= */
+  function kv(v) { const o = {}, order = []; String(v).split(/\n/).forEach(l => { const m = l.match(/^\s*([a-zäöüß-]+)\s*:\s*(.*)$/i); if (m) { const k = m[1].toLowerCase(); o[k] = m[2].trim(); order.push(k); } }); o._first = order[0]; return o; }
+  const MODKEY = { finde: 'pse', valenz: 'pse', schalen: 'pse', periodensystem: 'pse', struktur: 'struktur', salze: 'ionen', namen: 'ionen', ausgleichen: 'ausgl', redox: 'redox',
+    molmasse: 'rechnen', stoffmenge: 'rechnen', masse: 'rechnen', konzentration: 'rechnen', teilchen: 'rechnen', stoechiometrie: 'rechnen', 'stöchiometrie': 'rechnen',
+    ph: 'saeure', 'ph-zu-c': 'saeure', protolyse: 'saeure', titration: 'saeure', spick: 'spick' };
+  function newDoc(v) {
+    const o = kv(v), k = o._first, mod = MODKEY[k]; if (!mod) throw Error('Unbekannte Vorlage – die erste Zeile muss z. B. „finde:“, „struktur:“, „redox:“ oder „ph:“ sein.');
+    const d = { v: String(v), mod, kind: k === 'stöchiometrie' ? 'stoechiometrie' : k, o, ans: {}, tries: 0, shown: false, okPrev: [] };
+    BUILD[mod](d); d.fin = mod === 'spick' || k === 'periodensystem'; return d;
+  }
+  const BUILD = {
+    pse(d) {
+      const o = d.o; d.color = (o.faerben || o['färben'] || 'gruppe').toLowerCase();
+      if (d.kind === 'periodensystem') { d.items = []; return; }
+      const L = String(o[d.kind]).split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => { const e = findEl(s); if (!e) throw Error('Unbekanntes Element „' + s + '“'); return { z: e.z, q: s === e.s ? 'sym' : 'name' }; });
+      if (d.kind === 'valenz') for (const x of L) if (!mainGroup(ELEM[x.z - 1])) throw Error(ELEM[x.z - 1].n + ' ist kein Hauptgruppenelement – Valenzelektronen nur für Hauptgruppen');
+      d.items = L;
+    },
+    struktur(d) {
+      const x = sp(d.o.struktur); d.target = x.el; d.tq = x.q; d.name = d.o.name || ''; d.gestalt = /^(ja|an|1)$/i.test(d.o.gestalt || '');
+      const n = Object.values(x.el).reduce((a, b) => a + b, 0); if (n > 16) throw Error('Höchstens 16 Atome'); for (const e in x.el) if (!VAL[e]) throw Error('Element ' + e + ' wird bei Strukturformeln nicht unterstützt');
+      d.at = {}; d.bd = {};
+    },
+    ionen(d) {
+      if (d.kind === 'salze') d.items = d.o.salze.split(';').map(s => s.trim()).filter(Boolean).map(s => { const p = s.split(/\s+/); if (p.length !== 2) throw Error('Salz-Paar „' + s + '“: Kation und Anion mit Leerzeichen trennen');
+        const c = sp(p[0]), a = sp(p[1]); if (c.q <= 0 || a.q >= 0) throw Error('„' + s + '“: zuerst das Kation (+), dann das Anion (−)'); return { c: p[0], a: p[1], qc: c.q, qa: a.q, poly: [Object.keys(c.el).length > 1 || Object.values(c.el)[0] > 1, Object.keys(a.el).length > 1 || Object.values(a.el)[0] > 1] }; });
+      else d.items = d.o.namen.split(';').map(s => s.trim()).filter(Boolean).map(f => { const nm = saltName(f); return { f, name: nm, opts: nameOpts(f, nm) }; });
+    },
+    ausgl(d) { d.items = d.o.ausgleichen.split(';').map(s => s.trim()).filter(Boolean).map(eq => { const R = parseR(eq); const sol = balance(R); if (!sol) throw Error('Diese Gleichung lässt sich nicht ausgleichen: ' + eq); return { eq, n: R.l.length + R.r.length, sol }; }); },
+    redox(d) { d.R = mkRedox(d.o); },
+    rechnen(d) { d.steps = mkCalc(d.kind, d.o); d.tol = (parseNum(d.o.toleranz) || 1) / 100; d.calc = /^(an|ja)$/i.test(d.o.rechner || ''); },
+    saeure(d) {
+      d.tol = .01;
+      if (d.kind === 'protolyse') { d.P = mkProto(d.o.protolyse); return; }
+      d.steps = mkAcid(d.kind, d.o);
+    },
+    spick(d) { d.items = []; d.open = (d.o.spick || 'alles').toLowerCase(); }
+  };
+
+  /* ================= Periodensystem ================= */
+  const colorOf = (e, mode) => {
+    if (mode === 'en') { if (e.en == null) return 'var(--c-u)'; const t = Math.min(1, Math.max(0, (e.en - .7) / 3.3)); return `hsl(${Math.round(210 - t * 210)}, 70%, ${Math.round(78 - t * 18)}%)`; }
+    if (mode === 'zustand') return e.st === 'gasförmig' ? '#bfe3ff' : e.st === 'flüssig' ? '#ffd1a8' : e.st === 'unbekannt' ? 'var(--c-u)' : '#d9e6d2';
+    return 'var(--c-' + e.c + ')';
+  };
+  function pseHtml(d) {
+    const mode = d.color || 'gruppe', cur = curItem(d), cells = [];
+    const pos = e => { if (e.c === 'l') return [9, e.z - 57 + 3]; if (e.c === 'c') return [10, e.z - 89 + 3]; return [e.p, e.g]; };
+    for (const e of ELEM) { const [r, c] = pos(e), st = d.kind === 'finde' && !exam && d.items.some((x, j) => x.z === e.z && d.ans['i' + j] === e.z) ? ' ok' : '';
+      cells.push(`<button class="el${SELEL === e.z ? ' cur' : ''}${st}" data-el="${e.z}" style="grid-row:${r + (r >= 9 ? 1 : 0)};grid-column:${c};background:${colorOf(e, mode)}" aria-label="${esc(e.n)}"><small>${e.z}</small>${e.s}</button>`); }
+    cells.push('<div class="el gap" style="grid-row:6;grid-column:3">57–71</div><div class="el gap" style="grid-row:7;grid-column:3">89–103</div><div style="grid-row:9;grid-column:1/19;height:6px"></div>');
+    const leg = mode === 'en' ? '<span style="--sw:hsl(210,70%,78%)">niedrige Elektronegativität</span><span style="--sw:hsl(0,70%,60%)">hohe Elektronegativität</span><span style="--sw:var(--c-u)">keine Angabe</span>'
+      : mode === 'zustand' ? '<span style="--sw:#d9e6d2">fest</span><span style="--sw:#ffd1a8">flüssig</span><span style="--sw:#bfe3ff">gasförmig</span><span class="help">bei 25 °C</span>'
+      : Object.keys(CATN).map(k => `<span style="--sw:var(--c-${k})">${CATN[k]}</span>`).join('');
+    return `<div class="row" style="margin-bottom:8px"><span class="help" style="margin:0">Einfärben:</span>${[['gruppe', 'Elementgruppen'], ['en', 'Elektronegativität'], ['zustand', 'Zustand']].map(([k, l]) => `<button class="btn sm" data-color="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
+      <div class="pse-wrap"><div class="pse">${cells.join('')}</div></div><div class="legend">${leg}</div>`;
+  }
+  function shellSvg(z, sh) {
+    const n = sh.length, R0 = 22, dR = 17, W = 2 * (R0 + dR * n) + 20, c = W / 2; let h = `<svg class="shells" viewBox="0 0 ${W} ${W}" role="img" aria-label="Schalenmodell"><circle cx="${c}" cy="${c}" r="15" fill="var(--acc2)"/><text x="${c}" y="${c + 4}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${z}+</text>`;
+    sh.forEach((k, i) => { const r = R0 + dR * (i + 1) - 8; h += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+      for (let j = 0; j < k; j++) { const a = -Math.PI / 2 + 2 * Math.PI * j / Math.max(k, 1); h += `<circle cx="${(c + r * Math.cos(a)).toFixed(1)}" cy="${(c + r * Math.sin(a)).toFixed(1)}" r="4" fill="var(--acc)"/>`; } });
+    return h + '</svg>';
+  }
+  function steckHtml(e) {
+    const sh = shells(e.z), v = valence(e);
+    return `<div class="steck"><div><div class="big" style="background:${colorOf(e, 'gruppe')}"><small>${e.z}</small>${e.s}<i>${String(e.m).replace('.', ',')}</i></div>${e.z <= 56 || e.z === 79 || e.z === 80 || e.z === 82 ? shellSvg(e.z, sh) : ''}</div>
+      <dl><dt>Name</dt><dd>${esc(e.n)}</dd><dt>Ordnungszahl</dt><dd>${e.z} (${e.z} Protonen, ${e.z} Elektronen)</dd><dt>Atommasse</dt><dd>${String(e.m).replace('.', ',')} u</dd>
+      <dt>Gruppe · Periode</dt><dd>${e.c === 'l' || e.c === 'c' ? (e.c === 'l' ? 'Lanthanoide' : 'Actinoide') : e.g + (mainGroup(e) ? ` (${ROM[e.g <= 2 ? e.g : e.g - 10]}. Hauptgruppe)` : ' (Nebengruppe)')} · ${e.p}</dd>
+      <dt>Art</dt><dd>${CATN[e.c]}${e.radio ? ', radioaktiv' : ''}</dd><dt>Zustand (25 °C)</dt><dd>${e.st}</dd><dt>Elektronegativität</dt><dd>${e.en == null ? '–' : String(e.en).replace('.', ',')}</dd>
+      ${v != null && mainGroup(e) ? `<dt>Valenzelektronen</dt><dd>${v}</dd>` : ''}<dt>Schalen</dt><dd>${sh.join(' · ')}</dd></dl></div>`;
+  }
+  function curItem(d) { if (d.kind !== 'finde') return null; for (let i = 0; i < d.items.length; i++) { const a = d.ans['i' + i]; if (a == null || (!exam && a !== d.items[i].z)) return i; } return null; }
+  function drawPse(d) {
+    let task = '';
+    if (d.kind === 'finde') { const i = curItem(d), it = i != null ? d.items[i] : null, e = it && ELEM[it.z - 1];
+      task = `<div class="card"><h2>Elemente finden</h2>${it ? `<p style="font-size:19px;margin:4px 0">Tippe auf: <b>${it.q === 'sym' ? e.s : esc(e.n)}</b> <span class="help">(${i + 1} von ${d.items.length})</span></p>` : `<p class="help">${exam ? 'Alle Elemente beantwortet.' : '✓ Alle Elemente gefunden!'}</p>`}
+        <div class="pick">${d.items.map((x, j) => { const a = d.ans['i' + j]; return `<span class="item${!exam && a === x.z ? ' good' : ''}" style="padding:4px 10px">${x.q === 'sym' ? ELEM[x.z - 1].s : esc(ELEM[x.z - 1].n)}${!exam && a === x.z ? ' <span class="tick">✓</span>' : exam && a != null ? ' ·' : ''}</span>`; }).join('')}</div></div>`; }
+    if (d.kind === 'valenz' || d.kind === 'schalen') {
+      const rows = d.items.map((x, j) => { const e = ELEM[x.z - 1], good = d.shown && !exam ? (itemOk(d, j) ? ' good' : ' wrong') : '';
+        if (d.kind === 'valenz') return `<div class="item${good}"><span class="lab">${esc(e.n)} (${e.s})</span><input class="num" inputmode="numeric" data-a="i${j}" value="${esc(d.ans['i' + j] ?? '')}" aria-label="Valenzelektronen ${esc(e.n)}"> Valenzelektronen</div>`;
+        const n = shells(x.z).length, a = d.ans['i' + j] || [];
+        return `<div class="item${good}"><span class="lab">${esc(e.n)} (${e.s}, ${e.z} Elektronen)</span>${Array.from({ length: Math.max(n, 2) + (n < 4 ? 1 : 0) }, (_, s) => `<label class="shellin">${s + 1}. Schale <input class="num" inputmode="numeric" data-a="i${j}.${s}" value="${esc(a[s] ?? '')}"></label>`).join('')}
+          ${a.some(v => +v) ? shellSvg(x.z, a.map(v => Math.max(0, Math.min(32, +v || 0)))) : ''}</div>`; });
+      task = `<div class="card"><h2>${d.kind === 'valenz' ? 'Valenzelektronen' : 'Schalenmodell besetzen'}</h2><p class="help">${d.kind === 'valenz' ? 'Wie viele Elektronen hat das Atom auf der äußersten Schale?' : 'Verteile die Elektronen auf die Schalen (innen beginnen; 1. Schale höchstens 2, 2. höchstens 8 …). Leere Schalen lässt du frei.'}</p>
+        <div class="task">${rows.join('')}</div>${checkBtn(d)}</div>`; }
+    const e = SELEL ? ELEM[SELEL - 1] : null;
+    return task + `<div class="card"><h2>Periodensystem</h2>${pseHtml(d)}</div>` + (e && (d.kind !== 'finde' || !exam) ? `<div class="card"><h2>Steckbrief</h2>${steckHtml(e)}</div>` : `<div class="card"><p class="help" style="margin:0">Tippe ein Element an – dann siehst du seinen Steckbrief mit Schalenmodell.${d.kind === 'finde' ? ' (Bei „Elemente finden“ zählt das Antippen als Antwort.)' : ''}</p></div>`);
+  }
+
+  /* ================= Strukturformeln ================= */
+  const VAL = { H: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7 };
+  const GW = 7, GH = 5, CS = 64;
+  const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const bkey = (a, b) => [a, b].sort().join('|');
+  const neigh = (d, k) => { const [x, y] = k.split(',').map(Number), out = []; for (const [dx, dy] of SIDES) { const n = (x + dx) + ',' + (y + dy); if (d.bd[bkey(k, n)]) out.push([n, d.bd[bkey(k, n)], dx, dy]); } return out; };
+  function strCheck(d) {
+    const K = Object.keys(d.at), bad = new Set(); let msg = [];
+    if (!K.length) return { ok: false, bad, msg: ['Noch keine Atome gesetzt.'], parts: [0, 1] };
+    const cnt = {}; let q = 0;
+    for (const k of K) { const a = d.at[k], nb = neigh(d, k), bonds = nb.reduce((s, x) => s + x[1], 0), V = VAL[a.e], fc = V - 2 * a.lp - bonds, el = 2 * (a.lp + bonds);
+      cnt[a.e] = (cnt[a.e] || 0) + 1; q += a.q;
+      const big = ['P', 'S', 'Cl', 'Br', 'I', 'Si'].includes(a.e);
+      if (fc !== a.q) { bad.add(k); msg.push(a.e + ': Formalladung passt nicht (' + (fc > 0 ? '+' : '') + fc + ')'); }
+      else if (a.e === 'H' ? el !== 2 : big ? el < 8 || el > 12 : el !== 8) { bad.add(k); msg.push(a.e + (a.e === 'H' ? ': H braucht genau eine Bindung (Duett)' : ': kein Oktett (' + el + ' Elektronen)')); } }
+    const tk = Object.keys(d.target), formula = tk.every(e => cnt[e] === d.target[e]) && Object.keys(cnt).every(e => d.target[e]);
+    if (!formula) msg.unshift('Die Atome passen nicht zur Formel ' + d.o.struktur);
+    if (q !== d.tq) msg.push('Die Gesamtladung muss ' + (d.tq > 0 ? '+' : '') + d.tq + ' sein');
+    const seen = new Set([K[0]]), st = [K[0]]; while (st.length) { const k = st.pop(); for (const [n] of neigh(d, k)) if (d.at[n] && !seen.has(n)) { seen.add(n); st.push(n); } }
+    const conn = seen.size === K.length; if (!conn) msg.push('Nicht alle Atome sind miteinander verbunden');
+    const ok = formula && q === d.tq && conn && !bad.size;
+    const parts = [K.filter(k => !bad.has(k)).length + (formula ? 1 : 0) + (conn ? 1 : 0), K.length + 2];
+    return { ok, bad, msg, parts };
+  }
+  function shapeOf(d) { // Zentralatom und Gestalt nach dem EPA-Modell
+    const K = Object.keys(d.at).filter(k => d.at[k].e !== 'H'); let c = null, best = -1;
+    for (const k of Object.keys(d.at)) { const n = neigh(d, k).length; if (n > best) { best = n; c = k; } }
+    if (!c || best < 2) return null; const others = Object.keys(d.at).filter(k => k !== c);
+    if (!others.every(k => neigh(d, k).every(([n]) => n === c))) return null;
+    const dom = best + d.at[c].lp, lp = d.at[c].lp;
+    return dom === 2 ? 'linear' : dom === 3 ? (lp ? 'gewinkelt' : 'trigonal-planar') : dom === 4 ? (lp === 0 ? 'tetraedrisch' : lp === 1 ? 'trigonal-pyramidal' : 'gewinkelt') : null;
+  }
+  const SHAPES = ['linear', 'gewinkelt', 'trigonal-planar', 'trigonal-pyramidal', 'tetraedrisch'];
+  function boardSvg(d, res) {
+    let h = `<svg class="board" id="board" viewBox="0 0 ${GW * CS} ${GH * CS}" role="application" aria-label="Zeichenfläche für die Strukturformel">`;
+    for (let x = 0; x < GW; x++) for (let y = 0; y < GH; y++) h += `<circle class="dot" cx="${x * CS + CS / 2}" cy="${y * CS + CS / 2}" r="3"/>`;
+    const P = k => k.split(',').map(v => +v * CS + CS / 2);
+    for (const b in d.bd) { const [a, c] = b.split('|'), [x1, y1] = P(a), [x2, y2] = P(c), n = d.bd[b], hor = y1 === y2, offs = n === 1 ? [0] : n === 2 ? [-5, 5] : [-8, 0, 8];
+      for (const o of offs) { const ox = hor ? 0 : o, oy = hor ? o : 0, sx = hor ? 21 : 0, sy = hor ? 0 : 21, dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+        h += `<line class="bd" x1="${x1 + ox + dx * sx}" y1="${y1 + oy + dy * sy}" x2="${x2 + ox - dx * sx}" y2="${y2 + oy - dy * sy}"/>`; } }
+    for (const k in d.at) { const a = d.at[k], [x, y] = P(k), nb = neigh(d, k).map(([, , dx, dy]) => dx + ',' + dy);
+      const free = SIDES.filter(([dx, dy]) => !nb.includes(dx + ',' + dy)); let lp = Math.min(a.lp, free.length);
+      for (const [dx, dy] of free.slice(0, lp)) { const cx = x + dx * 23, cy = y + dy * 23; h += dx ? `<line class="lp" x1="${cx}" y1="${cy - 8}" x2="${cx}" y2="${cy + 8}"/>` : `<line class="lp" x1="${cx - 8}" y1="${cy}" x2="${cx + 8}" y2="${cy}"/>`; }
+      h += `<circle class="at${UI.pick === k ? ' sel' : ''}${res && res.bad.has(k) && !exam ? ' badat' : ''}" cx="${x}" cy="${y}" r="17"/><text x="${x}" y="${y}">${a.e}</text>`;
+      if (a.q) h += `<text class="q" x="${x + 21}" y="${y - 20}">${a.q > 0 ? '+' : '−'}</text>`; }
+    return h + '</svg>';
+  }
+  function drawStruktur(d) {
+    const res = d.shown ? strCheck(d) : null, els = Array.from(new Set(['H', 'C', 'N', 'O', ...Object.keys(d.target)]));
+    const tool = (t, l, tt) => `<button data-tool="${t}" aria-pressed="${UI.tool === t}" title="${tt}">${l}</button>`;
+    const ok = !exam && d.ans.ok;
+    let h = `<div class="card"><h2>Strukturformel</h2><p style="font-size:19px;margin:2px 0 8px">Baue die Lewis-Formel von ${fh(d.o.struktur)}${d.name ? ' (' + esc(d.name) + ')' : ''}.</p>
+      <p class="help">Atom wählen und auf einen Punkt tippen · <b>Bindung</b>: zwei Nachbaratome nacheinander antippen (nochmal = Doppel-, Dreifachbindung, dann weg) · <b>Paar</b>: freies Elektronenpaar dazu · <b>±</b>: Ladung · <b>⌫</b>: Atom entfernen.</p>
+      <div class="tools">${els.map(e => tool(e, e, 'Atom ' + e)).join('')}${tool('bond', '—', 'Bindung')}${tool('pair', '‖ Paar', 'freies Elektronenpaar')}${tool('charge', '±', 'Ladung')}${tool('erase', '⌫', 'Atom entfernen')}</div>
+      <div style="margin-top:8px">${boardSvg(d, res)}</div>
+      <div class="row" style="margin-top:8px">${exam || readonly ? '' : '<button class="btn pri" data-check>Prüfen</button>'}<button class="btn sm" data-clear>Fläche leeren</button></div>
+      ${res && !exam ? `<p class="${res.ok ? 'tick' : 'cross'}" style="margin:8px 0 0">${res.ok ? '✓ Richtig – alle Atome haben Oktett bzw. Duett.' : esc(res.msg.slice(0, 3).join(' · '))}</p>` : ''}</div>`;
+    if (d.gestalt && (ok || exam)) { const g = d.ans.g;
+      h += `<div class="card"><h2>Molekülgestalt</h2><p class="help">Wie ist das Teilchen räumlich gebaut? Denk an die Elektronenpaare am Zentralatom (Bindungen und freie Paare stoßen sich ab).</p>
+        <div class="shape">${SHAPES.map(s => `<button class="btn${!exam && g === s ? (s === d.ans.gsol ? ' good' : ' wrong') : ''}" data-shape="${s}" aria-pressed="${g === s}">${s}</button>`).join('')}</div></div>`; }
+    return h;
+  }
+  function boardTap(d, e) {
+    const sv = $('#board'), r = sv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * GW), y = Math.floor((e.clientY - r.top) / r.height * GH);
+    if (x < 0 || y < 0 || x >= GW || y >= GH) return; const k = x + ',' + y, a = d.at[k], t = UI.tool;
+    if (t === 'bond') { if (!a) { UI.pick = null; return draw(); }
+      if (!UI.pick || UI.pick === k) { UI.pick = UI.pick === k ? null : k; return draw(); }
+      const [px, py] = UI.pick.split(',').map(Number); if (Math.abs(px - x) + Math.abs(py - y) !== 1) { UI.pick = k; say('Bindungen nur zwischen direkten Nachbarn (waagrecht oder senkrecht).'); return draw(); }
+      const b = bkey(UI.pick, k); d.bd[b] = ((d.bd[b] || 0) + 1) % 4; if (!d.bd[b]) delete d.bd[b]; for (const q of [UI.pick, k]) d.at[q].lp = Math.min(d.at[q].lp, 4 - neigh(d, q).length); UI.pick = null; }
+    else if (t === 'pair') { if (!a) return; const free = 4 - neigh(d, k).length; a.lp = a.lp >= free ? 0 : a.lp + 1; }
+    else if (t === 'charge') { if (!a) return; a.q = a.q === 0 ? 1 : a.q === 1 ? -1 : 0; }
+    else if (t === 'erase') { if (!a) return; delete d.at[k]; for (const b of Object.keys(d.bd)) if (b.split('|').includes(k)) delete d.bd[b]; }
+    else { if (Object.keys(d.at).length >= 20 && !a) return; if (a) a.e = t; else d.at[k] = { e: t, lp: 0, q: 0 }; }
+    d.ans.ok = false; d.shown = false; draw(); changed();
+  }
+
+  /* ================= Ionen & Salze ================= */
+  function saltParts(f) { // → { c: Kation-Formel, qc, k (Anzahl Kation), a: Anion, qa, ka }
+    const x = sp(f); if (x.q) throw Error(f + ' ist kein neutrales Salz');
+    if (x.el.N && x.el.H >= 4) for (let kn = 1; kn <= 3; kn++) { const r2 = Object.assign({}, x.el); r2.N -= kn; r2.H -= 4 * kn; if (r2.N < 0 || r2.H < 0) break; for (const k of Object.keys(r2)) if (!r2[k]) delete r2[k];
+      for (const A of ANIONS) { const ks = Object.keys(A.el), R = Object.keys(r2); if (ks.length !== R.length || !ks.every(e => r2[e])) continue; const ka = r2[ks[0]] / A.el[ks[0]];
+        if (ka % 1 || !ks.every(e => r2[e] === A.el[e] * ka) || kn + ka * A.q !== 0) continue; return { c: 'NH4+', cname: 'Ammonium', qc: 1, kc: kn, a: A, ka }; } }
+    const E = Object.keys(x.el), M = E.find(e => isMetal(e)); if (!M) throw Error('In ' + f + ' kein Metall-Kation gefunden');
+    const kc = x.el[M], rest = {}; for (const e of E) if (e !== M) rest[e] = x.el[e];
+    for (const A of ANIONS) { const ks = Object.keys(A.el), R = Object.keys(rest); if (ks.length !== R.length || !ks.every(e => rest[e])) continue; const ka = rest[ks[0]] / A.el[ks[0]]; if (ka % 1 || !ks.every(e => rest[e] === A.el[e] * ka)) continue;
+      const qc = -ka * A.q / kc; if (qc % 1 || qc <= 0) continue; return { c: M, cname: BY[M].n, qc, kc, a: A, ka }; }
+    throw Error('Das Anion in ' + f + ' ist nicht in der Liste der App');
+  }
+  function saltName(f) { const p = saltParts(f), m = p.c !== 'NH4+' && MULTI.has(BY[p.c].z); return p.cname + (m ? '(' + ROM[p.qc] + ')-' + p.a.name.toLowerCase() : p.a.name.toLowerCase()); }
+  function nameOpts(f, nm) {
+    const p = saltParts(f), FAM = { Sulfat: ['Sulfit', 'Sulfid'], Sulfit: ['Sulfat', 'Sulfid'], Sulfid: ['Sulfat', 'Sulfit'], Nitrat: ['Nitrit', 'Nitrid'], Nitrit: ['Nitrat', 'Nitrid'], Nitrid: ['Nitrat', 'Nitrit'], Chlorid: ['Chlorat', 'Chlorit'], Chlorat: ['Chlorid', 'Perchlorat'],
+      Carbonat: ['Hydrogencarbonat', 'Carbid'], Hydrogencarbonat: ['Carbonat', 'Hydrogencarbid'], Phosphat: ['Phosphid', 'Phosphit'], Oxid: ['Hydroxid', 'Oxalat'], Hydroxid: ['Oxid', 'Hydrid'], Bromid: ['Bromat', 'Borid'], Iodid: ['Iodat', 'Indid'], Fluorid: ['Fluorat', 'Fluorit'] };
+    const an = p.a.name, alt = (FAM[an] || ['Chlorid', 'Sulfat']).filter(x => x !== an), m = p.c !== 'NH4+' && MULTI.has(BY[p.c].z), base = p.cname;
+    const mk = (q, a) => base + (m ? '(' + ROM[q] + ')-' + a.toLowerCase() : a.toLowerCase());
+    const L = new Set([nm, mk(p.qc, alt[0]), mk(p.qc, alt[1] || 'Oxid')]); if (m) L.add(mk(p.qc === 2 ? 3 : 2, an)); else { const w = (p.kc > 1 ? ['', '', 'Di', 'Tri'][p.kc] + base.toLowerCase() : base) + (p.ka > 1 ? ['', '', 'di', 'tri'][p.ka] || '' : '') + an.toLowerCase(); L.add(w !== nm ? w : mk(p.qc, an === 'Hydroxid' ? 'Oxid' : 'Hydroxid')); }
+    const out = Array.from(L).slice(0, 4); let h = 0; for (const c of f) h = (h * 31 + c.charCodeAt(0)) % 997; return out.map((x, i) => [x, (i * 7 + h) % 13]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  }
+  function saltFormula(it, kc, ka) { const c = sp(it.c).body, a = sp(it.a).body, part = (b, k, poly) => !k ? '' : k === 1 ? b : poly ? '(' + b + ')' + k : b + k;
+    return part(c, kc, it.poly[0]) + part(a, ka, it.poly[1]); }
+  function drawIonen(d) {
+    if (d.kind === 'salze') return `<div class="card"><h2>Verhältnisformeln</h2><p class="help">Wie viele Kationen und Anionen braucht man, damit sich die Ladungen ausgleichen? Kleinste ganze Zahlen!</p><div class="task">${d.items.map((it, j) => {
+        const kc = +(d.ans['c' + j] || 0), ka = +(d.ans['a' + j] || 0), good = d.shown && !exam ? (itemOk(d, j) ? ' good' : ' wrong') : '';
+        return `<div class="item${good}"><span class="lab">${fh(it.c)} und ${fh(it.a)}</span><label>${fh(it.c)} × <input class="num" inputmode="numeric" data-a="c${j}" value="${esc(d.ans['c' + j] ?? '')}"></label><label>${fh(it.a)} × <input class="num" inputmode="numeric" data-a="a${j}" value="${esc(d.ans['a' + j] ?? '')}"></label>
+          <span>→ ${kc > 0 && ka > 0 ? fh(saltFormula(it, kc, ka)) + (exam ? '' : ` <span class="tip">Ladung: ${sgn(kc * it.qc + ka * it.qa)}</span>`) : '…'}</span></div>`; }).join('')}</div>${checkBtn(d)}</div>` + ionTable();
+    return `<div class="card"><h2>Salze benennen</h2><p class="help">Erst das Kation (Metall), dann das Anion. Bei Metallen mit mehreren möglichen Ladungen steht die Ladung als römische Zahl dabei.</p><div class="task">${d.items.map((it, j) => {
+        const a = d.ans['n' + j], good = d.shown && !exam && a != null ? (itemOk(d, j) ? ' good' : ' wrong') : '';
+        return `<div class="item${good}"><span class="lab" style="font-size:18px">${fh(it.f)}</span><div class="pick">${it.opts.map(o => `<button class="btn sm" data-name="${j}" data-v="${esc(o)}" aria-pressed="${a === o}">${esc(o)}</button>`).join('')}</div></div>`; }).join('')}</div>${checkBtn(d)}</div>` + ionTable();
+  }
+  function ionTable() {
+    const cat = [['Na+', 'Natrium-Ion'], ['K+', 'Kalium-Ion'], ['NH4+', 'Ammonium-Ion'], ['Mg^2+', 'Magnesium-Ion'], ['Ca^2+', 'Calcium-Ion'], ['Al^3+', 'Aluminium-Ion'], ['Fe^2+', 'Eisen(II)-Ion'], ['Fe^3+', 'Eisen(III)-Ion'], ['Cu^2+', 'Kupfer(II)-Ion'], ['Zn^2+', 'Zink-Ion'], ['Ag+', 'Silber-Ion']];
+    return `<div class="card"><details class="sp2"><summary>Tabelle wichtiger Ionen</summary><div class="row" style="align-items:flex-start;gap:24px"><table class="t"><tr><th>Kation</th><th></th></tr>${cat.map(([f, n]) => `<tr><td>${fh(f)}</td><td>${n}</td></tr>`).join('')}</table>
+      <table class="t"><tr><th>Anion</th><th></th></tr>${ANIONS.map(a => `<tr><td>${fh(a.f)}</td><td>${a.name}-Ion</td></tr>`).join('')}</table></div></details></div>`;
+  }
+
+  /* ================= Ausgleichen ================= */
+  function atomsOf(R, ks) { const L = {}, Rr = {}; let ql = 0, qr = 0; R.l.forEach((x, i) => { for (const e in x.el) L[e] = (L[e] || 0) + x.el[e] * ks[i]; ql += x.q * ks[i]; });
+    R.r.forEach((x, i) => { const k = ks[R.l.length + i]; for (const e in x.el) Rr[e] = (Rr[e] || 0) + x.el[e] * k; qr += x.q * k; }); return { L, R: Rr, ql, qr }; }
+  function balance(R) { // kleinste ganzzahlige Lösung (Suche bis 12)
+    const n = R.l.length + R.r.length, ks = new Array(n).fill(1), E = Array.from(new Set([...R.l, ...R.r].flatMap(x => Object.keys(x.el))));
+    const ok = () => { const a = atomsOf(R, ks); return a.ql === a.qr && E.every(e => (a.L[e] || 0) === (a.R[e] || 0)); };
+    const rec = i => { if (i === n) return ok(); for (let v = 1; v <= 12; v++) { ks[i] = v; if (rec(i + 1)) return true; } return false; };
+    if (n > 5) return ks.map(() => 0); return rec(0) ? ks.slice() : null;
+  }
+  function eqInputs(R, d, pre, stepOk) {
+    const t = (x, i) => `<input class="num" inputmode="numeric" data-a="${pre}${i}" value="${esc(d.ans[pre + i] ?? '')}" aria-label="Koeffizient">${fh(x.f)}`;
+    return `<div class="eqn">${R.l.map((x, i) => t(x, i)).join(' <span>+</span> ')}<span class="arrow">→</span>${R.r.map((x, i) => t(x, R.l.length + i)).join(' <span>+</span> ')}</div>`;
+  }
+  function drawAusgl(d) {
+    return `<div class="card"><h2>Reaktionsgleichungen ausgleichen</h2><p class="help">Setze die Koeffizienten (leer = 1). Die Tabelle zählt die Atome auf beiden Seiten.</p><div class="task">${d.items.map((it, j) => {
+      const R = parseR(it.eq), ks = R.l.concat(R.r).map((_, i) => +(d.ans['k' + j + '_' + i] || 1)), a = atomsOf(R, ks), E = Object.keys(Object.assign({}, a.L, a.R)), good = d.shown && !exam ? (itemOk(d, j) ? ' good' : ' wrong') : '';
+      return `<div class="item${good}" style="flex-direction:column;align-items:stretch">${eqInputs(R, d, 'k' + j + '_')}
+        ${exam ? '' : `<table class="bal"><tr><th>Atom</th>${E.map(e => `<th>${e}</th>`).join('')}${a.ql || a.qr ? '<th>Ladung</th>' : ''}</tr><tr><td>links</td>${E.map(e => `<td>${a.L[e] || 0}</td>`).join('')}${a.ql || a.qr ? `<td>${sgn(a.ql)}</td>` : ''}</tr>
+        <tr><td>rechts</td>${E.map(e => `<td style="color:${(a.L[e] || 0) === (a.R[e] || 0) ? 'var(--ok)' : 'var(--bad)'};font-weight:700">${a.R[e] || 0}</td>`).join('')}${a.ql || a.qr ? `<td>${sgn(a.qr)}</td>` : ''}</tr></table>`}</div>`; }).join('')}</div>${checkBtn(d)}</div>`;
+  }
+
+  /* ================= Redox ================= */
+  function mkRedox(o) {
+    const R = parseR(o.redox), ov = {}; String(o.oxz || '').split(/[;,]/).forEach(s => { const m = s.trim().match(/^([A-Z][a-z]?)\s*=\s*([+-−]?\d+)$/); if (m) ov[m[1]] = +m[2].replace('−', '-'); });
+    const all = [...R.l, ...R.r]; all.forEach(x => { x.ox = oxOf(x, ov); });
+    const pairs = [];
+    for (const A of R.l) for (const B of R.r) { if (onlyHO(A) || onlyHO(B)) continue; for (const e of Object.keys(A.el)) { if (e === 'H' || e === 'O' || !B.el[e]) continue; if (A.ox[e] !== B.ox[e]) pairs.push({ A, B, e, up: B.ox[e] > A.ox[e] }); } }
+    const ox = pairs.filter(p => p.up), red = pairs.filter(p => !p.up); if (ox.length !== 1 || red.length !== 1) throw Error('Die App braucht genau eine Oxidation und eine Reduktion (gefunden: ' + ox.length + ' und ' + red.length + ')');
+    const anyO = [ox[0], red[0]].some(p => p.A.el.O || p.B.el.O);
+    const mil = (o.milieu || (anyO ? 'sauer' : 'neutral')).toLowerCase().startsWith('b') ? 'basisch' : anyO ? 'sauer' : 'neutral';
+    const half = p => { const nA = p.A.el[p.e], nB = p.B.el[p.e], g = gcd(nA, nB), a = nB / g, b = nA / g, dO = b * (p.B.el.O || 0) - a * (p.A.el.O || 0), dH = b * (p.B.el.H || 0) - a * (p.A.el.H || 0);
+      let x = 0, y = 0, qx = 1; if (mil === 'basisch') { y = dH - dO; x = dO - y; qx = -1; } else { y = dO; x = dH - 2 * y; }
+      const eL = a * p.A.q + x * qx - b * p.B.q; return { A: p.A.f, B: p.B.f, e: p.e, a, b, x, y, eL, ion: mil === 'basisch' ? 'OH-' : 'H+', type: p.up ? 'ox' : 'red' }; };
+    const H = [half(ox[0]), half(red[0])], ne = H.map(h => Math.abs(h.eL)); if (!ne[0] || !ne[1]) throw Error('Elektronenzahl 0 – prüfe die Gleichung');
+    const L = lcm(ne[0], ne[1]), f = [L / ne[0], L / ne[1]];
+    const tot = {}; const add = (k, v) => { tot[k] = (tot[k] || 0) + v; };
+    H.forEach((h, i) => { add(h.A, h.a * f[i]); add(h.B, -h.b * f[i]); add(h.ion, h.x * f[i]); add('H2O', h.y * f[i]); });
+    const terms = Object.keys(tot).filter(k => tot[k]).map(k => ({ f: k, n: tot[k] }));
+    const steps = (o.schritte || 'alle').toLowerCase();
+    return { eq: o.redox, mil, species: all.map(x => ({ f: x.f, ox: x.ox })), H, f, L, terms, steps: steps.startsWith('ox') ? 1 : steps.startsWith('teil') ? 3 : 5 };
+  }
+  function halfHtml(h, d, i, sol) {
+    const inp = (k, w) => `<input class="num" inputmode="numeric" data-a="h${i}${k}" value="${esc(d.ans['h' + i + k] ?? '')}" aria-label="${w}"${w ? ` title="${w}"` : ''}>`;
+    const L = [inp('a', 'Koeffizient') + fh(h.A)], R = [inp('b', 'Koeffizient') + fh(h.B)];
+    if (h.x) (h.x > 0 ? L : R).push(inp('x', 'Anzahl') + fh(h.ion)); if (h.y) (h.y > 0 ? L : R).push(inp('y', 'Anzahl') + fh('H2O')); (h.eL > 0 ? L : R).push(inp('e', 'Anzahl Elektronen') + '<span class="f">e<sup>−</sup></span>');
+    return `<div class="eqn">${L.join(' <span>+</span> ')}<span class="arrow">→</span>${R.join(' <span>+</span> ')}</div>`;
+  }
+  const num1 = v => v === '' || v == null ? 1 : +v;
+  const filled = (d, re) => Object.keys(d.ans).some(k => re.test(k) && String(d.ans[k] ?? '').trim() !== '');
+  const attempted = (d, i) => i === 0 ? filled(d, /^o\d/) : i === 1 ? d.ans.ox != null || d.ans.red != null : i <= 3 ? filled(d, /^h\d/) : i === 4 ? filled(d, /^f\d$/) : filled(d, /^t\d/);
+  const STEPNO = [1, 2, 3, 3, 4, 5];
+  function redoxParts(d) { // [Oxidationszahlen, Zuordnung, Teilgleichung Ox, Teilgleichung Red, Faktoren, Gesamt] → richtig?
+    const R = d.R, out = [];
+    out.push(R.species.every((s, i) => Object.keys(s.ox).every(e => +String(d.ans['o' + i + e] ?? 'x').replace('−', '-').replace('+', '') === s.ox[e] && String(d.ans['o' + i + e] ?? '').trim() !== '')));
+    out.push(d.ans.ox === 0 && d.ans.red === 1);
+    R.H.forEach((h, i) => out.push(num1(d.ans['h' + i + 'a']) === h.a && num1(d.ans['h' + i + 'b']) === h.b && (!h.x || +d.ans['h' + i + 'x'] === Math.abs(h.x)) && (!h.y || +d.ans['h' + i + 'y'] === Math.abs(h.y)) && +d.ans['h' + i + 'e'] === Math.abs(h.eL)));
+    out.push(+d.ans.f0 === R.f[0] && +d.ans.f1 === R.f[1]);
+    out.push(R.terms.every((t, i) => num1(d.ans['t' + i]) === Math.abs(t.n)));
+    return out.slice(0, R.steps === 1 ? 1 : R.steps === 3 ? 4 : 6);
+  }
+  function drawRedox(d) {
+    const R = d.R, P = d.shown ? redoxParts(d) : [], V = d.okPrev || [], okAll = redoxParts(d).map((_, i) => !!V[i]);
+    const vis = i => exam || i === 0 || V.length >= i && V.slice(0, i).every(Boolean);
+    const mark = i => !exam && d.shown && P[i] != null ? (P[i] ? ' <span class="tick">✓</span>' : attempted(d, i) ? ' <span class="cross">✗</span>' : '') : '';
+    let h = `<div class="card"><h2>Redoxgleichung · ${R.mil === 'neutral' ? 'ohne Sauerstoff' : R.mil === 'sauer' ? 'saure Lösung' : 'basische Lösung'}</h2><div class="eqn" style="font-size:20px">${parseR(R.eq).l.map(x => fh(x.f)).join(' + ')} <span class="arrow">→</span> ${parseR(R.eq).r.map(x => fh(x.f)).join(' + ')}</div>`;
+    h += `<div class="step${okAll[0] && !exam ? ' done' : ''}"><h3>1. Oxidationszahlen${mark(0)}</h3><p class="help">Trage für jedes Element die Oxidationszahl ein (mit Vorzeichen, z. B. +2, −1, 0).</p><div class="oxg">${R.species.map((s, i) => `<div class="sp1">${fh(s.f)}<div class="ins">${Object.keys(s.ox).map(e => `<label>${e}<input class="num" data-a="o${i}${e}" value="${esc(d.ans['o' + i + e] ?? '')}" aria-label="Oxidationszahl ${e} in ${esc(s.f)}"></label>`).join('')}</div></div>`).join('')}</div></div>`;
+    const ord = parseInt(hash(R.eq).slice(1), 36) % 2 ? [1, 0] : [0, 1], lab = k => exam ? 'Teilgleichung ' + fh(R.H[k].A) + ' → ' + fh(R.H[k].B) : k === 0 ? 'Oxidation' : 'Reduktion';
+    if (R.steps > 1 && vis(1)) { const pr = (k, l) => `<div class="item"><span class="lab">${fh(R.H[k].A)} → ${fh(R.H[k].B)}</span>${['Oxidation', 'Reduktion'].map((w, v) => `<button class="btn sm" data-rx="${k}" data-v="${v}" aria-pressed="${d.ans[k === 0 ? 'ox' : 'red'] === v}">${w}</button>`).join('')}</div>`;
+      h += `<div class="step${okAll[1] && !exam ? ' done' : ''}"><h3>2. Was wird oxidiert, was reduziert?${mark(1)}</h3><p class="help">Oxidation = Elektronenabgabe, die Oxidationszahl steigt.</p>${pr(ord[0])}${pr(ord[1])}</div>`; }
+    if (R.steps > 1 && vis(2)) h += `<div class="step${okAll[2] && okAll[3] && !exam ? ' done' : ''}"><h3>3. Teilgleichungen${mark(2) && (mark(2) + mark(3))}</h3><p class="help">Erst die Atome des Elements ausgleichen, dann ${R.mil === 'neutral' ? 'die Elektronen' : R.mil === 'sauer' ? 'Sauerstoff mit H₂O, Wasserstoff mit H⁺, zum Schluss die Elektronen (Ladung!)' : 'Sauerstoff und Wasserstoff mit OH⁻ und H₂O, zum Schluss die Elektronen (Ladung!)'}. Leer = 1.</p>
+      ${ord.map((k, n) => `<div class="item" style="flex-direction:column;align-items:stretch${n ? ';margin-top:6px' : ''}"><b>${lab(k)}</b>${halfHtml(R.H[k], d, k)}</div>`).join('')}</div>`;
+    if (R.steps > 3 && vis(4)) h += `<div class="step${okAll[4] && !exam ? ' done' : ''}"><h3>4. Elektronen ausgleichen${mark(4)}</h3><p class="help">Mit welchen Faktoren musst du die Teilgleichungen malnehmen, damit gleich viele Elektronen abgegeben und aufgenommen werden (kleinstes gemeinsames Vielfaches)?</p>
+      <div class="row">${ord.map(k => `<label>${lab(k)} × <input class="num" inputmode="numeric" data-a="f${k}" value="${esc(d.ans['f' + k] ?? '')}"></label>`).join('')}</div></div>`;
+    if (R.steps > 3 && vis(5)) { const t = R.terms, L = [], Rr = []; t.forEach((x, i) => (x.n > 0 ? L : Rr).push(`<input class="num" inputmode="numeric" data-a="t${i}" value="${esc(d.ans['t' + i] ?? '')}">${fh(x.f)}`));
+      h += `<div class="step${okAll[5] && !exam ? ' done' : ''}"><h3>5. Gesamtgleichung${mark(5)}</h3><p class="help">Addiere die Teilgleichungen; Elektronen und Teilchen, die links und rechts stehen, kürzen sich weg. Leer = 1.</p><div class="eqn">${L.join(' <span>+</span> ')}<span class="arrow">→</span>${Rr.join(' <span>+</span> ')}</div></div>`; }
+    if (!exam && okAll.length && okAll.every(Boolean)) h += `<p class="tick" style="margin:8px 0 0">✓ Redoxgleichung vollständig!</p>`;
+    return h + checkBtn(d) + '</div>';
+  }
+
+  /* ================= Rechnen ================= */
+  const NA = 6.022e23;
+  const M_ = f => molar(sp(f).el);
+  function mkCalc(kind, o) {
+    const parts = String(o[kind]).split(';').map(s => s.trim()), rest = parts.slice(1).map(qty).filter(Boolean), get = k => rest.find(x => x.k.toLowerCase() === k.toLowerCase());
+    const step = (l, u, v, tip) => ({ l, u, v, tip });
+    if (kind === 'molmasse') { const f = parts[0], x = sp(f), M = molar(x.el); return [step(`M(${fh(f)})`, 'g/mol', M, Object.keys(x.el).map(e => `${x.el[e]} · ${String(BY[e].m).replace('.', ',')}`).join(' + '))]; }
+    if (kind === 'stoffmenge') { const f = parts[0], m = get('m'); if (!m) throw Error('stoffmenge: „m = … g“ fehlt'); const M = M_(f); return [step(`M(${fh(f)})`, 'g/mol', M, 'aus dem Periodensystem addieren'), step(`n(${fh(f)})`, 'mol', m.v / M, 'n = m / M')].map(s => Object.assign(s, { given: `m = ${m.raw}` })); }
+    if (kind === 'masse') { const f = parts[0], n = get('n'); if (!n) throw Error('masse: „n = … mol“ fehlt'); const M = M_(f); return [step(`M(${fh(f)})`, 'g/mol', M, 'aus dem Periodensystem addieren'), step(`m(${fh(f)})`, 'g', n.v * M, 'm = n · M')].map(s => Object.assign(s, { given: `n = ${n.raw}` })); }
+    if (kind === 'konzentration') { const V = get('V'); if (!V) throw Error('konzentration: „V = … mL“ fehlt'); const n = get('n'), m = get('m'), S = [];
+      let nv; if (n) nv = n.v; else if (m) { const f = parts[0], M = M_(f); S.push(step(`M(${fh(f)})`, 'g/mol', M, 'aus dem Periodensystem')); nv = m.v / M; S.push(step(`n(${fh(f)})`, 'mol', nv, 'n = m / M')); } else throw Error('konzentration: n oder m fehlt');
+      S.push(step('V', 'L', V.v, '1 L = 1000 mL')); S.push(step('c', 'mol/L', nv / V.v, 'c = n / V')); return S.map(s => Object.assign(s, { given: [n && `n = ${n.raw}`, m && `m = ${m.raw}`, `V = ${V.raw}`].filter(Boolean).join(', ') })); }
+    if (kind === 'teilchen') { const n = get('n'), m = get('m'), S = []; let nv; if (n) nv = n.v; else if (m) { const f = parts[0], M = M_(f); S.push(step(`M(${fh(f)})`, 'g/mol', M, '')); nv = m.v / M; S.push(step(`n(${fh(f)})`, 'mol', nv, 'n = m / M')); } else throw Error('teilchen: n oder m fehlt');
+      S.push(step('N', '', nv * NA, 'N = n · N<sub>A</sub> mit N<sub>A</sub> = 6,022 · 10<sup>23</sup> /mol (Eingabe z. B. 1,2e24)')); return S.map(s => Object.assign(s, { given: n ? `n = ${n.raw}` : `m = ${m.raw}` })); }
+    if (kind === 'stoechiometrie') {
+      const R = parseR(parts[0]), all = [...R.l, ...R.r], g = String(o.stoechiometrie).match(/gegeben:\s*([^,;]+),\s*([^;]+)/i), s = String(o.stoechiometrie).match(/gesucht:\s*([^,;]+),\s*(\w+)/i);
+      if (!g || !s) throw Error('stoechiometrie: „gegeben: Stoff, m = … g“ und „gesucht: Stoff, m“ angeben');
+      const fa = all.find(x => x.f === g[1].trim()), fb = all.find(x => x.f === s[1].trim()), q = qty(g[2]); if (!fa || !fb || !q) throw Error('stoechiometrie: Stoffe müssen in der Gleichung vorkommen');
+      const Ma = molar(fa.el), Mb = molar(fb.el), na = q.k === 'n' ? q.v : q.v / Ma, nb = na * fb.k / fa.k, S = [];
+      if (q.k !== 'n') { S.push(step(`M(${fh(fa.f)})`, 'g/mol', Ma, '')); S.push(step(`n(${fh(fa.f)})`, 'mol', na, 'n = m / M')); }
+      S.push(step(`n(${fh(fb.f)})`, 'mol', nb, `Verhältnis aus der Gleichung: n(${fh(fb.f)}) : n(${fh(fa.f)}) = ${fb.k} : ${fa.k}`));
+      if (s[2].toLowerCase() === 'm') { S.push(step(`M(${fh(fb.f)})`, 'g/mol', Mb, '')); S.push(step(`m(${fh(fb.f)})`, 'g', nb * Mb, 'm = n · M')); }
+      return S.map(x => Object.assign(x, { given: `${fh(fa.f)}: ${q.k} = ${q.raw} · Gleichung ${R.l.map(x => (x.k > 1 ? x.k + ' ' : '') + fh(x.f)).join(' + ')} → ${R.r.map(x => (x.k > 1 ? x.k + ' ' : '') + fh(x.f)).join(' + ')}` }));
+    }
+    throw Error('Unbekannte Rechenaufgabe');
+  }
+  function stepsHtml(d, title, intro) {
+    const S = d.steps, given = S[0] && S[0].given;
+    return `<div class="card"><h2>${title}</h2>${intro ? `<p class="help">${intro}</p>` : ''}${given ? `<p style="margin:2px 0 10px">Gegeben: ${given}</p>` : ''}<div class="task">${S.map((s, j) => {
+      const good = d.shown && !exam && d.ans['s' + j] != null && d.ans['s' + j] !== '' ? (itemOk(d, j) ? ' good' : ' wrong') : '';
+      return `<div class="item${good}"><span class="lab">${s.l} =</span><input class="val" inputmode="decimal" data-a="s${j}" value="${esc(d.ans['s' + j] ?? '')}" aria-label="Ergebnis"> <span>${s.u}</span>${!exam && s.tip ? `<span class="tip">${s.tip}</span>` : ''}${!exam && d.shown && itemOk(d, j) ? ' <span class="tick">✓</span>' : ''}</div>`; }).join('')}</div>${checkBtn(d)}</div>`;
+  }
+  function calcBox(d) {
+    const v = UI.calc || 'H2SO4'; let out = ''; try { const x = sp(v); out = `M(${fh(v)}) = <b>${fmt(molar(x.el), 2)} g/mol</b> <span class="tip">${Object.keys(x.el).map(e => `${x.el[e]} · ${String(BY[e].m).replace('.', ',')}`).join(' + ')}</span>`; } catch (e) { out = '<span class="cross">' + esc(e.message) + '</span>'; }
+    return `<div class="card"><h2>Rechner: molare Masse</h2><div class="row"><input class="txt" id="calcin" value="${esc(v)}" placeholder="z. B. Ca(OH)2" aria-label="Formel"></div><p id="calcout" style="margin:8px 0 0">${out}</p></div>`;
+  }
+  const FORMELN = '<div class="card"><details class="sp2"><summary>Formeln</summary><ul><li>n = m / M · m = n · M</li><li>c = n / V</li><li>N = n · N<sub>A</sub> (N<sub>A</sub> = 6,022 · 10<sup>23</sup> mol<sup>−1</sup>)</li><li>Stoffmengenverhältnis = Verhältnis der Koeffizienten</li><li>pH = −lg c(H<sub>3</sub>O<sup>+</sup>) · pOH = −lg c(OH<sup>−</sup>) · pH + pOH = 14</li></ul></details></div>';
+  function drawRechnen(d) { const free = d.calc || (!T || S.cur.rechnen !== T.key) && d.kind !== 'molmasse'; return stepsHtml(d, 'Rechnen', 'Zahlen mit Komma oder Punkt, Zehnerpotenzen als 6,022e23. Gerundete Werte sind in Ordnung (1 % Toleranz).') + (free && !exam ? calcBox(d) : '') + FORMELN; }
+
+  /* ================= Säuren & Basen ================= */
+  const ACIDS = { HCl: [1, 'a'], HBr: [1, 'a'], HI: [1, 'a'], HNO3: [1, 'a'], HClO4: [1, 'a'], H2SO4: [2, 'a'], NaOH: [1, 'b'], KOH: [1, 'b'], LiOH: [1, 'b'], 'Ca(OH)2': [2, 'b'], 'Ba(OH)2': [2, 'b'] };
+  function mkAcid(kind, o) {
+    const parts = String(o[kind]).split(';').map(s => s.trim()), step = (l, u, v, tip, abs) => ({ l, u, v, tip, abs });
+    if (kind === 'ph') { const f = parts[0].replace(/\s/g, ''), A = ACIDS[f], c = qty(parts[1] || ''); if (!A) throw Error('ph: nur starke Säuren und Basen (' + Object.keys(ACIDS).join(', ') + ')'); if (!c) throw Error('ph: „c = … mol/L“ fehlt');
+      const S = []; if (A[1] === 'a') { const h = c.v * A[0]; S.push(step('c(H<sub>3</sub>O<sup>+</sup>)', 'mol/L', h, A[0] > 1 ? 'zweiprotonige Säure: c(H₃O⁺) = 2 · c' : 'starke Säure: c(H₃O⁺) = c(Säure)')); S.push(step('pH', '', -Math.log10(h), 'pH = −lg c(H₃O⁺)', .05)); }
+      else { const oh = c.v * A[0]; S.push(step('c(OH<sup>−</sup>)', 'mol/L', oh, A[0] > 1 ? 'je Formeleinheit zwei OH⁻' : 'starke Base: c(OH⁻) = c(Base)')); S.push(step('pOH', '', -Math.log10(oh), 'pOH = −lg c(OH⁻)', .05)); S.push(step('pH', '', 14 + Math.log10(oh), 'pH = 14 − pOH', .05)); }
+      return S.map(x => Object.assign(x, { given: `${fh(f)}, c = ${c.raw}` })); }
+    if (kind === 'ph-zu-c') { const p = qty(parts[0]); if (!p) throw Error('ph-zu-c: „pH = 3“'); return [step('c(H<sub>3</sub>O<sup>+</sup>)', 'mol/L', Math.pow(10, -p.v), 'c(H₃O⁺) = 10<sup>−pH</sup>'), step('c(OH<sup>−</sup>)', 'mol/L', Math.pow(10, p.v - 14), 'c(OH⁻) = 10<sup>−(14 − pH)</sup>')].map(x => Object.assign(x, { given: 'pH = ' + p.raw })); }
+    if (kind === 'titration') { const q = String(o.titration).split(';').map(qty).filter(Boolean), Vp = q.find(x => x.k === 'V' && !ACIDS[x.of.replace(/\s/g, '')]?.[1]?.includes('b')), cb = q.find(x => x.k === 'c'), Vb = q.find(x => x.k === 'V' && x !== Vp);
+      if (!Vp || !cb || !Vb) throw Error('titration: V(Probe), c(Maßlösung) und V(Maßlösung) angeben'); const pa = ACIDS[Vp.of.replace(/\s/g, '')] || [1, 'a'], pb = ACIDS[cb.of.replace(/\s/g, '')] || [1, 'b'];
+      const nb = cb.v * Vb.v, na = nb * pb[0] / pa[0];
+      return [step(`n(${fh(cb.of)})`, 'mol', nb, 'n = c · V (V in Litern!)'), step(`n(${fh(Vp.of)})`, 'mol', na, pa[0] === pb[0] ? 'Neutralisation 1 : 1' : `Verhältnis ${pb[0]} : ${pa[0]} (H₃O⁺ und OH⁻ neutralisieren sich 1 : 1)`), step(`c(${fh(Vp.of)})`, 'mol/L', na / Vp.v, 'c = n / V')].map(x => Object.assign(x, { given: `V(${fh(Vp.of)}) = ${Vp.raw}, c(${fh(cb.of)}) = ${cb.raw}, V(${fh(cb.of)}) = ${Vb.raw}` })); }
+    throw Error('Unbekannte Aufgabe');
+  }
+  function mkProto(s) {
+    const R = parseR(s); if (R.l.length !== 2 || R.r.length !== 2) throw Error('protolyse: zwei Teilchen links und rechts');
+    const roles = {}; const H = x => x.el.H || 0;
+    for (let i = 0; i < 2; i++) { const A = R.l[i]; for (let j = 0; j < 2; j++) { const B = R.r[j], d = H(A) - H(B), keys = new Set([...Object.keys(A.el), ...Object.keys(B.el)]);
+      if (Math.abs(d) !== 1 || [...keys].some(e => e !== 'H' && A.el[e] !== B.el[e]) || A.q - B.q !== d) continue;
+      if (d === 1) { roles['l' + i] = 'Säure'; roles['r' + j] = 'korrespondierende Base'; } else { roles['l' + i] = 'Base'; roles['r' + j] = 'korrespondierende Säure'; } } }
+    if (Object.keys(roles).length !== 4) throw Error('protolyse: keine eindeutigen Säure-Base-Paare gefunden');
+    return { eq: s, sp: [...R.l.map((x, i) => ['l' + i, x.f]), ...R.r.map((x, i) => ['r' + i, x.f])], roles };
+  }
+  const PHC = ['#e3262b', '#ea3c26', '#ee5b22', '#f37a1f', '#f7a51c', '#f9cf20', '#d7d31f', '#8cc63f', '#3fae49', '#1b9a8a', '#1f7fb8', '#2a5fa8', '#3b4699', '#4f3489', '#5e2a7e'];
+  const PHEX = [[1, 'Magensaft'], [2.4, 'Zitronensaft'], [2.5, 'Cola'], [3, 'Essig'], [5, 'Kaffee'], [5.5, 'Haut'], [7, 'reines Wasser'], [7.4, 'Blut'], [8.3, 'Natron-Lösung'], [10, 'Seifenlauge'], [11.5, 'Ammoniak-Lösung'], [13.5, 'Abflussreiniger']];
+  function phScale() { const v = UI.ph ?? 7, ex = PHEX.reduce((a, b) => Math.abs(b[0] - v) < Math.abs(a[0] - v) ? b : a);
+    return `<div class="card"><h2>pH-Skala mit Universalindikator</h2><div class="phbar">${PHC.map((c, i) => `<span style="background:${c}">${i}</span>`).join('')}</div>
+      <input type="range" id="phr" min="0" max="14" step="0.1" value="${v}" aria-label="pH-Wert"><p style="margin:6px 0 0">pH <b>${fmt(v, 1)}</b> · c(H<sub>3</sub>O<sup>+</sup>) = ${fmt(Math.pow(10, -v))} mol/L · ${v < 7 ? 'sauer' : v > 7 ? 'basisch (alkalisch)' : 'neutral'} · z. B. ${ex[1]} (pH ${fmt(ex[0], 1)})</p>
+      <p class="help" style="margin:6px 0 0">Phenolphthalein: farblos bis pH 8,2, darüber pink · Bromthymolblau: gelb unter 6, grün um 7, blau über 7,6.</p></div>`; }
+  function drawSaeure(d) {
+    if (d.kind === 'protolyse') { const P = d.P, opts = ['Säure', 'Base', 'korrespondierende Säure', 'korrespondierende Base'];
+      return `<div class="card"><h2>Säure-Base-Paare</h2><div class="eqn" style="font-size:20px">${fh(P.sp[0][1])} + ${fh(P.sp[1][1])} <span class="arrow">⇌</span> ${fh(P.sp[2][1])} + ${fh(P.sp[3][1])}</div><p class="help">Säure = Protonendonator (gibt H⁺ ab), Base = Protonenakzeptor (nimmt H⁺ auf). Ordne jedem Teilchen seine Rolle zu.</p>
+        <div class="roles">${P.sp.map(([k, f], j) => { const a = d.ans['p' + k], good = d.shown && !exam && a ? (a === P.roles[k] ? ' good' : ' wrong') : ''; return `<div class="item${good}"><span class="f" style="font-size:20px;text-align:center">${fh(f)}</span>${opts.map(o => `<button class="btn sm" data-role="${k}" data-v="${o}" aria-pressed="${a === o}">${o}</button>`).join('')}</div>`; }).join('')}</div>${checkBtn(d)}</div>` + phScale(); }
+    return stepsHtml(d, d.kind === 'titration' ? 'Titration auswerten' : 'pH-Wert', d.kind === 'titration' ? 'Am Äquivalenzpunkt hat die Maßlösung die Probe genau neutralisiert. Volumen in Litern umrechnen!' : 'Starke Säuren und Basen sind vollständig protolysiert. pH auf ±0,05 genau, Konzentrationen auf 1 %.') + phScale() + FORMELN;
+  }
+
+  /* ================= Spickzettel ================= */
+  const SPICK = [
+    ['oxidationszahlen', 'Oxidationszahlen bestimmen', ['Atome im Element: 0 (Fe, O₂, Cl₂)', 'Einatomige Ionen: Ladung (Fe³⁺ → +3, Cl⁻ → −1)', 'Fluor immer −1', 'Sauerstoff meist −2 (Peroxide wie H₂O₂: −1)', 'Wasserstoff meist +1 (in Metallhydriden wie NaH: −1)', 'Alkalimetalle +1, Erdalkalimetalle +2, Aluminium +3', 'Summe aller Oxidationszahlen = Ladung des Teilchens']],
+    ['redox', 'Redoxgleichungen in 6 Schritten', ['Oxidationszahlen bestimmen – wer gibt Elektronen ab (Oxidation, Zahl steigt), wer nimmt auf (Reduktion, Zahl sinkt)?', 'Teilgleichungen aufschreiben, Atome des Redox-Elements ausgleichen', 'Elektronen: Differenz der Oxidationszahlen × Anzahl Atome', 'Ladung ausgleichen: sauer mit H⁺ (bzw. H₃O⁺), basisch mit OH⁻', 'Sauerstoff/Wasserstoff mit H₂O ausgleichen', 'Elektronenzahl angleichen (kgV), addieren, kürzen – Kontrolle: Atome und Ladung auf beiden Seiten gleich', 'Merksatz: Oxidation ist Abgabe, Reduktion ist Aufnahme von Elektronen (OIL RIG)']],
+    ['ausgleichen', 'Reaktionsgleichungen ausgleichen', ['Nur Koeffizienten ändern – nie die Indizes in den Formeln!', 'Erst Metalle, dann Nichtmetalle, H und O zum Schluss', 'Mehratomige Ionen (SO₄, NO₃ …) als Block zählen, wenn sie unverändert bleiben', 'Ungerade Zahl O-Atome bei O₂? Alles verdoppeln', 'Am Ende: kleinste ganze Zahlen (durch gemeinsame Teiler kürzen)']],
+    ['salze', 'Salze und Säuren benennen', ['Name = Kation + Anion: NaCl Natriumchlorid, CaCO₃ Calciumcarbonat', 'Mehrere Ladungen möglich (Fe, Cu, Pb, Sn, Mn, Cr): Ladung als römische Zahl – FeCl₃ Eisen(III)-chlorid', 'Verhältnisformel: Ladungen ausgleichen, mehratomige Ionen in Klammern – Al₂(SO₄)₃', 'Endungen: -id (ohne O: Chlorid, Sulfid), -at (mit O: Sulfat, Nitrat), -it (weniger O: Sulfit, Nitrit)', 'Säuren: HCl Salzsäure, H₂SO₄ Schwefelsäure, HNO₃ Salpetersäure, H₂CO₃ Kohlensäure, H₃PO₄ Phosphorsäure, CH₃COOH Essigsäure']],
+    ['bindung', 'Bindungsart und Elektronegativität', ['ΔEN < 0,5: unpolare Elektronenpaarbindung (Cl₂, CH₄)', '0,5 ≤ ΔEN ≤ 1,7: polare Elektronenpaarbindung (H₂O, HCl)', 'ΔEN > 1,7: Ionenbindung (NaCl)', 'Metall + Metall: Metallbindung', 'Elektronegativität steigt im Periodensystem nach rechts oben (Fluor am größten)']],
+    ['lewis', 'Lewis-Formeln (Valenzstrichformeln)', ['Valenzelektronen zählen (Hauptgruppennummer), Ladung berücksichtigen', 'H bildet genau eine Bindung, C vier, N drei, O zwei, Halogene eine', 'Jedes Atom außer H erreicht 8 Elektronen (Oktett) – Bindungen zählen für beide Partner', 'Freie Elektronenpaare als Striche am Atom', 'Formalladung = Valenzelektronen − freie Elektronen − Bindungen', 'Gestalt (EPA-Modell): 4 Paare → tetraedrisch (CH₄), mit 1 freien Paar pyramidal (NH₃), mit 2 gewinkelt (H₂O); 2 Bindungsrichtungen ohne freie Paare → linear (CO₂)']],
+    ['rechnen', 'Rechnen in der Chemie', ['n = m / M (Stoffmenge in mol)', 'M aus dem Periodensystem: Atommassen addieren (H₂O: 2 · 1,008 + 16,00 = 18,02 g/mol)', 'c = n / V (Volumen in Litern!)', 'N = n · N_A mit N_A = 6,022 · 10²³ mol⁻¹', 'Molares Volumen von Gasen ≈ 22,4 L/mol (0 °C) bzw. 24 L/mol (20 °C)', 'Stöchiometrie: gegeben → n → Verhältnis der Koeffizienten → n(gesucht) → m(gesucht)']],
+    ['saeuren', 'Säuren und Basen', ['Brønsted: Säure gibt ein Proton (H⁺) ab, Base nimmt eins auf', 'Säure-Base-Paar: HCl/Cl⁻, NH₄⁺/NH₃, H₃O⁺/H₂O, H₂O/OH⁻', 'Wasser ist ein Ampholyt (Säure und Base)', 'pH = −lg c(H₃O⁺); pH < 7 sauer, 7 neutral, > 7 basisch', 'pH + pOH = 14 (bei 25 °C)', 'Neutralisation: H₃O⁺ + OH⁻ → 2 H₂O; Säure + Base → Salz + Wasser', 'Titration: n(H₃O⁺) = n(OH⁻) am Äquivalenzpunkt']],
+    ['fehler', 'Häufige Fehler', ['Indizes statt Koeffizienten geändert', 'Ladung bei Ionen vergessen (Fe statt Fe³⁺)', 'Volumen nicht in Liter umgerechnet', 'Bei Redox die Elektronen auf die falsche Seite geschrieben (Oxidation: Elektronen rechts)', 'Zweiatomige Elemente vergessen: H₂, N₂, O₂, F₂, Cl₂, Br₂, I₂', 'Wasserstoff mit zwei Bindungen gezeichnet']]
+  ];
+  function drawSpick(d) { return `<div class="card"><h2>Spickzettel</h2><p class="help">Die wichtigsten Kniffe für die Schulchemie – zum Nachschlagen.</p>${SPICK.map(([k, t, L]) => `<details class="sp2"${d.open === 'alles' || d.open === k ? ' open' : ''}><summary>${t}</summary><ul>${L.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`; }
+
+  /* ================= Bewerten ================= */
+  function itemOk(d, j) {
+    const a = d.ans;
+    switch (d.mod) {
+      case 'pse': { const it = d.items[j], e = ELEM[it.z - 1];
+        if (d.kind === 'finde') return a['i' + j] === it.z;
+        if (d.kind === 'valenz') return String(a['i' + j] ?? '').trim() !== '' && +a['i' + j] === valence(e);
+        const want = shells(it.z), got = (a['i' + j] || []).map(v => +v || 0); while (got.length && !got[got.length - 1]) got.pop(); return got.length === want.length && want.every((v, i) => got[i] === v); }
+      case 'ionen': { const it = d.items[j]; if (d.kind === 'namen') return a['n' + j] === it.name;
+        const kc = +a['c' + j], ka = +a['a' + j]; return kc > 0 && ka > 0 && kc * it.qc + ka * it.qa === 0 && gcd(kc, ka) === 1; }
+      case 'ausgl': { const it = d.items[j], ks = Array.from({ length: it.n }, (_, i) => num1(a['k' + j + '_' + i])); if (!ks.every(k => k >= 1 && k % 1 === 0) || ks.reduce((x, y) => gcd(x, y)) !== 1) return false;
+        const A = atomsOf(parseR(it.eq), ks); return A.ql === A.qr && Object.keys(Object.assign({}, A.L, A.R)).every(e => (A.L[e] || 0) === (A.R[e] || 0)); }
+      case 'rechnen': case 'saeure': { if (d.kind === 'protolyse') return a['p' + d.P.sp[j][0]] === d.P.roles[d.P.sp[j][0]];
+        const s = d.steps[j], v = parseNum(a['s' + j]); return s.abs ? Math.abs(v - s.v) <= s.abs : near(v, s.v, d.tol); }
+    }
+    return false;
+  }
+  function parts(d) { // → [richtige Teile, alle Teile]
+    if (d.mod === 'struktur') { const r = strCheck(d); let ok = r.parts[0], n = r.parts[1]; if (d.gestalt) { n++; if (d.ans.g && d.ans.g === shapeOf(d)) ok++; } return [r.ok ? ok : Math.min(ok, n - 1), n, r.ok && (!d.gestalt || d.ans.g === shapeOf(d))]; }
+    if (d.mod === 'redox') { const P = redoxParts(d); return [P.filter(Boolean).length, P.length, P.every(Boolean)]; }
+    if (d.mod === 'spick' || d.mod === 'pse' && d.kind === 'periodensystem') return [0, 0, true];
+    const n = d.mod === 'saeure' && d.kind === 'protolyse' ? 4 : (d.items || d.steps).length; let k = 0; for (let j = 0; j < n; j++) if (itemOk(d, j)) k++; return [k, n, k === n];
+  }
+  const done = d => parts(d)[2] && d.mod !== 'spick' && !(d.mod === 'pse' && d.kind === 'periodensystem');
+  function bewerte(d, p) {
+    const [k, n, all] = parts(d), fm = String(p || '').match(/fehler\s*:\s*(\d+)/i), maxF = fm ? +fm[1] : Infinity;
+    if (!n) return { ok: true, score: 1, note: 'nur zum Nachschlagen' };
+    let score = k / n; if (d.tries > maxF) score = score / 2;
+    return { ok: all && d.tries <= maxF, score: Math.round(score * 100) / 100, note: `${k} von ${n} Teilen richtig${d.tries ? ', ' + d.tries + ' Fehlversuche' : ''}` };
+  }
+  const EVN = { pse: { finde: 'element-gefunden', valenz: 'valenz-richtig', schalen: 'schalen-richtig' }, ionen: { salze: 'salzformel-richtig', namen: 'salzname-richtig' }, ausgl: 'gleichung-ausgeglichen', rechnen: 'rechenschritt-richtig', saeure: { protolyse: 'protolyse-richtig', ph: 'rechenschritt-richtig', 'ph-zu-c': 'rechenschritt-richtig', titration: 'rechenschritt-richtig' } };
+  function check(d) { // „Prüfen“: Rückmeldung, Fehlversuche, Ereignisse
+    if (exam) return; d.shown = true;
+    if (d.mod === 'struktur') { const r = strCheck(d); if (r.ok) { if (!d.ans.ok) { d.ans.ok = true; d.ans.gsol = shapeOf(d); evn('struktur-richtig'); } say(d.gestalt ? '✓ Richtig! Jetzt noch die Gestalt wählen.' : '✓ Richtig!', 'ok'); } else { d.tries++; say(r.msg[0] || 'Noch nicht richtig.', 'bad'); } }
+    else if (d.mod === 'redox') { const P = redoxParts(d), prev = d.okPrev || [], names = ['oxzahlen-richtig', null, 'teilgleichung-richtig', 'teilgleichung-richtig', null, null];
+      P.forEach((v, i) => { if (v && !prev[i] && names[i]) evn(names[i]); }); const fb = P.findIndex(v => !v);
+      if (fb < 0) say('✓ Alles richtig!', 'ok');
+      else if (!attempted(d, fb)) say(fb ? '✓ Bis hierher richtig – weiter mit Schritt ' + STEPNO[fb] + '.' : 'Trag zuerst die Oxidationszahlen ein.', fb ? 'ok' : '');
+      else { d.tries++; say('Schritt ' + STEPNO[fb] + ' stimmt noch nicht.', 'bad'); }
+      d.okPrev = P; }
+    else { const n = parts(d)[1], prev = d.okPrev || [], ev = typeof EVN[d.mod] === 'string' ? EVN[d.mod] : (EVN[d.mod] || {})[d.kind]; let bad = 0;
+      for (let j = 0; j < n; j++) { const ok = itemOk(d, j); if (ok && !prev[j] && ev) evn(ev); if (!ok) bad++; prev[j] = ok; } d.okPrev = prev;
+      if (bad) { d.tries++; say(bad === 1 ? 'Ein Teil stimmt noch nicht.' : bad + ' Teile stimmen noch nicht.', 'bad'); } else say('✓ Alles richtig!', 'ok'); }
+    if (done(d) && !d.fin) { d.fin = true; finished(d); }
+    draw(); changed();
+  }
+  function finished(d) { const map = { redox: 'redox-geloest', ausgl: null, rechnen: 'rechnung-geloest', saeure: { ph: 'ph-richtig', 'ph-zu-c': 'ph-richtig', titration: 'titration-geloest' } }; const e = typeof map[d.mod] === 'object' && map[d.mod] ? map[d.mod][d.kind] : map[d.mod]; if (e) evn(e); evn('uebung-geloest'); }
+  const checkBtn = d => exam || readonly ? '<p class="exam-note">' + (exam ? 'Prüfung: Deine Eingaben werden gespeichert, es gibt keine Rückmeldung.' : '') + '</p>' : `<div class="row" style="margin-top:10px"><button class="btn pri" data-check>Prüfen</button>${d.tries ? `<span class="help" style="margin:0">${d.tries} Fehlversuch${d.tries > 1 ? 'e' : ''}</span>` : ''}</div>`;
+
+  /* ================= Zeichnen ================= */
+  function say(t, c) { if (exam && (c === 'ok' || c === 'bad')) { t = ''; c = ''; } const m = $('#msg'); m.textContent = t || ''; m.className = 'msg' + (c ? ' ' + c : ''); }
+  function evn(n) { if (!readonly && !exam) post({ action: 'event', name: n }); }
+  function draw() {
+    $$('[data-mod]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mod === S.mod)));
+    $('#reset').hidden = readonly; const d = D(); let h = '';
+    try { h = { pse: drawPse, struktur: drawStruktur, ionen: drawIonen, ausgl: drawAusgl, redox: drawRedox, rechnen: drawRechnen, saeure: drawSaeure, spick: drawSpick }[d.mod](d); }
+    catch (e) { h = `<div class="card"><p class="cross">⚠ ${esc(e.message)}</p></div>`; }
+    if ((!T || S.cur[S.mod] !== T.key) && !exam && !readonly && d.mod !== 'spick') { const L = EX[S.mod], cur = S.cur[S.mod];
+      h = `<div class="card"><div class="row"><span class="help" style="margin:0">Übung:</span><select class="sel" id="exsel">${L.map(([l, v]) => `<option value="${esc(v)}"${hash(v) === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}${L.some(x => hash(x[1]) === cur) ? '' : '<option selected>eigene Eingabe</option>'}</select>
+        ${['struktur', 'ausgl', 'redox'].includes(S.mod) ? `<input class="txt" id="own" placeholder="${S.mod === 'struktur' ? 'eigene Formel, z. B. C2H2' : S.mod === 'ausgl' ? 'eigene Gleichung, z. B. Mg + O2 -> MgO' : 'eigene Reaktion, z. B. Fe + Cu2+ -> Fe2+ + Cu'}" aria-label="eigene Eingabe"><button class="btn sm" data-own>Los</button>` : ''}</div></div>` + h; }
+    $('#main').innerHTML = h;
+    if (readonly) $$('#main input, #main select, #main button:not([data-color])').forEach(x => { x.disabled = true; });
+  }
+  function summary() {
+    if (exam) { const d = T && T.key && S.docs[T.key] ? S.docs[T.key] : D(), [k, n] = parts(d); return { text: MODN[d.mod] + ': ' + (n ? k + ' von ' + n + ' Teilen bearbeitet' : 'angesehen') }; }
+    const ks = Object.keys(S.docs).filter(k => S.docs[k].mod !== 'spick' && !(S.docs[k].mod === 'pse' && S.docs[k].kind === 'periodensystem')), n = ks.filter(k => done(S.docs[k])).length;
+    return { pct: ks.length ? Math.round(n / ks.length * 100) : 0, text: n + ' von ' + ks.length + ' Übungen gelöst · gerade: ' + MODN[S.mod] };
+  }
+  function save() { if (!readonly) post({ action: 'state', state: S, summary: summary() }); }
+  function checkTask() {
+    if (readonly || !T || S.geloest[T.id] || exam) return; const p = String(T.pruefung || '').trim(); if (!p) return;
+    const d = T.key && S.docs[T.key] ? S.docs[T.key] : D(); if (d.fin && bewerte(d, p).ok) { S.geloest[T.id] = true; save(); post({ action: 'solved', task: T.id }); say('✓ Aufgabe gelöst!', 'ok'); } // erst nach „Prüfen“ – sonst verrät die Meldung die Lösung beim Tippen
+  }
+  function changed() { save(); checkTask(); }
+  let dt = null; const deb = () => { clearTimeout(dt); dt = setTimeout(changed, 500); };
+
+  /* ================= Bedienung ================= */
+  document.addEventListener('click', e => {
+    const t = e.target, d = D();
+    if (t.closest('#reset')) { if (readonly) return; const rb = $('#reset'); if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.textContent = 'Diese Übung neu?'; setTimeout(() => { delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen'; }, 3500); return; }
+      delete rb.dataset.sure; rb.textContent = '↺ Neu beginnen'; S.docs[S.cur[S.mod]] = newDoc(d.v); SELEL = null; UI.pick = null; draw(); save(); say('Neu begonnen.'); return; }
+    const cb = t.closest('[data-color]'); if (cb) { d.color = cb.dataset.color; draw(); return; }
+    const eb = t.closest('[data-el]'); if (eb) { const z = +eb.dataset.el; SELEL = z;
+      if (d.mod === 'pse' && d.kind === 'finde' && !readonly) { const i = curItem(d); if (i != null) { d.ans['i' + i] = z; d.shown = true;
+          if (!exam) { if (z === d.items[i].z) { evn('element-gefunden'); say('✓ ' + ELEM[z - 1].n, 'ok'); d.okPrev[i] = true; if (done(d) && !d.fin) { d.fin = true; finished(d); } } else { d.tries++; say('Das ist ' + ELEM[z - 1].n + ' – versuch es noch einmal.', 'bad'); delete d.ans['i' + i]; } }
+          changed(); } }
+      draw(); return; }
+    if (readonly) return;
+    const mb = t.closest('[data-mod]'); if (mb) { S.mod = mb.dataset.mod; UI.pick = null; draw(); save(); say(''); return; }
+    if (t.closest('[data-check]')) { check(d); return; }
+    if (t.closest('[data-clear]') && d.mod === 'struktur') { d.at = {}; d.bd = {}; d.ans.ok = false; d.shown = false; UI.pick = null; draw(); changed(); return; }
+    const tb = t.closest('[data-tool]'); if (tb) { UI.tool = tb.dataset.tool; UI.pick = null; draw(); return; }
+    const sb = t.closest('[data-shape]'); if (sb) { d.ans.g = sb.dataset.shape; if (!exam) { if (d.ans.g === shapeOf(d)) { evn('gestalt-richtig'); say('✓ Richtig: ' + d.ans.g, 'ok'); if (done(d) && !d.fin) { d.fin = true; finished(d); } } else { d.tries++; say('Nicht ganz – zähle die Elektronenpaare am Zentralatom.', 'bad'); } } draw(); changed(); return; }
+    const nb = t.closest('[data-name]'); if (nb) { d.ans['n' + nb.dataset.name] = nb.dataset.v; d.shown = false; draw(); deb(); return; }
+    const rb2 = t.closest('[data-rx]'); if (rb2) { d.ans[rb2.dataset.rx === '0' ? 'ox' : 'red'] = +rb2.dataset.v; draw(); deb(); return; }
+    const ro = t.closest('[data-role]'); if (ro) { d.ans['p' + ro.dataset.role] = ro.dataset.v; d.shown = false; draw(); deb(); return; }
+    if (t.closest('[data-own]')) { const v = ($('#own').value || '').trim(); if (!v) return; const pre = { struktur: 'struktur: ', ausgl: 'ausgleichen: ', redox: 'redox: ' }[S.mod];
+      try { const vv = pre + v, k = hash(vv); if (!S.docs[k]) S.docs[k] = newDoc(vv); S.cur[S.mod] = k; draw(); save(); say(''); } catch (er) { say('⚠ ' + er.message, 'bad'); } return; }
+  });
+  document.addEventListener('pointerdown', e => { const sv = e.target.closest('#board'); if (!sv || readonly) return; e.preventDefault(); boardTap(D(), e); });
+  document.addEventListener('change', e => { const t = e.target; if (t.id === 'exsel' && !readonly) { const v = t.value, k = hash(v); try { if (!S.docs[k]) S.docs[k] = newDoc(v); S.cur[S.mod] = k; SELEL = null; draw(); save(); say(''); } catch (er) { say('⚠ ' + er.message, 'bad'); } } });
+  document.addEventListener('input', e => {
+    const t = e.target, d = D(); if (readonly) return;
+    if (t.id === 'phr') { UI.ph = +t.value; const y = $('#main').scrollTop; draw(); $('#main').scrollTop = y; const r = $('#phr'); if (r) r.focus(); return; }
+    if (t.id === 'calcin') { UI.calc = t.value; const c = $('#calcout'); if (c) { try { const x = sp(t.value); c.innerHTML = `M(${fh(t.value)}) = <b>${fmt(molar(x.el), 2)} g/mol</b>`; } catch (er) { c.innerHTML = '<span class="cross">' + esc(er.message) + '</span>'; } } return; }
+    const a = t.dataset.a; if (!a) return;
+    const m = a.match(/^(i\d+)\.(\d+)$/); if (m) { const arr = d.ans[m[1]] = d.ans[m[1]] || []; arr[+m[2]] = t.value; } else d.ans[a] = t.value;
+    d.shown = false; t.classList.remove('good', 'wrong'); const it = t.closest('.item'); if (it) it.classList.remove('good', 'wrong'); deb();
+  });
+
+  /* ================= Protokoll ================= */
+  const valid = s => s && typeof s === 'object' && s.docs && s.cur && s.mod && s.docs[s.cur[s.mod]];
+  function upgrade(s) { MODS.forEach(m => { if (!s.cur[m] || !s.docs[s.cur[m]]) { const v = EX[m][0][1], k = hash(v); s.docs[k] = s.docs[k] || newDoc(v); s.cur[m] = k; } }); s.geloest = s.geloest || {}; return s; }
+  addEventListener('message', e => {
+    const m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; S = valid(m.state) ? upgrade(m.state) : fresh(); draw(); if (exam) say(''); }
+    if (m.action === 'check') { const tk = m.task || {}, vv = String(tk.vorlage || '').trim(); let dd = null; try { dd = vv ? S.docs[hash(vv)] || null : D(); } catch (er) { }
+      const res = dd ? bewerte(dd, tk.pruefung) : { ok: false, score: 0, note: 'nicht bearbeitet' }; post({ action: 'checked', req: m.req, ok: res.ok, score: res.score, note: res.note }); }
+    if (m.action === 'task' && m.task && !readonly) {
+      T = m.task; const v = String(T.vorlage || '').trim();
+      if (v) { try { const k = hash(v); if (!S.docs[k]) S.docs[k] = newDoc(v); S.mod = S.docs[k].mod; S.cur[S.mod] = k; T.key = k; } catch (er) { say('⚠ Vorlage: ' + er.message, 'bad'); } }
+      SELEL = null; UI.pick = null; draw(); $('#main').scrollTop = 0;
+      say(S.geloest[T.id] && !exam ? '✓ Diese Aufgabe hast du schon gelöst.' : T.title ? 'Aufgabe: ' + T.title : 'Aufgabe geöffnet', S.geloest[T.id] && !exam ? 'ok' : ''); save(); checkTask();
+    }
+    if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+  });
+  S = fresh(); draw(); say('Wähle oben eine Station – oder öffne eine Aufgabe im Lernpfad.');
+  post({ action: 'ready', v: 3 });
+  const iv = setInterval(() => { if (loaded) clearInterval(iv); else post({ action: 'ready', v: 3 }); }, 1000);
+})();
+</script>
+</body></html>
