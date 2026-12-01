@@ -1366,7 +1366,7 @@ function openRechenweg(o = {}) {
   const isMono = x => monoKey(x) != null;
   function foldC(x, p, marks, like) {
     if (isC(x)) { if (intLike(x) || !hasOp(x)) return x; let v; try { v = normNeg(simp(x)); } catch (e) { return x; }
-      if (intLike(v) || hasOp(x) && !fracNN(x)) { marks.push(p); return v; } return x; }
+      if (K.toSrc(v) === K.toSrc(x)) return x; if (intLike(v) || hasOp(x) && !fracNN(x)) { marks.push(p); return v; } return x; }
     if (x.t === '+' || (x.t === '*' && !x.q)) {
       let a = x.a.map((y, i) => foldC(y, [...p, i], marks, like));
       // Zahlen zusammenfassen (Summe: auch gleichartige Terme)
@@ -1375,13 +1375,13 @@ function openRechenweg(o = {}) {
         if (v && (x.t === '*' || isMono(v) || isC(v))) { ci.forEach(i => marks.push([...p, i])); a = a.map((y, i) => (i === ci[0] ? v : ci.includes(i) ? null : y)); } }
       a = a.filter(Boolean); a = a.filter(y => !(a.length > 1 && (x.t === '+' ? K.isZero(y) : y.t === 'n' && K.toText(y) === '1')));
       if (x.t === '*' && like && a.length > 1 && a.every(isMono) && a.filter(y => !isC(y)).length === 1) { // 3·4x → 12x (Exponent bleibt)
-        const C = K.mul(a); let v; try { v = normNeg(simp(C)); } catch (e) { v = null; } if (v && isMono(v)) { marks.push(p); return v; } }
+        const C = K.mul(a); let v; try { v = normNeg(simp(C)); } catch (e) { v = null; } if (v && isMono(v) && K.toSrc(v) !== K.toSrc(C)) { marks.push(p); return v; } }
       return a.length === 1 ? a[0] : x.t === '+' ? K.add(a) : K.mul(a);
     }
     if (x.t === 'neg') { const y = foldC(x.x, [...p, 0], marks, like); return y === x.x ? x : { t: 'neg', x: y }; }
     if (x.t === 'sqrt' && like && x.x.t === '^' && x.x.b.t === 'v' && x.x.e.t === 'n' && K.toText(x.x.e) === '2') { marks.push(p); return x.x.b; } // √(x²) → x (Schulmathematik: positive Lösung)
     if (x.t === '/') { const n = foldC(x.n, [...p, 0], marks, like), d = foldC(x.d, [...p, 1], marks, like);
-      if (like && isC(d) && !K.hasUnits(d) && isMono(n) && !isC(n)) { let v; try { v = normNeg(simp(K.frac(n, d))); } catch (e) { v = null; } if (v && isMono(v) && v.t !== '/') { marks.push(p); return v; } } // 15x/5 → 3x
+      if (like && isC(d) && !K.hasUnits(d) && isMono(n) && !isC(n)) { let v; try { v = normNeg(simp(K.frac(n, d))); } catch (e) { v = null; } if (v && isMono(v) && v.t !== '/' && K.toSrc(v) !== K.toSrc(K.frac(n, d))) { marks.push(p); return v; } } // 15x/5 → 3x
       return n === x.n && d === x.d ? x : K.frac(n, d, x.inl); }
     return x;
   }
