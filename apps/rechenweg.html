@@ -734,6 +734,10 @@ const RW_CSS = `
 .rw-n.dragsrc { opacity: .35; }
 .rw-s.drop { background: rgba(79, 70, 229, .16); border-radius: 8px; box-shadow: 0 0 0 2px var(--racc); }
 .rw-ghost { position: fixed; z-index: 990; pointer-events: none; padding: 2px 10px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 6px 18px rgba(0,0,0,.3); font: 21px/1.5 "Times New Roman", Times, serif; transform: translate(-50%, -130%); white-space: nowrap; }
+.rw-skw { position: fixed; z-index: 990; width: 0; height: 0; pointer-events: none; }
+.rw-skw .gq { position: absolute; left: 0; transform: translateX(-50%); padding: 0 8px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b, 0 6px 18px rgba(0,0,0,.3); font-family: "Times New Roman", Times, serif; line-height: 1.4; white-space: nowrap; }
+.rw-skw i { position: absolute; left: -1px; width: 2.5px; border-radius: 2px; }
+.rw-skw b { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", Times, serif; box-shadow: 0 0 0 3px #fde68a, 0 4px 12px rgba(0,0,0,.3); }
 .rw-tools { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1.5px solid var(--rline); background: var(--rcard); align-items: center; }
 .rw-b { min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--rline); background: var(--rcard); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .rw-b.op { font: 700 21px "Times New Roman", Times, serif; padding: 0 6px; }
@@ -940,9 +944,9 @@ function openRechenweg(o = {}) {
       const gy = rowY(g.row), path = document.createElementNS(NS, 'path'), knee = g.b + Math.min(14, (gy - g.b) / 3);
       path.setAttribute('d', g.gx === g.x ? `M${g.x} ${g.b + 2} V${gy - d / 2}` : `M${g.x} ${g.b + 2} V${knee} L${g.gx} ${knee + 8} V${gy - d / 2}`);
       path.setAttribute('fill', 'none'); path.setAttribute('stroke', g.col); path.setAttribute('stroke-width', g.kid ? 1.5 : 2); path.setAttribute('opacity', g.kid ? .75 : .7); if (g.kid) path.setAttribute('stroke-dasharray', '4 4');
-      svg.appendChild(path);
+      path.dataset.gp = g.key; svg.appendChild(path);
       if (!g.kid) { const ul = document.createElement('span'); ul.className = 'rw-ul'; ul.style.cssText = `left:${g.l}px;width:${g.w}px;top:${g.b}px;background:${g.col}`; stage.appendChild(ul); }
-      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) ? ' sel' : ''); b.dataset.gp = g.key;
+      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) ? ' sel' : ''); b.dataset.gp = g.key; b.dataset.len = Math.round(gy - g.b); b.dataset.col = g.kid ? mixCol(g.col) : g.col;
       let t = K.toText(g.node); if (t.length > 6) t = t.slice(0, 5) + '…'; b.textContent = t; b.title = K.toText(g.node);
       const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:${g.gx}px;top:${gy}px;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
       stage.appendChild(b);
@@ -1144,10 +1148,18 @@ function openRechenweg(o = {}) {
       for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; }
       drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
       const src = body.querySelector(`.rw-line.act [data-pp="${q.s}${path.length ? '.' + path.join('.') : ''}"]`) || body.querySelector(`.rw-line.act [data-p="${q.s}${path.length ? '.' + path.join('.') : ''}"]`);
-      drag.src = src; src?.classList.add('dragsrc'); drag.grip?.classList.add('dragsrc'); drag.ghost = document.createElement('div'); drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : ''); document.body.appendChild(drag.ghost);
+      drag.src = src; src?.classList.add('dragsrc'); drag.grip?.classList.add('dragsrc'); const termH = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : '');
+      drag.ghost = document.createElement('div');
+      if (drag.grip) { // am Griff: der Teil sitzt oben auf dem Stab und wandert mit Stab und Griff
+        const g = drag.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-eqn')?.style.fontSize || '21px';
+        drag.ox = drag.sx - (gr.left + gr.width / 2); drag.oy = drag.sy - (gr.top + gr.height / 2);
+        body.querySelectorAll(`.rw-stk path[data-gp="${g.dataset.gp}"]`).forEach(x => x.style.opacity = '.15');
+        drag.ghost.className = 'rw-skw'; drag.ghost.innerHTML = `<span class="gq" style="bottom:${len + 4}px;font-size:${fsz}">${termH}</span><i style="bottom:${dd / 2}px;height:${Math.max(4, len + 4 - dd / 2)}px;background:${col}"></i><b style="width:${gr.width}px;height:${dd}px;left:${-gr.width / 2}px;top:${-dd / 2}px;background:${col};font-size:${Math.round(dd * .34)}px">${esc(g.textContent)}</b>`;
+      } else { drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = termH; }
+      document.body.appendChild(drag.ghost);
       try { body.setPointerCapture(e.pointerId); } catch (er) { }
     }
-    e.preventDefault(); drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    e.preventDefault(); drag.ghost.style.left = (e.clientX - (drag.ox || 0)) + 'px'; drag.ghost.style.top = (e.clientY - (drag.oy || 0)) + 'px';
     const other = body.querySelector(`.rw-line.act .rw-s[data-s="${drag.s === 'l' ? 'r' : 'l'}"]`), eqs = body.querySelector('.rw-line.act .rw-eq'); if (!other || !eqs) return;
     const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = drag.s === 'l' ? e.clientX > cx : e.clientX < cx; other.classList.toggle('drop', !!drag.over && !!drag.info);
   }, { passive: false });
