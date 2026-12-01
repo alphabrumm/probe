@@ -667,7 +667,7 @@ async function classApps(H, P) {
   const { dialog, esc, toast, K } = H; let C; try { C = await PA.loadApps(H, true); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   const A = C.apps.filter(a => a.ready !== false && a.kind !== 'pfapp' && PA.allowed(C, a, P.c.fach)), on = new Set(P.c.apps || []);
   const d = dialog('🧩 Apps für ' + P.c.name, `<p class="help">Diese Apps sehen die Schüler der Klasse im PathFinder Play unter „Apps“ und können damit <b>eigene Projekte</b> anlegen. Die Projekte liegen nur auf ihren iPads; mit „📤 Mit Lehrkraft teilen“ schicken sie dir eines (unter „📥 Anfragen“). Während einer Prüfung in dieser Klasse sind die Apps gesperrt.</p>
-    ${A.length ? `<div class="u-sel" style="max-height:none">${A.map(a => `<label><input type="checkbox" value="${esc(a.id)}"${on.has(a.id) ? ' checked' : ''}> ${esc(a.icon || '🧩')} <b>${esc(a.name)}</b> <span class="help">${esc(a.beschreibung || '')}</span></label>`).join('')}</div>` : '<p class="help">Für dieses Fach ist noch keine App freigegeben.</p>'}
+    ${A.length ? `<div class="u-appsel">${A.map(a => `<label><input type="checkbox" value="${esc(a.id)}"${on.has(a.id) ? ' checked' : ''}><span class="ai">${esc(a.icon || '🧩')}</span><span class="at"><b>${esc(a.name)}</b>${a.beschreibung ? `<span class="help">${esc(a.beschreibung)}</span>` : ''}</span></label>`).join('')}</div>` : '<p class="help">Für dieses Fach ist noch keine App freigegeben.</p>'}
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`);
   $('#go', d.el).onclick = async () => {
     const ids = $$('input:checked', d.el).map(x => x.value); $('#go', d.el).disabled = true;

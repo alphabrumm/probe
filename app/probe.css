@@ -564,3 +564,11 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .play-pill:hover { filter: brightness(1.08); }
 .play-pill svg { width: 20px; height: 20px; flex: none; }
 @media print { .play-pill { display: none; } }
+/* Unterricht: Apps für die Klasse – je App eine Zeile */
+.u-appsel { display: flex; flex-direction: column; margin: 8px 0 4px; }
+.u-appsel label { display: flex; align-items: flex-start; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--line); cursor: pointer; margin: 0; font-weight: 400; }
+.u-appsel label:last-child { border-bottom: 1px solid var(--line); }
+.u-appsel input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
+.u-appsel .ai { font-size: 24px; line-height: 1; flex: none; width: 28px; text-align: center; }
+.u-appsel .at { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.u-appsel .at .help { margin: 0; line-height: 1.4; }
