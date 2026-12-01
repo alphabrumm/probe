@@ -55,9 +55,9 @@ XP: 10
 
 ### App-Aufgabe: Frei – du koppelst, rechnest und ziehst selbst
 Löse $5x = 2x + 12$. In „frei“ hat **jede Zahl und jede Variable einen eigenen Griff**. Was zusammengehört, koppelst du selbst:
-1. Halte den Griff der **2** gedrückt und tippe mit einem zweiten Finger auf den Griff des **x** daneben – beide verschmelzen zu einem Griff „2x“. (Am Computer: Umschalt-Taste halten und beide Griffe anklicken.)
+1. Solange du keine Rechenart gewählt hast, kannst du koppeln: Zieh die Kugel der **2** auf die Kugel des **x** daneben – beide verschmelzen zu einer Kugel „2x“.
 2. Tippe unten auf **−** – die Taste pulsiert. Zieh den Griff „2x“ nach links hinter die 5x. Die **Vorschau** über der Zeile zeigt schon beim Ziehen, was entsteht.
-3. Kopple nun die **5** und die **2** – der Griff umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
+3. Zieh nun die Kugel der **5** auf die der **2** – die Kugel umfasst jetzt „5x − 2x“. Tippe ihn an und dann auf **Zusammenfassen**, gib „3x“ ein. (Ein gekoppelter Griff zeigt beim Antippen seine Teile; mit „Entkoppeln“ löst du ihn wieder.)
 4. Wähle **:** und zieh die **3** nach rechts. Einfache Rechnungen mit Zahlen rechnet die App nach dem Loslassen selbst aus – 12 : 3 wird zu 4.
 
 Ein grüner Haken zeigt, dass deine Zeile stimmt – ein Kreuz, dass du dich verrechnet hast (z. B. mit der falschen Rechenart).
