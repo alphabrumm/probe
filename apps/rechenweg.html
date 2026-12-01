@@ -948,7 +948,7 @@ function openRechenweg(o = {}) {
   const nodeEl = (st, key) => st.querySelector(`[data-pp="${key}"]`) || st.querySelector(`[data-p="${key}"]`);
   /** aktuelle Zeile einpassen (Vergrößerung, höchstens so breit wie der Platz) und Stäbe mit Griffen setzen */
   function layoutAct() {
-    const line = body.querySelector('.rw-line.act'); if (!line) return; const stage = line.querySelector('.rw-stage'), eqn = line.querySelector('.rw-eqn'); if (!stage || !eqn) return;
+    const line = body.querySelector('.rw-line.act'); if (!line) return; const stage = line.querySelector('.rw-stage'), eqn = stage && stage.querySelector('.rw-eqn'); if (!stage || !eqn) return;
     let fs = BASE * pref.zoom; eqn.style.fontSize = fs + 'px';
     for (let i = 0; i < 12 && eqn.scrollWidth > eqn.clientWidth + 1 && fs > BASE; i++) { fs = Math.max(BASE, fs * .9); eqn.style.fontSize = fs + 'px'; }
     stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
@@ -1184,7 +1184,7 @@ function openRechenweg(o = {}) {
       // Kopf am Griff mit Rechenzeichen: „+5“, „−2x“, „·(x + 3)“
       const opS = ({ '+': '+', '-': '−', '*': '·', ':': ':' })[fop] || '', inner = K.toHtml(fd.operand, '', { dec: hasUnitsCtx() }), brk = fd.operand.t === '+' || (fd.operand.t === 'neg' && fop !== '+');
       const termH = opS ? `<span class="rw-o" style="margin-right:1px">${opS}</span>${brk ? '(' + inner + ')' : inner}` : inner; fd.ghost = document.createElement('div');
-      if (fd.grip) { const g = fd.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-eqn')?.style.fontSize || '21px';
+      if (fd.grip) { const g = fd.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-stage .rw-eqn')?.style.fontSize || '21px';
         fd.ox = fd.sx - (gr.left + gr.width / 2); fd.oy = fd.sy - (gr.top + gr.height / 2);
         fd.ghost.className = 'rw-skw'; fd.ghost.innerHTML = `<span class="gq" style="bottom:${len + 4}px;font-size:${fsz}">${termH}</span><i style="bottom:${dd / 2}px;height:${Math.max(4, len + 4 - dd / 2)}px;background:${col}"></i><b style="width:${gr.width}px;height:${dd}px;left:${-gr.width / 2}px;top:${-dd / 2}px;background:${col};font-size:${Math.round(dd * .34)}px">${esc(g.textContent)}</b>`; }
       else { fd.ghost.className = 'rw-ghost'; fd.ghost.innerHTML = termH; }
@@ -1437,7 +1437,7 @@ function openRechenweg(o = {}) {
       drag.src = src; src?.classList.add('dragsrc'); drag.grip?.classList.add('dragsrc'); const termH = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : '');
       drag.ghost = document.createElement('div');
       if (drag.grip) { // am Griff: der Teil sitzt oben auf dem Stab und wandert mit Stab und Griff
-        const g = drag.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-eqn')?.style.fontSize || '21px';
+        const g = drag.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-stage .rw-eqn')?.style.fontSize || '21px';
         drag.ox = drag.sx - (gr.left + gr.width / 2); drag.oy = drag.sy - (gr.top + gr.height / 2);
         body.querySelectorAll(`.rw-stk path[data-gp="${g.dataset.gp}"]`).forEach(x => x.style.opacity = '.15');
         drag.ghost.className = 'rw-skw'; drag.ghost.innerHTML = `<span class="gq" style="bottom:${len + 4}px;font-size:${fsz}">${termH}</span><i style="bottom:${dd / 2}px;height:${Math.max(4, len + 4 - dd / 2)}px;background:${col}"></i><b style="width:${gr.width}px;height:${dd}px;left:${-gr.width / 2}px;top:${-dd / 2}px;background:${col};font-size:${Math.round(dd * .34)}px">${esc(g.textContent)}</b>`;
