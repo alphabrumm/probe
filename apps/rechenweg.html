@@ -1181,7 +1181,9 @@ function openRechenweg(o = {}) {
       else fd.operand = chip;
       const st0 = body.querySelector('.rw-line.act .rw-stage'); fd.srcEls = fd.chip ? [] : fd.srcKeys.map(k => nodeEl(st0, k)).filter(Boolean); fd.srcEls.forEach(x => x.classList.add('dragsrc')); fd.grip?.classList.add('dragsrc');
       body.querySelector('.rw-line.act')?.classList.add('dragging'); fprev = true;
-      const termH = K.toHtml(fd.operand, '', { dec: hasUnitsCtx() }); fd.ghost = document.createElement('div');
+      // Kopf am Griff mit Rechenzeichen: „+5“, „−2x“, „·(x + 3)“
+      const opS = ({ '+': '+', '-': '−', '*': '·', ':': ':' })[fop] || '', inner = K.toHtml(fd.operand, '', { dec: hasUnitsCtx() }), brk = fd.operand.t === '+' || (fd.operand.t === 'neg' && fop !== '+');
+      const termH = opS ? `<span class="rw-o" style="margin-right:1px">${opS}</span>${brk ? '(' + inner + ')' : inner}` : inner; fd.ghost = document.createElement('div');
       if (fd.grip) { const g = fd.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-eqn')?.style.fontSize || '21px';
         fd.ox = fd.sx - (gr.left + gr.width / 2); fd.oy = fd.sy - (gr.top + gr.height / 2);
         fd.ghost.className = 'rw-skw'; fd.ghost.innerHTML = `<span class="gq" style="bottom:${len + 4}px;font-size:${fsz}">${termH}</span><i style="bottom:${dd / 2}px;height:${Math.max(4, len + 4 - dd / 2)}px;background:${col}"></i><b style="width:${gr.width}px;height:${dd}px;left:${-gr.width / 2}px;top:${-dd / 2}px;background:${col};font-size:${Math.round(dd * .34)}px">${esc(g.textContent)}</b>`; }
@@ -1503,6 +1505,156 @@ function staticHtml(S) {
   const rows = S.lines.map((L, i) => { let h = '?'; try { const r = K.fromSrc(L.src); if (r.eq) h = K.eqHtml(r.eq); } catch (e) { } return `<div class="rw-line" style="cursor:default"><span class="no">${i + 1}</span><div class="rw-eqn">${h}</div><span class="side">${esc(L.note || '')}</span></div>`; }).join('');
   const s = summaryOf(S);
   return `<div class="rw rw-static" style="position:static;display:block;background:transparent;overflow:visible">${s.geg.length || s.ges.length ? `<div class="rw-empty" style="padding:2px 4px">${s.geg.length ? 'Gegeben: ' + esc(s.geg.join(' · ')) : ''}${s.geg.length && s.ges.length ? ' — ' : ''}${s.ges.length ? 'Gesucht: ' + esc(s.ges.join(', ')) : ''}</div>` : ''}<div class="rw-lines">${rows}</div></div>`;
+}
+
+/* ---------- Rechenwege fürs Heft: A4-PDF mit Aufgabenstellung und sauber gesetztem Rechenweg (alles lokal, keine Bibliothek) ---------- */
+const PDF_PW = 794, PDF_S = 595.28 / PDF_PW, PDF_PH = 841.89 / PDF_S, PDF_M = 76; // Seite in CSS-Pixeln, Rand 20 mm
+const WINX = { '€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153, '−': -1 };
+const SYMX = { '−': 0x2D, '√': 0xD6, '⋅': 0xD7, '≈': 0xBB, '≠': 0xB9, '≤': 0xA3, '≥': 0xB3, '∞': 0xA5, '→': 0xAE, '⇒': 0xDE, '⇔': 0xDB, '∆': 0x44, 'Ω': 0x57, '∑': 0xE5, '∫': 0xF2, '∂': 0xB6, '∈': 0xCE, '⊥': 0x5E, '∠': 0xD0, '′': 0xA2, '″': 0xB2, '∼': 0x7E, '∣': 0x7C, '⟂': 0x5E };
+'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'.split('').forEach((c, i) => { SYMX[c] = 'ABGDEZHQIKLMNXOPRSTUFCYW'.charCodeAt(i); });
+'αβγδεζηθικλμνξοπρστυφχψω'.split('').forEach((c, i) => { SYMX[c] = 'abgdezhqiklmnxoprstufcyw'.charCodeAt(i); }); SYMX['ς'] = 0x56; SYMX['ϕ'] = 0x6A; SYMX['ϑ'] = 0x4A;
+const ZAPX = { '✓': 0x33, '✔': 0x34, '✗': 0x37, '✘': 0x38 };
+const SKIPX = /[​-‏⁠-⁤﻿­]/;
+/** Zeichen → [Schriftart: 'm' (Text), 's' (Symbol), 'z' (ZapfDingbats)] und Byte */
+function pdfChar(ch) {
+  if (SKIPX.test(ch)) return null; const c = ch.codePointAt(0);
+  if (ch === '−') return ['v', 0]; if (ch === '√') return ['r', 0]; // Minus als Strich zeichnen: sieht in jedem PDF-Betrachter gleich aus
+  if ((c >= 32 && c < 127) || (c >= 160 && c < 256)) return ['m', c === 160 ? 32 : c];
+  if (WINX[ch] > 0) return ['m', WINX[ch]]; if (SYMX[ch]) return ['s', SYMX[ch]]; if (ZAPX[ch]) return ['z', ZAPX[ch]];
+  if (ch === ' ' || ch === ' ' || ch === ' ' || ch === ' ') return ['m', 32];
+  return ['m', 63];
+}
+const pdfNum = v => (Math.round(v * 100) / 100).toString();
+const cssCol = s => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); if (p.length > 3 && p[3] === 0) return null; return p.slice(0, 3).map(v => pdfNum(v / 255)).join(' '); };
+/** Grundlinie: Abstand vom oberen Rand des Textrechtecks (je Schrift gemessen) */
+const ascCache = new Map();
+function ascentOf(cs) {
+  const key = cs.fontFamily + '|' + cs.fontStyle + '|' + cs.fontWeight; if (ascCache.has(key)) return ascCache.get(key) * parseFloat(cs.fontSize);
+  const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-30000px;top:0;white-space:nowrap;line-height:normal';
+  const sp = document.createElement('span'); sp.style.cssText = `font-family:${cs.fontFamily};font-style:${cs.fontStyle};font-weight:${cs.fontWeight};font-size:100px`; const t = document.createTextNode('Hxg'); const mk = document.createElement('span'); mk.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  sp.append(t, mk); box.appendChild(sp); document.body.appendChild(box);
+  const r = document.createRange(); r.selectNodeContents(t); const a = (mk.getBoundingClientRect().bottom - r.getBoundingClientRect().top) / 100; box.remove();
+  const v = a > .3 && a < 1.5 ? a : .9; ascCache.set(key, v); return v * parseFloat(cs.fontSize);
+}
+/** ein Stück DOM (schon gesetzt) in PDF-Zeichenbefehle übersetzen; dy verschiebt auf die Seite */
+function drawDom(root, ox, oy, ops, used) {
+  const X = x => pdfNum((x - ox) * PDF_S), Y = y => pdfNum((PDF_PH - (y - oy)) * PDF_S);
+  const fillRect = (x, y, w, h, col) => { if (!col || w <= 0 || h <= 0) return; ops.push(`${col} rg ${X(x)} ${Y(y + h)} ${pdfNum(w * PDF_S)} ${pdfNum(h * PDF_S)} re f`); };
+  const stroke = (pts, col, lw) => { ops.push(`${col} RG ${pdfNum(lw * PDF_S)} w 1 J 1 j ${pts.map((p, i) => `${X(p[0])} ${Y(p[1])} ${i ? 'l' : 'm'}`).join(' ')} S`); };
+  const fontOf = (cs, el, kind) => {
+    if (kind === 's') return 'F9'; if (kind === 'z') return 'F10';
+    const inMath = !!el.closest('math'), fam = (cs.fontFamily || '').toLowerCase(), serif = inMath || /times|georgia|serif|cambria|garamond|book/.test(fam.replace('sans-serif', ''));
+    const bold = +cs.fontWeight >= 600 || cs.fontWeight === 'bold';
+    let ital = cs.fontStyle === 'italic' || cs.fontStyle === 'oblique';
+    if (inMath && el.localName === 'mi' && el.textContent.trim().length === 1 && !el.getAttribute('mathvariant') && /[A-Za-z]/.test(el.textContent)) ital = true;
+    return 'F' + ((serif ? 1 : 5) + (bold ? 1 : 0) + (ital ? 2 : 0));
+  };
+  const text = (node, el, cs) => {
+    const col = cssCol(cs.color) || '0 0 0', fs = parseFloat(cs.fontSize), asc = ascentOf(cs), s = node.data, r = document.createRange();
+    const re = /\S+/g; let m;
+    while ((m = re.exec(s))) {
+      let i = m.index; const end = i + m[0].length;
+      while (i < end) { // Läufe gleicher Schrift
+        const ch0 = String.fromCodePoint(s.codePointAt(i)); const c0 = pdfChar(ch0); const kind = c0 ? c0[0] : null; let j = i, bytes = '';
+        while (j < end) { const ch = String.fromCodePoint(s.codePointAt(j)); const c = pdfChar(ch); if ((c ? c[0] : null) !== kind) break; if (c) bytes += c[1].toString(16).padStart(2, '0'); j += ch.length; }
+        if (kind === 'v') { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect(); const n = j - i;
+          if (rc && rc.width > 0) for (let q = 0; q < n; q++) { const w = rc.width / n, x = rc.left + q * w; fillRect(x + w * .07, rc.top + asc - fs * .29, w * .86, Math.max(.7, fs * .052), col); } i = j; continue; }
+        if (kind === 'r') { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect(); const qi = el.querySelector(':scope > .rw-qi');
+          if (rc && rc.width > 0) { const qb = qi && qi.getBoundingClientRect(), lw = Math.max(.8, fs * .06), yt = qb ? qb.top + parseFloat(getComputedStyle(qi).borderTopWidth || 1) / 2 : rc.top + rc.height * .12, yb = qb ? qb.bottom - 1 : rc.bottom - rc.height * .12, x0 = rc.left + rc.width * .05, xe = qb ? qb.left : rc.right;
+            stroke([[x0, yb - (yb - yt) * .42], [x0 + rc.width * .2, yb - (yb - yt) * .5], [x0 + rc.width * .5, yb], [xe, yt]], col, lw); } i = j; continue; }
+        if (kind && bytes) { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect();
+          if (rc && rc.width + rc.height > 0) { const f = fontOf(cs, el, kind); used.add(f); let x0 = rc.left; if (kind === 's') { const gw = bytes.length / 2 * fs * (bytes === '2d' ? .549 : bytes === 'd7' ? .25 : .58); x0 += Math.max(0, (rc.width - gw) / 2); }
+            ops.push(`BT ${col} rg /${f} ${pdfNum(fs * PDF_S)} Tf ${X(x0)} ${Y(rc.top + asc)} Td <${bytes}> Tj ET`); } }
+        i = j;
+      }
+    }
+  };
+  const walk = el => {
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    if (el.localName === 'img' || el.localName === 'svg' || el.localName === 'video' || el.localName === 'iframe' || el.localName === 'button') return;
+    const b = el.getBoundingClientRect();
+    if (el !== root) { const bg = cssCol(cs.backgroundColor); if (bg) fillRect(b.left, b.top, b.width, b.height, bg); }
+    for (const [side, w, st, c] of [['t', cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor], ['b', cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor], ['l', cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor], ['r', cs.borderRightWidth, cs.borderRightStyle, cs.borderRightColor]]) {
+      const lw = parseFloat(w); if (!lw || st === 'none' || st === 'hidden') continue; const col = cssCol(c); if (!col) continue;
+      const seg = (o, t) => side === 't' ? fillRect(b.left, b.top + o, b.width, t, col) : side === 'b' ? fillRect(b.left, b.bottom - o - t, b.width, t, col) : side === 'l' ? fillRect(b.left + o, b.top, t, b.height, col) : fillRect(b.right - o - t, b.top, t, b.height, col);
+      if (st === 'double' && lw >= 3) { seg(0, lw / 3); seg(lw * 2 / 3, lw / 3); } else seg(0, lw);
+    }
+    const col = cssCol(cs.color) || '0 0 0', fs = parseFloat(cs.fontSize) || 16;
+    if (el.localName === 'mfrac' && el.children.length >= 2 && el.getAttribute('linethickness') !== '0') { const n = el.children[0].getBoundingClientRect(), d = el.children[1].getBoundingClientRect(); fillRect(b.left + 1, (n.bottom + d.top) / 2 - fs * .03, b.width - 2, Math.max(.8, fs * .06), col); }
+    if ((el.localName === 'msqrt' || el.localName === 'mroot') && el.children.length) { const inner = el.localName === 'mroot' ? el.children[0] : el; const ib = inner.getBoundingClientRect(), l = el.localName === 'mroot' ? ib.left - fs * .5 : b.left, top = b.top + 1;
+      stroke([[l, b.top + b.height * .62], [l + fs * .12, b.top + b.height * .55], [l + fs * .3, b.bottom - 1], [l + fs * .5, top], [b.right, top]], col, Math.max(.8, fs * .06)); }
+    for (const k of el.childNodes) { if (k.nodeType === 3) { if (k.data.trim()) text(k, el, cs); } else if (k.nodeType === 1) walk(k); }
+  };
+  walk(root);
+}
+function pdfBytes(pages, used) {
+  const FONTS = { F1: 'Times-Roman', F2: 'Times-Bold', F3: 'Times-Italic', F4: 'Times-BoldItalic', F5: 'Helvetica', F6: 'Helvetica-Bold', F7: 'Helvetica-Oblique', F8: 'Helvetica-BoldOblique', F9: 'Symbol', F10: 'ZapfDingbats' };
+  const objs = [], fk = Object.keys(FONTS), base = 3 + fk.length;
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+  objs.push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${base + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  fk.forEach(k => objs.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]}${k === 'F9' || k === 'F10' ? '' : ' /Encoding /WinAnsiEncoding'} >>`));
+  const fres = fk.map((k, i) => `/${k} ${3 + i} 0 R`).join(' ');
+  pages.forEach((ops, i) => { objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << ${fres} >> >> /Contents ${base + 2 * i + 1} 0 R >>`); const cs = ops.join('\n'); objs.push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`); });
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (PathFinder Rechenweg) >> >>\nstartxref\n${xref}\n%%EOF`;
+  const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
+}
+const pdfLatin = t => { let o = ''; for (const ch of String(t)) { const c = pdfChar(ch); if (c && c[0] === 'm') o += c[1].toString(16).padStart(2, '0'); } return '<' + o + '>'; };
+/**
+ * Rechenwege fürs Heft als A4-PDF.
+ * o = { title, sub, items: [{ title, station, html (Aufgabenstellung), state (gespeicherter Rechenweg), solved }] } → Uint8Array
+ */
+async function heftPdf(o = {}) {
+  if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
+  const CW = PDF_PW - 2 * PDF_M, SANS = 'Helvetica, Arial, sans-serif';
+  const F = document.createElement('div'); F.className = 'rw-heft'; F.style.cssText = `position:absolute;left:-40000px;top:0;width:${CW}px;background:#fff;color:#111;font:15px/1.45 ${SANS};text-align:left`;
+  const units = [], add = (html, keepPrev) => { const d = document.createElement('div'); d.innerHTML = html; F.appendChild(d); units.push({ el: d, keep: !!keepPrev }); return d; };
+  const dateTxt = new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  add(`<div style="font:700 25px ${SANS};color:#1f2233">Rechenwege</div><div style="font:15px ${SANS};color:#555;margin-top:2px">${esc(o.title || '')}${o.sub ? ' · ' + esc(o.sub) : ''} · ${esc(dateTxt)}</div><div style="border-bottom:1.5px solid #1f2233;margin-top:10px"></div>`);
+  const items = o.items || []; let nr = 0;
+  const rows = [];
+  for (const it of items) {
+    nr++; const S = it.state || {}, lines = Array.isArray(S.lines) ? S.lines : [];
+    const gg = []; if ((S.geg || []).length) gg.push(`<b style="font-weight:700">Gegeben:</b> ${S.geg.map(g => `<span class="rw-eqn" style="font-size:17px;padding:0;overflow:visible">${gegHtml(g)}</span>`).join('; ')}`);
+    if ((S.ges || []).length) gg.push(`<b style="font-weight:700">Gesucht:</b> ${S.ges.map(g => `<span class="rw-eqn" style="font-size:17px;padding:0;overflow:visible">${symHtml(g.s)}</span>${g.u ? ` in ${esc(g.u)}` : ''}`).join(', ')}`);
+    const task = String(it.html || '').replace(/<img[^>]*>/gi, '').replace(/<(button|input|textarea|select)[^>]*>.*?<\/\1>/gis, '');
+    const head = `<div style="margin-top:24px;font:700 17px ${SANS};color:#1f2233">Aufgabe ${nr}${it.title ? ': ' + esc(it.title) : ''}${it.station ? ` <span style="font-weight:400;color:#777;font-size:13px">· ${esc(it.station)}</span>` : ''}${it.solved ? '' : ` <span style="font-weight:600;color:#b45309;font-size:12px">· noch nicht gelöst</span>`}</div>`
+      + (task.trim() ? `<div class="hx-task" style="margin-top:4px;color:#333">${task}</div>` : '') + (gg.length ? `<div style="margin-top:6px;color:#222">${gg.join('<span style="display:inline-block;width:24px"></span>')}</div>` : '');
+    // Zeilen
+    const L = lines.map(Ln => { let eq = null, h = ''; try { const r = K.fromSrc(Ln.src); eq = r.eq || null; if (!eq) h = r.x ? K.toHtml(r.x, '', {}) : ''; } catch (e) { } return { Ln, eq, h }; });
+    let resI = -1; for (let i = L.length - 1; i >= 0; i--) { if (L[i].Ln.st === 'falsch') continue; if (L[i].eq && K.resultOf(L[i].eq)) resI = i; break; }
+    const rowHtml = (x, i) => {
+      const ul = i === resI ? 'border-bottom:3px double #111;padding-bottom:1px' : '', dec = (S.geg || []).some(g => g.u) || /\[/.test(x.Ln.src) || undefined;
+      const note = x.Ln.note && !/^(Aufgabe|Ansatz)$/.test(x.Ln.note) ? x.Ln.note : '', bad = x.Ln.st === 'falsch';
+      const eqH = x.eq ? `<span class="hx-l" style="display:inline-block;text-align:right"><span style="display:inline-block;${ul}">${K.toHtml(x.eq.l, 'l', { dec })}</span></span><span style="display:inline-block;${ul}">&nbsp;=&nbsp;</span><span style="display:inline-block;${ul}">${K.toHtml(x.eq.r, 'r', { dec })}</span>` : `<span style="display:inline-block">${x.h || '?'}</span>`;
+      return `<div class="hx-row" style="display:flex;align-items:center;gap:16px;min-height:34px;padding:2px 0"><span class="rw-eqn hx-eq" style="font-size:20px;display:inline-flex;align-items:center;overflow:visible;padding:0;flex:none">${eqH}</span><span style="margin-left:auto;white-space:nowrap;font:${/^\|/.test(note) ? '15px' : 'italic 12.5px'} ${SANS};color:${/^\|/.test(note) ? '#333' : '#888'}">${esc(note)}${bad ? ' <span style="color:#b91c1c;font:italic 600 12.5px Helvetica, Arial, sans-serif">falsch</span>' : ''}</span></div>`;
+    };
+    const lab = `<div style="margin-top:10px;font:700 11.5px ${SANS};letter-spacing:.08em;color:#777">RECHENWEG</div>`;
+    if (!L.length) { add(head + lab + `<div style="font:italic 14px ${SANS};color:#888;padding:4px 0">Noch kein Rechenweg notiert.</div>`); continue; }
+    const first = add(head + lab + rowHtml(L[0], 0)); const mine = [first];
+    for (let i = 1; i < L.length; i++) mine.push(add(rowHtml(L[i], i), true));
+    rows.push(mine);
+  }
+  document.body.appendChild(F);
+  try {
+    // „=“ untereinander ausrichten und zu breite Zeilen verkleinern
+    for (const grp of rows) { const ls = grp.flatMap(u => [...u.querySelectorAll('.hx-l')]); const w = Math.max(0, ...ls.map(x => x.getBoundingClientRect().width)); if (w && w < CW * .55) ls.forEach(x => { x.style.width = Math.ceil(w) + 'px'; }); }
+    F.querySelectorAll('.hx-eq').forEach(e => { const w = e.getBoundingClientRect().width, max = CW - 110; if (w > max) e.style.fontSize = Math.max(11, 20 * max / w) + 'px'; });
+    // Seiten aufteilen: Einheiten bleiben ganz; eine Aufgabe beginnt nicht ganz unten
+    const top0 = F.getBoundingClientRect().top, avail = PDF_PH - 2 * PDF_M - 20, pages = []; let cur = null;
+    units.forEach((u, i) => { const r = u.el.getBoundingClientRect(), t = r.top - top0, bt = r.bottom - top0;
+      if (!cur || bt - cur.start > avail) { cur = { start: t, units: [] }; pages.push(cur); } cur.units.push(u); });
+    const F0 = F.getBoundingClientRect(), out = [], used = new Set(['F5']);
+    pages.forEach((p, pi) => { const ops = []; for (const u of p.units) drawDom(u.el, F0.left - PDF_M, top0 + p.start - PDF_M, ops, used);
+      const fy = pdfNum(30), col = '0.45 0.45 0.45 rg';
+      ops.push(`BT ${col} /F5 8 Tf ${pdfNum(PDF_M * PDF_S)} ${fy} Td ${pdfLatin((o.title || '') + ' – Rechenwege')} Tj ET`);
+      const pg = `Seite ${pi + 1} von ${pages.length}`; ops.push(`BT ${col} /F5 8 Tf ${pdfNum(595.28 - PDF_M * PDF_S - pg.length * 4.1)} ${fy} Td ${pdfLatin(pg)} Tj ET`);
+      out.push(ops); });
+    return pdfBytes(out, used);
+  } finally { F.remove(); }
 }
 
 return { openRechenweg, summaryOf };
