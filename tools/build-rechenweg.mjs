@@ -117,7 +117,7 @@ Tipp: Mehr als zwei Teile koppelst du nacheinander: Kugel auf Kugel.
 XP: 5
 
 ### App-Aufgabe: Klammer auflösen
-Löse $2(x + 3) = 16$. Zieh die Kugel der **2** auf eine Kugel in der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann **Vereinfachen**: Die App multipliziert aus. Danach wie gewohnt.
+Löse $2(x + 3) = 16$. Zieh die Kugel der **2** auf eine Kugel in der Klammer – beide koppeln zu „2(x + 3)“. Tippe die gekoppelte Kugel an und dann **Vereinfachen**: Die 2 leuchtet türkis und wandert zu jedem Summanden in der Klammer – es entsteht die Zwischenzeile „2x + 2 · 3“. Dann blinkt 2 · 3 gelb und wird zu 6. Danach wie gewohnt.
 \`\`\`vorlage
 führung: halb
 start: 2(x + 3) = 16
