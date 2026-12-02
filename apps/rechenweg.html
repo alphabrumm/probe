@@ -770,6 +770,9 @@ const RW_CSS = `
 .rw-kb.pad .rw-k { min-height: 48px; border-radius: 14px; font-size: 19px; }
 .rw-kb.pad .rw-k.w2 { grid-column: span 2; }
 .rw-kb.pad .rw-kq { font-size: 15px; }
+.rw-prev .rw-n.calc { animation: rwcalc .42s ease-in-out 2; border-radius: 6px; }
+.rw-prev .rw-n.pz { animation: rwpz .55s ease-out forwards; border-radius: 6px; }
+@keyframes rwpz { 0% { background: rgba(253, 230, 138, .9); } 70% { opacity: 1; } 100% { opacity: .15; transform: scale(.6); } }
 .rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform .32s cubic-bezier(.5, 0, .3, 1), opacity .32s; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .rw .rw-gp.cpl { z-index: 7; box-shadow: 0 0 0 3px #fde68a, 0 8px 18px rgba(0,0,0,.3); transition: none; }
 .rw .rw-gp.cpl-tg { transform: translate(-50%, -50%) scale(1.22); box-shadow: 0 0 0 4px #fde68a, 0 0 18px 6px rgba(253, 230, 138, .75); }
@@ -1065,7 +1068,9 @@ function openRechenweg(o = {}) {
   }
   const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
   const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (!a) return; const r = a.getBoundingClientRect(), br = body.getBoundingClientRect();
-    if (r.height > br.height) body.scrollTop += r.bottom - br.bottom + 6; /* höher als der Platz: Gleichung und Griffe unten zeigen */ else a.scrollIntoView({ block: 'nearest' }); }); };
+    // nur den Rechenweg-Bereich scrollen, nie die ganze Seite (scrollIntoView zog im Lernpfad die Seite mit)
+    let d = 0; if (r.height > br.height - 12 || r.bottom > br.bottom - 6) d = r.bottom - br.bottom + 6; else if (r.top < br.top + 6) d = r.top - br.top - 6;
+    if (d) body.scrollTop += d; }); };
   function drawTools() {
     el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
     if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
@@ -1206,9 +1211,10 @@ function openRechenweg(o = {}) {
     return 'ph1';
   }
   function buildFrei(base, tg, op, operand, srcKeys) {
+    let animCancel = null;
     let L0 = base.l, R0 = base.r, srcIns = null; const sq = (srcKeys || []).map(splitP), sside = sq.length ? sq[0].s : null;
     if (sside && sside !== tg.s) { // über das „=“: dieselbe Rechnung auf der eigenen Seite
-      const S = base[sside], c = cancels(S, sq.map(q => q.path), op); let S2 = S;
+      const S = base[sside], c = cancels(S, sq.map(q => q.path), op); let S2 = S; animCancel = c;
       if (c) for (const q of sq) S2 = K.setAt(S2, q.path, c === 'ph1' ? { t: 'ph1' } : PH());
       else { srcIns = K.clone(operand); S2 = op === '+' ? K.add([...(S.t === '+' ? S.a : [S]), srcIns]) : op === '-' ? K.add([...(S.t === '+' ? S.a : [S]), { t: 'neg', x: srcIns }]) : op === '*' ? K.mul([S, srcIns]) : K.frac(S, srcIns); }
       if (sside === 'l') L0 = S2; else R0 = S2;
@@ -1226,7 +1232,7 @@ function openRechenweg(o = {}) {
     work[tg.s] = L.length === 1 ? L[0] : K.add(L);
     const fin = x => (x.t === 'ph1' ? K.N(1) : dropPh(x) || K.N(0));
     const eq = K.EQ(fin(work.l), fin(work.r));
-    return { eq, ins: t, wrap, srcIns };
+    return { eq, ins: t, wrap, srcIns, anim: sside && sside !== tg.s ? { s: sside, S0: base[sside], paths: sq.map(q => q.path), op, operand, cancel: animCancel } : null };
   }
   const unaryEq = () => { const A = actLine(); let e = draft || eqOf(A); if (!e) return null; for (const k of usel) { const q = splitP(k), n = K.getAt(e[q.s], q.path); if (!n) continue; const y = fop === 'sq' ? K.pow(n, K.N(2)) : K.sqrt(n); e = q.s === 'l' ? K.EQ(K.setAt(e.l, q.path, y), e.r) : K.EQ(e.l, K.setAt(e.r, q.path, y)); } return e; };
   function showPrev(res, tg) {
@@ -1234,12 +1240,30 @@ function openRechenweg(o = {}) {
     stage?.querySelectorAll('.rw-slot').forEach(x => x.remove()); stage?.querySelectorAll('.rw-n.scope').forEach(x => x.classList.remove('scope'));
     const box = pv.querySelector('.rw-eqn'), lab = pv.querySelector('.lab');
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
-    pv.hidden = false; lab.textContent = 'Vorschau'; const eq = res.eq || res;
+    pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [];
+    // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
+    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 850); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 1450); }
+      try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink; } } catch (er) { } }
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
     const mark = (obj, cls) => { if (!obj) return; for (const s2 of ['l', 'r']) { const p = findPath(eq[s2], obj); if (p) { const n = box.querySelector(`[data-pp="${pkey(s2, p)}"]`) || box.querySelector(`[data-p="${pkey(s2, p)}"]`); n?.classList.add(cls); return; } } };
     if (res.ins) { mark(res.ins, 'hl'); mark(res.wrap, 'hlw'); mark(res.srcIns, 'hl'); }
+    blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add(pva && pva.ph === 1 ? 'pz' : 'calc'); });
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
+  }
+  let pva = null; // Vorschau-Animation: { key, ph (0 vorher, 1 neutral, 2 fertig) }
+  /** Gleichung der Vorschau je Phase: 0 = ohne Wegheben (Paar blinkt), 1 = Paar als 0 bzw. 1, 2 = Ergebnis (bzw. zusammengerechnet) */
+  function pvaPhase(res, ph) {
+    const A = res.anim, eq = res.eq, s2 = A.s, put = side => (s2 === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side));
+    if (A.cancel) {
+      const add = A.op === '+' || A.op === '-', t = K.clone(A.operand), S0 = A.S0;
+      if (ph >= 2) return { eq, blink: [] };
+      if (ph === 1) { let S1 = S0; const cps = A.paths.map(p => (add && S0.t === '+' ? p.slice(0, 1) : add ? [] : p)); for (const p of cps) S1 = p.length ? K.setAt(S1, p, K.N(add ? 0 : 1)) : K.N(add ? 0 : 1); return { eq: put(S1), blink: cps.map(p => pkey(s2, p)) }; }
+      const full = A.op === '+' ? K.add([...(S0.t === '+' ? S0.a : [S0]), t]) : A.op === '-' ? K.add([...(S0.t === '+' ? S0.a : [S0]), { t: 'neg', x: t }]) : A.op === '*' ? K.mul([S0, t]) : K.frac(S0, t);
+      const fe = put(full), tp = findPath(full, A.op === '-' ? full.a?.[full.a.length - 1] : t) || [], src = A.paths.map(p => (add && S0.t === '+' ? p.slice(0, 1) : A.op === ':' ? [0, ...p] : add ? [0] : p));
+      return { eq: fe, blink: [...src, tp].map(p => pkey(s2, p)) };
+    }
+    const m = []; const f = foldC(eq[s2], [s2], m, !FREI); if (!m.length) return null; if (ph >= 2) return { eq: put(f), blink: [] }; return { eq, blink: m.map(p => p.join('.')) };
   }
   /** Zeiger für „frei“ mit gewählter Operation: ziehen (+ − · :) oder antippen (² √) */
   let fd = null;
@@ -1300,7 +1324,7 @@ function openRechenweg(o = {}) {
     if (ok) say('Loslassen koppelt zu „' + K.toText(gNode(fd.base, ok)) + '“'); else if (tg) say('Koppeln geht nur mit Teilen derselben Seite des „=“.'); else say('');
   }
   function freiEnd() { document.removeEventListener('pointermove', freiMove); document.removeEventListener('pointerup', freiUp); document.removeEventListener('pointercancel', freiCancel);
-    const d = fd; fd = null; fprev = null; if (!d) return null; d.ghost?.remove(); (d.srcEls || []).forEach(x => x.classList.remove('dragsrc')); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
+    const d = fd; fd = null; fprev = null; if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } if (!d) return null; d.ghost?.remove(); (d.srcEls || []).forEach(x => x.classList.remove('dragsrc')); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
   function freiCancel() { freiEnd(); draw(); }
   function freiUp(e) {
     if (!fd || e.pointerId !== fd.id) return; const d = freiEnd(); const A = actLine();
