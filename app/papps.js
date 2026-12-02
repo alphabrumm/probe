@@ -92,27 +92,30 @@ export async function loadApps(H, force = false) {
     }
   } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
-  CACHE = { admin: !!R.admin, apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
+  CACHE = { admin: !!R.admin, grants: Array.isArray(R.grants) ? R.grants : null, apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
-/** darf die Lehrkraft die App für dieses Fach nutzen? (Freigabe durch den Admin, sonst Fach im Steckbrief; eigene immer) */
+/** vom Admin freigegeben? (null = alle: Admin, Demo); eigene und geteilte Apps über „eigene“ */
+export const granted = (C, a) => !C.grants || C.grants.includes(a.own || a.shared ? 'eigene' : a.id);
+/** darf die Lehrkraft eigene probe-Apps bauen und geteilte nutzen? */
+export const canOwn = C => !C.grants || C.grants.includes('eigene');
+/** hat die Lehrkraft überhaupt Apps? (sonst keine Kategorie Apps und keine App-Angebote im KI-Dialog) */
+export const anyApps = C => canOwn(C) || C.apps.some(a => allowed(C, a));
+/** darf die Lehrkraft die App (für dieses Fach) nutzen? Freigabe je Lehrkraft durch den Admin; in einem Fach nur passende Apps */
 export function allowed(C, a, fach) {
+  if (!granted(C, a)) return false;
   if (a.own || a.shared) return true;
   if ((C.hidden || []).includes(a.id)) return false; // ausgeblendete Beispiel-App (auch in der KI-Auswahl)
-  const r = a.rule;
-  if (r) return !!(r.alle || (r.lehrkraefte || []).includes(C.me) || (fach ? (r.faecher || []).map(lc).includes(lc(fach)) : (r.faecher || []).some(f => !C.meine.length || C.meine.map(lc).includes(lc(f)))));
   if (fach) return appFitsFach(a, fach);
-  if (a.beispiel) return true; // Beispiel-Apps: für alle Lehrkräfte, unabhängig vom Fach
-  if (a.builtin) return !String(a.fach || '').trim() || C.meine.some(f => appFitsFach(a, f)); // JPad, QPad, FlowPad: nur für Lehrkräfte mit diesem Fach (oder Freigabe durch den Admin)
-  return !String(a.fach || '').trim() || !C.meine.length || C.meine.some(f => appFitsFach(a, f));
+  return true;
 }
 /** Fächer, für die die App gilt (für den KI-Dialog: „fach“ als Liste) */
-const fachList = a => a.rule ? (a.rule.alle ? '' : (a.rule.faecher || []).join(', ')) : (a.fach || '');
+const fachList = a => a.fach || ''; // Fach aus dem Steckbrief (wer die App nutzt, legt der Admin je Lehrkraft fest)
 /** Liste für den KI-Dialog (Schritt 2, „Umsetzung als App“) */
 export async function kiApps(H) {
   const C = await loadApps(H);
-  return C.apps.filter(a => !(C.hidden || []).includes(a.id)).filter(a => a.own || !a.rule || a.rule.alle || (a.rule.lehrkraefte || []).includes(C.me) || (a.rule.faecher || []).length)
+  return C.apps.filter(a => allowed(C, a)) // nur Apps, die die Lehrkraft sieht – keine, dann bietet der KI-Dialog keine App-Umsetzung an
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
       hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }

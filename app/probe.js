@@ -712,8 +712,8 @@ async function viewAdmin() {
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
     <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
-  if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Status</th><th></th></tr>
-    ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td>
+  if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><select id="ufach" aria-label="Lehrkräfte mit diesem Fach auswählen" title="Lehrkräfte mit diesem Fach auswählen"><option value="">Auswählen nach Fach …</option>${D.faecher.filter(f => D.users.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" data-uappsmany id="uappsmany" disabled>Apps für ausgewählte</button><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Apps</th><th>Status</th><th></th></tr>
+    ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td><td>${+u.is_admin ? '<span class="help" title="Admins sehen alle Apps">alle</span>' : `<button class="btn sm${u.apps.length ? '' : ' ghost'}" data-uapps="${u.id}" title="Apps dieser Lehrkraft freigeben">${u.apps.length ? `${u.apps.length} ${u.apps.length === 1 ? 'App' : 'Apps'}` : 'keine'}</button>`}</td>
     <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
   if (adminTab === 'fs') h += `<div class="bar"><h2 style="margin:0">Fachschaften</h2><span class="sp"></span><button class="btn" data-fsauto>Fachschaften für gewählte Fächer anlegen</button><button class="btn pri" data-fsadd>＋ Fachschaft</button></div>
     ${D.fachschaften.length ? `<table class="t"><tr><th>Fachschaft</th><th>Fächer</th><th>Fachleitung</th><th></th></tr>${D.fachschaften.map(f => `<tr><td><b>${esc(f.name)}</b></td><td><span class="fl">${D.faecher.filter(x => +x.fachschaft_id === +f.id).map(x => `<span class="chip">${esc(x.name)}</span>`).join('') || '<span class="help">keine</span>'}</span></td><td>${D.users.filter(u => u.fachleitung.includes(+f.id)).map(u => esc(u.kuerzel)).join(', ') || '<span class="help">keine</span>'}</td><td class="act"><button class="btn sm" data-fsedit="${f.id}">Bearbeiten</button> <button class="btn sm danger" data-fsdel="${f.id}">Löschen</button></td></tr>`).join('')}</table>` : '<p class="help">Noch keine Fachschaft. Eine Fachschaft (z. B. „Physik“ oder „Naturwissenschaften“) bündelt Fächer; ihre Fachleitung bekommt die Prüfungen zur Respizienz.</p>'}`;
@@ -731,7 +731,7 @@ async function viewAdmin() {
     <label class="ck"><input type="checkbox" id="pcr"> auch die anonymisierten Auswertungen der Schulberatung</label>
     <div class="btns" style="margin-top:12px"><button class="btn danger" data-cpurge>Coaching-Daten aller Lehrkräfte löschen</button></div>`;
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
-  if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) im Modul Unterricht nutzen dürfen. Ohne eigene Freigabe gilt das Fach aus dem Steckbrief der App. Eigene Apps einer Lehrkraft darf nur sie selbst nutzen.</p><div id="apbox">lädt …</div>`;
+  if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
   if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in PathFinder Play an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
     <div id="lnbox">lädt …</div>`;
@@ -756,6 +756,8 @@ async function viewAdmin() {
     if (d.yarch != null) return yearArchive(helpers(), $('#aj').value);
     if (d.uadd != null || d.uedit) return userForm(D, d.uedit ? D.users.find(u => u.id === +d.uedit) : null);
     if (d.umany != null) return resetMany(D, $$('[data-usel]').filter(x => x.checked).map(x => +x.dataset.usel));
+    if (d.uappsmany != null) return appsForTeachers(D, $$('[data-usel]').filter(x => x.checked).map(x => +x.dataset.usel));
+    if (d.uapps) return appsForTeachers(D, [+d.uapps], true);
     if (d.ureset) { const u = D.users.find(x => x.id === +d.ureset); if (!confirm(`Neues Startpasswort für ${u.kuerzel}? Das bisherige Passwort gilt dann nicht mehr. Ihre Prüfungen öffnet die Lehrkraft danach mit ihrem Wiederherstellungscode.`)) return; const pw = K.startPassword(), salt = K.randomSalt(), { auth } = await K.fromPassword(pw, salt); await api('user_reset', { id: u.id, salt, auth }); showStartPw(u.kuerzel, pw); viewAdmin(); return; }
     if (d.udel) { const u = D.users.find(x => x.id === +d.udel); if (!confirm(`Konto ${u.kuerzel} mit allen Prüfungen löschen?`)) return; await api('user_delete', { id: u.id }).catch(e => toast('⚠ ' + esc(e.message))); viewAdmin(); return; }
     if (d.fsadd != null || d.fsedit) return fsForm(D, d.fsedit ? D.fachschaften.find(f => f.id === +d.fsedit) : null);
@@ -775,10 +777,12 @@ async function viewAdmin() {
     }
   };
   main.onchange = async ev => { const t = ev.target;
-    if (t.id === 'uall' || t.dataset.usel) { // Auswahl für „Passwörter zurücksetzen“
+    if (t.id === 'uall' || t.dataset.usel || t.id === 'ufach') { // Auswahl für „Passwörter zurücksetzen“ und „Apps für ausgewählte“
       if (t.id === 'uall') $$('[data-usel]').forEach(x => { x.checked = t.checked; });
-      const n = $$('[data-usel]').filter(x => x.checked).length, b = $('#umany');
+      if (t.id === 'ufach') { if (!t.value) return; $$('[data-usel]').forEach(x => { if (D.users.find(u => u.id === +x.dataset.usel)?.faecher.includes(+t.value)) x.checked = true; }); t.value = ''; }
+      const n = $$('[data-usel]').filter(x => x.checked).length, b = $('#umany'), ba = $('#uappsmany');
       b.disabled = !n; b.textContent = n ? `🔑 Passwörter zurücksetzen (${n})` : '🔑 Passwörter zurücksetzen';
+      ba.disabled = !n; ba.textContent = n ? `Apps für ausgewählte (${n})` : 'Apps für ausgewählte';
       $('#uall').checked = n && n === $$('[data-usel]').length; return;
     }
     if (t.dataset.faakt) { const f = D.faecher.find(x => x.id === +t.dataset.faakt); await api('fach_save', { id: f.id, name: f.name, aktiv: t.checked ? 1 : 0 }); f.aktiv = t.checked ? 1 : 0; S.catalog = null; } };
@@ -787,25 +791,55 @@ async function viewAdmin() {
   if (adminTab === 'bk') backups();
   if (adminTab === 'sk') import('./schulschluessel.js').then(m => m.schoolKeyTab($('#skbox'), { ...helpers(), showPdf }));
 }
-/** Admin: Freigabe der Apps je Fach, für alle oder für einzelne Lehrkräfte */
+/** eingebaute probe-Apps mit Namen (für die Freigaben des Admins), dazu „eigene“ */
+async function adminAppList() {
+  const PA = await import('./papps.js'), apps = [];
+  for (const b of PA.BUILTIN) {
+    let a = { ...b };
+    if (b.file) try { const { readManifest } = await import('../vendor/pathfinder/core/pfpapp.js'), { m } = readManifest(await (await fetch(b.file, { cache: 'no-cache' })).text()); if (!m) continue; a = { ...a, name: m.name, icon: m.icon, fach: m.fach, beschreibung: m.beschreibung }; } catch (e) { continue; }
+    else if (b.kind === 'url') try { const m = await (await fetch(`apps/${b.id}.json`, { cache: 'no-cache' })).json(); a = { ...a, name: m.name || b.id, icon: m.icon, fach: m.fach, beschreibung: m.beschreibung }; } catch (e) { a = { ...a, name: b.id }; }
+    apps.push(a);
+  }
+  apps.push({ id: 'eigene', name: 'Eigene Apps', icon: '', beschreibung: 'eigene probe-Apps mit KI bauen und von Kolleg:innen geteilte Apps nutzen' });
+  return apps;
+}
+/** Admin: Apps für eine oder mehrere Lehrkräfte freigeben bzw. entziehen */
+async function appsForTeachers(D, ids, single = false) {
+  const us = D.users.filter(u => ids.includes(u.id) && !+u.is_admin); if (!us.length) { toast('Admins sehen ohnehin alle Apps.'); return; }
+  let apps; try { apps = await withBusy('Apps werden geladen …', adminAppList); } catch (e) { toast('⚠ ' + esc(e.message)); return; }
+  const one = single && us.length === 1 ? us[0] : null, cnt = id => us.filter(u => u.apps.includes(id)).length;
+  const short = t => { t = String(t || '').split(/(?<=\.)\s/)[0].replace(/:$/, ""); return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + ' …' : t; };
+  const row = a => { const n = cnt(a.id); return `<label class="pref" style="align-items:flex-start"><input type="checkbox" data-gapp value="${esc(a.id)}"${one && one.apps.includes(a.id) ? ' checked' : ''}><span><b>${esc((a.icon ? a.icon + ' ' : '') + a.name)}</b>${a.fach ? ` <span class="help">${esc(a.fach)}</span>` : ''}${!one && n ? ` <span class="chip">${n === us.length ? 'alle haben sie' : `${n} von ${us.length}`}</span>` : ''}<br><span class="help">${esc(short(a.beschreibung))}</span></span></label>`; };
+  const d = dialog(one ? `Apps für ${one.kuerzel}${one.name ? ' (' + one.name + ')' : ''}` : `Apps für ${us.length} Lehrkräfte`,
+    `${one ? '<p class="help">Angekreuzte Apps sieht die Lehrkraft im Modul Unterricht, im KI-Dialog und bei App-Aufgaben. Laufender Unterricht mit einer App läuft weiter, auch wenn du sie entziehst.</p>'
+      : `<p class="help">${us.map(u => esc(u.kuerzel)).join(', ')}</p><p class="help">Kreuze die Apps an und wähle dann „freigeben“ oder „entziehen“. Andere Apps dieser Lehrkräfte bleiben, wie sie sind.</p>`}
+    <div class="btns" style="margin:0 0 8px"><button class="btn sm ghost" id="gAll">alle ankreuzen</button><button class="btn sm ghost" id="gNone">keine</button></div>
+    <div class="u-sel" style="max-height:min(420px,55vh)">${apps.map(row).join('')}</div>
+    <div class="err" id="err"></div><div class="btns">${one ? '<button class="btn pri" id="gSet">Speichern</button>' : '<button class="btn" id="gDel">Entziehen</button><button class="btn pri" id="gAdd">Freigeben</button>'}</div>`, { wide: true });
+  const sel = () => $$('[data-gapp]:checked', d.el).map(x => x.value);
+  $('#gAll', d.el).onclick = () => $$('[data-gapp]', d.el).forEach(x => { x.checked = true; }); $('#gNone', d.el).onclick = () => $$('[data-gapp]', d.el).forEach(x => { x.checked = false; });
+  const go = async mode => { const A = sel(); if (mode !== 'set' && !A.length) { $('#err', d.el).textContent = 'Bitte mindestens eine App ankreuzen.'; return; }
+    try { await api('adm_papp_grant', { mode, users: us.map(u => u.id), apps: A }); d.close(); toast(mode === 'remove' ? '✓ Apps entzogen' : '✓ Apps freigegeben'); viewAdmin(); } catch (e) { $('#err', d.el).textContent = e.message; } };
+  if (one) $('#gSet', d.el).onclick = () => go('set'); else { $('#gAdd', d.el).onclick = () => go('add'); $('#gDel', d.el).onclick = () => go('remove'); }
+}
+/** Admin: Übersicht je App – wer sie nutzen darf; „Ändern“ wählt die Lehrkräfte */
 async function adminApps(D) {
-  const box = $('#apbox'), PA = await import('./papps.js'); let R, T;
-  try { [R, T] = await Promise.all([api('papp_rules'), api('adm_teachers')]); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const apps = [];
-  for (const b of PA.BUILTIN) { let a = { ...b }; if (b.file) try { const { readManifest } = await import('../vendor/pathfinder/core/pfpapp.js'), { m } = readManifest(await (await fetch(b.file, { cache: 'no-cache' })).text()); if (!m) continue; a = { ...a, name: m.name, icon: m.icon, fach: m.fach, beschreibung: m.beschreibung }; } catch (e) { continue; } apps.push(a); }
-  const ruleTxt = (a, r) => !r ? `Standard: ${a.fach ? esc(a.fach) : 'alle Fächer'}` : r.alle ? 'alle Lehrkräfte' : [...(r.faecher || []).map(esc), ...(r.lehrkraefte || []).map(id => esc(T.items.find(t => +t.id === id)?.kuerzel || '#' + id))].join(', ') || 'niemand';
-  box.innerHTML = `<table class="t"><tr><th>App</th><th>freigegeben für</th><th></th></tr>${apps.map(a => `<tr><td>${esc(a.icon || '🧩')} <b>${esc(a.name)}</b>${a.ready === false ? ' <span class="chip">in Vorbereitung</span>' : ''}<div class="help">${esc(a.beschreibung || '')}</div></td>
-    <td>${ruleTxt(a, R.rules[a.id])}</td><td class="act"><button class="btn sm" data-apedit="${esc(a.id)}">Ändern</button>${R.rules[a.id] ? ` <button class="btn sm ghost" data-apreset="${esc(a.id)}">Standard</button>` : ''}</td></tr>`).join('')}</table>`;
+  const box = $('#apbox'); let apps;
+  try { apps = await adminAppList(); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const T = D.users.filter(u => !+u.is_admin), who = a => T.filter(u => u.apps.includes(a.id));
+  box.innerHTML = `<table class="t"><tr><th>App</th><th>freigegeben für</th><th></th></tr>${apps.map(a => { const W = who(a); return `<tr><td>${a.icon ? esc(a.icon) + ' ' : ''}<b>${esc(a.name)}</b>${a.ready === false ? ' <span class="chip">in Vorbereitung</span>' : ''}<div class="help">${esc(a.beschreibung || '')}</div></td>
+    <td>${!W.length ? '<span class="help">niemand</span>' : W.length === T.length ? 'alle Lehrkräfte' : W.length > 8 ? `${W.length} Lehrkräfte` : W.map(u => esc(u.kuerzel)).join(', ')}</td><td class="act"><button class="btn sm" data-apedit="${esc(a.id)}">Ändern</button></td></tr>`; }).join('')}</table>`;
   box.onclick = async ev => {
-    const e = ev.target.closest('[data-apedit]'), r0 = ev.target.closest('[data-apreset]');
-    if (r0) { await api('adm_papp_rule', { app: r0.dataset.apreset, reset: 1 }); return adminApps(D); }
-    if (!e) return; const a = apps.find(x => x.id === e.dataset.apedit), r = R.rules[a.id] || { alle: false, faecher: String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean), lehrkraefte: [] };
-    const d = dialog(`${a.icon || '🧩'} ${a.name} – Freigabe`, `<label class="pref"><input type="checkbox" id="apAll"${r.alle ? ' checked' : ''}><span><b>alle Lehrkräfte</b></span></label>
-      <h3>Fächer</h3><div class="u-sel" style="max-height:200px">${R.faecher.map(f => `<label><input type="checkbox" data-apf value="${esc(f)}"${(r.faecher || []).includes(f) ? ' checked' : ''}> ${esc(f)}</label>`).join('')}</div>
-      <h3>einzelne Lehrkräfte</h3><div class="u-sel" style="max-height:220px">${T.items.map(t => `<label><input type="checkbox" data-apl value="${t.id}"${(r.lehrkraefte || []).includes(+t.id) ? ' checked' : ''}> <b>${esc(t.kuerzel)}</b> ${esc(t.name || '')}</label>`).join('')}</div>
+    const e = ev.target.closest('[data-apedit]'); if (!e) return; const a = apps.find(x => x.id === e.dataset.apedit), before = new Set(who(a).map(u => u.id));
+    const d = dialog(`${a.icon ? a.icon + ' ' : ''}${a.name} – Freigabe`, `<div class="btns" style="margin:0 0 8px"><select id="apF" aria-label="Lehrkräfte mit diesem Fach ankreuzen"><option value="">Ankreuzen nach Fach …</option>${D.faecher.filter(f => T.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn sm ghost" id="apAll">alle</button><button class="btn sm ghost" id="apNone">keine</button></div>
+      <div class="u-sel" style="max-height:min(420px,55vh)">${T.map(t => `<label><input type="checkbox" data-apl value="${t.id}"${before.has(t.id) ? ' checked' : ''}> <b>${esc(t.kuerzel)}</b> ${esc(t.name || '')}</label>`).join('')}</div>
       <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`, { wide: true });
+    const L = () => $$('[data-apl]', d.el);
+    $('#apAll', d.el).onclick = () => L().forEach(x => { x.checked = true; }); $('#apNone', d.el).onclick = () => L().forEach(x => { x.checked = false; });
+    $('#apF', d.el).onchange = ev2 => { const f = +ev2.target.value; if (!f) return; L().forEach(x => { if (T.find(u => u.id === +x.value)?.faecher.includes(f)) x.checked = true; }); ev2.target.value = ''; };
     $('#go', d.el).onclick = async () => {
-      try { await api('adm_papp_rule', { app: a.id, rule: { alle: $('#apAll', d.el).checked, faecher: $$('[data-apf]:checked', d.el).map(x => x.value), lehrkraefte: $$('[data-apl]:checked', d.el).map(x => +x.value) } }); d.close(); adminApps(D); }
+      const now = new Set(L().filter(x => x.checked).map(x => +x.value)), add = [...now].filter(i => !before.has(i)), del = [...before].filter(i => !now.has(i));
+      try { if (add.length) await api('adm_papp_grant', { mode: 'add', users: add, apps: [a.id] }); if (del.length) await api('adm_papp_grant', { mode: 'remove', users: del, apps: [a.id] }); d.close(); viewAdmin(); }
       catch (er) { $('#err', d.el).textContent = er.message; }
     };
   };

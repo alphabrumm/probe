@@ -94,6 +94,14 @@ function lps_members(string $scope, ?int $target, int $me): array {
 }
 function admin(): array { $u = me(); csrf(); need_keys($u); if (!$u['is_admin']) fail('Nur für Admins', 403); return $u; }
 function teacher(): array { $u = me(); csrf(); need_keys($u); return $u; }
+/** freigegebene probe-Apps der Lehrkraft (Admin); null = alle (Admin, Demo). „eigene“ = eigene Apps bauen und geteilte nutzen */
+function papp_grants(array $u): ?array {
+    if (!empty($u['is_admin']) || !empty($u['is_demo'])) return null;
+    $st = db()->prepare('SELECT app_id FROM papp_grants WHERE user_id = ? ORDER BY app_id'); $st->execute([(int)$u['id']]); return $st->fetchAll(PDO::FETCH_COLUMN);
+}
+/** darf die Lehrkraft diese App nutzen? eigene (own…) und geteilte (sh…) über „eigene“ */
+function papp_ok(?array $g, string $id): bool { return $g === null || in_array(preg_match('~^(own|sh)\d+$~', $id) ? 'eigene' : $id, $g, true); }
+const PAPP_ID_RE = '~^[a-z0-9-]{1,40}$~';
 function fake_salt(string $k): string { return base64_encode(substr(hash_hmac('sha256', mb_strtolower($k), server_secret(), true), 0, 16)); }
 /** Adressen der Apps für Programmier-Aufgaben (JPad …); leer = Standard aus PathFinder (core/pfapp.js).
  *  Testinstanz: in config.local.php z. B. 'apps' => ['jpad' => 'https://alphabrumm.github.io/jpad/'] */
@@ -575,7 +583,8 @@ case 'admin_list': {
     admin(); $pdo = db();
     $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
     $fl = $pdo->query('SELECT user_id, fachschaft_id FROM fachleitungen')->fetchAll();
-    foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); }
+    $G = []; foreach ($pdo->query('SELECT user_id, app_id FROM papp_grants ORDER BY app_id') as $r) $G[(int)$r['user_id']][] = $r['app_id'];
+    foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); $x['apps'] = $G[(int)$x['id']] ?? []; }
     unset($x);
     $ex = $pdo->query('SELECT schuljahr, COUNT(*) AS n FROM exams GROUP BY schuljahr ORDER BY schuljahr DESC')->fetchAll();
     out(['users' => $users, 'fachschaften' => $pdo->query('SELECT * FROM fachschaften ORDER BY name')->fetchAll(),
@@ -1517,6 +1526,7 @@ case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT * FROM lpaths WHERE
 case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im Klartext für die Liste
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
     $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null]); // ki: Entwurf „wartet auf die KI-Antwort“
     $meta = $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null;
@@ -1540,6 +1550,7 @@ case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empf
     if ($scope === 'fs' && !in_array($target, array_map(fn($f) => (int)$f['id'], lps_my_fs((int)$u['id'])), true)) fail('Diese Fachschaft gehört nicht zu dir.');
     $doc = str($in, 'doc_enc', 40_000_000, true); $ok = str($in, 'owner_key', 4000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null]), JSON_UNESCAPED_UNICODE) : null;
     $allowed = array_map(fn($x) => (int)$x['id'], lps_members($scope, $target, (int)$u['id']));
     $keys = array_values(array_filter((array)($in['keys'] ?? []), fn($k) => is_array($k) && in_array((int)($k['user_id'] ?? 0), $allowed, true) && is_string($k['key_enc'] ?? null) && $k['key_enc'] !== '' && strlen($k['key_enc']) < 4000));
@@ -1968,7 +1979,7 @@ case 'papp_rules': { // Freigaben der Apps (Admin): je App { alle, faecher: [Nam
     $O = []; // eingebaute Apps, von einem Admin für alle geändert (Steckbrief; die Datei selbst liefert appfile.php)
     foreach (db()->query('SELECT o.app_id, o.kind, o.manifest, o.hash, o.base_hash, o.updated, x.kuerzel FROM papp_override o LEFT JOIN users x ON x.id = o.updated_by') as $x)
         $O[$x['app_id']] = ['kind' => $x['kind'], 'manifest' => $x['manifest'], 'hash' => $x['hash'], 'base_hash' => $x['base_hash'], 'updated' => (int)$x['updated'], 'by' => $x['kuerzel']];
-    out(['rules' => (object)$R, 'faecher' => $f, 'meine' => $m->fetchAll(PDO::FETCH_COLUMN), 'me' => (int)$u['id'], 'admin' => (bool)$u['is_admin'], 'overrides' => (object)$O]);
+    out(['rules' => (object)$R, 'faecher' => $f, 'meine' => $m->fetchAll(PDO::FETCH_COLUMN), 'me' => (int)$u['id'], 'admin' => (bool)$u['is_admin'], 'overrides' => (object)$O, 'grants' => papp_grants($u)]);
 }
 /* ---------- eingebaute Apps für alle ändern (Admin): Datei-Apps ganz (Code, Steckbrief, Demo), Apps mit eigener Adresse nur den Steckbrief ---------- */
 case 'adm_papp_override': {
@@ -2024,10 +2035,25 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
         if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
     out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? ''] + pp_rules());
 }
+case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/remove (mehrere Lehrkräfte, nur die genannten Apps) oder set (eine Lehrkraft, genau diese Apps)
+    admin(); $pdo = db(); $mode = in_array($in['mode'] ?? '', ['add', 'remove', 'set'], true) ? $in['mode'] : fail('Ungültige Aktion');
+    $users = array_values(array_unique(array_filter(array_map('intval', (array)($in['users'] ?? [])))));
+    $apps = array_values(array_unique(array_filter(array_map(fn($x) => strtolower(trim((string)$x)), (array)($in['apps'] ?? [])), fn($x) => preg_match(PAPP_ID_RE, $x))));
+    if (!$users || count($users) > 500) fail('Keine Lehrkräfte ausgewählt'); if ($mode === 'set' && count($users) !== 1) fail('Genau eine Lehrkraft');
+    if ($mode !== 'set' && !$apps) fail('Keine Apps ausgewählt'); if (count($apps) > 200) fail('Zu viele Apps');
+    $ok = $pdo->prepare('SELECT 1 FROM users WHERE id = ? AND is_demo = 0'); $ins = $pdo->prepare('INSERT OR IGNORE INTO papp_grants (user_id, app_id) VALUES (?, ?)'); $del = $pdo->prepare('DELETE FROM papp_grants WHERE user_id = ? AND app_id = ?');
+    $pdo->beginTransaction(); $n = 0;
+    foreach ($users as $uid) { $ok->execute([$uid]); if (!$ok->fetchColumn()) continue; $n++;
+        if ($mode === 'set') $pdo->prepare('DELETE FROM papp_grants WHERE user_id = ?')->execute([$uid]);
+        foreach ($apps as $a) ($mode === 'remove' ? $del : $ins)->execute([$uid, $a]); }
+    $pdo->commit(); out(['users' => $n]);
+}
 case 'adm_teachers': { admin(); out(['items' => db()->query('SELECT id, kuerzel, name FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll()]); }
 case 'ut_class_apps': { // Apps, die die Schüler dieser Klasse frei nutzen dürfen; docs = je App ihr Inhalt (mit dem Klassenschlüssel verschlüsselt)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $pdo->beginTransaction();
     $ids = array_values(array_unique(array_filter(array_map(fn($x) => preg_replace('~[^a-z0-9_-]~', '', strtolower((string)$x)), (array)($in['apps'] ?? [])))));
+    $g = papp_grants($u); $alt = json_decode((string)($c['apps'] ?? ''), true) ?: []; // schon freigegebene Apps bleiben (laufender Unterricht), neue nur mit Freigabe des Admins
+    $ids = array_values(array_filter($ids, fn($x) => papp_ok($g, $x) || in_array($x, $alt, true)));
     $pdo->prepare('UPDATE classes SET apps = ? WHERE id = ?')->execute([json_encode($ids), $c['id']]);
     $pdo->prepare('DELETE FROM capps WHERE class_id = ? AND app_id NOT IN (' . implode(',', array_fill(0, count($ids) ?: 1, '?')) . ')')->execute(array_merge([$c['id']], $ids ?: ['-']));
     foreach ((array)($in['docs'] ?? []) as $k => $d) { $k = preg_replace('~[^a-z0-9_-]~', '', strtolower((string)$k)); if (!in_array($k, $ids, true)) continue;

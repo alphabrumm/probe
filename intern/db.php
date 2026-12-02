@@ -54,7 +54,10 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 44;     // bei jeder neuen Migration erhöhen
+const DB_VERSION = 45;
+/** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
+const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
+    'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => ''];     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -639,5 +642,23 @@ function migrate_steps(PDO $pdo, int $v): void {
         UPDATE exams SET pp_on = 1;
         PRAGMA user_version = 44;
         SQL);
+    }
+    if ($v < 45) { // probe-Apps: Freigabe je Lehrkraft (Admin). Bestehende Lehrkräfte behalten genau die Apps, die sie bisher sahen; neue sehen keine
+        $pdo->exec('CREATE TABLE IF NOT EXISTS papp_grants (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, app_id TEXT NOT NULL, PRIMARY KEY (user_id, app_id))');
+        $R = []; foreach ($pdo->query('SELECT app_id, rule FROM papp_rules') as $x) $R[$x['app_id']] = json_decode((string)$x['rule'], true) ?: [];
+        $ins = $pdo->prepare('INSERT OR IGNORE INTO papp_grants (user_id, app_id) VALUES (?, ?)');
+        $mf = $pdo->prepare('SELECT f.name FROM user_faecher x JOIN faecher f ON f.id = x.fach_id WHERE x.user_id = ?');
+        $lc = fn($x) => mb_strtolower(trim((string)$x));
+        foreach ($pdo->query('SELECT id FROM users WHERE is_demo = 0')->fetchAll(PDO::FETCH_COLUMN) as $uid) {
+            $uid = (int)$uid; $mf->execute([$uid]); $meine = array_map($lc, $mf->fetchAll(PDO::FETCH_COLUMN));
+            $ins->execute([$uid, 'eigene']); // eigene Apps bauen und geteilte nutzen
+            foreach (PAPP_BUILTIN as $id => $fach) {
+                $r = $R[$id] ?? null;
+                if ($r) { $rf = array_map($lc, (array)($r['faecher'] ?? [])); $ok = !empty($r['alle']) || in_array($uid, array_map('intval', (array)($r['lehrkraefte'] ?? [])), true) || ($rf && (!$meine || array_intersect($rf, $meine))); }
+                else $ok = $fach === '' || in_array($lc($fach), $meine, true); // Beispiel-Apps: alle; JPad, QPad …: Lehrkräfte mit dem Fach
+                if ($ok) $ins->execute([$uid, $id]);
+            }
+        }
+        $pdo->exec('PRAGMA user_version = 45');
     }
 }

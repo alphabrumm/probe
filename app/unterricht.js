@@ -45,10 +45,10 @@ export async function viewUnterricht(H) {
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (einfach oder mit einer App) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
-    <h2 style="margin:28px 0 4px">probe-Apps</h2>
+    <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
     <p class="help" style="margin-top:0">probe-Apps laufen im Unterricht links neben einem Lernpfad; App-Aufgaben im Lernpfad prüfen, was die Schüler in der App tun. Im KI-Dialog erscheinen sie in Schritt 2 als „Umsetzung“, wenn das Fach passt.</p>
     <div class="bar lp-filter"><span class="sp"></span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
-    <div id="paList"><p class="help">lädt …</p></div>`;
+    <div id="paList"><p class="help">lädt …</p></div></div>`;
   drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
@@ -261,7 +261,9 @@ function jpadDialog(H, id, doc) {
 async function drawAppList(H) {
   const { esc } = H, el = $('#paList'); if (!el) return;
   let C; try { C = await PA.loadApps(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
-  const A = C.apps.filter(a => PA.allowed(C, a)), DR = C.drafts || [], ch = a => DR.some(x => x.kind === 'aenderung' && x.target === a.id);
+  const sec = $('#paSec'); if (sec) sec.hidden = !PA.anyApps(C); if (!PA.anyApps(C)) return; // keine Apps freigegeben (Admin): Kategorie ganz weg
+  if ($('#paOwn')) $('#paOwn').hidden = !PA.canOwn(C);
+  const A = C.apps.filter(a => PA.allowed(C, a)), DR = PA.canOwn(C) ? (C.drafts || []) : [], ch = a => DR.some(x => x.kind === 'aenderung' && x.target === a.id);
   const dname = x => x.kind === 'aenderung' ? (C.apps.find(a => a.id === x.target)?.name || x.name) : x.name;
   el.innerHTML = `<div class="tiles">${DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target)).map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
     <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
