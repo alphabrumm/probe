@@ -46,32 +46,34 @@ export async function viewLive(e, helpers) {
   $('#showQr') && ($('#showQr').onclick = () => { const q = $('#qrAll'); q.hidden = !q.hidden; $('#showQr').textContent = q.hidden ? 'QR-Code vergessen? Gemeinsamen QR-Code zeigen' : 'Gemeinsamen QR-Code ausblenden'; });
   $('#imp').onclick = () => importFile(e);
   $('#ansehen').onclick = ev => { ev.stopPropagation(); X.view(e); };
+  let lastP = null; // Knöpfe nur neu zeichnen, wenn sie sich ändern – sonst verschwindet der Knopf alle 4 s unter dem Finger
+  const setHtml = (sel, h) => { const n = $(sel); if (n && n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } };
   const draw = async () => {
     let r; try { r = await X.api('exam_live', { id: e.id }); } catch (er) { $('#hint').textContent = '⚠ ' + er.message; return; }
     e = { ...e, ...r.exam }; const now = r.now;
     if (!['offen', 'geschlossen'].includes(e.status)) { stopLive(); X.viewExam(e.id); return; }
-    const P = await Promise.all(r.participants.map(decrypt));
+    const P = await Promise.all(r.participants.map(decrypt)); lastP = P;
     const M = e.roster?.length ? matchRoster(e.roster, P, tokenFixed(e.roster, P)) : null; // persönlicher QR-Code: sichere Zuordnung
     const abg = P.filter(p => p.status === 'abgegeben').length, soll = e.erwartet || e.roster?.length || 0;
     $('#state').innerHTML = e.status === 'offen' ? '🟢 Prüfung läuft' : '⏸ Geschlossen – keine Abgaben';
     skew = now - Date.now() / 1000; clock();
     $('#stat').innerHTML = `<div><b>${P.length}${soll ? ` / ${soll}` : ''}</b><span>angemeldet</span></div><div><b>${abg}</b><span>abgegeben</span></div>${M ? `<div><b>${M.missing.length}</b><span>fehlen</span></div>` : ''}`;
-    $('#acts').innerHTML = (e.status === 'offen' ? `<button class="btn" data-st="geschlossen">⏸ Schließen</button>` : `<button class="btn pri" data-st="offen">▶ Wieder öffnen</button>`)
-      + `<button class="btn" data-join>${e.join_open ? '🔒 Einlass sperren' : '🔓 Einlass öffnen'}</button><button class="btn danger" data-st="beendet">■ Beenden und auswerten</button>`;
+    setHtml('#acts', (e.status === 'offen' ? `<button class="btn" data-st="geschlossen">⏸ Schließen</button>` : `<button class="btn pri" data-st="offen">▶ Wieder öffnen</button>`)
+      + `<button class="btn" data-join>${e.join_open ? '🔒 Einlass sperren' : '🔓 Einlass öffnen'}</button><button class="btn danger" data-st="beendet">■ Beenden und auswerten</button>`);
     $('#hint').textContent = e.status === 'offen' ? (e.join_open ? (e.pqr ? 'Schüler scannen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') + '. Wer seinen vergessen hat, meldet sich über den gemeinsamen QR-Code mit Namen an.' : 'Schüler scannen den QR-Code und melden sich mit Namen' + (e.pin_on ? ' und PIN' : '') + ' an.') : 'Einlass gesperrt: Neue Anmeldungen sind nicht möglich, angemeldete Schüler arbeiten weiter.')
       : 'Solange geschlossen ist, kann niemand speichern oder abgeben. Wieder öffnen setzt die Prüfung fort; Beenden ist endgültig.';
     const rows = P.map(p => ({ ...p, m: M?.byPerson.get(p.id) })).sort((a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de'));
     const ago = t => !t ? '–' : now - t < 60 ? 'gerade' : `vor ${Math.round((now - t) / 60)} min`;
     const since = p => { const j = +p.joined; if (!j || +p.imported) return '–'; const bis = p.status === 'abgegeben' ? (+p.saved || +p.last_seen || now) : now, m = Math.max(0, Math.floor((bis - j) / 60)), spaet = e.opened && j - e.opened >= 120 ? Math.round((j - e.opened) / 60) : 0; // Nachzügler: wie viel später beigetreten
       return (p.status === 'abgegeben' ? `${m} min` : `seit ${m} min`) + (spaet ? ` <span class="chip warn" title="${spaet} min nach dem Start beigetreten">+${spaet} min später</span>` : ''); };
-    $('#tab').innerHTML = `<tr><th>Name</th><th>Status</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
+    if (!document.activeElement?.closest?.('#tab select')) setHtml('#tab', `<tr><th>Name</th><th>Status</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
       + rows.map(p => `<tr><td><b>${esc(p.n)}</b>, ${esc(p.v)}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
         <td>${p.status === 'abgegeben' ? `<span class="chip good">✓ abgegeben${+p.imported ? ' (Datei)' : ''}</span>` : now - p.last_seen > 75 ? `<span class="chip bad">offline ${ago(p.last_seen)}</span>` : '<span class="chip">arbeitet</span>'}</td>
         <td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
         <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[0, 5, 10, 15, 20, 30, 45].map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
         <td class="act"><button class="btn sm ghost" data-del="${p.id}" title="Anmeldung entfernen (z. B. doppelt)">✕</button></td></tr>`).join('')
       + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}</td><td><span class="chip">fehlt</span></td><td colspan="5"></td></tr>`).join('') : '')
-      + (!rows.length && !M ? '<tr><td colspan="7" class="help">Noch niemand angemeldet.</td></tr>' : '');
+      + (!rows.length && !M ? '<tr><td colspan="7" class="help">Noch niemand angemeldet.</td></tr>' : ''));
     const bm = $('#bm'); if (bm) bm.querySelector('.cnt').textContent = `${P.length}${soll ? ' / ' + soll : ''} angemeldet · ${abg} abgegeben`;
   };
   /* Restzeit sekundengenau; Verlängerung für alle und automatische Abgabe */
@@ -98,13 +100,24 @@ export async function viewLive(e, helpers) {
       if (t.dataset.unplus != null) { if (confirm(`Die Verlängerung um ${e.verlaengert} min für alle zurücknehmen?`)) setExam(await X.api('exam_verlaengern', { id: e.id, set: 0 })); return; }
       if (t.dataset.st) {
         const to = t.dataset.st;
-        if (to === 'beendet' && !confirm('Prüfung endgültig beenden? Danach kann niemand mehr abgeben; offene Arbeiten zählen mit ihrem letzten gespeicherten Stand. Weiter geht es mit der Auswertung.')) return;
-        await X.api('exam_state', { id: e.id, to }); if (to === 'beendet') { stopLive(); X.viewExam(e.id); return; }
+        if (to === 'beendet') { endDialog(); return; } // eigener Dialog statt confirm(): Safari unterdrückt Dialoge mitunter, dann reagierte der Knopf nicht
+        await X.api('exam_state', { id: e.id, to });
       }
       if (t.dataset.join != null) await X.api('exam_join_open', { id: e.id, open: !e.join_open });
       if (t.dataset.del && confirm('Diese Anmeldung entfernen? Ihre Antworten gehen verloren.')) await X.api('exam_participant_delete', { id: e.id, pid: +t.dataset.del });
       draw();
     } catch (er) { X.toast('⚠ ' + esc(er.message)); }
+  };
+  /* Beenden und auswerten: Rückfrage im eigenen Dialog, dann mit Hinweis „wird beendet …“ zur Auswertung */
+  const endDialog = () => {
+    const offen = (lastP || []).filter(p => p.status !== 'abgegeben').length;
+    const d = X.dialog('Prüfung beenden und auswerten', `<p>Danach kann niemand mehr abgeben. ${offen ? `<b>${offen} ${offen === 1 ? 'Arbeit ist' : 'Arbeiten sind'} noch nicht abgegeben</b> – sie zählen mit dem zuletzt gespeicherten Stand.` : 'Alle angemeldeten Schüler haben abgegeben.'}</p><p class="help">Weiter geht es mit der Auswertung.</p>
+      <div class="btns" style="justify-content:flex-end"><button class="btn ghost" data-close>Abbrechen</button><button class="btn danger" data-endok>■ Beenden und auswerten</button></div>`);
+    d.el.onclick = async ev => {
+      const b = ev.target.closest('[data-endok]'); if (!b || b.disabled) return; b.disabled = true;
+      try { await X.withBusy('Prüfung wird beendet …', () => X.api('exam_state', { id: e.id, to: 'beendet' })); d.close(); stopLive(); X.viewExam(e.id); }
+      catch (er) { b.disabled = false; X.toast('⚠ ' + esc(er.message), 6000); }
+    };
   };
   main.onchange = async ev => {
     if (ev.target.id === 'zAuto') {
