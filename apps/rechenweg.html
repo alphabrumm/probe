@@ -773,6 +773,9 @@ const RW_CSS = `
 .rw-prev .rw-n.calc { animation: rwcalc .42s ease-in-out 2; border-radius: 6px; }
 .rw-prev .rw-n.pz { animation: rwpz .55s ease-out forwards; border-radius: 6px; }
 @keyframes rwpz { 0% { background: rgba(253, 230, 138, .9); } 70% { opacity: 1; } 100% { opacity: .15; transform: scale(.6); } }
+.rw-ltools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px -4px 0; padding: 8px 4px 2px; border-top: 1px dashed var(--rline); min-height: 52px; }
+.rw-ltools .rw-hint { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--rink2); }
+.rw-ltools:empty { display: none; }
 .rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform .32s cubic-bezier(.5, 0, .3, 1), opacity .32s; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .rw .rw-gp.cpl { z-index: 7; box-shadow: 0 0 0 3px #fde68a, 0 8px 18px rgba(0,0,0,.3); transition: none; }
 .rw .rw-gp.cpl-tg { transform: translate(-50%, -50%) scale(1.22); box-shadow: 0 0 0 4px #fde68a, 0 0 18px 6px rgba(253, 230, 138, .75); }
@@ -977,7 +980,7 @@ function openRechenweg(o = {}) {
       if (act) { const zi = ZOOMS.indexOf(pref.zoom);
         h += `<div class="rw-line act${manip ? ' manip' : ''}${manip ? ' frei sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
           <span class="rw-zm">${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
-          ${manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
+          ${manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}${manip ? '<div class="rw-ltools"></div>' : ''}</div>`; return; }
       h += `<div class="rw-line" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eqh}</div>
         <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
     });
@@ -1072,7 +1075,7 @@ function openRechenweg(o = {}) {
     let d = 0; if (r.height > br.height - 12 || r.bottom > br.bottom - 6) d = r.bottom - br.bottom + 6; else if (r.top < br.top + 6) d = r.top - br.top - 6;
     if (d) body.scrollTop += d; }); };
   function drawTools() {
-    el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
+    el.classList.toggle('rw-typing', !!kb); const lt0 = body.querySelector('.rw-line.act .rw-ltools'); if (lt0) lt0.hidden = !!kb; if (kb) { tools.hidden = true; return; } tools.hidden = false;
     if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
     const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
     if (manip && eq && factorM) { // Ausklammern: Faktor koppeln, dann OK
@@ -1102,12 +1105,13 @@ function openRechenweg(o = {}) {
         if (A) h += `<span class="rw-hint">${sg && sg.say ? esc(sg.say) : 'Kugel auf eine Kugel derselben Seite ziehen koppelt beide. Zum Verschieben erst eine Rechenart wählen.'}</span>`;
       }
     }
+    const lt = body.querySelector('.rw-line.act .rw-ltools'); if (lt) { lt.innerHTML = h; h = ''; } // Zeilenleiste: Rückgängig, Rechenarten, Knöpfe zur Auswahl, Hinweis
     h += `<span class="rw-gap"></span>`;
     const res = eq ? K.resultOf(eq) : null;
     if (res && o.onResult && (!S.ges.length || S.ges.some(g => g.s === res.name))) h += `<button class="rw-b good" data-a="result">${ic('check')} Ergebnis übernehmen</button>`;
     if (A && FREI && !fop) h += `<button class="rw-b${manip ? '' : ' pri'}" data-a="next">${ic('pen')} Nächste Zeile</button>`;
     if (!fop && !factorM) h += `<button class="rw-b${S.lines.length && manip ? '' : !A ? ' pri' : ''}" data-a="new">${ic('plus')} ${S.lines.length ? 'Gleichung' : 'Gleichung schreiben'}</button>`;
-    tools.innerHTML = h;
+    tools.innerHTML = h; tools.hidden = !/data-a=/.test(h); // unten nur, was nicht zur Zeile gehört (Gleichung, Ergebnis, Nächste Zeile)
   }
   /* ----- „frei“: Ablagestellen, neue Gleichung bauen, Vorschau ----- */
   const PH = () => ({ t: 'ph' });
@@ -1834,6 +1838,7 @@ function openRechenweg(o = {}) {
   body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
 
   tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && fop && chip) freiDown(e, { chip: true }); });
+  body.addEventListener('pointerdown', e => { const c = e.target.closest('.rw-ltools [data-chip]'); if (c && fop && chip) { e.stopPropagation(); freiDown(e, { chip: true }); } }, true);
   el.addEventListener('click', e => {
     if (facAnim && !e.target.closest('.rw-pop, .rw-dd') && Date.now() - (facAnim.t0 || 0) > 300) facAnim.finish(); // jeder Klick beendet eine laufende Animation sofort
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
