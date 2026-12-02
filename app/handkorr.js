@@ -2,7 +2,8 @@
 // Punktespalte rechts, Punkte additiv oder subtraktiv aus den Stempeln, ‹ › zum vorherigen/nächsten Schüler (gleiche Aufgabe).
 // Gespeichert in der (verschlüsselten) Bewertung: g.hk[pid][taskId] = Anmerkung, g.hkMode[taskId] = 'add' | 'sub',
 // die Punkte wie sonst in g.manual[pid][taskId]. Nie an eine KI.
-import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, colHtml, txtSize } from './handview.js';
+import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, colHtml, txtSize, rotOf, rotImage, rotateAnn } from './handview.js';
+const ROTI = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
 
 let TOOL = 'stamp', STAMP = 'ok'; // bleibt beim Wechsel zum nächsten Schüler
 
@@ -31,7 +32,8 @@ export function openKorrektur(ctx, pid, tid) {
         <small id="hka"></small></div>
       <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div>
         <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
-        <button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button></div></div>
+        <button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
+        <span class="hkd-rot"><button type="button" class="btn sm" data-k="rotl" title="Foto nach links drehen" aria-label="Foto nach links drehen">${ROTI(-1)}</button><button type="button" class="btn sm" data-k="rotr" title="Foto nach rechts drehen" aria-label="Foto nach rechts drehen">${ROTI(1)}</button></span></div></div>
     <div class="hkd-main"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div>
     ${t.rubric?.length || t.solution ? `<details class="hkd-info"><summary>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}`;
   document.body.append(ov); document.body.classList.add('hkd-open');
@@ -41,7 +43,7 @@ export function openKorrektur(ctx, pid, tid) {
   function commit() { // Punkte und Bewertung speichern
     const tot = total(), man = g.manual[pid] = g.manual[pid] || {};
     if (ann.man != null) man[tid] = ann.man; else if (tot != null) man[tid] = tot; else delete man[tid];
-    if (!ann.s.length && !ann.st.length && !ann.tx.some(q => q.t) && ann.man == null) delete mine[tid];
+    if (!ann.s.length && !ann.st.length && !ann.tx.some(q => q.t) && ann.man == null && !rotOf(ann)) delete mine[tid];
     else mine[tid] = ann;
     ctx.saveGrading();
   }
@@ -115,6 +117,12 @@ export function openKorrektur(ctx, pid, tid) {
     if (k === 'prev' && pos > 0) return go(list[pos - 1].p.id);
     if (k === 'next' && pos < list.length - 1) return go(list[pos + 1].p.id);
     if (k === 'erase') { erase = !erase; sel = null; return draw(); }
+    if ((k === 'rotl' || k === 'rotr') && ann.w) { // Foto drehen: Anmerkungen drehen mit, das abgegebene Original bleibt unverändert
+      rotateAnn(ann, k === 'rotr' ? 1 : -1); sel = null; hist = [];
+      ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = true; });
+      rotImage(img, rotOf(ann)).then(src => { im.onload = () => { draw(); ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = false; }); }; im.src = src; commit(); })
+        .catch(() => { rotateAnn(ann, k === 'rotr' ? -1 : 1); ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = false; }); X.toast('Das Foto ließ sich nicht drehen.'); });
+      return; }
     if (k === 'undo') { const h = hist.pop(); if (h) { const o = JSON.parse(h); ann.s = o.s; ann.st = o.st; sel = null; draw(); commit(); } return; }
     if (k === 'auto') { delete ann.man; draw(); commit(); return; }
     if (b.dataset.m) { mode = g.hkMode[tid] = b.dataset.m; draw(); commit(); return; } // gilt für diese Aufgabe bei allen Schülern
@@ -141,7 +149,8 @@ export function openKorrektur(ctx, pid, tid) {
   $('#hkp').addEventListener('input', e => { const v = e.target.value.trim().replace(',', '.'); if (v === '') delete ann.man; else if (isFinite(+v)) ann.man = Math.max(0, Math.min(t.pts, Math.round(+v * 2) / 2)); commit(); const a = $('#hka'); a.textContent = ann.man != null ? 'von Hand' : ''; });
   $('#hkp').addEventListener('change', () => draw());
   const ready = () => { if (!ann.w) { ann.w = im.naturalWidth; ann.h = im.naturalHeight; } draw(); };
-  if (im.complete && im.naturalWidth) ready(); else im.onload = ready;
+  if (rotOf(ann)) { im.onload = ready; rotImage(img, rotOf(ann)).then(src => { im.src = src; }, () => { }); } // schon gedreht: gedreht anzeigen
+  else if (im.complete && im.naturalWidth) ready(); else im.onload = ready;
 }
 
 let done = false;
@@ -170,6 +179,7 @@ body.hkd-open{overflow:hidden}
 .hkd-tx .hkd-del{transform:translate(-60%,-60%)}
 .hkd-st button[aria-pressed=true]{outline:3px solid ${GREEN};outline-offset:-2px;background:color-mix(in srgb,${GREEN} 12%,#fff)}
 .hkd [data-k=erase][aria-pressed=true]{background:#fde6e6;border-color:#d55}
+.hkd-rot{display:inline-flex;gap:6px;margin-left:6px}.hkd-rot .btn{min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
 .hkd-main{display:flex;align-items:flex-start;justify-content:center;flex:1;min-height:0}
 .hkd-pic{position:relative;line-height:0;max-width:calc(100% - 76px)}
 .hkd-pic img{display:block;max-width:100%;width:auto;height:auto;background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.15);user-select:none;-webkit-user-select:none;pointer-events:none}

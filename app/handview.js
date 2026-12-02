@@ -61,8 +61,10 @@ export function annSvgInner(ann, { text = true } = {}) {
  */
 export function annViewHtml(img, ann, mode, { link = true } = {}) {
   if (!IMG_RE.test(img || '')) return '';
-  const pic = `<img src="${img}" alt="Handschriftliche Lösung">`;
-  if (!ann || !ann.w || (!ann.s?.length && !ann.st?.length && !ann.tx?.some(t => t.t))) return link ? `<a class="hand-ans" href="${img}" target="_blank" rel="noopener" title="groß ansehen">${pic}</a>` : `<div class="hand-ans">${pic}</div>`;
+  const q = rotOf(ann), pic = q && ann.w && ann.h // von der Lehrkraft gedreht: ann.w × ann.h ist das gedrehte Bild
+    ? `<span class="hk-rot" style="width:${ann.w}px;aspect-ratio:${ann.w}/${ann.h}"><img src="${img}" alt="Handschriftliche Lösung" style="width:calc(100% * ${q % 2 ? ann.h / ann.w : 1});transform:translate(-50%,-50%) rotate(${q * 90}deg)"></span>`
+    : `<img src="${img}" alt="Handschriftliche Lösung">`;
+  if (!ann || !ann.w || (!ann.s?.length && !ann.st?.length && !ann.tx?.some(t => t.t))) return q ? `<div class="hk-view"><div class="hk-pic">${pic}</div></div>` : link ? `<a class="hand-ans" href="${img}" target="_blank" rel="noopener" title="groß ansehen">${pic}</a>` : `<div class="hand-ans">${pic}</div>`;
   const vals = (ann.st || []).map(s => ({ y: s.y, v: s.v !== undefined ? s.v : stampVal(s, mode) })).filter(x => x.v != null);
   return `<div class="hk-view"><div class="hk-pic">${pic}<svg viewBox="0 0 ${ann.w} ${ann.h}" preserveAspectRatio="none" aria-hidden="true">${annSvgInner(ann)}</svg></div>`
     + colHtml(vals, ann.h, 'hk-col', 44) + '</div>';
@@ -74,10 +76,29 @@ export function colHtml(vals, h, cls, step) {
   const n = Math.max(1, ...rows.map(r => r.items.length));
   return `<div class="${cls}" style="width:${16 + n * step}px">${rows.flatMap(r => r.items.map((x, j) => `<span class="${x.v < 0 ? 'neg' : x.v > 0 ? 'pos' : ''}" style="top:${(100 * r.y / h).toFixed(2)}%;left:${6 + j * step}px">${fmtV(x.v)}</span>`)).join('')}</div>`;
 }
+/** Drehung des Fotos in Vierteldrehungen (0–3, im Uhrzeigersinn) */
+export const rotOf = ann => { const q = +(ann?.rot || 0); return q >= 1 && q <= 3 ? Math.round(q) : 0; };
+/** Foto gedreht als Bild (für den Korrekturdialog); das Original bleibt, wie es abgegeben wurde */
+const ROTC = new Map();
+export async function rotImage(img, q) {
+  q = ((q % 4) + 4) % 4; if (!q) return img; const key = q + ':' + img.length + ':' + img.slice(-48);
+  if (ROTC.has(key)) return ROTC.get(key);
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild')); i.src = img; });
+  const odd = q % 2 === 1, w = odd ? im.height : im.width, h = odd ? im.width : im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.rotate(q * Math.PI / 2); g.drawImage(im, -im.width / 2, -im.height / 2);
+  const out = cv.toDataURL(/^data:image\/jpeg/.test(img) ? 'image/jpeg' : 'image/png', 0.85); if (ROTC.size > 40) ROTC.clear(); ROTC.set(key, out); return out;
+}
+/** Anmerkungen mitdrehen: d = +1 (90° rechts) oder −1 (links); ändert ann (w, h, Striche, Stempel, Textfelder, rot) */
+export function rotateAnn(ann, d) {
+  const W = ann.w, H = ann.h, f = d > 0 ? (x, y) => [H - y, x] : (x, y) => [y, W - x];
+  ann.s = (ann.s || []).map(p => { const o = []; for (let j = 0; j < p.length; j += 2) o.push(...f(p[j], p[j + 1]).map(Math.round)); return o; });
+  for (const o of [...(ann.st || []), ...(ann.tx || [])]) [o.x, o.y] = f(o.x, o.y).map(Math.round);
+  ann.w = H; ann.h = W; ann.rot = (rotOf(ann) + d + 4) % 4; if (!ann.rot) delete ann.rot;
+}
 /** für die Ergebnisseite: Anmerkung mit fertigen Werten (der Schüler braucht den Modus nicht) */
 export function annForReport(ann, mode) {
   if (!ann || !ann.w) return null;
-  return { w: ann.w, h: ann.h, s: ann.s || [], tx: (ann.tx || []).filter(t => t.t).map(t => ({ x: t.x, y: t.y, t: String(t.t).slice(0, 2000) })), st: (ann.st || []).map(s => ({ k: s.k, x: s.x, y: s.y, v: stampVal(s, mode) })) };
+  return { w: ann.w, h: ann.h, ...(rotOf(ann) ? { rot: rotOf(ann) } : {}), s: ann.s || [], tx: (ann.tx || []).filter(t => t.t).map(t => ({ x: t.x, y: t.y, t: String(t.t).slice(0, 2000) })), st: (ann.st || []).map(s => ({ k: s.k, x: s.x, y: s.y, v: stampVal(s, mode) })) };
 }
 export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(sol)}</div></div>` : '';
 let css = false;
@@ -89,6 +110,8 @@ export function ensureCss() {
 .hk-pic{position:relative;line-height:0;flex:0 1 auto;min-width:0}
 .hk-pic img{display:block;max-width:100%;height:auto;border:1px solid var(--line,#ccc);border-radius:10px;background:#fff}
 .hk-pic svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hk-rot{position:relative;display:block;max-width:100%;overflow:hidden;border:1px solid var(--line,#ccc);border-radius:10px;background:#fff}
+.hk-rot img{position:absolute;left:50%;top:50%;max-width:none!important;height:auto;border:0!important;border-radius:0!important}
 .hk-col{position:relative;align-self:stretch;width:56px;flex:none;border-left:2px dashed ${GREEN}55;margin-left:6px}
 .hk-col span{position:absolute;left:6px;transform:translateY(-50%);font-weight:800;font-size:15px;color:${GREEN};line-height:1;white-space:nowrap}
 .hk-solbox{margin:8px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,${GREEN} 9%,transparent);border:1px solid color-mix(in srgb,${GREEN} 30%,transparent)}
