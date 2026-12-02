@@ -1054,6 +1054,7 @@ function openRechenweg(o = {}) {
     if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
     layoutAct(); if (usel.length) showPrev(unaryEq(), null);
     drawTools();
+    if (body.scrollTop !== top) body.scrollTop = top; // erst nach dem Aufbau der Kugeln ist der Bereich wieder so hoch wie vorher – sonst springt die Ansicht nach oben
   }
   /* Bewegliche Teile einer Seite: Summanden; sonst Faktoren, Zähler/Nenner (bzw. deren Faktoren). kids: Teile eines Summanden (nur zum Auswählen) */
   const isProd = x => x.t === '*' && !x.q;
