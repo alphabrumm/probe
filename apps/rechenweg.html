@@ -851,6 +851,12 @@ const RW_CSS = `
 .rw-vg { display: contents; }
 .rw-kb.flt .rw-vars { flex-direction: column; align-items: stretch; overflow: visible; gap: 6px; } .rw-kb.flt .rw-vg { display: flex; flex-wrap: wrap; gap: 4px; } /* schwebend: Größen oben, Strich, Einheiten darunter */
 .rw-kb.flt .rw-vsep { width: auto; height: 2px; margin: 0 2px; align-self: stretch; } .rw-kb.flt .rw-in { min-height: 40px; font-size: 18px; } .rw-kb.flt .rw-pv { min-height: 0; margin: 2px; } .rw-kb.flt .rw-kq { font-size: 13px; }
+.rw-kbh { display: flex; align-items: center; gap: 8px; margin: -4px -4px 6px; padding: 2px 2px 2px 8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rw-kbh .q { flex: 1; min-width: 0; font-size: 13px; color: var(--rink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rw-kbh .q::before { content: ''; display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: var(--rline); vertical-align: middle; margin-right: 8px; } /* Griff */
+.rw-kbh .rw-kx { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-kbh .rw-kx:hover { background: var(--rbg); } .rw-kb.drag .rw-kbh { cursor: grabbing; } .rw-kb.drag { animation: none; }
+.rw-k.w5 { grid-column: span 5; }
 .rw-kb.up { animation: rwkbup calc(.28s * var(--rwsp, 1)) ease-out; }
 @keyframes rwkbin { from { opacity: 0; transform: translateY(10px) scale(.96); } }
 @keyframes rwkbup { from { opacity: .3; transform: translateY(28px); } }
@@ -1022,6 +1028,15 @@ function openRechenweg(o = {}) {
   if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); if (el.isConnected) draw(); } });
   const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); placeKb(); } }; addEventListener('resize', onResize);
   body.addEventListener('scroll', () => { if (kb) placeKb(); }, { passive: true });
+  // schwebendes Pad am Griff (Kopfzeile) verschieben
+  kbEl.addEventListener('pointerdown', e => {
+    const hd = e.target.closest('[data-kbh]'); if (!hd || e.target.closest('.rw-kx') || !kbEl.classList.contains('flt')) return;
+    e.preventDefault(); const er = el.getBoundingClientRect(), kr = kbEl.getBoundingClientRect(), ox = e.clientX - kr.left, oy = e.clientY - kr.top; kbEl.classList.add('drag');
+    try { hd.setPointerCapture(e.pointerId); } catch (er2) { }
+    const mv = ev2 => { kbPos = { x: ev2.clientX - er.left - ox, y: ev2.clientY - er.top - oy }; placeKb(); };
+    const up = () => { kbEl.classList.remove('drag'); hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); };
+    hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+  });
   function setMini(on) {
     if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
     else if (!on && pill) { pill.remove(); pill = null; el.style.display = ''; place(); }
@@ -2033,7 +2048,7 @@ function openRechenweg(o = {}) {
   /* ----- Formel-Tastatur ----- */
   const GREEKK = ['α', 'β', 'γ', 'Δ', 'η', 'λ', 'μ', 'π', 'ρ', 'φ', 'ω'];
   function ctxVars() { const s = new Set(); S.geg.forEach(g => s.add(g.s)); S.ges.forEach(g => s.add(g.s)); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => s.add(v)); }); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => s.add(v))); return [...s].slice(0, 16); }
-  function kbOpen(k) { closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.tokens.length && k.abc === undefined) kb.abc = 1; /* Gegeben/Gesucht beginnen mit dem Buchstaben der Größe */ if (kb.abc) kb.full = true; /* mit Buchstaben: volles Pad unten */ kbEl.hidden = false; kbDraw(); drawTools(); }
+  function kbOpen(k) { closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.tokens.length && k.abc === undefined && !gegVars(ctxVars()).length) kb.abc = 1; /* Gegeben/Gesucht ohne Vorschläge: mit den Buchstaben beginnen (sonst kompakt mit den Größen) */ if (kb.abc) kb.full = true; /* mit Buchstaben: volles Pad unten */ kbEl.hidden = false; kbDraw(); drawTools(); }
   function kbClose() { kb = null; kbEl.hidden = true; kbEl.innerHTML = ''; kbEl.classList.remove('flt', 'up'); kbEl.style.bottom = ''; drawTools(); }
   const tkHtml = t => (t.k === 'n' ? esc(t.v) : t.k === 'v' ? symHtml(t.v) : t.k === 'U' ? `<span class="rw-u">${esc(K.unitText(t.f))}</span>` : t.k === 'f' ? '√' : ({ '*': '·', '-': '−', '/': '/', '^': '^' })[t.v] || esc(t.v));
   function kbParse() { // → { val } oder { err }
@@ -2050,10 +2065,11 @@ function openRechenweg(o = {}) {
   /** Einheiten passend zu den Größen der oberen Leiste (Grundeinheit, zwei gängige, dazu die bei Gegeben und in der Gleichung) – höchstens 8 */
   function padUnits(V) {
     const out = [], add = u => { if (u && !out.includes(u) && K.parseUnit(u)) out.push(u); };
-    S.geg.forEach(g => add(g.u)); S.ges.forEach(g => add(g.u));
+    S.geg.forEach(g => add(g.u)); S.ges.forEach(g => add(g.u)); if (kb && (kb.mode === 'geg' || kb.mode === 'ges')) try { angaben().forEach(a2 => add(a2.u)); } catch (er) { }
     const A = actLine(), e = A && eqOf(A); if (e) [e.l, e.r].forEach(n => K.walk(n, x => { if (x.t === 'U') add(K.unitText(x.f)); }));
-    V.forEach(v => { const d = symDim(v); if (!d) return; add(d[3]); try { K.unitsLike(K.parseUnit(d[3]).f).slice(0, 3).forEach(add); } catch (er) { } });
-    return out.slice(0, 8);
+    V.forEach(v => { const d = symDim(v); if (d) add(d[3]); }); // erst die Grundeinheit jeder Größe (F → N), dann gängige weitere
+    V.forEach(v => { const d = symDim(v); if (!d) return; try { K.unitsLike(K.parseUnit(d[3]).f).slice(0, 3).forEach(add); } catch (er) { } });
+    const vn = new Set(V.map(v => String(v).replace(/^Δ/, ''))); return out.filter(u => !(vn.has(u) && (u === 't' || u === 'd' || u === 'l'))).slice(0, 8); // seltene Einheiten, die wie eine Größe heißen, weglassen (t = Tonne neben t = Zeit); m, s, h bleiben
   }
   const shuffle = L => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function kbDraw() {
@@ -2063,10 +2079,13 @@ function openRechenweg(o = {}) {
     if (kb.abc) { const L = kb.abc === 3 ? GREEKK : 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => (kb.abc === 2 ? c.toUpperCase() : c));
       keys = L.map(c => K8(c, 'v:' + c, 'v')).join('') + K8('abc', 'abc:1', 'sm' + (kb.abc === 1 ? ' on' : '')) + K8('ABC', 'abc:2', 'sm' + (kb.abc === 2 ? ' on' : '')) + K8('αβγ', 'abc:3', 'sm' + (kb.abc === 3 ? ' on' : '')) + K8('Index', 'idx', 'sm' + (kb.idx ? ' on' : ''), 'Tiefgestellt schreiben') + K8('=', 'o:=', 'o') + K8('123', 'abc:0', 'sm') + K8(ic('back'), 'bs', '', 'Löschen') + K8('Abbrechen', 'esc', 'sm w2');
     } else if (!kb.full && !kb.pad) { // kompakt (schwebend rechts unten an der Zeile): Ziffern, Grundrechenarten, Größen und Einheiten oben – „mehr …“ zeigt das ganze Pad unten
-      const eqm = !(kb.mode === 'expr' || kb.mode === 'gap');
-      keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o')
-        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + (eqm ? K8('=', 'o:=', 'o') + K8(ic('back'), 'bs', '', 'Löschen') : K8(ic('back'), 'bs', 'w2', 'Löschen'))
-        + K8('mehr …', 'more', 'sm w3', 'Alle Tasten: Klammern, Bruch, Hochzahl, Wurzel, Buchstaben, Einheiten') + K8('Abbrechen', 'esc', 'sm w3') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+      const eqm = !(kb.mode === 'expr' || kb.mode === 'gap'), MORE = c => K8('mehr …', 'more', 'sm ' + c, 'Alle Tasten: Buchstaben, Klammern, Bruch, Hochzahl, Wurzel, Einheiten'), OK = c => K8(ic('check'), 'ok', 'ok ' + c, 'Fertig');
+      if (kb.mode === 'ges') keys = K8('Δ', 'v:Δ', 'v', 'Änderung (Δt, Δv …)') + K8(ic('back'), 'bs', '', 'Löschen') + MORE('w3') + OK('w5'); // Gesucht: Größe (mit Δ) und Einheit
+      else if (kb.mode === 'geg') keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('=', 'o:=', 'o') + K8('Δ', 'v:Δ', 'v', 'Änderung (Δt, Δv …)') // Gegeben: s = 120 m
+        + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('−', 'o:-', 'o', 'Minus (negativer Wert)') + K8(ic('back'), 'bs', '', 'Löschen')
+        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + MORE('w3') + OK('w2');
+      else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o')
+        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + (eqm ? K8('=', 'o:=', 'o') + K8(ic('back'), 'bs', '', 'Löschen') : K8(ic('back'), 'bs', 'w2', 'Löschen')) + MORE(eqm ? 'w2' : 'w2') + OK('');
     } else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('(', 'o:(', 'o') + K8(')', 'o:)', 'o') + K8(ic('back'), 'bs', '', 'Löschen')
       + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o') + K8('<span style="font-size:14px">a/b</span>', 'o:/', '', 'Bruch') + K8('x²', 'sq', '', 'Quadrat') + K8('xⁿ', 'o:^', '', 'Hoch')
       + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('√', 'sqrt', '', 'Wurzel') + K8('=', 'o:=', 'o') + K8('abc', 'abc:1', 'sm', 'Buchstaben')
@@ -2077,22 +2096,29 @@ function openRechenweg(o = {}) {
       keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8(ic('back'), 'bs', '', 'Löschen') + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('−', 'o:-', 'o') + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('+', 'o:+', 'o')
         + K8('0', '0') + K8(',', ',') + K8('xⁿ', 'o:^', '', 'Hochzahl') + K8('<span style="font-size:13px">a/b</span>', 'o:/', '', 'Bruch') + pv + (kb.units ? K8('Einheit', 'unit', 'sm w2') : '') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
       kbEl.classList.add('pad'); } else kbEl.classList.remove('pad');
-    kbEl.innerHTML = `<div class="rw-kq">${kb.q || ''}</div>
+    const fl0 = !kb.full && !kb.pad && !kb.abc;
+    kbEl.innerHTML = `${fl0 ? `<div class="rw-kbh" data-kbh><span class="q">${kb.q || ''}</span><button class="rw-kx" data-key="esc" aria-label="Abbrechen" title="Abbrechen">${ic('x')}</button></div>` : `<div class="rw-kq">${kb.q || ''}</div>`}
       <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
       <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
-      ${(V.length || kb.units) && !kb.pad ? padRow(V) : ''}
+      ${(V.length || kb.units) && !kb.pad ? padRow(kb.mode === 'geg' || kb.mode === 'ges' ? gegVars(V) : V) : ''}
       <div class="rw-keys">${keys}</div>`;
     const flt = !kb.full && !kb.pad && !kb.abc; kbEl.classList.toggle('flt', flt); if (kb.grow) { kb.grow = false; kbEl.classList.remove('up'); void kbEl.offsetWidth; kbEl.classList.add('up'); }
     placeKb(); requestAnimationFrame(placeKb);
   }
   /** kompaktes Pad: rechts unten an der aktiven Zeile (im sichtbaren Bereich) */
+  let kbPos = null; // Lage des schwebenden Pads, wenn der Schüler es verschoben hat (gilt, solange die Aufgabe offen ist)
   function placeKb() {
-    if (!kb || !kbEl.classList.contains('flt')) { kbEl.style.bottom = ''; return; }
-    const er = el.getBoundingClientRect(), line = body.querySelector('.rw-line.act'), h = kbEl.offsetHeight, br = body.getBoundingClientRect();
+    if (!kb || !kbEl.classList.contains('flt')) { kbEl.style.bottom = ''; kbEl.style.left = ''; kbEl.style.top = ''; kbEl.style.right = ''; return; }
+    const er = el.getBoundingClientRect(), h = kbEl.offsetHeight, w = kbEl.offsetWidth, br = body.getBoundingClientRect();
+    if (kbPos) { const x = Math.max(4, Math.min(kbPos.x, er.width - w - 4)), y = Math.max(4, Math.min(kbPos.y, er.height - h - 4)); Object.assign(kbEl.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); return; } // vom Schüler verschoben
+    kbEl.style.left = ''; kbEl.style.top = ''; kbEl.style.right = '';
+    const line = kb.mode === 'geg' || kb.mode === 'ges' ? body.querySelector('.rw-gg') : body.querySelector('.rw-line.act');
     const lb = line ? Math.min(line.getBoundingClientRect().bottom, br.bottom) : br.bottom;
     // Platz unter der Zeile: direkt darunter (die Gleichung bleibt frei); sonst rechts unten an der Zeile, nach oben wachsend
     const below = er.bottom - lb - 6 - h; kbEl.style.bottom = (below >= 8 ? below : Math.max(8, Math.min(er.bottom - lb - 6, er.height - h - 8))) + 'px';
   }
+  /** Größen für Gegeben/Gesucht: die der Lernpfad vorgibt (Rechenweg-Größen), sonst die aus Formeln und Rechenweg */
+  const gegVars = V => (Array.isArray(cfg.groessen) && cfg.groessen.length ? cfg.groessen.slice(0, 10) : V);
   /** obere Leiste: links die Größen, rechts (Trennstrich) die passenden Einheiten als Kreise – beim Öffnen gemischt, danach fest */
   function padRow(V) {
     if (!kb.mix) kb.mix = { v: shuffle(V), u: kb.units ? shuffle(padUnits(V)) : [] };
