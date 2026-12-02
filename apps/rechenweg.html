@@ -782,6 +782,8 @@ const RW_CSS = `
 .rw-prev .rw-eqn { position: relative; z-index: 0; }
 .rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(.5s * var(--rwsp, 1)) ease-in-out 2; }
 @keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
+.rw-hlb { position: absolute; z-index: -1; pointer-events: none; border-radius: 7px; background: #fde68a; box-shadow: 0 0 0 2px #f59e0b; animation: rwhlb calc(.35s * var(--rwsp, 1)) ease-out; }
+@keyframes rwhlb { from { opacity: 0; transform: scale(.7); } }
 .rw-pair.z { animation: rwpairz calc(.6s * var(--rwsp, 1)) ease-in forwards; }
 @keyframes rwpairz { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.45); } }
 .rw-prev .rw-n.pz { animation: rwpz calc(.55s * var(--rwsp, 1)) ease-out forwards; border-radius: 6px; }
@@ -1230,18 +1232,27 @@ function openRechenweg(o = {}) {
       if (!(r.length === 0 || (r.length === 1 && b.t === '*' && !b.q))) return null; }
     return 'ph1';
   }
+  /** eigene Seite mit derselben Rechnung direkt neben dem gezogenen Teil: „2x + 12“ → „2x − 2x + 12“, „3x“ → „3x : 3“; hl = Pfade des Neuen */
+  function pendSide(S0, paths, op, operand) {
+    const t = K.clone(operand);
+    if (op === '+' || op === '-') { const ins = op === '+' ? t : { t: 'neg', x: t };
+      if (S0.t === '+' && paths.length && paths.every(q => q.length)) { const i = Math.max(...paths.map(q => q[0])); return { side: { t: '+', a: [...S0.a.slice(0, i + 1), ins, ...S0.a.slice(i + 1)] }, hl: [[i + 1]] }; }
+      const a = [...(S0.t === '+' ? S0.a : [S0]), ins]; return { side: { t: '+', a }, hl: [[a.length - 1]] }; }
+    if (op === ':') return { side: K.frac(S0, t), hl: [[1]] };
+    const a = [...(S0.t === '*' && !S0.q ? S0.a : [S0]), t]; return { side: { t: '*', a }, hl: [[a.length - 1]] };
+  }
   function buildFrei(base, tg, op, operand, srcKeys) {
-    let animCancel = null;
+    let animCancel = null, at = 0;
     let L0 = base.l, R0 = base.r, srcIns = null; const sq = (srcKeys || []).map(splitP), sside = sq.length ? sq[0].s : null;
     if (sside && sside !== tg.s) { // über das „=“: dieselbe Rechnung auf der eigenen Seite
       const S = base[sside], c = cancels(S, sq.map(q => q.path), op); let S2 = S; animCancel = c;
       if (c) for (const q of sq) S2 = K.setAt(S2, q.path, c === 'ph1' ? { t: 'ph1' } : PH());
-      else { srcIns = K.clone(operand); S2 = op === '+' ? K.add([...(S.t === '+' ? S.a : [S]), srcIns]) : op === '-' ? K.add([...(S.t === '+' ? S.a : [S]), { t: 'neg', x: srcIns }]) : op === '*' ? K.mul([S, srcIns]) : K.frac(S, srcIns); }
+      else { const P = pendSide(S, sq.map(q => q.path), op, operand); S2 = P.side; srcIns = true; }
       if (sside === 'l') L0 = S2; else R0 = S2;
     } else for (const q of sq) { if (q.s === 'l') L0 = K.setAt(L0, q.path, PH()); else R0 = K.setAt(R0, q.path, PH()); }
     const work = { l: L0, r: R0 }, X = work[tg.s], L = X.t === '+' ? X.a.slice() : [X], n = L.length, t = K.clone(operand); let wrap = t;
     if (op === '+' || op === '-') {
-      const tt = op === '-' ? { t: 'neg', x: t } : t, at = tg.mode === 'before' ? 0 : tg.mode === 'end' ? n : tg.j + 1; L.splice(at, 0, tt); wrap = tt;
+      const tt = op === '-' ? { t: 'neg', x: t } : t; at = tg.mode === 'before' ? 0 : tg.mode === 'end' ? n : tg.j + 1; L.splice(at, 0, tt); wrap = tt;
     } else {
       if (tg.mode === 'before') { if (L[0].t === 'ph') return null; L[0] = op === '*' ? K.mul([t, L[0]]) : K.frac(L[0], t); wrap = L[0]; }
       else { const a = tg.from, b = tg.to, part = L.slice(a, b + 1); if (part.length === 1 && part[0].t === 'ph') return null;
@@ -1251,8 +1262,12 @@ function openRechenweg(o = {}) {
     }
     work[tg.s] = L.length === 1 ? L[0] : K.add(L);
     const fin = x => (x.t === 'ph1' ? K.N(1) : dropPh(x) || K.N(0));
-    const eq = K.EQ(fin(work.l), fin(work.r));
-    return { eq, ins: t, wrap, srcIns, anim: sside && sside !== tg.s ? { s: sside, S0: base[sside], paths: sq.map(q => q.path), op, operand, cancel: animCancel } : null };
+    const eq = K.EQ(fin(work.l), fin(work.r)), F = eq[tg.s], tHl = []; // Pfade des Neuen auf der Zielseite (gelb)
+    if (op === '+' || op === '-') { if (F.t === '+' && F.a.length === L.length) tHl.push([at]); }
+    else { const p0 = L.length === 1 ? [] : [tg.mode === 'before' ? 0 : tg.from]; let nd = K.getAt(F, p0), pp = p0; if (nd && nd.t === 'neg') { pp = [...pp, 0]; nd = nd.x; }
+      const k = t.t === '*' && !t.q ? t.a.length : 1;
+      if (nd && nd.t === '/') tHl.push([...pp, 1]); else if (nd && nd.t === '*') for (let j = 0; j < k; j++) tHl.push([...pp, tg.mode === 'before' && op === '*' ? j : nd.a.length - k + j]); }
+    return { eq, ins: t, wrap, srcIns, tHl: tHl.map(q => pkey(tg.s, q)), anim: sside && sside !== tg.s ? { s: sside, S0: base[sside], paths: sq.map(q => q.path), op, operand, cancel: animCancel } : null };
   }
   const unaryEq = () => { const A = actLine(); let e = draft || eqOf(A); if (!e) return null; for (const k of usel) { const q = splitP(k), n = K.getAt(e[q.s], q.path); if (!n) continue; const y = fop === 'sq' ? K.pow(n, K.N(2)) : K.sqrt(n); e = q.s === 'l' ? K.EQ(K.setAt(e.l, q.path, y), e.r) : K.EQ(e.l, K.setAt(e.r, q.path, y)); } return e; };
   function showPrev(res, tg) {
@@ -1262,21 +1277,32 @@ function openRechenweg(o = {}) {
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
     pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [], pair = null, pairZ = false;
     // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
-    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, dur(1000)); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, dur(1600)); }
-      try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink || []; pair = ph.pair || null; pairZ = !!ph.z; } } catch (er) { } }
-    else if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } // zurück auf der eigenen Seite: beim nächsten Hinüberziehen neu
+    let hl = res.hl || [];
+    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { pvaStop(); pva = { key, ph: 0, t: [800, 1500, 2100].map((ms, i) => setTimeout(() => { if (pva && pva.key === key) { pva.ph = i + 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, dur(ms))) }; }
+      hl = res.tHl || []; try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink || []; pair = ph.pair || null; pairZ = !!ph.z; hl = [...hl, ...(ph.hl || [])]; } } catch (er) { } }
+    else pvaStop(); // zurück auf der eigenen Seite: beim nächsten Hinüberziehen neu
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
     const mark = (obj, cls) => { if (!obj) return; for (const s2 of ['l', 'r']) { const p = findPath(eq[s2], obj); if (p) { const n = box.querySelector(`[data-pp="${pkey(s2, p)}"]`) || box.querySelector(`[data-p="${pkey(s2, p)}"]`); n?.classList.add(cls); return; } } };
-    if (res.ins) { mark(res.ins, 'hl'); mark(res.wrap, 'hlw'); mark(res.srcIns, 'hl'); }
+    if (res.ins && !res.tHl?.length) mark(res.ins, 'hl'); if (res.wrap) mark(res.wrap, 'hlw');
+    hl.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); if (!n) return; // Rechenzeichen und Term in einem gelben Kasten: „− 2x“
+      const o = n.previousElementSibling, els = [n, ...(o && o.classList.contains('rw-o') && /[+−\-·:]/.test(o.textContent) ? [o] : [])], bb = box.getBoundingClientRect(), R = els.map(x => { const tn = x.classList.contains('rw-o') && x.firstChild; if (tn && tn.nodeType === 3) { const i = tn.data.search(/\S/); if (i >= 0) { const rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1); return rg.getBoundingClientRect(); } } return x.getBoundingClientRect(); }); // beim Zeichen nur das Zeichen, nicht die Leerzeichen
+      const l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom)), f = document.createElement('span');
+      f.className = 'rw-hlb'; f.style.cssText = `left:${l - bb.left - 3}px;top:${t - bb.top - 2}px;width:${r2 - l + 6}px;height:${b2 - t + 4}px`; box.appendChild(f); });
     blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add('calc'); });
     if (pair) { const els = pair.map(k => box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`)).filter(Boolean); if (els.length) { const pre = els[0].previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[−-]/.test(pre.textContent)) els.unshift(pre); /* das Minus gehört zum Paar */ const bb = box.getBoundingClientRect(), R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
       const f = document.createElement('span'); f.className = 'rw-pair' + (pairZ ? ' z' : ''); f.style.cssText = `left:${l - bb.left - 5}px;top:${t - bb.top - 3}px;width:${r2 - l + 10}px;height:${b2 - t + 6}px`; box.appendChild(f); } }
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
   }
-  let pva = null; // Vorschau-Animation: { key, ph (0 vorher, 1 neutral, 2 fertig) }
+  let pva = null; // Vorschau-Animation: { key, ph (0 gelb auf beiden Seiten, 1 Paar, 2 Paar als 0/1, 3 fertig), t: Zeitgeber }
+  const pvaStop = () => { if (pva) pva.t.forEach(clearTimeout); pva = null; };
   /** Gleichung der Vorschau je Phase: 0 = ohne Wegheben (Paar blinkt), 1 = Paar als 0 bzw. 1, 2 = Ergebnis (bzw. zusammengerechnet) */
   function pvaPhase(res, ph) {
+    const A = res.anim;
+    if (ph === 0) { const P = pendSide(A.S0, A.paths, A.op, A.operand), eq = A.s === 'l' ? K.EQ(P.side, res.eq.r) : K.EQ(res.eq.l, P.side); return { eq, hl: P.hl.map(q => pkey(A.s, q)) }; } // erst: dieselbe Rechnung auf beiden Seiten, gelb
+    return pvaStep(res, A.cancel ? ph - 1 : ph);
+  }
+  function pvaStep(res, ph) {
     const A = res.anim, eq = res.eq, s2 = A.s, put = side => (s2 === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side)), K2 = p => pkey(s2, p);
     if (A.cancel) { // Herauskürzen: das Paar steht zusammen, ein gemeinsamer Rahmen (lavendel) zieht sich zu 0 bzw. 1 zusammen
       if (ph >= 2) return { eq };
@@ -1337,6 +1363,9 @@ function openRechenweg(o = {}) {
     if (fd.cpl) { freiCplMove(e); return; }
     e.preventDefault(); fd.ghost.style.left = (e.clientX - (fd.ox || 0)) + 'px'; fd.ghost.style.top = (e.clientY - (fd.oy || 0)) + 'px';
     const tg = dropTarget(e.clientX - (fd.ox || 0), fd.grip ? e.clientY - (fd.oy || 0) - (+fd.grip.dataset.len || 0) : e.clientY, fd.base); let res = null;
+    if (tg && !fd.chip && '+-*:'.includes(fop) && tg.s === fd.side) { // noch auf der eigenen Seite: dort steht die Rechnung schon gelb neben dem Teil
+      try { const P = pendSide(fd.base[fd.side], fd.srcKeys.map(k => splitP(k).path), fop, fd.operand); res = { own: true, eq: fd.side === 'l' ? K.EQ(P.side, fd.base.r) : K.EQ(fd.base.l, P.side), hl: P.hl.map(q => pkey(fd.side, q)) }; } catch (er) { res = null; }
+      fd.res = res; fd.tg = tg; showPrev(res, null); if (res) body.querySelector('.rw-line.act .rw-prev .lab').textContent = 'Vorschau – zieh über das „=“'; return; }
     if (tg) try { res = buildFrei(fd.base, tg, fop, fd.operand, fd.chip ? null : fd.srcKeys); } catch (er) { res = null; }
     if (res && !fd.chip && K.eqSrc(res.eq) === K.eqSrc(fd.base)) res = null;
     fd.res = res; fd.tg = tg; showPrev(res, res ? tg : null);
@@ -1354,7 +1383,7 @@ function openRechenweg(o = {}) {
     if (ok) say('Loslassen koppelt zu „' + K.toText(gNode(fd.base, ok)) + '“'); else if (tg) say('Koppeln geht nur mit Teilen derselben Seite des „=“.'); else say('');
   }
   function freiEnd() { document.removeEventListener('pointermove', freiMove); document.removeEventListener('pointerup', freiUp); document.removeEventListener('pointercancel', freiCancel);
-    const d = fd; fd = null; fprev = null; if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } if (!d) return null; d.ghost?.remove(); (d.srcEls || []).forEach(x => x.classList.remove('dragsrc')); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
+    const d = fd; fd = null; fprev = null; pvaStop(); if (!d) return null; d.ghost?.remove(); (d.srcEls || []).forEach(x => x.classList.remove('dragsrc')); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
   function freiCancel() { freiEnd(); draw(); }
   function freiUp(e) {
     if (!fd || e.pointerId !== fd.id) return; const d = freiEnd(); const A = actLine();
@@ -1377,6 +1406,7 @@ function openRechenweg(o = {}) {
       openG = -1; sel = sel.length === 1 && sel[0] === h.key ? [] : [h.key]; draw(); return;
     }
     if (!d.res) { draw(); return; }
+    if (d.res.own) { draw(); say('Zum Umformen über das „=“ auf die andere Seite ziehen.'); return; }
     if (d.chip) { draft = d.res.eq; gReset(); draw(); say('Noch eine Stelle? Sonst mit „Übernehmen“ in den Rechenweg.'); return; }
     const note = opNoteFree(fop, d.operand, d.side, d.tg); snap(); fReset(); lastMove = d.h && d.h.gi != null ? { gi: d.h.gi, to: d.tg.s } : null; addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen');
   }
