@@ -771,6 +771,11 @@ const RW_CSS = `
 .rw-kb.pad .rw-k.w2 { grid-column: span 2; }
 .rw-kb.pad .rw-kq { font-size: 15px; }
 .rw-prev .rw-n.calc { animation: rwcalc .42s ease-in-out 2; border-radius: 6px; }
+.rw-prev .rw-eqn { position: relative; z-index: 0; }
+.rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair .5s ease-in-out 2; }
+@keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
+.rw-pair.z { animation: rwpairz .6s ease-in forwards; }
+@keyframes rwpairz { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.45); } }
 .rw-prev .rw-n.pz { animation: rwpz .55s ease-out forwards; border-radius: 6px; }
 @keyframes rwpz { 0% { background: rgba(253, 230, 138, .9); } 70% { opacity: 1; } 100% { opacity: .15; transform: scale(.6); } }
 .rw-ltools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px -4px 0; padding: 8px 4px 2px; border-top: 1px dashed var(--rline); min-height: 52px; }
@@ -1244,30 +1249,40 @@ function openRechenweg(o = {}) {
     stage?.querySelectorAll('.rw-slot').forEach(x => x.remove()); stage?.querySelectorAll('.rw-n.scope').forEach(x => x.classList.remove('scope'));
     const box = pv.querySelector('.rw-eqn'), lab = pv.querySelector('.lab');
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
-    pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [];
+    pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [], pair = null, pairZ = false;
     // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
     if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 850); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 1450); }
-      try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink; } } catch (er) { } }
+      try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink || []; pair = ph.pair || null; pairZ = !!ph.z; } } catch (er) { } }
+    else if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } // zurück auf der eigenen Seite: beim nächsten Hinüberziehen neu
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
     const mark = (obj, cls) => { if (!obj) return; for (const s2 of ['l', 'r']) { const p = findPath(eq[s2], obj); if (p) { const n = box.querySelector(`[data-pp="${pkey(s2, p)}"]`) || box.querySelector(`[data-p="${pkey(s2, p)}"]`); n?.classList.add(cls); return; } } };
     if (res.ins) { mark(res.ins, 'hl'); mark(res.wrap, 'hlw'); mark(res.srcIns, 'hl'); }
-    blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add(pva && pva.ph === 1 ? 'pz' : 'calc'); });
+    blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add('calc'); });
+    if (pair) { const els = pair.map(k => box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`)).filter(Boolean); if (els.length) { const pre = els[0].previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[−-]/.test(pre.textContent)) els.unshift(pre); /* das Minus gehört zum Paar */ const bb = box.getBoundingClientRect(), R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
+      const f = document.createElement('span'); f.className = 'rw-pair' + (pairZ ? ' z' : ''); f.style.cssText = `left:${l - bb.left - 5}px;top:${t - bb.top - 3}px;width:${r2 - l + 10}px;height:${b2 - t + 6}px`; box.appendChild(f); } }
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
   }
   let pva = null; // Vorschau-Animation: { key, ph (0 vorher, 1 neutral, 2 fertig) }
   /** Gleichung der Vorschau je Phase: 0 = ohne Wegheben (Paar blinkt), 1 = Paar als 0 bzw. 1, 2 = Ergebnis (bzw. zusammengerechnet) */
   function pvaPhase(res, ph) {
-    const A = res.anim, eq = res.eq, s2 = A.s, put = side => (s2 === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side));
-    if (A.cancel) {
-      const add = A.op === '+' || A.op === '-', t = K.clone(A.operand), S0 = A.S0;
-      if (ph >= 2) return { eq, blink: [] };
-      if (ph === 1) { let S1 = S0; const cps = A.paths.map(p => (add && S0.t === '+' ? p.slice(0, 1) : add ? [] : p)); for (const p of cps) S1 = p.length ? K.setAt(S1, p, K.N(add ? 0 : 1)) : K.N(add ? 0 : 1); return { eq: put(S1), blink: cps.map(p => pkey(s2, p)) }; }
-      const full = A.op === '+' ? K.add([...(S0.t === '+' ? S0.a : [S0]), t]) : A.op === '-' ? K.add([...(S0.t === '+' ? S0.a : [S0]), { t: 'neg', x: t }]) : A.op === '*' ? K.mul([S0, t]) : K.frac(S0, t);
-      const fe = put(full), tp = findPath(full, A.op === '-' ? full.a?.[full.a.length - 1] : t) || [], src = A.paths.map(p => (add && S0.t === '+' ? p.slice(0, 1) : A.op === ':' ? [0, ...p] : add ? [0] : p));
-      return { eq: fe, blink: [...src, tp].map(p => pkey(s2, p)) };
+    const A = res.anim, eq = res.eq, s2 = A.s, put = side => (s2 === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side)), K2 = p => pkey(s2, p);
+    if (A.cancel) { // Herauskürzen: das Paar steht zusammen, ein gemeinsamer Rahmen (lavendel) zieht sich zu 0 bzw. 1 zusammen
+      if (ph >= 2) return { eq };
+      const add = A.op === '+' || A.op === '-', t = K.clone(A.operand), S0 = A.S0, P = A.paths, one = P.length === 1 ? P[0] : null;
+      if (add) {
+        const ins = A.op === '+' ? t : { t: 'neg', x: t }, i = one && S0.t === '+' ? one[0] : null;
+        if (S0.t === '+' && i != null) { if (ph === 1) return { eq: put(K.setAt(S0, [i], K.N(0))), pair: [K2([i])], z: 1 }; const L = [...S0.a.slice(0, i + 1), ins, ...S0.a.slice(i + 1)]; return { eq: put(K.add(L)), pair: [K2([i]), K2([i + 1])] }; }
+        if (S0.t !== '+') { if (ph === 1) return { eq: put(K.N(0)), pair: [s2], z: 1 }; return { eq: put(K.add([S0, ins])), pair: [K2([0]), K2([1])] }; }
+        if (ph === 1) { let S1 = S0; P.forEach(p => { S1 = K.setAt(S1, p.slice(0, 1), K.N(0)); }); return { eq: put(S1), pair: P.map(p => K2(p.slice(0, 1))), z: 1 }; }
+        const full = K.add([...S0.a, ins]); return { eq: put(full), pair: [...P.map(p => K2(p.slice(0, 1))), K2([full.a.length - 1])] };
+      }
+      // Punktrechnung: 3x : 3 → (3 : 3)·x → 1·x; x/3 · 3 → x · 3/3 → x · 1
+      if (A.op === ':' && one) { const sub = one.length ? K.getAt(S0, one) : S0; if (ph === 1) return { eq: put(one.length ? K.setAt(S0, one, K.N(1)) : K.N(1)), pair: [K2(one)], z: 1 }; return { eq: put(one.length ? K.setAt(S0, one, K.frac(K.clone(sub), t, true)) : K.frac(S0, t, true)), pair: [K2(one)] }; }
+      if (A.op === '*' && one && S0.t === '/' && one.length === 1 && one[0] === 1) { if (ph === 1) return { eq: put(K.mul([S0.n, K.N(1)])), pair: [K2([1])], z: 1 }; return { eq: put(K.mul([S0.n, K.frac(t, S0.d)])), pair: [K2([1])] }; }
+      const full = A.op === '*' ? K.mul([S0, t]) : K.frac(S0, t); return ph === 1 ? { eq } : { eq: put(full) };
     }
-    const m = []; const f = foldC(eq[s2], [s2], m, !FREI); if (!m.length) return null; if (ph >= 2) return { eq: put(f), blink: [] }; return { eq, blink: m.map(p => p.join('.')) };
+    const m = []; const f = foldC(eq[s2], [s2], m, !FREI); if (!m.length) return null; if (ph >= 2) return { eq: put(f) }; return { eq, blink: m.map(p => p.join('.')) };
   }
   /** Zeiger für „frei“ mit gewählter Operation: ziehen (+ − · :) oder antippen (² √) */
   let fd = null;
