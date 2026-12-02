@@ -270,6 +270,7 @@ function viewLogin() {
         S.user = r.user; S.csrf = r.csrf; S.keys = r.keys;
         if (S.user.must_setup) { S.startPw = p; viewKeySetup(); return; }
         S.priv = await K.unwrapPriv(S.keys.priv_pw, key);
+        if (S.user.is_admin && !S.user.is_demo) location.hash = '#/admin'; // Admin landet nach der Anmeldung immer im Admin-Bereich
         route();
       });
     } catch (er) { $('#err').textContent = er.message; }

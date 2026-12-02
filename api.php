@@ -133,7 +133,7 @@ function ufields(array $u): array {
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen']; // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Klassen (über Prüfungen/Coaching), Prüfungen, Coaching – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
-function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, PREFS_ON, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
+function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
 function apps_aus($v): array { return array_slice(array_values(array_unique(array_filter(is_array($v) ? $v : [], fn($x) => is_string($x) && preg_match('/^[a-z0-9-]{1,40}$/', $x)))), 0, 50); }
 function user_faecher(int $id): array {
