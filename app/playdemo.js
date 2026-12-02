@@ -131,14 +131,14 @@ XP: 10
 ### Aufgabe: Jetzt ziehst du selbst
 Löse $4x - 7 = 13$. Wähle unten die Rechenart und zieh eine Kugel über das Gleichheitszeichen – Einfaches wie 13 + 7 rechnet die App nach dem Loslassen aus.
 Antwort: 5
-Rechenweg: fenster, halb
+Rechenweg: geteilt, halb
 Rechenweg-Start: 4x - 7 = 13
 XP: 10
 
 ### Aufgabe: Rechteck
 Ein Rechteck hat den Flächeninhalt 84 cm² und ist 7 cm breit. Wie lang ist es (in cm)?
 Antwort: 12
-Rechenweg: fenster, geführt
+Rechenweg: geteilt, geführt
 Rechenweg-Gesucht: a in cm
 Rechenweg-Formel: Rechteck :: A = a*b
 Tipp: Trage zuerst ein, was gegeben ist, wähle die Formel und zieh b auf die andere Seite.
