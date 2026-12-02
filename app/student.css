@@ -34,7 +34,7 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 .s-note { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60; background: #18203a; color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-weight: 600; max-width: 90vw; text-align: center; }
 /* persönlicher QR-Code: Name fest */
 .me { margin: 6px 0 4px; padding: 12px 14px; border-radius: 12px; background: #eef4ff; font-size: 19px; text-align: center; }
-@media (prefers-color-scheme: dark) { .me { background: #1d2a44; } }
+@media (prefers-color-scheme: dark) { .me { background: #1d2a44; color: #e8eeff; } }
 .screen .ic, .sbar img { border-radius: 0; }
 /* alles gelöst, noch nicht abgegeben: „Abgeben“ hervorheben */
 .sbar #sbSub.pulse { background: #2e9e5b; border-color: #7be0a4; animation: sb-pulse 1.8s ease-out infinite; }
@@ -129,7 +129,9 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
 .u-demoband span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .u-demoband button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #2b2340; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 .u-lock { max-width: 520px; margin: 16vh auto; padding: 24px; font: 17px/1.5 system-ui, sans-serif; text-align: center; }
-.u-lock-ic { font-size: 64px; line-height: 1; }
+.u-lock-ic svg { width: 64px; height: 64px; }
+.u-lock-go { color: #fff !important; }
+@media (prefers-color-scheme: dark) { .u-lock { color: #e8eeff; } .u-lock .help { color: #b8c0d8; } .u-lock-go { background: #4c7dff; } }
 .u-lock h1 { margin: 12px 0 8px; font-size: 26px; }
 .u-lock-go { display: inline-block; margin-top: 18px; padding: 14px 28px; border-radius: 12px; background: #1f6feb; color: #fff; font-weight: 600; text-decoration: none; }
 .u-demoend { max-width: 520px; margin: 18vh auto; padding: 24px; font: 16px/1.5 system-ui, sans-serif; text-align: center; }

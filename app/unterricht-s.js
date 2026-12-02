@@ -18,7 +18,7 @@ const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
 async function api(a, data = {}) {
   let r, j;
   if (LOCKED && a !== 'ut_lockcheck') { const er = new Error('Prüfung läuft'); er.status = 423; throw er; }
-  if (data.token && devId()) data = { ...data, dev: devId() };
+  if (data.token) { const d = await devId(); if (d) data = { ...data, dev: d }; }
   try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...data }), cache: 'no-store' }); }
   catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
   try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
@@ -29,12 +29,11 @@ async function api(a, data = {}) {
 /* ---------- Prüfungsmodus: Play ist gesperrt, solange das Kind eine Prüfung schreibt ----------
    Der Server sperrt (die Lehrkraft hat beim Öffnen der Prüfung die Kennungen gemeldet) und antwortet auf alles mit 423.
    DEV verbindet alle Kopplungen dieses Speichers (Safari bzw. Symbol): ist eine Klasse gesperrt, ist ganz Play gesperrt.
-   Der Merker im Gerät zeigt die Sperre auch ohne Netz sofort, bis zum Sicherheitsablauf. */
+   Der Merker im Gerät (IndexedDB) zeigt die Sperre auch ohne Netz sofort, bis zum Sicherheitsablauf. */
 let LOCKED = null, lockT = null;
-const LOCK_LS = 'probe.playlock';
-let DEV_ = null; // erst beim ersten Aufruf (DEMO steht weiter unten)
-const DEV_LS = () => DEMO ? 'probe.dev.demo' : 'probe.dev'; // Demo und echte Kopplungen nie in eine Gruppe
-const devId = () => DEV_ ?? (DEV_ = (() => { try { let d = localStorage.getItem(DEV_LS()); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(DEV_LS(), d); } return d; } catch (e) { return ''; } })());
+let DEV_ = null; // Geräte-Gruppe in IndexedDB (Store „s“); die Demo hat ihren eigenen Speicher, also auch eine eigene Gruppe
+const devId = async () => { if (DEV_ != null) return DEV_; try { const x = await getS('dev'); if (/^[0-9a-f]{32}$/.test(x?.v || '')) return (DEV_ = x.v);
+  const d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); await putS({ id: 'dev', v: d }); return (DEV_ = d); } catch (e) { return (DEV_ = ''); } };
 async function lockLink(L) { // persönlicher Prüfungslink (mit dem Klassenschlüssel verschlüsselt) → nur Adressen dieser probe-Instanz
   if (!L.enc) return '';
   try {
@@ -44,12 +43,12 @@ async function lockLink(L) { // persönlicher Prüfungslink (mit dem Klassenschl
   } catch (e) { return ''; }
 }
 async function playLocked(L) {
-  const first = !LOCKED; LOCKED = L; try { localStorage.setItem(LOCK_LS, JSON.stringify(L)); } catch (e) { }
+  const first = !LOCKED; LOCKED = L; putS({ id: 'playlock', L }).catch(() => { });
   if (!first) return; try { clearInterval(homeT); } catch (e) { }
   const was = (() => { try { return Object.keys(localStorage).some(x => x === 'probe.s.' + L.code); } catch (e) { return false; } })(); // auf diesem Gerät schon angefangen
   const link = await lockLink(L), go = link || (was ? new URL('s.html?c=' + encodeURIComponent(L.code), location.href).href : '');
   const what = [L.art, L.fach].filter(Boolean).join(' · ');
-  document.body.innerHTML = `<div class="u-lock"><div class="u-lock-ic" aria-hidden="true">🔒</div><h1>Prüfung läuft</h1>
+  document.body.innerHTML = `<div class="u-lock"><div class="u-lock-ic">${ic('lock')}</div><h1>Prüfung läuft</h1>
     <p>Du schreibst gerade eine Prüfung${what ? ` (${esc(what)})` : ''}. Play ist gesperrt, bis deine Lehrkraft die Prüfung schließt.</p>
     ${go ? `<a class="u-lock-go" href="${esc(go)}">Zur Prüfung</a>` : '<p class="help">Scanne den QR-Code für die Prüfung oder melde dich bei deiner Lehrkraft.</p>'}</div>`;
   // ab jetzt lehnt api() alles ab außer der Nachfrage, ob die Sperre noch gilt
@@ -58,17 +57,17 @@ async function playLocked(L) {
 async function lockRecheck() {
   try {
     const T = (await allK()).map(k => k.token).filter(Boolean); if (!T.length) return lockFree();
-    const r = await api('ut_lockcheck', { tokens: T, dev: devId() });
-    if (r.lock) { LOCKED = r.lock; try { localStorage.setItem(LOCK_LS, JSON.stringify(r.lock)); } catch (e) { } } else lockFree();
+    const r = await api('ut_lockcheck', { tokens: T, dev: await devId() });
+    if (r.lock) { LOCKED = r.lock; putS({ id: 'playlock', L: r.lock }).catch(() => { }); } else lockFree();
   } catch (e) { if (LOCKED && LOCKED.until * 1000 < Date.now()) lockFree(); } // ohne Netz: bis zum Sicherheitsablauf gesperrt
 }
-function lockFree() { try { localStorage.removeItem(LOCK_LS); } catch (e) { } if (LOCKED) { LOCKED = null; clearInterval(lockT); location.reload(); } }
+function lockFree() { delS('playlock').catch(() => { }); if (LOCKED) { LOCKED = null; clearInterval(lockT); location.reload(); } }
 /** beim Start: erst der Merker (sofort, auch ohne Netz), dann der Server */
 async function lockAtStart() {
-  try { const L = JSON.parse(localStorage.getItem(LOCK_LS) || 'null'); if (L && L.until * 1000 > Date.now()) await playLocked(L); else if (L) localStorage.removeItem(LOCK_LS); } catch (e) { }
+  try { const L = (await getS('playlock'))?.L; if (L && L.until * 1000 > Date.now()) await playLocked(L); else if (L) await delS('playlock'); } catch (e) { }
   try {
     const T = (await allK()).map(k => k.token).filter(Boolean);
-    const r = T.length ? await api('ut_lockcheck', { tokens: T, dev: devId() }) : { lock: null };
+    const r = T.length ? await api('ut_lockcheck', { tokens: T, dev: await devId() }) : { lock: null };
     if (r.lock) await playLocked(r.lock); else if (LOCKED) lockFree();
   } catch (e) { }
   return !!LOCKED;

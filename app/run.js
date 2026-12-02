@@ -1,6 +1,7 @@
 // probe – Durchführung (Live-Ansicht mit QR-Code) und Auswertung (Notenschlüssel, Korrektur, Veröffentlichen).
 // Namen, Antworten, Lösungsschlüssel und Bewertung werden hier im Browser der Lehrkraft entschlüsselt.
 import { qrSvg } from './qr.js';
+import { ic } from './icons.js';
 import { respState, respHtml, respSubmit } from './resp.js';
 import { protokollPdf } from './protokoll.js';
 import { dotHtml, glassesHtml, archiveExams } from './archiv.js';
@@ -27,7 +28,7 @@ export { matchRoster };
    (keine Namen); der Server sperrt Play für diese Kinder auf jedem Gerät, bis die Prüfung geschlossen wird (Sicherheitsablauf 45 min nach der Zeit).
    Je Kind kommt der persönliche Prüfungslink mit – verschlüsselt mit dem Klassenschlüssel aus „Unterricht“: Play öffnet damit „Zur Prüfung“ ohne QR-Code. */
 async function playSperre(e, k) {
-  const say = t => { const el = $('#playLock'); if (el) el.textContent = t; };
+  const say = (t, i = 'warn') => { const el = $('#playLock'); if (el) el.innerHTML = `<span class="pl-lock">${ic(i)}</span> ${X.esc(t)}`; };
   if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keinem Kurs – Play wird nicht gesperrt.');
   let R = (e.roster || []).map(r => ({ ...r }));
   try {
@@ -42,9 +43,9 @@ async function playSperre(e, k) {
     let ck = ''; try { const c = await X.api('ut_class', { id: e.class_id }); if (c.ukey_enc) ck = (await X.K.open(X.S.priv, c.ukey_enc)).k; } catch (er) { } // ohne Klassenschlüssel: Sperre ja, aber ohne „Zur Prüfung“
     const locks = await Promise.all(R.filter(r => r.sid).map(async r => ({ sid: r.sid, ...(ck && k && e.code && r.t ? { enc: await X.K.sealExamDoc(ck, { l: personalLink(e.code, r, k) }) } : {}) })));
     const r = await X.api('exam_lock', { id: e.id, locks }), ohne = R.filter(x => !x.sid).length;
-    say(`🔒 Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`
-      + (ohne ? ` ⚠ ${ohne} Namen stehen nicht in der Namensliste des Kurses und werden nicht gesperrt.` : ''));
-  } catch (er) { say('⚠ Play-Sperre: ' + er.message); }
+    say(`Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`
+      + (ohne ? ` Achtung: ${ohne} Namen stehen nicht in der Namensliste des Kurses und werden nicht gesperrt.` : ''), 'lock');
+  } catch (er) { say('Play-Sperre: ' + er.message); }
 }
 
 /* ---------- Live ---------- */
