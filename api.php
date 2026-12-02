@@ -455,6 +455,9 @@ function student_state(array $e, array $p): array {
     return ['pid' => (int)$p['id'], 'status' => $p['status'], 'exam_status' => $e['status'], 'deadline' => deadline($e, $p), 'auto' => (bool)$e['auto_abgabe'], 'now' => time()];
 }
 
+// Sitzung nur lesen: ohne Sperre der Sitzungsdatei laufen Anfragen aus mehreren Tabs (Live-Ansicht, zweiter Tab) parallel
+if (!in_array($a, ['status', 'setup_admin', 'login', 'logout', 'demo_start', 'demo_end'], true)) session_write_close();
+
 /* ---------- Anmeldung und Schlüssel ---------- */
 switch ($a) {
 case 'status': {

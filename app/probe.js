@@ -25,13 +25,17 @@ const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {
 const fmtPts = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
 
 /* ---------- Server ---------- */
-async function api(a, data = {}) {
+async function api(a, data = {}, again = false) {
   let r, j;
   try {
     r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '' }, body: JSON.stringify({ a, ...data }) });
     j = await r.json();
   } catch (e) { throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Läuft PHP?` : 'Keine Verbindung zum Server.'); }
   if (r.status === 401 && !['login', 'unlock_check', 'change_password'].includes(a)) { S.user = null; S.priv = null; boot(); throw new Error(j.error || 'Bitte anmelden'); }
+  if (r.status === 403 && !again && S.user && /Sitzung abgelaufen/.test(j.error || '')) { // in einem anderen Tab neu angemeldet: Schutzschlüssel still abgleichen
+    try { const st = await (await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'status' }) })).json();
+      if (st?.ok && st.user && st.csrf && st.user.kuerzel === S.user.kuerzel) { S.csrf = st.csrf; return api(a, data, true); } } catch (e) { }
+  }
   if (!j.ok) throw new Error(j.error || 'Fehler');
   return j;
 }
