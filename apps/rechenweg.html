@@ -823,7 +823,7 @@ const RW_CSS = `
 @keyframes rwfacf { 50% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .45); color: #0f3d3a; } }
 .rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform calc(.55s * var(--rwsp, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(.55s * var(--rwsp, 1)); white-space: nowrap; }
 .rw-stage .rw-n.calc { animation: rwcalc calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
-@keyframes rwcalc { 50% { background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
+@keyframes rwcalc { 50% { color: #2b2300; background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
 .rw-stage .rw-eqn.calcin { animation: rwcalcin calc(.45s * var(--rwsp, 1)) ease-out; }
 @keyframes rwcalcin { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
 .rw-dd { position: absolute; z-index: 30; width: 260px; max-height: 330px; overflow: auto; background: var(--rcard); color: var(--rink); border: 1px solid var(--rline); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 6px; }
@@ -832,7 +832,7 @@ const RW_CSS = `
 .rw-dlt[aria-pressed="true"] { background: var(--racc); border-color: var(--racc); color: #fff; } .rw-dd.dl .dsym::before { content: 'Δ'; }
 .rw-drop { display: inline-block; animation: rwdrop calc(.95s * var(--rwsp, 1)) cubic-bezier(.3, .7, .4, 1) both; border-radius: 5px; }
 .rw-o.rw-drop { white-space: pre; }
-@keyframes rwdrop { 0% { opacity: 0; transform: translateY(-1.7em); } 45% { opacity: 1; transform: translateY(0); background: rgba(253, 230, 138, .9); } 62% { transform: translateY(-.32em); } 78% { transform: translateY(0); } 88% { transform: translateY(-.08em); } 100% { transform: none; background: transparent; } }
+@keyframes rwdrop { 0% { opacity: 0; transform: translateY(-1.7em); } 45% { opacity: 1; transform: translateY(0); background: rgba(253, 230, 138, .9); color: #2b2300; } 62% { transform: translateY(-.32em); } 78% { transform: translateY(0); } 88% { transform: translateY(-.08em); } 100% { transform: none; background: transparent; } }
 .rw-b.no { animation: rwcalc calc(.45s * var(--rwsp, 1)) 2; }
 .rw-chip.geg.open { border-style: dashed; border-color: var(--rwarn); } .rw-chip .q { color: var(--rwarn); font-weight: 700; }
 .rw-flr { display: flex; align-items: stretch; border-bottom: 1px solid var(--rline); } .rw-flr .rw-fl { border-bottom: 0; flex: 1; min-width: 0; }
@@ -849,6 +849,8 @@ const RW_CSS = `
 .rw-prev .rw-eqn { position: relative; z-index: 0; }
 .rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(.5s * var(--rwsp, 1)) ease-in-out 2; }
 @keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
+.rw-hlb.still { animation: none; } /* beim Ziehen wird die Vorschau laufend neu gezeichnet: ohne Animation, sonst flimmert sie */
+.rw-prev .rw-hlt, .rw-prev .rw-hlt * { color: #2b2300; } /* dunkle Schrift auf Gelb bzw. Lavendel – auch im Dunkelmodus lesbar */
 .rw-hlb { position: absolute; z-index: -1; pointer-events: none; border-radius: 7px; background: #fde68a; box-shadow: 0 0 0 2px #f59e0b; animation: rwhlb calc(.35s * var(--rwsp, 1)) ease-out; }
 @keyframes rwhlb { from { opacity: 0; transform: scale(.7); } }
 .rw-pair.z { animation: rwpairz calc(.6s * var(--rwsp, 1)) ease-in forwards; }
@@ -908,7 +910,7 @@ const RW_CSS = `
 .rw-trk input { width: 22px; height: 22px; accent-color: var(--racc); }
 .rw-stage.rw-tracing .rw-stk, .rw-stage.rw-tracing .rw-gp, .rw-stage.rw-tracing .rw-ul, .rw-stage.rw-tracing .rw-unl { visibility: hidden; }
 .rw-trn { display: inline-block; border-radius: 4px; animation: rwtrn calc(.9s * var(--rwsp, 1)) ease-out both; }
-@keyframes rwtrn { 0% { opacity: 0; transform: translateY(-.6em); } 40% { opacity: 1; transform: none; background: rgba(253, 230, 138, .95); } 100% { background: rgba(253, 230, 138, .45); } }
+@keyframes rwtrn { 0% { opacity: 0; transform: translateY(-.6em); } 40% { opacity: 1; transform: none; background: rgba(253, 230, 138, .95); color: #2b2300; } 100% { background: rgba(253, 230, 138, .45); color: #2b2300; } }
 .rw-trx { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #e11d48; animation: rwtrx calc(.9s * var(--rwsp, 1)) ease-out both; }
 @keyframes rwtrx { from { text-decoration-color: transparent; } }
 .rw-trstep { font-size: 13px; color: var(--rink2); }
@@ -1407,9 +1409,9 @@ function openRechenweg(o = {}) {
     hl.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); if (!n) return; // Rechenzeichen und Term in einem gelben Kasten: „− 2x“
       const o = n.previousElementSibling, els = [n, ...(o && o.classList.contains('rw-o') && /[+−\-·:]/.test(o.textContent) ? [o] : [])], bb = box.getBoundingClientRect(), R = els.map(x => { const tn = x.classList.contains('rw-o') && x.firstChild; if (tn && tn.nodeType === 3) { const i = tn.data.search(/\S/); if (i >= 0) { const rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1); return rg.getBoundingClientRect(); } } return x.getBoundingClientRect(); }); // beim Zeichen nur das Zeichen, nicht die Leerzeichen
       const l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom)), f = document.createElement('span');
-      f.className = 'rw-hlb'; f.style.cssText = `left:${l - bb.left - 3}px;top:${t - bb.top - 2}px;width:${r2 - l + 6}px;height:${b2 - t + 4}px`; box.appendChild(f); });
+      els.forEach(x => x.classList.add('rw-hlt')); f.className = 'rw-hlb' + (fd ? ' still' : ''); f.style.cssText = `left:${l - bb.left - 3}px;top:${t - bb.top - 2}px;width:${r2 - l + 6}px;height:${b2 - t + 4}px`; box.appendChild(f); });
     blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add('calc'); });
-    if (pair) { const els = pair.map(k => box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`)).filter(Boolean); if (els.length) { const pre = els[0].previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[−-]/.test(pre.textContent)) els.unshift(pre); /* das Minus gehört zum Paar */ const bb = box.getBoundingClientRect(), R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
+    if (pair) { const els = pair.map(k => box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`)).filter(Boolean); if (els.length) { const pre = els[0].previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[−-]/.test(pre.textContent)) els.unshift(pre); /* das Minus gehört zum Paar */ els.forEach(x => x.classList.add('rw-hlt')); const bb = box.getBoundingClientRect(), R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
       const f = document.createElement('span'); f.className = 'rw-pair' + (pairZ ? ' z' : ''); f.style.cssText = `left:${l - bb.left - 5}px;top:${t - bb.top - 3}px;width:${r2 - l + 10}px;height:${b2 - t + 6}px`; box.appendChild(f); } }
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
