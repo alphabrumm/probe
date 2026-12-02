@@ -23,14 +23,14 @@ addEventListener('hashchange', stopLive);
 export { matchRoster };
 
 /* ---------- Prüfungsmodus: Play der Prüflinge sperren ----------
-   Nur dieser Browser kennt die Namen der Prüfungsliste und ihre Kennungen (sid) aus dem Modul „Klassen“. Er meldet dem Server die Kennungen
+   Nur dieser Browser kennt die Namen der Prüfungsliste und ihre Kennungen (sid) aus „Kurse“. Er meldet dem Server die Kennungen
    (keine Namen); der Server sperrt Play für diese Kinder auf jedem Gerät, bis die Prüfung geschlossen wird (Sicherheitsablauf 45 min nach der Zeit).
    Je Kind kommt der persönliche Prüfungslink mit – verschlüsselt mit dem Klassenschlüssel aus „Unterricht“: Play öffnet damit „Zur Prüfung“ ohne QR-Code. */
 async function playSperre(e, k) {
   const say = t => { const el = $('#playLock'); if (el) el.textContent = t; };
-  if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keiner Klasse – Play wird nicht gesperrt.');
+  if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keinem Kurs – Play wird nicht gesperrt.');
   const R = (e.roster || []).map(r => ({ ...r }));
-  if (!R.some(r => r.sid)) return say('Play-Sperre: Die Klassenliste stammt nicht aus dem Modul „Klassen“ – Play wird nicht gesperrt.');
+  if (!R.some(r => r.sid)) return say('Play-Sperre: Die Namensliste stammt nicht aus „Kurse“ – Play wird nicht gesperrt.');
   try {
     if (k && e.code && ensureTokens(R)) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
     let ck = ''; try { const c = await X.api('ut_class', { id: e.class_id }); if (c.ukey_enc) ck = (await X.K.open(X.S.priv, c.ukey_enc)).k; } catch (er) { } // ohne Klassenschlüssel: Sperre ja, aber ohne „Zur Prüfung“
