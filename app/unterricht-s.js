@@ -33,7 +33,8 @@ async function api(a, data = {}) {
 let LOCKED = null, lockT = null;
 const LOCK_LS = 'probe.playlock';
 let DEV_ = null; // erst beim ersten Aufruf (DEMO steht weiter unten)
-const devId = () => DEV_ ?? (DEV_ = (() => { if (DEMO) return ''; try { let d = localStorage.getItem('probe.dev'); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('probe.dev', d); } return d; } catch (e) { return ''; } })());
+const DEV_LS = () => DEMO ? 'probe.dev.demo' : 'probe.dev'; // Demo und echte Kopplungen nie in eine Gruppe
+const devId = () => DEV_ ?? (DEV_ = (() => { try { let d = localStorage.getItem(DEV_LS()); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(DEV_LS(), d); } return d; } catch (e) { return ''; } })());
 async function lockLink(L) { // persönlicher Prüfungslink (mit dem Klassenschlüssel verschlüsselt) → nur Adressen dieser probe-Instanz
   if (!L.enc) return '';
   try {
@@ -64,7 +65,6 @@ async function lockRecheck() {
 function lockFree() { try { localStorage.removeItem(LOCK_LS); } catch (e) { } if (LOCKED) { LOCKED = null; clearInterval(lockT); location.reload(); } }
 /** beim Start: erst der Merker (sofort, auch ohne Netz), dann der Server */
 async function lockAtStart() {
-  if (DEMO) return false;
   try { const L = JSON.parse(localStorage.getItem(LOCK_LS) || 'null'); if (L && L.until * 1000 > Date.now()) await playLocked(L); else if (L) localStorage.removeItem(LOCK_LS); } catch (e) { }
   try {
     const T = (await allK()).map(k => k.token).filter(Boolean);
