@@ -186,7 +186,31 @@ function ucoupling(array $in): array {
         if ($m->fetchColumn()) fail('Diese Kopplung ist jetzt im Symbol „PathFinder“ auf dem Home-Bildschirm. Öffne den Player bitte nur noch dort.', 401);
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
     if ((int)$k['revoked']) fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401);
+    $dev = (string)($in['dev'] ?? ''); // Geräte-Gruppe: alle Kopplungen eines Play-Speichers (für die Prüfungssperre über alle Klassen)
+    if (preg_match('~^[0-9a-f]{32}$~', $dev) && $dev !== (string)($k['dev'] ?? '')) { db()->prepare('UPDATE ucouplings SET dev = ? WHERE id = ?')->execute([$dev, $k['id']]); $k['dev'] = $dev; }
+    if ($L = play_lock($k)) out(['error' => 'Du schreibst gerade eine Prüfung – Play ist so lange gesperrt.', 'lock' => $L], 423);
     return $k;
+}
+/* ---------- Prüfungsmodus: Play-Sperre für Prüflinge ----------
+   Der Browser der Lehrkraft meldet beim Öffnen der Prüfung die Kennungen der Kinder aus der Prüfungsliste (keine Namen).
+   Gesperrt ist die Kennung – auf jedem Gerät, in jedem Browser – und jede andere Kopplung desselben Play-Speichers (andere Klassen).
+   Frei wird Play erst, wenn die Lehrkraft die Prüfung schließt oder beendet; Sicherheitsablauf 45 Minuten nach der Prüfungszeit. */
+const LOCK_GRACE = 45 * 60, LOCK_NODUR = 4 * 3600;
+function lock_until(array $e): int {
+    if ((int)$e['dauer'] <= 0) return (int)$e['opened'] + LOCK_NODUR; // ohne Zeitvorgabe
+    return (int)$e['opened'] + ((int)$e['dauer'] + (int)$e['verlaengert'] + (int)$e['zmax']) * 60 + LOCK_GRACE;
+}
+function play_lock(array $k): ?array {
+    $dev = (string)($k['dev'] ?? '');
+    $st = db()->prepare("SELECT l.class_id, l.enc, e.id, e.code, e.fach, e.art, e.opened, e.dauer, e.verlaengert, (SELECT COALESCE(MAX(zuschlag), 0) FROM participants WHERE exam_id = e.id) AS zmax
+        FROM exam_locks l JOIN exams e ON e.id = l.exam_id WHERE e.status = 'offen' AND e.opened IS NOT NULL AND ((l.class_id = ? AND l.sid = ?)"
+        . ($dev !== '' ? ' OR EXISTS (SELECT 1 FROM ucouplings d WHERE d.dev = ? AND d.revoked = 0 AND d.class_id = l.class_id AND d.sid = l.sid)' : '') . ') ORDER BY l.enc IS NULL');
+    $st->execute($dev !== '' ? [$k['class_id'], $k['sid'], $dev] : [$k['class_id'], $k['sid']]);
+    foreach ($st->fetchAll() as $x) {
+        $until = lock_until($x); if ($until <= time()) continue;
+        return ['exam' => (int)$x['id'], 'code' => $x['code'], 'fach' => $x['fach'], 'art' => $x['art'], 'until' => $until, 'c' => (int)$x['class_id'], 'enc' => $x['enc']];
+    }
+    return null;
 }
 function exam_meta(array $e): array {
     return ['id' => (int)$e['id'], 'schuljahr' => $e['schuljahr'], 'klasse' => $e['klasse'], 'fach_id' => $e['fach_id'] ? (int)$e['fach_id'] : null, 'fach' => $e['fach'],
@@ -1391,6 +1415,10 @@ case 'p_join': {
     $token = bin2hex(random_bytes(24));
     db()->prepare('INSERT INTO participants (exam_id, token_hash, identity_enc, joined, last_seen) VALUES (?,?,?,?,?)')->execute([$e['id'], hash('sha256', $token), $id, time(), time()]);
     $p = participant($e, $token);
+    $pl = $in['play'] ?? null; // Prüfungsmodus: Play-Kopplungen, die dieser Browser kennt, gleich mitsperren (ergänzt die Sperre der Lehrkraft)
+    if (is_array($pl)) { $q = db()->prepare('SELECT class_id, sid FROM ucouplings WHERE (token_hash = ? OR moved_hash = ?) AND revoked = 0');
+        $ins = db()->prepare("INSERT OR IGNORE INTO exam_locks (exam_id, class_id, sid, src, enc, created) VALUES (?,?,?,'geraet',NULL,?)");
+        foreach (array_slice($pl, 0, 20) as $t) { if (!is_string($t) || !preg_match('~^[0-9a-f]{48}$~', $t)) continue; $q->execute([hash('sha256', $t), hash('sha256', $t)]); foreach ($q->fetchAll() as $c) $ins->execute([$e['id'], $c['class_id'], $c['sid'], time()]); } }
     out(['token' => $token] + student_doc($e) + ['pub_key' => owner_pub($e), 'apps' => apps_cfg()] + student_state($e, $p));
 }
 case 'p_resume': {
@@ -1474,6 +1502,21 @@ case 'exam_live': {
     $st = db()->prepare('SELECT id, identity_enc, status, joined, last_seen, saved, n_saves, zuschlag, fokus, imported, answers_enc IS NOT NULL AS has_answers FROM participants WHERE exam_id = ? ORDER BY id');
     $st->execute([$e['id']]);
     out(['exam' => exam_meta($e), 'now' => time(), 'participants' => $st->fetchAll()]);
+}
+case 'exam_lock': { // Prüfungsmodus: Browser der Lehrkraft meldet die Kennungen der Prüflinge (je Kennung optional der persönliche Prüfungslink, mit dem Klassenschlüssel verschlüsselt)
+    $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $pdo = db();
+    if (!in_array($e['status'], ['offen', 'geschlossen'], true)) fail('Die Prüfung läuft nicht.', 409);
+    $cid = (int)($e['class_id'] ?? 0); if (!$cid) out(['n' => 0]);
+    $L = $in['locks'] ?? null; if (!is_array($L) || count($L) > 300) fail('Ungültige Liste');
+    $pdo->beginTransaction();
+    $pdo->prepare("DELETE FROM exam_locks WHERE exam_id = ? AND src = 'lk'")->execute([$e['id']]);
+    $ins = $pdo->prepare("INSERT OR REPLACE INTO exam_locks (exam_id, class_id, sid, src, enc, created) VALUES (?,?,?,'lk',?,?)"); $n = 0;
+    foreach ($L as $x) {
+        $sid = is_array($x) ? (string)($x['sid'] ?? '') : ''; if (!preg_match('~^[A-Za-z0-9_-]{1,40}$~', $sid)) continue;
+        $enc = isset($x['enc']) && is_string($x['enc']) && strlen($x['enc']) <= 4000 && b64ok($x['enc']) ? $x['enc'] : null;
+        $ins->execute([$e['id'], $cid, $sid, $enc, time()]); $n++;
+    }
+    $pdo->commit(); out(['n' => $n]);
 }
 case 'exam_join_open': { $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); db()->prepare('UPDATE exams SET join_open = ? WHERE id = ?')->execute([!empty($in['open']) ? 1 : 0, $e['id']]); out([]); }
 case 'exam_verlaengern': { // Zeit für alle verlängern (delta) oder zurücksetzen (set)
@@ -2232,6 +2275,16 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         'exams' => array_values(array_map(fn($x) => array_diff_key($x, ['sids' => 1]), array_filter(pp_exams((int)$k['class_id']), fn($x) => $x['sids'] === null || in_array((string)$k['sid'], $x['sids'], true)))),
         'rules' => pp_rules(), 'role' => in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)] : null;
     out(['sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+}
+case 'ut_lockcheck': { // Play: Ist eine meiner Kopplungen gerade für eine Prüfung gesperrt? (ohne Fehler, auch für den Sperrbildschirm)
+    $T = $in['tokens'] ?? null; if (!is_array($T)) fail('Ungültig'); $dev = (string)($in['dev'] ?? '');
+    $q = db()->prepare('SELECT * FROM ucouplings WHERE token_hash = ? AND revoked = 0');
+    foreach (array_slice($T, 0, 30) as $t) {
+        if (!is_string($t) || !preg_match('~^[0-9a-f]{48}$~', $t)) continue; $q->execute([hash('sha256', $t)]); $k = $q->fetch(); if (!$k) continue;
+        if (preg_match('~^[0-9a-f]{32}$~', $dev) && $dev !== (string)($k['dev'] ?? '')) { db()->prepare('UPDATE ucouplings SET dev = ? WHERE id = ?')->execute([$dev, $k['id']]); $k['dev'] = $dev; }
+        if ($L = play_lock($k)) out(['lock' => $L]);
+    }
+    out(['lock' => null]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

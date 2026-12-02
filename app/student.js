@@ -57,6 +57,17 @@ function sweep() {
     if (!running) for (const k of Object.keys(localStorage)) if (k.startsWith('pathfinder.fortschritt.')) localStorage.removeItem(k);
   } catch (e) { }
 }
+/** Prüfungsmodus: Play-Kopplungen dieses Browsers (gleiche Adresse) – der Server sperrt sie mit, solange die Prüfung offen ist */
+async function playTokens() {
+  try {
+    return await Promise.race([new Promise(ok => setTimeout(() => ok([]), 800)), new Promise(ok => {
+      const q = indexedDB.open('probe-unterricht');
+      q.onsuccess = () => { const db = q.result; if (!db.objectStoreNames.contains('k')) { db.close(); return ok([]); }
+        const g = db.transaction('k').objectStore('k').getAll(); g.onsuccess = () => { db.close(); ok((g.result || []).map(k => k.token).filter(t => /^[0-9a-f]{48}$/.test(t || ''))); }; g.onerror = () => ok([]); };
+      q.onerror = q.onblocked = () => ok([]);
+    })]);
+  } catch (e) { return []; }
+}
 class Offline extends Error { }
 async function api(a, data = {}) {
   let r, j;
@@ -114,7 +125,7 @@ function joinForm() {
     const v = personal ? personal.v : $('#v').value.trim(), n = personal ? personal.n : $('#n').value.trim();
     try {
       const rc = personal?.r || K.resultCode(), identity_enc = await K.seal(info.pub_key, personal ? { v, n, rc, t: personal.t } : { v, n, rc });
-      const r = await docOf(await api('p_join', { pin: $('#pin')?.value || '', identity_enc }));
+      const r = await docOf(await api('p_join', { pin: $('#pin')?.value || '', identity_enc, play: await playTokens() }));
       st = { k: st.k || ekey, token: r.token, pid: r.pid, rc, v, n, pub: r.pub_key, identity_enc, answers: {}, fokus: 0, doc: r.doc, deadline: r.deadline, auto: r.auto !== false };
       keep(); run(r);
     } catch (e) { $('#err').textContent = e.message; b.disabled = false; }

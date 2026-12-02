@@ -17,11 +17,61 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
 async function api(a, data = {}) {
   let r, j;
+  if (LOCKED && a !== 'ut_lockcheck') { const er = new Error('Prüfung läuft'); er.status = 423; throw er; }
+  if (data.token && devId()) data = { ...data, dev: devId() };
   try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...data }), cache: 'no-store' }); }
   catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
   try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
-  if (!j.ok) { const er = new Error(j.error || 'Fehler'); er.status = r.status; throw er; }
+  if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; throw er; }
   return j;
+}
+
+/* ---------- Prüfungsmodus: Play ist gesperrt, solange das Kind eine Prüfung schreibt ----------
+   Der Server sperrt (die Lehrkraft hat beim Öffnen der Prüfung die Kennungen gemeldet) und antwortet auf alles mit 423.
+   DEV verbindet alle Kopplungen dieses Speichers (Safari bzw. Symbol): ist eine Klasse gesperrt, ist ganz Play gesperrt.
+   Der Merker im Gerät zeigt die Sperre auch ohne Netz sofort, bis zum Sicherheitsablauf. */
+let LOCKED = null, lockT = null;
+const LOCK_LS = 'probe.playlock';
+let DEV_ = null; // erst beim ersten Aufruf (DEMO steht weiter unten)
+const devId = () => DEV_ ?? (DEV_ = (() => { if (DEMO) return ''; try { let d = localStorage.getItem('probe.dev'); if (!/^[0-9a-f]{32}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('probe.dev', d); } return d; } catch (e) { return ''; } })());
+async function lockLink(L) { // persönlicher Prüfungslink (mit dem Klassenschlüssel verschlüsselt) → nur Adressen dieser probe-Instanz
+  if (!L.enc) return '';
+  try {
+    const k = (await allK()).find(x => x.c === L.c); if (!k) return '';
+    const u = new URL((await K.openExamDoc(k.k, L.enc)).l || '', location.href);
+    return u.origin === location.origin && /\/s\.html$/.test(u.pathname) ? u.href : '';
+  } catch (e) { return ''; }
+}
+async function playLocked(L) {
+  const first = !LOCKED; LOCKED = L; try { localStorage.setItem(LOCK_LS, JSON.stringify(L)); } catch (e) { }
+  if (!first) return; try { clearInterval(homeT); } catch (e) { }
+  const was = (() => { try { return Object.keys(localStorage).some(x => x === 'probe.s.' + L.code); } catch (e) { return false; } })(); // auf diesem Gerät schon angefangen
+  const link = await lockLink(L), go = link || (was ? new URL('s.html?c=' + encodeURIComponent(L.code), location.href).href : '');
+  const what = [L.art, L.fach].filter(Boolean).join(' · ');
+  document.body.innerHTML = `<div class="u-lock"><div class="u-lock-ic" aria-hidden="true">🔒</div><h1>Prüfung läuft</h1>
+    <p>Du schreibst gerade eine Prüfung${what ? ` (${esc(what)})` : ''}. Play ist gesperrt, bis deine Lehrkraft die Prüfung schließt.</p>
+    ${go ? `<a class="u-lock-go" href="${esc(go)}">Zur Prüfung</a>` : '<p class="help">Scanne den QR-Code für die Prüfung oder melde dich bei deiner Lehrkraft.</p>'}</div>`;
+  // ab jetzt lehnt api() alles ab außer der Nachfrage, ob die Sperre noch gilt
+  lockT = setInterval(lockRecheck, 20000);
+}
+async function lockRecheck() {
+  try {
+    const T = (await allK()).map(k => k.token).filter(Boolean); if (!T.length) return lockFree();
+    const r = await api('ut_lockcheck', { tokens: T, dev: devId() });
+    if (r.lock) { LOCKED = r.lock; try { localStorage.setItem(LOCK_LS, JSON.stringify(r.lock)); } catch (e) { } } else lockFree();
+  } catch (e) { if (LOCKED && LOCKED.until * 1000 < Date.now()) lockFree(); } // ohne Netz: bis zum Sicherheitsablauf gesperrt
+}
+function lockFree() { try { localStorage.removeItem(LOCK_LS); } catch (e) { } if (LOCKED) { LOCKED = null; clearInterval(lockT); location.reload(); } }
+/** beim Start: erst der Merker (sofort, auch ohne Netz), dann der Server */
+async function lockAtStart() {
+  if (DEMO) return false;
+  try { const L = JSON.parse(localStorage.getItem(LOCK_LS) || 'null'); if (L && L.until * 1000 > Date.now()) await playLocked(L); else if (L) localStorage.removeItem(LOCK_LS); } catch (e) { }
+  try {
+    const T = (await allK()).map(k => k.token).filter(Boolean);
+    const r = T.length ? await api('ut_lockcheck', { tokens: T, dev: devId() }) : { lock: null };
+    if (r.lock) await playLocked(r.lock); else if (LOCKED) lockFree();
+  } catch (e) { }
+  return !!LOCKED;
 }
 
 /* ---------- Demo aus probe („Player für Schüler:innen ansehen“): play.html#demo=<Kopplungen> ----------
@@ -872,6 +922,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();
   else if (location.hash) history.replaceState(null, '', location.pathname);
+  if (await lockAtStart()) return;
   await prepMove();
   if (next?.c != null) { VIEW.c = next.c; history.replaceState(null, '', here()); history.pushState({ c: next.c }, '', here()); }
   else if ((await allK()).length === 1 && !isSol((await allK())[0])) { /* eine Klasse: gleich hinein */ VIEW.c = (await allK())[0].c; history.replaceState(null, '', here()); history.pushState({ c: VIEW.c }, '', here()); }

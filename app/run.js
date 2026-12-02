@@ -6,7 +6,7 @@ import { protokollPdf } from './protokoll.js';
 import { dotHtml, glassesHtml, archiveExams } from './archiv.js';
 import { showPdf } from './pdf.js';
 import { matchRoster } from './names.js';
-import { tokenFixed } from './pqr.js';
+import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
 import { openKorrektur } from './handkorr.js';
@@ -21,6 +21,24 @@ addEventListener('hashchange', stopLive);
 
 /* ---------- Namen abgleichen (Klassenliste ↔ Anmeldungen): app/names.js ---------- */
 export { matchRoster };
+
+/* ---------- Prüfungsmodus: Play der Prüflinge sperren ----------
+   Nur dieser Browser kennt die Namen der Prüfungsliste und ihre Kennungen (sid) aus dem Modul „Klassen“. Er meldet dem Server die Kennungen
+   (keine Namen); der Server sperrt Play für diese Kinder auf jedem Gerät, bis die Prüfung geschlossen wird (Sicherheitsablauf 45 min nach der Zeit).
+   Je Kind kommt der persönliche Prüfungslink mit – verschlüsselt mit dem Klassenschlüssel aus „Unterricht“: Play öffnet damit „Zur Prüfung“ ohne QR-Code. */
+async function playSperre(e, k) {
+  const say = t => { const el = $('#playLock'); if (el) el.textContent = t; };
+  if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keiner Klasse – Play wird nicht gesperrt.');
+  const R = (e.roster || []).map(r => ({ ...r }));
+  if (!R.some(r => r.sid)) return say('Play-Sperre: Die Klassenliste stammt nicht aus dem Modul „Klassen“ – Play wird nicht gesperrt.');
+  try {
+    if (k && e.code && ensureTokens(R)) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
+    let ck = ''; try { const c = await X.api('ut_class', { id: e.class_id }); if (c.ukey_enc) ck = (await X.K.open(X.S.priv, c.ukey_enc)).k; } catch (er) { } // ohne Klassenschlüssel: Sperre ja, aber ohne „Zur Prüfung“
+    const locks = await Promise.all(R.filter(r => r.sid).map(async r => ({ sid: r.sid, ...(ck && k && e.code ? { enc: await X.K.sealExamDoc(ck, { l: personalLink(e.code, r, k) }) } : {}) })));
+    const r = await X.api('exam_lock', { id: e.id, locks });
+    say(`🔒 Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`);
+  } catch (er) { say('⚠ Play-Sperre: ' + er.message); }
+}
 
 /* ---------- Live ---------- */
 export async function viewLive(e, helpers) {
@@ -40,12 +58,13 @@ export async function viewLive(e, helpers) {
       : `<div class="qrbox">${qrSvg(link, { title: 'QR-Code zur Prüfung' })}</div>`}
       <div class="stack"><div><span class="help">Code</span><div class="big">${esc(e.code)}</div></div>${e.pin_on ? `<div><span class="help">PIN</span><div class="big pin">${esc(e.pin)}</div></div>` : ''}
       <div class="help link">${esc(link)}</div><button class="btn" id="beamer">⛶ Für den Beamer</button></div></section>
-    <section class="card"><h2 id="state"></h2><div class="stat" id="stat"></div><div class="btns" id="acts"></div><p class="help" id="hint"></p></section></div>
+    <section class="card"><h2 id="state"></h2><div class="stat" id="stat"></div><div class="btns" id="acts"></div><p class="help" id="hint"></p><p class="help" id="playLock"></p></section></div>
     <section class="card" style="margin-top:16px"><div class="bar"><h2 style="margin:0">Teilnehmer</h2><span class="sp"></span><button class="btn sm" id="imp">⤒ Abgabe aus Datei</button></div><div class="scroll-x"><table class="t" id="tab"></table></div></section>`;
   $('#beamer').onclick = () => beamer(e, link);
   $('#showQr') && ($('#showQr').onclick = () => { const q = $('#qrAll'); q.hidden = !q.hidden; $('#showQr').textContent = q.hidden ? 'QR-Code vergessen? Gemeinsamen QR-Code zeigen' : 'Gemeinsamen QR-Code ausblenden'; });
   $('#imp').onclick = () => importFile(e);
   $('#ansehen').onclick = ev => { ev.stopPropagation(); X.view(e); };
+  if (['offen', 'geschlossen'].includes(e.status)) playSperre(e, k);
   let lastP = null; // Knöpfe nur neu zeichnen, wenn sie sich ändern – sonst verschwindet der Knopf alle 4 s unter dem Finger
   const setHtml = (sel, h) => { const n = $(sel); if (n && n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } };
   const draw = async () => {

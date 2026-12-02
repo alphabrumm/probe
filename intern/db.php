@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 45;
+const DB_VERSION = 46;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => ''];     // bei jeder neuen Migration erhöhen
@@ -660,5 +660,15 @@ function migrate_steps(PDO $pdo, int $v): void {
             }
         }
         $pdo->exec('PRAGMA user_version = 45');
+    }
+    if ($v < 46) { // Prüfungsmodus: Play-Sperre für Prüflinge (Kennung je Klasse; enc = persönlicher Prüfungslink, mit dem Klassenschlüssel verschlüsselt) und Geräte-Gruppe der Kopplungen
+        $pdo->exec(<<<SQL
+        CREATE TABLE exam_locks (exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+            sid TEXT NOT NULL, src TEXT NOT NULL DEFAULT 'lk', enc TEXT, created INTEGER NOT NULL, PRIMARY KEY (exam_id, class_id, sid));
+        CREATE INDEX exam_locks_sid ON exam_locks(class_id, sid);
+        ALTER TABLE ucouplings ADD COLUMN dev TEXT;
+        CREATE INDEX ucouplings_dev ON ucouplings(dev);
+        PRAGMA user_version = 46;
+        SQL);
     }
 }
