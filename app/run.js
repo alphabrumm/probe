@@ -29,14 +29,21 @@ export { matchRoster };
 async function playSperre(e, k) {
   const say = t => { const el = $('#playLock'); if (el) el.textContent = t; };
   if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keinem Kurs – Play wird nicht gesperrt.');
-  const R = (e.roster || []).map(r => ({ ...r }));
-  if (!R.some(r => r.sid)) return say('Play-Sperre: Die Namensliste stammt nicht aus „Kurse“ – Play wird nicht gesperrt.');
+  let R = (e.roster || []).map(r => ({ ...r }));
   try {
-    if (k && e.code && ensureTokens(R)) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
+    // Kennungen aus dem Kurs ergänzen: per Datei eingelesene oder ältere Listen haben keine – Zuordnung über den Namen
+    let CR = []; try { CR = (await (await import('./klassen.js')).loadClass(X, e.class_id)).roster || []; } catch (er) { }
+    const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), bySid = new Map(CR.map(r => [nk(r), r.sid]));
+    let ch = false; for (const r of R) if (!r.sid && bySid.has(nk(r))) { r.sid = bySid.get(nk(r)); ch = true; }
+    const nur = !R.length; if (nur) R = CR.map(r => ({ n: r.n, v: r.v, sid: r.sid })); // ohne Namensliste schreibt der ganze Kurs
+    if (!R.some(r => r.sid)) return say('Play-Sperre: Keiner der Namen steht in der Namensliste des Kurses – Play wird nicht gesperrt.');
+    if (!nur && k && e.code) ch = ensureTokens(R) || ch;
+    if (!nur && ch) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
     let ck = ''; try { const c = await X.api('ut_class', { id: e.class_id }); if (c.ukey_enc) ck = (await X.K.open(X.S.priv, c.ukey_enc)).k; } catch (er) { } // ohne Klassenschlüssel: Sperre ja, aber ohne „Zur Prüfung“
-    const locks = await Promise.all(R.filter(r => r.sid).map(async r => ({ sid: r.sid, ...(ck && k && e.code ? { enc: await X.K.sealExamDoc(ck, { l: personalLink(e.code, r, k) }) } : {}) })));
-    const r = await X.api('exam_lock', { id: e.id, locks });
-    say(`🔒 Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`);
+    const locks = await Promise.all(R.filter(r => r.sid).map(async r => ({ sid: r.sid, ...(ck && k && e.code && r.t ? { enc: await X.K.sealExamDoc(ck, { l: personalLink(e.code, r, k) }) } : {}) })));
+    const r = await X.api('exam_lock', { id: e.id, locks }), ohne = R.filter(x => !x.sid).length;
+    say(`🔒 Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`
+      + (ohne ? ` ⚠ ${ohne} Namen stehen nicht in der Namensliste des Kurses und werden nicht gesperrt.` : ''));
   } catch (er) { say('⚠ Play-Sperre: ' + er.message); }
 }
 
