@@ -258,6 +258,16 @@ start: Δv = 2 N*s/kg
 Ereignis: umwandlung-verfolgt
 XP: 5
 
+### App-Aufgabe: Wegheben
+Stell nach $\Delta v$ um: Wähle **:** und dann **Beide Seiten : …**, gib **m** ein. Links stehen dann m im Zähler und im Nenner – die App hebt sie weg (lavendel: m : m wird 1). Auch + b − b und √(v²) hebt sie so weg.
+\`\`\`vorlage
+führung: halb
+fach: Physik
+start: m*Δv = F*Δt
+\`\`\`
+Ereignis: weggehoben
+XP: 5
+
 ### App-Aufgabe: Beide Seiten mal 2
 Wähle **·** und dann **Beide Seiten · …**. Gib **2** ein – die 2 fällt auf beiden Seiten hinein.
 \`\`\`vorlage
@@ -331,6 +341,7 @@ const MANIFEST = {
     { name: 'einheit-umgerechnet', text: 'ein Ergebnis in eine andere Einheit umgerechnet' },
     { name: 'umwandlung-verfolgt', text: 'eine Umrechnung Schritt für Schritt verfolgt (Einheiten aufgelöst, gekürzt)' },
     { name: 'beide-seiten', text: 'auf beiden Seiten dieselbe Rechnung angewendet („Beide Seiten …“)' },
+    { name: 'weggehoben', text: 'ein Gegenpaar weggehoben (+ b − b, m im Zähler und Nenner, √(v²))' },
   ],
   regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Bedienung in allen Stufen gleich: unter jeder Zahl und Variable hängt eine Kugel an einem Stab; Kugel auf eine Kugel derselben Seite ziehen koppelt (Kopplungen bleiben über die Zeilen bestehen, bis man entkoppelt); zum Umformen zuerst die Rechenart wählen (+ − · : x² √), dann eine Kugel über das Gleichheitszeichen ziehen – mit Live-Vorschau, die Rechnung gilt für beide Seiten. Eine gekoppelte Kugel antippen bietet „Vereinfachen“ (Klammern), „Ausklammern“ (gemeinsamer Faktor; nicht eindeutig: Faktor durch Koppeln wählen) oder „Zusammenfassen“. Führung „geführt“: die App schlägt den nächsten Schritt vor (Kugel gekoppelt, Rechenart vorgewählt, beides pulsiert). Führung „halb“ (Standard): Zahlen (auch mit Einheiten) und gleichartige Terme rechnet die App nach dem Loslassen aus. Führung „frei“: nur Zahlen werden ausgerechnet; anderes fassen die Schüler zusammen und tippen das Ergebnis in ein kleines Eingabefeld, eigene Zeilen dürfen sie auch schreiben. Die App prüft jede Zeile gegen die vorige.',
   vorlagen: 'Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. „angaben: vorgegeben | symbole | zusammenstellen | frei“ – wie viel bei Gegeben/Gesucht schon dasteht: symbole = die Werte aus „gegeben“ bzw. dem Text stehen da, die Schüler wählen das Größensymbol; zusammenstellen = die Schüler wählen eine Größe (Schalter „Δ Änderung“ setzt Δ davor) und ordnen ihr einen Wert aus der Angabe zu; frei = selbst eintippen. „größen: m, t, s, x, v“ – Größen zur Auswahl (z. B. Kinematik). „umrechnen: direkt | vorschrift“ – Angaben in andere Einheiten umrechnen: direkt rechnet die App, mit Vorschrift wählen die Schüler z. B. „· 3,6“ (ohne Angabe: direkt, bei Führung frei mit Vorschrift). Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).',
