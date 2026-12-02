@@ -197,6 +197,7 @@ async function readLp(f) {
     const t = await f.text();
     d = /^\s*[{[]/.test(t) ? JSON.parse(t) : fromHtml(t);
   }
+  if (d?.form === 'papp') return PA.importMaterial(d); // Lernpfad + App (z. B. fertiger App-Lernpfad als Datei)
   if (!Array.isArray(d?.stations)) throw new Error('Keine PathFinder-Datei');
   if (!['lernpfad', 'challenge'].includes(d.form)) d.form = 'lernpfad';
   delete d.exam; return d;

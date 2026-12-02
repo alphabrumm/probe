@@ -130,6 +130,18 @@ const slim = m => { const { lernpfad, lernpfadText, ...rest } = m || {}; return 
 export function material(a, lernpfad) {
   return { form: 'papp', title: plain(lernpfad?.title) || a.name, app: { id: a.id, m: slim(a.m), html: a.html }, lernpfad: lernpfad || null, meta: lernpfad?.meta || (a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {}) };
 }
+/** Datei „Lernpfad + App“ einlesen (z. B. ein fertiger App-Lernpfad zum Herunterladen): App wird wie eine eigene App geprüft */
+export async function importMaterial(d) {
+  const html = typeof d?.app?.html === 'string' ? d.app.html : '', { m } = html ? readManifest(html) : {};
+  if (!m) throw new Error('In dieser Datei steckt keine gültige probe-App (Steckbrief fehlt).');
+  const res = await checkApp(html).catch(er => ({ ok: false, errors: [er.message] }));
+  if (!res.ok) throw new Error('Die App in dieser Datei besteht den probe-Check nicht: ' + (res.errors || []).slice(0, 2).join(' · '));
+  let lp = d.lernpfad; if (!Array.isArray(lp?.stations)) lp = await builtinLernpfad({ m }); // ohne Lernpfad: der Demo-Lernpfad der App
+  if (!Array.isArray(lp?.stations)) throw new Error('In dieser Datei steckt kein Lernpfad.');
+  if (!['lernpfad', 'challenge'].includes(lp.form)) lp.form = 'lernpfad'; delete lp.exam;
+  const id = String(d.app.id || m.name || 'app').replace(/[^\w-]/g, '').slice(0, 40) || 'app';
+  return { ...material({ id, m, html }, lp), ...(d.meta && typeof d.meta === 'object' ? { meta: d.meta } : {}) };
+}
 /** eingebauter Lernpfad der App (Steckbrief: lernpfad oder lernpfadText) als PathFinder-Dokument */
 export async function builtinLernpfad(a) {
   if (a.m?.lernpfad) return JSON.parse(JSON.stringify(a.m.lernpfad));
