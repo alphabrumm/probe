@@ -128,12 +128,15 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
 .u-demoband b { letter-spacing: .08em; text-transform: uppercase; }
 .u-demoband span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .u-demoband button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #2b2340; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-.u-lock { max-width: 520px; margin: 16vh auto; padding: 24px; font: 17px/1.5 system-ui, sans-serif; text-align: center; }
-.u-lock-ic svg { width: 64px; height: 64px; }
-.u-lock-go { color: #fff !important; }
-@media (prefers-color-scheme: dark) { .u-lock { color: #e8eeff; } .u-lock .help { color: #b8c0d8; } .u-lock-go { background: #4c7dff; } }
-.u-lock h1 { margin: 12px 0 8px; font-size: 26px; }
-.u-lock-go { display: inline-block; margin-top: 18px; padding: 14px 28px; border-radius: 12px; background: #1f6feb; color: #fff; font-weight: 600; text-decoration: none; }
+.u-lockpg { position: fixed; inset: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; background: #eef1f8; } /* eigene Fläche: hinter dem Sperrbildschirm liegt sonst das helle PathFinder-Grau */
+.u-lock { max-width: 520px; padding: 32px 28px; border-radius: 20px; background: #fff; color: #18203a; box-shadow: 0 4px 24px #0002; font: 17px/1.5 system-ui, sans-serif; text-align: center; }
+.u-lock .help { color: #556; }
+.u-lock-ic { color: #2b46b5; } .u-lock-ic svg { width: 64px; height: 64px; }
+.u-lock h1 { margin: 12px 0 8px; font-size: 26px; color: inherit; }
+.u-lock-go { display: inline-block; margin-top: 18px; padding: 14px 28px; border-radius: 12px; background: #2b46b5; color: #fff !important; font-weight: 600; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .u-lockpg { background: #0e1222; } .u-lock { background: #1d2233; color: #eef0fa; box-shadow: none; } .u-lock .help { color: #a9b0cc; } .u-lock-ic { color: #9db0ff; } .u-lock-go { background: #4c6ef5; } }
+html.ps-on .u-lockpg { background: var(--ps-bgimg), var(--ps-bg); } html.ps-on .u-lock { background: var(--ps-card); color: var(--ps-text); border-radius: var(--ps-r); font-family: var(--ps-font); }
+html.ps-on .u-lock .help { color: var(--ps-muted); } html.ps-on .u-lock-ic { color: var(--ps-acc); } html.ps-on .u-lock-go { background: var(--ps-acc); color: var(--ps-onacc) !important; border-radius: var(--ps-r); }
 .u-demoend { max-width: 520px; margin: 18vh auto; padding: 24px; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
 @media print { .u-demoband { display: none; } }
 body:has(> .u-demoband) #home { padding-bottom: 72px; }

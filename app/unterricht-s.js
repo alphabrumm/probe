@@ -48,9 +48,9 @@ async function playLocked(L) {
   const was = (() => { try { return Object.keys(localStorage).some(x => x === 'probe.s.' + L.code); } catch (e) { return false; } })(); // auf diesem Gerät schon angefangen
   const link = await lockLink(L), go = link || (was ? new URL('s.html?c=' + encodeURIComponent(L.code), location.href).href : '');
   const what = [L.art, L.fach].filter(Boolean).join(' · ');
-  document.body.innerHTML = `<div class="u-lock"><div class="u-lock-ic">${ic('lock')}</div><h1>Prüfung läuft</h1>
+  document.body.innerHTML = `<div class="u-lockpg"><div class="u-lock"><div class="u-lock-ic">${ic('lock')}</div><h1>Prüfung läuft</h1>
     <p>Du schreibst gerade eine Prüfung${what ? ` (${esc(what)})` : ''}. Play ist gesperrt, bis deine Lehrkraft die Prüfung schließt.</p>
-    ${go ? `<a class="u-lock-go" href="${esc(go)}">Zur Prüfung</a>` : '<p class="help">Scanne den QR-Code für die Prüfung oder melde dich bei deiner Lehrkraft.</p>'}</div>`;
+    ${go ? `<a class="u-lock-go" href="${esc(go)}">Zur Prüfung</a>` : '<p class="help">Scanne den QR-Code für die Prüfung oder melde dich bei deiner Lehrkraft.</p>'}</div></div>`;
   // ab jetzt lehnt api() alles ab außer der Nachfrage, ob die Sperre noch gilt
   lockT = setInterval(lockRecheck, 20000);
 }
