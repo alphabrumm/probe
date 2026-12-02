@@ -1,5 +1,8 @@
 # Hinweise für Claude
 
+- **Zweige:** gearbeitet wird nur auf `main` (alle Sitzungen; keine eigenen Arbeitszweige auf `test` oder `live` pushen).
+  `test` und `live` sind nur Spiegel: Testinstanz (coach.pandapy.de) = `git push origin main:test`, echte Seite = `git push origin main:live`.
+  Vor dem Pushen `git pull --ff-only` – arbeitet eine andere Sitzung parallel, deren Stand übernehmen, nie mit `--force` überschreiben.
 - **Prüfungsformat** (Aufgabenarten, Textformat, Bewertung) gehört PathFinder: `vendor/pathfinder/core/pftext.js`, `core/pfsplit.js`.
   Ändert sich daran etwas Relevantes, in PathFinder `node tools/doku.mjs` ausführen und dem Nutzer den aktualisierten
   Claude-Skill „probe-pruefung“ (`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) zum Speichern vorschlagen.
@@ -8,7 +11,7 @@
 - Untermodul aktualisieren: `git -C vendor/pathfinder fetch && git -C vendor/pathfinder checkout <commit>`, dann hier committen.
 - FTP-Deploy = Push `main:live`, nur auf „Go FTP“. `data/` und `config.local.php` nie ins Paket oder überschreiben.
 - Geschlossene Prüfungen nehmen keine Nachreichung übers Netz an; Schüler-Geräte bekommen nie Lösungen.
-- Testinstanz: `git push origin <zweig>:test` (eigener Ordner `FTP_DIR_TEST`, eigene Datenbank). Neue Funktionen dort zeigen lassen, bevor `live`.
+- Testinstanz: `git push origin main:test` (eigener Ordner `FTP_DIR_TEST`, eigene Datenbank). Neue Funktionen dort zeigen lassen, bevor `live`.
   Der Test-Deploy schreibt `config.deploy.php` (Programmier-Aufgaben öffnen die Test-Fassung von JPad auf GitHub Pages).
 - Programmier-Aufgaben (Typ `app`, JPad …): Protokoll und Anbindung weiterer Apps in `vendor/pathfinder/docs/APP-AUFGABEN.md`.
 - **Coaching** (`app/coaching.js`, `app/cvorlagen.js`, `c.html`): Gesprächsnotizen und Fragebögen sind besonders schützenswert – nie im Klartext an den Server, nie an eine KI, nie automatisch löschen (nur Hinweis ab 15. Juli). Übergabe nur mit Einwilligung und nur Felder mit `w: true`.
