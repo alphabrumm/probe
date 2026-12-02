@@ -876,7 +876,7 @@ function openRechenweg(o = {}) {
   const gReset = () => { groups = []; openG = -1; shiftA = null; };
   const fReset = () => { const hadDraft = !!draft; fop = null; chip = null; draft = null; usel = []; fprev = null; if (hadDraft) loadG(); };
   let pref = { zoom: 1.5, sticks: true, speed: 'normal', ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
-  const SPEEDS = { lang: 1.7, normal: 1, schnell: .5 }, spf = () => SPEEDS[pref.speed] || 1, T = ms => Math.round(ms * spf()); // Animationsgeschwindigkeit
+  const SPEEDS = { lang: 1.7, normal: 1, schnell: .5 }, spf = () => SPEEDS[pref.speed] || 1, dur = ms => Math.round(ms * spf()); // Animationsgeschwindigkeit
   const applySpeed = () => { el.style.setProperty('--rwsp', spf()); document.documentElement.style.setProperty('--rwsp', spf()); el.querySelectorAll('[data-spd]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spd === (pref.speed || 'normal')))); };
   const spdHtml = cls => `<span class="${cls}" role="group" aria-label="Geschwindigkeit der Animationen">${[['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => `<button class="rw-sp" data-spd="${k}" title="Animationen: ${t}" aria-label="Animationen ${t}" aria-pressed="${(pref.speed || 'normal') === k}">${ic(i)}</button>`).join('')}</span>`;
   const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
@@ -1262,7 +1262,7 @@ function openRechenweg(o = {}) {
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
     pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [], pair = null, pairZ = false;
     // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
-    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, T(1000)); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, T(1600)); }
+    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, dur(1000)); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, dur(1600)); }
       try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink || []; pair = ph.pair || null; pairZ = !!ph.z; } } catch (er) { } }
     else if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } // zurück auf der eigenen Seite: beim nächsten Hinüberziehen neu
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
@@ -1385,7 +1385,7 @@ function openRechenweg(o = {}) {
     const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${key}"]`); if (!g) return; const r = g.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     g.classList.add('merged');
     for (const f of from) { const c = document.createElement('div'); c.className = 'rw-mfly'; c.textContent = f.t; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;background:${f.bg}`; document.body.appendChild(c);
-      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(calc(-50% + ${cx - f.x}px), calc(-50% + ${cy - f.y}px)) scale(.4)`; c.style.opacity = '0'; })); setTimeout(() => c.remove(), T(420)); }
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(calc(-50% + ${cx - f.x}px), calc(-50% + ${cy - f.y}px)) scale(.4)`; c.style.opacity = '0'; })); setTimeout(() => c.remove(), dur(420)); }
   }
   const opNoteFree = (op, t, side, tg) => { const tx = K.toText(t, true), sym = ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + (t.t === '+' && op !== '+' && !/^\(/.test(tx) ? '(' + tx + ')' : tx); return side && tg && side !== tg.s ? '| ' + sym : sym + ' verschoben'; };
   /* ----- Pfade: „l.0.1“ → Seite und Indexliste ----- */
@@ -1456,7 +1456,7 @@ function openRechenweg(o = {}) {
     body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
   function addLine(eq, note, k, baseId, st) {
     if ((k === 'frei' || k === 'op') && manip && !noFold) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; noFold = true; try { addLine(f.eq, note, k, baseId, st); } finally { noFold = false; } const L1 = S.lines[S.lines.length - 1];
-      if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, T(1300)); } return; } }
+      if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, dur(1300)); } return; } }
     const A0 = actLine(), e0 = A0 && eqOf(A0), mv = lastMove; lastMove = null; let g1 = []; try { g1 = remapG(e0, groups, eq, mv); } catch (er) { g1 = []; }
     const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; if (g1.length) L.g = g1; groups = g1.map(g => ({ ...g })); openG = -1; shiftA = null;
     if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
@@ -1517,7 +1517,7 @@ function openRechenweg(o = {}) {
   /** lässt sich die Auswahl trivial ausrechnen (Zahlen, gleichartige Terme)? → Ergebnis oder null */
   function foldsTo(x) { const m = []; let y; try { y = foldC(x, [], m, true); } catch (e) { return null; } if (!m.length || K.toSrc(y) === K.toSrc(x)) return null; try { if (K.toSrc(normNeg(simp(y))) !== K.toSrc(y)) return null; } catch (e) { return null; } return y; } // nur, wenn danach nichts mehr zu tun bleibt (sonst Eingabefeld)
   /** eine Zeile mit „vorher“-Ansicht zeigen: die Stellen blinken gelb und lösen sich dann zum neuen Stand auf */
-  function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, T(1300)); }
+  function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, dur(1300)); }
   function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), keys = sel.slice();
     snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); }
   /* Ausmultiplizieren: 1. Faktor vor der Klammer blinkt türkis, 2. er wandert zu jedem Summanden (Zwischenzeile „2·x + 2·3“),
@@ -1543,14 +1543,14 @@ function openRechenweg(o = {}) {
       groupsN.forEach(els => { if (!els.length) return; const r = els[0].getBoundingClientRect(), c = document.createElement('div'); c.className = 'rw-ffly'; c.innerHTML = html; const cs = getComputedStyle(els[0]);
         c.style.cssText = `left:${fr.left}px;top:${fr.top}px;font:${cs.font};`; document.body.appendChild(c); els.forEach(x => { x.style.visibility = 'hidden'; });
         requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${r.left - fr.left}px, ${r.top - fr.top}px)`; }));
-        facAnim && facAnim.timers.push(setTimeout(() => { c.remove(); els.forEach(x => { x.style.visibility = ''; x.classList.add('facf'); }); }, T(600))); }); };
+        facAnim && facAnim.timers.push(setTimeout(() => { c.remove(); els.forEach(x => { x.style.visibility = ''; x.classList.add('facf'); }); }, dur(600))); }); };
     const step3 = () => { stage = 3; document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); const f = foldEq(eqD); facAnim = null; if (f) addLine(eqD, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
     snap(); sel = []; openG = -1; draw();
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); const fa = facAnim; facAnim = { timers: [], finish: () => {} }; if (stage < 2) step2(); facAnim = fa; facAnim.timers = []; step3(); if (calcShow) calcEnd(); };
     facAnim = { timers: [], finish, t0: Date.now() };
     const S0 = st(); fkeys.forEach(k => S0 && nodeEl(S0, k)?.classList.add('facf'));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, T(1300)));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, T(2700)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, dur(1300)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, dur(2700)));
   }
 
   /* ----- „geführt“: nächster Schritt als Vorschlag (Kopplung angelegt, Rechenart vorgewählt, Kugel pulsiert) ----- */
@@ -1613,7 +1613,7 @@ function openRechenweg(o = {}) {
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); facAnim = null; addLine(eqY, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
       const e2 = st()?.querySelector('.rw-eqn'); if (e2) { e2.classList.remove('calcin'); void e2.offsetWidth; e2.classList.add('calcin'); } };
     facAnim = { timers: [], finish, t0: Date.now() };
-    const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, T(ms)));
+    const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, dur(ms)));
     marks.forEach(k => st() && nodeEl(st(), k)?.classList.add('calc'));
     at(1300, () => { const S2 = st(); if (!S2) return; S2.querySelectorAll('.rw-n.calc').forEach(x => x.classList.remove('calc')); facs.forEach(k => nodeEl(S2, k)?.classList.add('facf')); });
     at(2400, () => { const S2 = st(); if (!S2) return finish(); const els = facs.map(k => nodeEl(S2, k)).filter(Boolean); if (!els.length) return finish();
@@ -1716,8 +1716,8 @@ function openRechenweg(o = {}) {
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); if (stage < 2) step2(); step3(); if (calcShow) calcEnd(); };
     facAnim = { timers: [], finish, t0: Date.now() }; draw();
     const S0 = st(), qe = S0 && nodeEl(S0, p); qe && (qe.querySelector('.rw-u') || qe).classList.add('facf');
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, T(1300)));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, T(2700)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, dur(1300)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, dur(2700)));
   }
   function openSammlung() {
     const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
