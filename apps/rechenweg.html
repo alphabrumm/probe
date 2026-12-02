@@ -851,9 +851,9 @@ const RW_CSS = `
 .rw-vg { display: contents; }
 .rw-kb.flt .rw-vars { flex-direction: column; align-items: stretch; overflow: visible; gap: 6px; } .rw-kb.flt .rw-vg { display: flex; flex-wrap: wrap; gap: 4px; } /* schwebend: Größen oben, Strich, Einheiten darunter */
 .rw-kb.flt .rw-vsep { width: auto; height: 2px; margin: 0 2px; align-self: stretch; } .rw-kb.flt .rw-in { min-height: 40px; font-size: 18px; } .rw-kb.flt .rw-pv { min-height: 0; margin: 2px; } .rw-kb.flt .rw-kq { font-size: 13px; }
-.rw-kbh { display: flex; align-items: center; gap: 8px; margin: -4px -4px 6px; padding: 2px 2px 2px 8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rw-kbh { position: relative; display: flex; align-items: center; gap: 8px; margin: -6px -4px 6px; padding: 14px 2px 2px 8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rw-kbh .q { flex: 1; min-width: 0; font-size: 13px; color: var(--rink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rw-kbh .q::before { content: ''; display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: var(--rline); vertical-align: middle; margin-right: 8px; } /* Griff */
+.rw-kbh::before { content: ''; position: absolute; top: 4px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--rline); } /* Griff: immer mittig über der Kopfzeile */
 .rw-kbh .rw-kx { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rw-kbh .rw-kx:hover { background: var(--rbg); } .rw-kb.drag .rw-kbh { cursor: grabbing; } .rw-kb.drag { animation: none; }
 .rw-k.w5 { grid-column: span 5; }
@@ -1030,7 +1030,8 @@ function openRechenweg(o = {}) {
   body.addEventListener('scroll', () => { if (kb) placeKb(); }, { passive: true });
   // schwebendes Pad am Griff (Kopfzeile) verschieben
   kbEl.addEventListener('pointerdown', e => {
-    const hd = e.target.closest('[data-kbh]'); if (!hd || e.target.closest('.rw-kx') || !kbEl.classList.contains('flt')) return;
+    const hd = e.target.closest('[data-kbh]') || (e.target === kbEl && e.clientY - kbEl.getBoundingClientRect().top < 24 ? kbEl.querySelector('[data-kbh]') : null); // ganzer oberer Rand
+    if (!hd || e.target.closest('.rw-kx') || !kbEl.classList.contains('flt')) return;
     e.preventDefault(); const er = el.getBoundingClientRect(), kr = kbEl.getBoundingClientRect(), ox = e.clientX - kr.left, oy = e.clientY - kr.top; kbEl.classList.add('drag');
     try { hd.setPointerCapture(e.pointerId); } catch (er2) { }
     const mv = ev2 => { kbPos = { x: ev2.clientX - er.left - ox, y: ev2.clientY - er.top - oy }; placeKb(); };
