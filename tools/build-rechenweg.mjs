@@ -248,6 +248,26 @@ start: v = 8 m/s
 Ereignis: einheit-umgerechnet
 XP: 5
 
+### App-Aufgabe: Umwandlung verfolgen
+Tippe die Kugel von **2 N·s/kg** an, dann **Einheit**. Schalte **Umwandlung verfolgen** ein und wähle m/s. Mit **Nächster Schritt** siehst du, wie aus N·s/kg die Einheit m/s wird: N auflösen, kürzen, fertig.
+\`\`\`vorlage
+führung: halb
+fach: Physik
+start: Δv = 2 N*s/kg
+\`\`\`
+Ereignis: umwandlung-verfolgt
+XP: 5
+
+### App-Aufgabe: Beide Seiten mal 2
+Wähle **·** und dann **Beide Seiten · …**. Gib **2** ein – die 2 fällt auf beiden Seiten hinein.
+\`\`\`vorlage
+führung: halb
+fach: Physik
+start: E/2 = m*v^2/4
+\`\`\`
+Ereignis: beide-seiten
+XP: 5
+
 ### App-Aufgabe: Eine Formel in eine andere einsetzen
 Tippe $F = m \\cdot a$ an. Tippe in der Zeile die Kugel des **a** an und dann **Ersetzen** – die App setzt $a = \\frac{\\Delta v}{\\Delta t}$ ein. So setzt du auch zwei Gleichungen gleich.
 \`\`\`vorlage
