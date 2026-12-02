@@ -376,9 +376,12 @@ async function saveLp(H, id, d) {
 }
 const blankDoc = d => !plain(d?.title) && !(d?.stations || []).some(s => plain(s.title) || (s.blocks || []).some(b => b.type !== 'text' || plain(b.html)));
 let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Editors geladen
+/** HTML einer App (Vorschau im Editor: App-Aufgaben öffnen ihre App neben dem Lernpfad) */
+const appHtmlFor = H => async id => { const C = await PA.loadApps(H), a = C.apps.find(x => x.id === id); return a ? (a.html || '') : ''; };
 /** PathFinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
+  window.probeAppHtml = appHtmlFor(H);
   let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
   if (doc?.draft === 'ki') { isDraft = true; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: 4 } }; doc = null; }
   const keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); // angemeldet bleiben, solange der Editor offen ist (z. B. beim Warten auf die KI)
@@ -485,8 +488,9 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
   E('#fxMore').onclick = () => { dl.close(); edit(d); };
   E('#go').onclick = async () => { E('#go').disabled = true;
     try {
+      if (d.form !== 'papp' && d.form !== 'jpad') await PA.bundleApps(H, d).catch(() => { }); // neue App-Aufgaben: ihre Apps mitliefern
       await api('ut_unit', { unit: u.id, op: 'docupd', doc_enc: await K.sealExamDoc(ck, d), title: plain(d.title) || u.title });
-      if (lp && E('#fxLp')?.checked) { const nd = { ...lp.doc, ...d, id: lp.doc.id, meta: lp.doc.meta || d.meta }; delete nd.srcLp; await saveLp(H, lp.id, nd); }
+      if (lp && E('#fxLp')?.checked) { const nd = { ...lp.doc, ...d, id: lp.doc.id, meta: lp.doc.meta || d.meta }; delete nd.srcLp; delete nd.apps; await saveLp(H, lp.id, nd); }
       DOCC.delete(u.id); dl.close(); toast('✓ Für die Klasse übernommen – die Kinder bekommen die neue Fassung gleich'); reload(H, P);
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
@@ -1042,6 +1046,7 @@ async function startDialog(H, P) {
         doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
         doc.srcLp = item.id; // Herkunft unter „Meine Lernpfade“ (Korrektur für die Klasse auch dort übernehmen)
         delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
+        if (doc.form !== 'papp' && doc.form !== 'jpad') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
         await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}) });
       });
       d.close(); toast('▶ Gestartet'); reload(H, P);

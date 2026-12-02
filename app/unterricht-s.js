@@ -589,14 +589,39 @@ $('#sbC').onclick = () => {
   try { localStorage.setItem(CM.key, JSON.stringify(CM.list.map(c => c.id))); } catch (e) { } drawCm();
   box.onclick = ev => { const g = ev.target.closest('[data-go]'); if (g) { PF?.goStation(g.dataset.go); box.remove(); return; } if (ev.target === box || ev.target.closest('[data-e]')) box.remove(); };
 };
-function openLp(o) {
+async function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   demoNote('pathfinder.fortschritt.' + d.id);
-  PF = startPathFinder({ player: true, doc: d, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', // Fach des Kurses: Rechenweg-Werkzeug in MINT-Fächern
-    ...(data.prog ? { progress: data.prog } : {}),
-    host: { onProgress: (sum, prog) => sink(o)({ sum, prog }), ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) } });
+  const D = { ...(clone(data) || {}) }, push = () => sink(o)(clone(D)); // D.apps: Stand der Apps, die App-Aufgaben neben dem Lernpfad öffnen
+  const host = { onProgress: (sum, prog) => { D.sum = sum; D.prog = prog; push(); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) };
+  let plugins = [];
+  if (d.stations?.some(st => st.blocks?.some(b => b.type === 'apptask'))) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'); plugins = [PP.pappPlugin]; Object.assign(host, sideApps(PP, d, D, push, mode)); }
+  PF = startPathFinder({ player: true, doc: d, plugins, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', // Fach des Kurses: Rechenweg-Werkzeug in MINT-Fächern
+    ...(data.prog ? { progress: data.prog } : {}), host });
   liveCheck(o);
+}
+/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard links, doc.appSide = 'rechts'), bis „Erledigt“ */
+function sideApps(PP, d, D, push, mode) {
+  const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
+  const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
+  const open = async b => {
+    const a = d.apps?.[b.app]; if (!a?.html) { alert('Diese App ist im Lernpfad nicht enthalten – bitte deiner Lehrkraft Bescheid geben.'); return; }
+    const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
+    if (S && S.id === b.app) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); S.sp?.show('app'); return; }
+    await close();
+    const A = $('#app'), right = d.appSide === 'rechts', panel = document.createElement('div'); panel.className = 'u-papp u-side';
+    panel.innerHTML = `<div class="u-sidehd"><span class="u-sideic">${esc(a.icon || '')}</span><b>${esc(a.name || 'App')}</b><span class="sp"></span><button type="button" class="u-sidedone">✓ Erledigt</button></div><div class="u-sidebody"></div>`;
+    if (right) A.append(panel); else A.prepend(panel); A.classList.add('u-split');
+    const x = S = { id: b.app, panel, pend: t };
+    x.app = PP.mountApp(panel.querySelector('.u-sidebody'), { html: a.html, state: D.apps?.[b.app]?.state ?? null, readonly: mode === 'ro',
+      onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, // erst nach „load“ (sonst überschreibt der Stand die Vorlage)
+      onState: (state, summary) => { D.apps = { ...(D.apps || {}), [x.id]: { state, summary } }; push(); },
+      onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
+    const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right });
+    panel.querySelector('.u-sidedone').onclick = close;
+  };
+  return Object.assign(ah, { task: open, lpApps: null });
 }
 /** Lernpfad + App: links die App, rechts der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {

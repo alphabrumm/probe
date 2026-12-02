@@ -38,7 +38,7 @@
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
-import { pappPlugin, createAppHost } from './vendor/pathfinder/core/pfpapp.js'; // „App-Aufgabe“ für Lernpfade neben einer probe-App
+import { pappPlugin, createAppHost, mountApp } from './vendor/pathfinder/core/pfpapp.js'; // „App-Aufgabe“ für Lernpfade neben einer probe-App
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
 if (SV) document.title = 'probe · Fragebogen gestalten';
@@ -59,8 +59,29 @@ function withApps(opts) {
   window.pappEvent = n => ah.event(n); window.pappSolved = id => ah.solved(id);
   if (opts.papp) ah.link(t => parent.pappTask?.(t)); // App-Aufgabe „In der App öffnen“: die App links (im probe-Fenster) lädt die Vorlage
   if (opts.examApps) ah.examApps = opts.examApps; // Prüfung: Apps mit Prüfungsmodus für App-Aufgaben
+  if (!opts.papp && opts.kiApps) { // normaler Lernpfad: App-Aufgaben mit eigener App – in der Vorschau öffnet sich die App neben dem Lernpfad
+    ah.lpApps = opts.kiApps.filter(a => a.id !== 'jpad' && a.ready !== false);
+    let api = null; const att = ah.attach; ah.attach = a => { api = a; att(a); };
+    ah.task = b => b.app ? sideApp(b, api, ah) : api?.toast('Diese App-Aufgabe hat noch keine App (⚙ → App).');
+  }
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
+/** Vorschau: App einer App-Aufgabe als Fenster neben dem Lernpfad (Seite wie im Lernpfad eingestellt), bis „Erledigt“ */
+let SIDE = null;
+async function sideApp(b, api, ah) {
+  const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
+  if (SIDE && SIDE.id === b.app) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
+  SIDE?.close();
+  let html = ''; try { html = await parent.probeAppHtml?.(b.app); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
+  const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide === 'rechts', el = document.createElement('div');
+  el.style.cssText = `position:fixed;top:0;bottom:0;${right ? 'right' : 'left'}:0;width:min(50vw,760px);z-index:9000;background:#fff;display:flex;flex-direction:column;box-shadow:0 0 24px rgba(0,0,0,.25)`;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">Vorschau</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
+  document.body.appendChild(el);
+  const x = SIDE = { id: b.app, pend: t };
+  x.app = mountApp(el.lastElementChild, { html, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
+  x.close = () => { x.app.destroy(); el.remove(); if (SIDE === x) SIDE = null; };
+  el.querySelector('button').onclick = x.close;
+}
 window.dispatchEvent(new Event('probe-editor-ready'));
 parent.postMessage({ probeEditor: 'ready' }, location.origin);
 </script>

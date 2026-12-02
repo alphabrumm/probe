@@ -24,7 +24,8 @@ const CSS = `
 .pr-noapp > .pr-div, .pr-nolp > .pr-div { flex-basis: 40px; }
 .pr-noapp .pr-grip, .pr-noapp .pr-btns, .pr-nolp .pr-grip, .pr-nolp .pr-btns { display: none; }
 .pr-noapp .pr-tab-app, .pr-nolp .pr-tab-lp { display: block; }
-.pr-noapp > :first-child, .pr-nolp > :last-child { visibility: hidden; overflow: hidden; }
+.pr-noapp > .pr-app, .pr-nolp > .pr-card { visibility: hidden; overflow: hidden; }
+.pr-split.pr-right > .pr-card { margin: 8px 0 8px 8px; } .pr-split.pr-right.pr-noapp > .pr-card { margin-right: 8px; }
 .pr-cover { position: fixed; inset: 0; z-index: 9999; cursor: col-resize; touch-action: none; }
 .pr-cover.v { cursor: row-resize; }
 .pr-cover.snap { background: rgba(59, 99, 196, .08); }
@@ -38,14 +39,15 @@ const get = k => { try { return localStorage.getItem(k); } catch (e) { return nu
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
 /** wrap: Flex-Container, left: App-Bereich, right: Lernpfad-Bereich → { show(side), hide(side), station(info), destroy() } */
-export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'App' } = {}) {
+export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'App', appRight = false } = {}) { // appRight: App rechts vom Lernpfad (left bleibt der App-Bereich)
   if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
   const div = document.createElement('div'); div.className = 'pr-div';
   div.innerHTML = `<button type="button" class="pr-tab pr-tab-app" data-sp="app" title="App wieder einblenden" aria-label="App einblenden">🧩 <span>${appName.replace(/[<&>"]/g, '')}</span> ›</button>
     <div class="pr-grip" role="separator" aria-orientation="vertical" aria-label="Breite von App und Lernpfad – ziehen oder mit den Pfeiltasten" tabindex="0"><i></i></div>
     <div class="pr-btns"><button type="button" data-sp="-app" title="App ausblenden – Lernpfad in voller Breite" aria-label="App ausblenden">‹</button><button type="button" data-sp="-lp" title="Lernpfad ausblenden – App in voller Breite" aria-label="Lernpfad ausblenden">›</button></div>
     <button type="button" class="pr-tab pr-tab-lp" data-sp="lp" title="Lernpfad wieder einblenden" aria-label="Lernpfad einblenden">‹ <span>Lernpfad</span> 📘</button>`;
-  left.after(div); wrap.classList.add('pr-split'); right.classList.add('pr-card');
+  if (appRight) { left.before(div); wrap.classList.add('pr-right'); const b = div.querySelectorAll('.pr-btns button'); b[0].textContent = '›'; b[1].textContent = '‹'; } else left.after(div);
+  wrap.classList.add('pr-split'); right.classList.add('pr-card'); left.classList.add('pr-app');
   let pct = +(get(key) || 55); if (!(pct >= 15 && pct <= 85)) pct = 55;
   let hidden = null; // null | 'app' | 'lp'
   let manual = 0;    // Zeitpunkt der letzten Handbedienung: dann ändert der Lernpfad eine Weile nichts von selbst
@@ -69,7 +71,7 @@ export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'A
     const cover = document.createElement('div'); cover.className = 'pr-cover' + (v ? ' v' : ''); document.body.appendChild(cover); grip.classList.add('on');
     let snap = null;
     const mv = ev => {
-      const pos = v ? ev.clientY - r.top : ev.clientX - r.left, size = v ? r.height : r.width;
+      let pos = v ? ev.clientY - r.top : ev.clientX - r.left; const size = v ? r.height : r.width; if (appRight) pos = size - pos; // App rechts bzw. unten: von der anderen Seite messen
       snap = pos < MIN_APP * .5 ? 'app' : size - pos < MIN_LP * .5 ? 'lp' : null; // weit an den Rand gezogen → ausblenden
       pct = Math.max(MIN_APP / size * 100, Math.min(100 - MIN_LP / size * 100, pos / size * 100)); left.style.flex = `0 0 ${pct}%`;
       cover.classList.toggle('snap', !!snap);
@@ -78,7 +80,7 @@ export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'A
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
   grip.addEventListener('dblclick', () => { pct = 55; put(key, '55'); apply(); });
-  grip.addEventListener('keydown', e => { const d = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key]; if (!d) return; e.preventDefault(); pct = Math.max(20, Math.min(80, pct + d)); put(key, pct.toFixed(1)); manual = Date.now(); apply(); });
+  grip.addEventListener('keydown', e => { const d = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key]; if (!d) return; e.preventDefault(); pct = Math.max(20, Math.min(80, pct + (appRight ? -d : d))); put(key, pct.toFixed(1)); manual = Date.now(); apply(); });
   div.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; const s = b.dataset.sp; set(s === '-app' ? 'app' : s === '-lp' ? 'lp' : null, true); });
   return {
     show(side = 'app') { return (side === 'app' && hidden === 'app') || (side === 'lp' && hidden === 'lp') ? set(null) : false; },
@@ -91,6 +93,6 @@ export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'A
       if (info.app === 'ein' || info.hasApp) return set(null);
       return false;
     },
-    destroy() { ro?.disconnect(); div.remove(); right.classList.remove('pr-card'); wrap.classList.remove('pr-split', 'pr-vert', 'pr-noapp', 'pr-nolp'); left.style.flex = right.style.flex = ''; },
+    destroy() { ro?.disconnect(); div.remove(); right.classList.remove('pr-card'); left.classList.remove('pr-app'); wrap.classList.remove('pr-split', 'pr-vert', 'pr-noapp', 'pr-nolp', 'pr-right'); left.style.flex = right.style.flex = ''; },
   };
 }

@@ -130,6 +130,15 @@ const slim = m => { const { lernpfad, lernpfadText, ...rest } = m || {}; return 
 export function material(a, lernpfad) {
   return { form: 'papp', title: plain(lernpfad?.title) || a.name, app: { id: a.id, m: slim(a.m), html: a.html }, lernpfad: lernpfad || null, meta: lernpfad?.meta || (a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {}) };
 }
+/** normaler Lernpfad/Challenge: Apps, die App-Aufgaben öffnen (b.app), für die Schüler mit einpacken → doc.apps; fehlende Kennungen zurückgeben */
+export async function bundleApps(H, doc) {
+  const ids = [...new Set((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.app).map(b => String(b.app)))];
+  if (!ids.length) { delete doc.apps; return []; }
+  const C = await loadApps(H), out = {}, miss = [];
+  for (const id of ids) { const a = C.apps.find(x => x.id === id && x.html); if (!a) { if (doc.apps?.[id]?.html) out[id] = doc.apps[id]; else miss.push(id); continue; }
+    out[id] = { id, name: a.name, icon: a.icon || '', m: slim(a.m), html: a.html }; }
+  doc.apps = out; return miss;
+}
 /** Datei „Lernpfad + App“ einlesen (z. B. ein fertiger App-Lernpfad zum Herunterladen): App wird wie eine eigene App geprüft */
 export async function importMaterial(d) {
   const html = typeof d?.app?.html === 'string' ? d.app.html : '', { m } = html ? readManifest(html) : {};
