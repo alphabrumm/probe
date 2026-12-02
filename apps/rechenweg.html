@@ -121,6 +121,8 @@
   .seg { display: inline-flex; border-radius: 999px; background: rgba(255,255,255,.16); padding: 3px; }
   .seg button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: #fff; color: #312e81; }
+  .seg.spd button { padding: 0 9px; display: inline-flex; align-items: center; } .seg.spd svg { width: 22px; height: 22px; }
+  .hb.ico { padding: 4px; width: 44px; justify-content: center; } .hb.ico svg { width: 22px; height: 22px; }
   .hb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
   @media (max-width: 520px) { .hb span { display: none; } }
   #ziele { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -663,7 +665,10 @@ const P = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
   split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
-  check: '<path d="m5 12 5 5 9-10"/>', unlink: '<rect x="2" y="14.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 7 17)"/><rect x="12" y="4.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 17 7)"/><path d="M9.8 9.8 8.3 8.3M14.2 14.2l1.5 1.5"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>',
+  runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>',
+  hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', unlink: '<rect x="2" y="14.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 7 17)"/><rect x="12" y="4.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 17 7)"/><path d="M9.8 9.8 8.3 8.3M14.2 14.2l1.5 1.5"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
   left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', sum: '<path d="M6 8h12M6 16h12"/><path d="m9 12 3-2v4z" fill="currentColor"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', grip: '<circle cx="9" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="17" r="1.3" fill="currentColor"/><circle cx="15" cy="17" r="1.3" fill="currentColor"/>',
   size: '<path d="M20 10v10H10M20 20 9 9"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', unit: '<path d="M4 17h16M4 17V9M8 17v-4M12 17V9M16 17v-4M20 17V9"/>',
@@ -684,6 +689,9 @@ const RW_CSS = `
 .rw-ic { width: 22px; height: 22px; flex: none; }
 .rw-hd { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; background: var(--racc); color: #fff; flex: none; touch-action: none; }
 .rw-fenster .rw-hd { cursor: move; }
+.rw-spds { display: inline-flex; gap: 2px; padding: 2px; margin-right: 6px; border-radius: 999px; background: rgba(255,255,255,.16); }
+.rw .rw-sp { width: 34px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: .75; }
+.rw .rw-sp .rw-ic { width: 20px; height: 20px; } .rw .rw-sp[aria-pressed="true"] { background: #fff; color: var(--racc); opacity: 1; }
 .rw-hd b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .rw-hb { width: 44px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rw-hb:hover { background: rgba(255,255,255,.18); }
@@ -743,7 +751,7 @@ const RW_CSS = `
 .rw-skw .gq { position: absolute; left: 0; transform: translateX(-50%); padding: 0 8px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b, 0 6px 18px rgba(0,0,0,.3); font-family: "Times New Roman", Times, serif; line-height: 1.4; white-space: nowrap; }
 .rw-skw > i { position: absolute; left: -1px; width: 2.5px; border-radius: 2px; }
 .rw-skw > b { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", Times, serif; box-shadow: 0 0 0 3px #fde68a, 0 4px 12px rgba(0,0,0,.3); }
-.rw-b.op.pulse { background: var(--racc); border-color: var(--racc); color: var(--rcard); animation: rwpulse 1.6s ease-in-out infinite; }
+.rw-b.op.pulse { background: var(--racc); border-color: var(--racc); color: var(--rcard); animation: rwpulse calc(1.6s * var(--rwsp, 1)) ease-in-out infinite; }
 @keyframes rwpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, .5); transform: scale(1); } 50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .rw-b.op.pulse { animation: none; } }
 .rw-hint { flex-basis: 100%; font-size: 13.5px; color: var(--rink2); padding: 0 2px 2px; }
@@ -752,13 +760,13 @@ const RW_CSS = `
 .rw-prev .lab { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b45309; flex: none; }
 .rw-prev .rw-eqn { flex: 1; min-width: 0; } .rw-prev .off { color: var(--rink2); font-size: 14px; }
 .rw-prev .hl { background: #fde68a; color: #1f2233; border-radius: 5px; box-shadow: 0 0 0 2px #f59e0b; } .rw-prev .hlw { box-shadow: 0 0 0 2px rgba(245, 158, 11, .55); border-radius: 6px; }
-.rw-stage .rw-u.facf { animation: rwfacf .42s ease-in-out 3; border-radius: 6px; }
-.rw-stage .rw-n.facf { animation: rwfacf .42s ease-in-out 3; border-radius: 6px; }
+.rw-stage .rw-u.facf { animation: rwfacf calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
+.rw-stage .rw-n.facf { animation: rwfacf calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
 @keyframes rwfacf { 50% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .45); color: #0f3d3a; } }
-.rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .55s; white-space: nowrap; }
-.rw-stage .rw-n.calc { animation: rwcalc .42s ease-in-out 3; border-radius: 6px; }
+.rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform calc(.55s * var(--rwsp, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(.55s * var(--rwsp, 1)); white-space: nowrap; }
+.rw-stage .rw-n.calc { animation: rwcalc calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
 @keyframes rwcalc { 50% { background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
-.rw-stage .rw-eqn.calcin { animation: rwcalcin .45s ease-out; }
+.rw-stage .rw-eqn.calcin { animation: rwcalcin calc(.45s * var(--rwsp, 1)) ease-out; }
 @keyframes rwcalcin { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
 .rw-dd { position: absolute; z-index: 30; width: 260px; max-height: 330px; overflow: auto; background: var(--rcard); color: var(--rink); border: 1px solid var(--rline); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 6px; }
 .rw-dd .dh { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); padding: 4px 8px 6px; }
@@ -770,28 +778,28 @@ const RW_CSS = `
 .rw-kb.pad .rw-k { min-height: 48px; border-radius: 14px; font-size: 19px; }
 .rw-kb.pad .rw-k.w2 { grid-column: span 2; }
 .rw-kb.pad .rw-kq { font-size: 15px; }
-.rw-prev .rw-n.calc { animation: rwcalc .42s ease-in-out 2; border-radius: 6px; }
+.rw-prev .rw-n.calc { animation: rwcalc calc(.42s * var(--rwsp, 1)) ease-in-out 2; border-radius: 6px; }
 .rw-prev .rw-eqn { position: relative; z-index: 0; }
-.rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair .5s ease-in-out 2; }
+.rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(.5s * var(--rwsp, 1)) ease-in-out 2; }
 @keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
-.rw-pair.z { animation: rwpairz .6s ease-in forwards; }
+.rw-pair.z { animation: rwpairz calc(.6s * var(--rwsp, 1)) ease-in forwards; }
 @keyframes rwpairz { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.45); } }
-.rw-prev .rw-n.pz { animation: rwpz .55s ease-out forwards; border-radius: 6px; }
+.rw-prev .rw-n.pz { animation: rwpz calc(.55s * var(--rwsp, 1)) ease-out forwards; border-radius: 6px; }
 @keyframes rwpz { 0% { background: rgba(253, 230, 138, .9); } 70% { opacity: 1; } 100% { opacity: .15; transform: scale(.6); } }
 .rw-ltools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px -4px 0; padding: 8px 4px 2px; border-top: 1px dashed var(--rline); min-height: 52px; }
 .rw-ltools .rw-hint { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--rink2); }
 .rw-ltools:empty { display: none; }
-.rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform .32s cubic-bezier(.5, 0, .3, 1), opacity .32s; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform calc(.32s * var(--rwsp, 1)) cubic-bezier(.5, 0, .3, 1), opacity calc(.32s * var(--rwsp, 1)); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .rw .rw-gp.cpl { z-index: 7; box-shadow: 0 0 0 3px #fde68a, 0 8px 18px rgba(0,0,0,.3); transition: none; }
 .rw .rw-gp.cpl-tg { transform: translate(-50%, -50%) scale(1.22); box-shadow: 0 0 0 4px #fde68a, 0 0 18px 6px rgba(253, 230, 138, .75); }
 .rw .rw-gp.cpl-no { opacity: .45; }
 .rw .rw-gp.grey { opacity: .28; filter: grayscale(1); cursor: default; }
-.rw .rw-gp.sug { animation: rwsug 1.3s ease-in-out infinite; }
+.rw .rw-gp.sug { animation: rwsug calc(1.3s * var(--rwsp, 1)) ease-in-out infinite; }
 @keyframes rwsug { 50% { box-shadow: 0 0 0 5px #fde68a, 0 0 16px 4px rgba(253, 230, 138, .8); } }
-.rw .rw-b.op.sug:not(.pulse) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb 1.3s ease-in-out infinite; }
-.rw .rw-b.sug:not(.op) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb 1.3s ease-in-out infinite; }
+.rw .rw-b.op.sug:not(.pulse) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb calc(1.3s * var(--rwsp, 1)) ease-in-out infinite; }
+.rw .rw-b.sug:not(.op) { box-shadow: 0 0 0 3px #fde68a; animation: rwsugb calc(1.3s * var(--rwsp, 1)) ease-in-out infinite; }
 @keyframes rwsugb { 50% { box-shadow: 0 0 0 5px #fde68a; } }
-.rw .rw-gp.merged { animation: rwmerge .5s cubic-bezier(.3, 1.6, .5, 1); }
+.rw .rw-gp.merged { animation: rwmerge calc(.5s * var(--rwsp, 1)) cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes rwmerge { 0% { transform: translate(-50%, -50%) scale(.3); } 60% { transform: translate(-50%, -50%) scale(1.18); box-shadow: 0 0 0 8px rgba(253, 230, 138, .7); } 100% { transform: translate(-50%, -50%) scale(1); } }
 .rw .rw-unl { position: absolute; transform: translateY(-50%); z-index: 6; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--rink); color: var(--rcard); display: inline-flex; align-items: center; gap: 6px; font: 650 14px -apple-system, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }
 .rw .rw-unl .rw-ic { width: 18px; height: 18px; }
@@ -812,7 +820,7 @@ const RW_CSS = `
 .rw-kq { font-size: 14px; color: var(--rink2); margin-bottom: 3px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .rw-kq .rw-eqn { font-size: 18px; display: inline-block; }
 .rw-in { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; min-height: 46px; padding: 4px 8px; border: 2px solid var(--racc); border-radius: 11px; background: var(--rbg); font: 20px/1.4 "Times New Roman", Times, serif; cursor: text; }
 .rw-tk { padding: 2px 2px; border-radius: 4px; min-width: 9px; text-align: center; } .rw-tk.o { padding: 2px 5px; }
-.rw-car { width: 2px; height: 26px; background: var(--racc); margin: 0 -1px; animation: rwblink 1s steps(2) infinite; } @keyframes rwblink { 50% { opacity: 0; } }
+.rw-car { width: 2px; height: 26px; background: var(--racc); margin: 0 -1px; animation: rwblink calc(1s * var(--rwsp, 1)) steps(2) infinite; } @keyframes rwblink { 50% { opacity: 0; } }
 .rw-pv { min-height: 34px; margin: 4px 2px; display: flex; align-items: center; gap: 8px; } .rw-pv .err { font-size: 13.5px; color: var(--rink2); }
 .rw-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 4px; }
 .rw-k { min-height: 44px; border-radius: 9px; border: 1.5px solid var(--rline); background: var(--rbg); font: 600 18px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 2px; }
@@ -867,7 +875,10 @@ function openRechenweg(o = {}) {
   let fop = null, chip = null, draft = null, usel = [], fprev = null, groups = [], openG = -1, shiftA = null; // groups: gekoppelte Elemente der aktuellen Zeile
   const gReset = () => { groups = []; openG = -1; shiftA = null; };
   const fReset = () => { const hadDraft = !!draft; fop = null; chip = null; draft = null; usel = []; fprev = null; if (hadDraft) loadG(); };
-  let pref = { zoom: 1.5, sticks: true, ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
+  let pref = { zoom: 1.5, sticks: true, speed: 'normal', ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
+  const SPEEDS = { lang: 1.7, normal: 1, schnell: .5 }, spf = () => SPEEDS[pref.speed] || 1, T = ms => Math.round(ms * spf()); // Animationsgeschwindigkeit
+  const applySpeed = () => { el.style.setProperty('--rwsp', spf()); document.documentElement.style.setProperty('--rwsp', spf()); el.querySelectorAll('[data-spd]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spd === (pref.speed || 'normal')))); };
+  const spdHtml = cls => `<span class="${cls}" role="group" aria-label="Geschwindigkeit der Animationen">${[['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => `<button class="rw-sp" data-spd="${k}" title="Animationen: ${t}" aria-label="Animationen ${t}" aria-pressed="${(pref.speed || 'normal') === k}">${ic(i)}</button>`).join('')}</span>`;
   const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
   const cache = new Map();
   const eqOf = L => { if (!L) return null; if (!cache.has(L.src)) { try { cache.set(L.src, K.fromSrc(L.src).eq || null); } catch (e) { cache.set(L.src, null); } } return cache.get(L.src); };
@@ -879,7 +890,7 @@ function openRechenweg(o = {}) {
   /* ----- Aufbau ----- */
   const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
   el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
-      <button class="rw-hb" data-a="view" title="Fenster oder geteilte Ansicht"></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
+      ${o.readonly ? '' : spdHtml('rw-spds')}<button class="rw-hb" data-a="view" title="Fenster oder geteilte Ansicht"></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
     <div class="rw-body"></div><div class="rw-msgw"><div class="rw-msg" hidden></div></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
     <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
   (o.mount || document.body).appendChild(el);
@@ -911,7 +922,7 @@ function openRechenweg(o = {}) {
   }
   const saveGeo = () => UI.set('geo', geo);
   UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
-  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; if (el.isConnected) draw(); } });
+  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); if (el.isConnected) draw(); } });
   const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); } }; addEventListener('resize', onResize);
   function setMini(on) {
     if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
@@ -922,7 +933,7 @@ function openRechenweg(o = {}) {
   let dragW = null;
   el.addEventListener('pointerdown', e => {
     const hd = e.target.closest('.rw-hd'), rs = e.target.closest('[data-rs]'), dv = e.target.closest('[data-div]');
-    if (e.target.closest('.rw-hb')) return;
+    if (e.target.closest('.rw-hb, .rw-sp')) return;
     if (view === 'fenster' && (hd || rs)) { const b = el.getBoundingClientRect(); dragW = { k: rs ? 'rs' : 'mv', sx: e.clientX, sy: e.clientY, x: b.left, y: b.top, w: b.width, h: b.height }; }
     else if (view === 'geteilt' && dv) dragW = { k: 'dv' };
     if (dragW) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } }
@@ -1251,7 +1262,7 @@ function openRechenweg(o = {}) {
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
     pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [], pair = null, pairZ = false;
     // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
-    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 850); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, 1450); }
+    if (res.anim) { const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; if (!pva || pva.key !== key) { clearTimeout(pva?.t1); clearTimeout(pva?.t2); pva = { key, ph: 0 }; pva.t1 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 1; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, T(1000)); pva.t2 = setTimeout(() => { if (pva && pva.key === key) { pva.ph = 2; if (fd && fd.res) showPrev(fd.res, fd.tg); } }, T(1600)); }
       try { const ph = pvaPhase(res, pva.ph); if (ph) { eq = ph.eq; blink = ph.blink || []; pair = ph.pair || null; pairZ = !!ph.z; } } catch (er) { } }
     else if (pva) { clearTimeout(pva.t1); clearTimeout(pva.t2); pva = null; } // zurück auf der eigenen Seite: beim nächsten Hinüberziehen neu
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
@@ -1374,7 +1385,7 @@ function openRechenweg(o = {}) {
     const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${key}"]`); if (!g) return; const r = g.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     g.classList.add('merged');
     for (const f of from) { const c = document.createElement('div'); c.className = 'rw-mfly'; c.textContent = f.t; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;background:${f.bg}`; document.body.appendChild(c);
-      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(calc(-50% + ${cx - f.x}px), calc(-50% + ${cy - f.y}px)) scale(.4)`; c.style.opacity = '0'; })); setTimeout(() => c.remove(), 420); }
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(calc(-50% + ${cx - f.x}px), calc(-50% + ${cy - f.y}px)) scale(.4)`; c.style.opacity = '0'; })); setTimeout(() => c.remove(), T(420)); }
   }
   const opNoteFree = (op, t, side, tg) => { const tx = K.toText(t, true), sym = ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + (t.t === '+' && op !== '+' && !/^\(/.test(tx) ? '(' + tx + ')' : tx); return side && tg && side !== tg.s ? '| ' + sym : sym + ' verschoben'; };
   /* ----- Pfade: „l.0.1“ → Seite und Indexliste ----- */
@@ -1445,7 +1456,7 @@ function openRechenweg(o = {}) {
     body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
   function addLine(eq, note, k, baseId, st) {
     if ((k === 'frei' || k === 'op') && manip && !noFold) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; noFold = true; try { addLine(f.eq, note, k, baseId, st); } finally { noFold = false; } const L1 = S.lines[S.lines.length - 1];
-      if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); } return; } }
+      if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, T(1300)); } return; } }
     const A0 = actLine(), e0 = A0 && eqOf(A0), mv = lastMove; lastMove = null; let g1 = []; try { g1 = remapG(e0, groups, eq, mv); } catch (er) { g1 = []; }
     const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; if (g1.length) L.g = g1; groups = g1.map(g => ({ ...g })); openG = -1; shiftA = null;
     if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
@@ -1506,7 +1517,7 @@ function openRechenweg(o = {}) {
   /** lässt sich die Auswahl trivial ausrechnen (Zahlen, gleichartige Terme)? → Ergebnis oder null */
   function foldsTo(x) { const m = []; let y; try { y = foldC(x, [], m, true); } catch (e) { return null; } if (!m.length || K.toSrc(y) === K.toSrc(x)) return null; try { if (K.toSrc(normNeg(simp(y))) !== K.toSrc(y)) return null; } catch (e) { return null; } return y; } // nur, wenn danach nichts mehr zu tun bleibt (sonst Eingabefeld)
   /** eine Zeile mit „vorher“-Ansicht zeigen: die Stellen blinken gelb und lösen sich dann zum neuen Stand auf */
-  function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); }
+  function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, T(1300)); }
   function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), keys = sel.slice();
     snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); }
   /* Ausmultiplizieren: 1. Faktor vor der Klammer blinkt türkis, 2. er wandert zu jedem Summanden (Zwischenzeile „2·x + 2·3“),
@@ -1532,14 +1543,14 @@ function openRechenweg(o = {}) {
       groupsN.forEach(els => { if (!els.length) return; const r = els[0].getBoundingClientRect(), c = document.createElement('div'); c.className = 'rw-ffly'; c.innerHTML = html; const cs = getComputedStyle(els[0]);
         c.style.cssText = `left:${fr.left}px;top:${fr.top}px;font:${cs.font};`; document.body.appendChild(c); els.forEach(x => { x.style.visibility = 'hidden'; });
         requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${r.left - fr.left}px, ${r.top - fr.top}px)`; }));
-        facAnim && facAnim.timers.push(setTimeout(() => { c.remove(); els.forEach(x => { x.style.visibility = ''; x.classList.add('facf'); }); }, 600)); }); };
+        facAnim && facAnim.timers.push(setTimeout(() => { c.remove(); els.forEach(x => { x.style.visibility = ''; x.classList.add('facf'); }); }, T(600))); }); };
     const step3 = () => { stage = 3; document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); const f = foldEq(eqD); facAnim = null; if (f) addLine(eqD, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
     snap(); sel = []; openG = -1; draw();
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); const fa = facAnim; facAnim = { timers: [], finish: () => {} }; if (stage < 2) step2(); facAnim = fa; facAnim.timers = []; step3(); if (calcShow) calcEnd(); };
     facAnim = { timers: [], finish, t0: Date.now() };
     const S0 = st(); fkeys.forEach(k => S0 && nodeEl(S0, k)?.classList.add('facf'));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, 1300));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, 2700));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, T(1300)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, T(2700)));
   }
 
   /* ----- „geführt“: nächster Schritt als Vorschlag (Kopplung angelegt, Rechenart vorgewählt, Kugel pulsiert) ----- */
@@ -1602,7 +1613,7 @@ function openRechenweg(o = {}) {
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); facAnim = null; addLine(eqY, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
       const e2 = st()?.querySelector('.rw-eqn'); if (e2) { e2.classList.remove('calcin'); void e2.offsetWidth; e2.classList.add('calcin'); } };
     facAnim = { timers: [], finish, t0: Date.now() };
-    const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, ms));
+    const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, T(ms)));
     marks.forEach(k => st() && nodeEl(st(), k)?.classList.add('calc'));
     at(1300, () => { const S2 = st(); if (!S2) return; S2.querySelectorAll('.rw-n.calc').forEach(x => x.classList.remove('calc')); facs.forEach(k => nodeEl(S2, k)?.classList.add('facf')); });
     at(2400, () => { const S2 = st(); if (!S2) return finish(); const els = facs.map(k => nodeEl(S2, k)).filter(Boolean); if (!els.length) return finish();
@@ -1705,8 +1716,8 @@ function openRechenweg(o = {}) {
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); if (stage < 2) step2(); step3(); if (calcShow) calcEnd(); };
     facAnim = { timers: [], finish, t0: Date.now() }; draw();
     const S0 = st(), qe = S0 && nodeEl(S0, p); qe && (qe.querySelector('.rw-u') || qe).classList.add('facf');
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, 1300));
-    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, 2700));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, T(1300)));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, T(2700)));
   }
   function openSammlung() {
     const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
@@ -1855,6 +1866,7 @@ function openRechenweg(o = {}) {
   tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && fop && chip) freiDown(e, { chip: true }); });
   body.addEventListener('pointerdown', e => { const c = e.target.closest('.rw-ltools [data-chip]'); if (c && fop && chip) { e.stopPropagation(); freiDown(e, { chip: true }); } }, true);
   el.addEventListener('click', e => {
+    const spb = e.target.closest('[data-spd]'); if (spb) { pref.speed = spb.dataset.spd; savePref(); applySpeed(); return; }
     if (facAnim && !e.target.closest('.rw-pop, .rw-dd') && Date.now() - (facAnim.t0 || 0) > 300) facAnim.finish(); // jeder Klick beendet eine laufende Animation sofort
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
     if (t.closest('.rw-pop')) return;
@@ -1877,8 +1889,8 @@ function openRechenweg(o = {}) {
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
 
-  loadG(); place(); draw(); toEnd();
-  return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
+  loadG(); applySpeed(); place(); draw(); toEnd();
+  return { el, close, prefs: () => ({ ...pref }), setPrefs(p) { pref = { ...pref, ...(p || {}) }; savePref(); applySpeed(); draw(); }, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
 }
 
 /** Kurzfassung eines gespeicherten Rechenwegs (für Übersichten): Zeilen als Text mit Vermerk */
@@ -2055,7 +2067,7 @@ return { openRechenweg, summaryOf };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').trim();
-  const IC = { calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
+  const IC = { turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
   const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
   let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
@@ -2120,7 +2132,8 @@ return { openRechenweg, summaryOf };
     const g = cfgNow().guide;
     $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : 'Rechenweg') + '</h1>'
       + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
-      + '<span class="sp"></span>' + (readonly ? '' : '<button class="hb" data-reset title="Neu beginnen">' + ic('reset') + '<span>Neu beginnen</span></button>');
+      + '<span class="sp"></span>' + (readonly ? '' : '<span class="seg spd" role="group" aria-label="Geschwindigkeit der Animationen">' + [['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => '<button data-spd="' + k + '" title="Animationen: ' + t + '" aria-label="Animationen ' + t + '" aria-pressed="' + (((S.prefs || {}).speed || 'normal') === k) + '">' + ic(i) + '</button>').join('') + '</span>'
+        + '<button class="hb ico" data-reset title="Neu beginnen" aria-label="Neu beginnen">' + ic('reset') + '</button>');
   }
   function drawZiele() {
     const z = $('#ziele'); if (!T || exam || !T.pruefung) { z.hidden = true; return; }
@@ -2149,6 +2162,7 @@ return { openRechenweg, summaryOf };
       w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); }); });
   }
   $('#hd').addEventListener('click', async e => {
+    const sp = e.target.closest('[data-spd]'); if (sp && !readonly) { S.prefs = { ...(S.prefs || {}), speed: sp.dataset.spd }; if (api && api.setPrefs) api.setPrefs({ speed: sp.dataset.spd }); save(); drawHead(); return; }
     const g = e.target.closest('[data-g]'); if (g && !T && !readonly) { S.fg = g.dataset.g; mount(); save(); return; }
     if (e.target.closest('[data-reset]') && !readonly) {
       if (!(await ask('Neu beginnen?', T ? 'Dein Rechenweg zu dieser Aufgabe wird gelöscht.' : 'Das freie Blatt wird geleert.', 'Löschen'))) return;
