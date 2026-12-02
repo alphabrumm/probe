@@ -342,13 +342,19 @@ async function appAction(H, what, appId, art = 'lernpfad') {
   if (what === 'new') { // App-Lernpfad bzw. -Challenge: mit KI (Art und Fach vorgewählt) oder selbst (Gerüst aus den Ereignissen der App)
     const ch = art === 'challenge', L = String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean);
     const fach = L.find(f => C.meine.some(m => m.toLowerCase() === f.toLowerCase())) || L[0] || '';
+    const demoOk = !ch && !!(a.m?.lernpfad || a.m?.lernpfadText);
     const d = H.dialog(`${esc(a.icon || '🧩')} ${esc(a.name)}-${ch ? 'Challenge' : 'Lernpfad'}`, `<p class="help">Links läuft die App, rechts ${ch ? 'die Challenge' : 'der Lernpfad'}. <b>App-Aufgaben</b> sind gelöst, sobald die App das passende Ereignis meldet oder ihre Prüfung erfüllt ist. ${ch ? 'Eine Challenge trainiert Bekanntes in drei Schwierigkeitsstufen.' : 'Ein Lernpfad führt ein neues Thema Schritt für Schritt ein.'}</p>
       <div class="stack" style="gap:10px">
         <button class="btn pri" data-st="ki">✨ Mit KI erstellen</button><p class="help" style="margin:-4px 0 6px">Der KI-Dialog kennt die App, ihre Ereignisse und Regeln${fach ? ` – Fach „${esc(fach)}“ ist schon gewählt` : ''}.</p>
-        <button class="btn" data-st="leer">＋ Selbst bauen</button><p class="help" style="margin:-4px 0 0">Ein Gerüst mit einigen App-Aufgaben; weitere über „＋ Baustein → App-Aufgabe“.</p>
+        <button class="btn" data-st="leer">＋ Selbst bauen</button><p class="help" style="margin:-4px 0 ${demoOk ? '6px' : '0'}">Ein Gerüst mit einigen App-Aufgaben; weitere über „＋ Baustein → App-Aufgabe“.</p>
+        ${demoOk ? '<button class="btn" data-st="demo">Demo-Lernpfad übernehmen</button><p class="help" style="margin:-4px 0 0">Der kleine Lernpfad, der die App vorstellt – als eigener App-Lernpfad zum Anpassen.</p>' : ''}
       </div>`);
-    d.el.onclick = ev => {
+    d.el.onclick = async ev => {
       const st = ev.target.closest('[data-st]')?.dataset.st; if (!st) return; d.close();
+      if (st === 'demo') { let doc = null; try { doc = await PA.builtinLernpfad(a); } catch (e) { }
+        if (!doc) { toast('Diese App bringt keinen lesbaren Demo-Lernpfad mit.', 5000); return; }
+        doc.id = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); doc.form = 'lernpfad'; // eigene Kennung: Fortschritt nicht mit der Demo teilen
+        authorApp(H, null, PA.material(a, doc)); return; }
       if (st === 'ki') authorApp(H, null, PA.material(a, null), { art, ...(fach ? { fach } : {}) });
       else { const sk = skeletonDoc(a); sk.form = ch ? 'challenge' : 'lernpfad'; authorApp(H, null, PA.material(a, sk)); }
     };
