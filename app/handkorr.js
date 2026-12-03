@@ -33,12 +33,12 @@ export function openKorrektur(ctx, pid, tid) {
       <div class="hkd-pts"><label>Punkte <input id="hkp" type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal"> / ${String(t.pts).replace('.', ',')}</label>
         <div class="seg" id="hkm"><button type="button" data-m="add">Additiv</button><button type="button" data-m="sub">Subtraktiv</button></div>
         <small id="hka"></small></div>
-      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div>
+      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div><button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
         <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
-        <button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
+        
         </div></div>
     <div class="hkd-stage"><div class="hkd-main"><div class="hkd-row"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div></div><div class="hkd-zoom" role="group" aria-label="Ansicht"><button type="button" data-k="zin" title="Vergrößern" aria-label="Vergrößern">${ZI.in}</button><button type="button" data-k="zout" title="Verkleinern" aria-label="Verkleinern">${ZI.out}</button><button type="button" data-k="zfit" title="Einpassen" aria-label="Einpassen">${ZI.fit}</button><button type="button" data-k="rotr" title="Foto im Uhrzeigersinn drehen" aria-label="Foto im Uhrzeigersinn drehen">${ROTI(1)}</button></div>
-    ${t.rubric?.length || t.solution ? `<details class="hkd-info"><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}</div>`;
+    ${t.rubric?.length || t.solution ? `<details class="hkd-info"><button type="button" class="hkd-side" data-k="side" title="Erwartungshorizont auf die andere Seite" aria-label="Erwartungshorizont auf die andere Seite"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h13M17 5l3 3-3 3M17 16H4M7 13l-3 3 3 3"/></svg></button><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}</div>`;
   document.body.append(ov); document.body.classList.add('hkd-open');
   const $ = s => ov.querySelector(s), svg = $('#hkv'), im = $('.hkd-pic img');
   $('.hkd-info')?.addEventListener('toggle', () => draw());
@@ -54,7 +54,10 @@ export function openKorrektur(ctx, pid, tid) {
   function size() { // Foto eingepasst (ZOOM 1) bzw. vergrößert/verkleinert; Erwartungshorizont liegt darüber und nimmt keinen Platz weg
     const st = $('.hkd-main'), info = $('.hkd-info'), port = !!ann.w && ann.h > ann.w * 1.05, open = !!info?.open;
     $('.hkd-stage').classList.toggle('port', port);
-    st.style.left = open && port ? info.offsetWidth + 16 + 'px' : ''; // hochkant: Foto rückt neben den Erwartungshorizont
+    const right = !!X.S?.user?.prefs?.hk_rechts; $('.hkd-stage').classList.toggle('rechts', right);
+    st.style.left = open && port && !right ? info.offsetWidth + 16 + 'px' : ''; // hochkant: Foto rückt neben den Erwartungshorizont
+    st.style.right = open && port && right ? info.offsetWidth + 72 + 'px' : ''; // rechts: Ansichtsknöpfe stehen zwischen Foto und Erwartungshorizont
+    $('.hkd-zoom').style.right = open && port && right ? info.offsetWidth + 18 + 'px' : '';
     const under = open && !port ? info.offsetHeight + 8 : 0; // quer: eingepasst wird über dem Erwartungshorizont, darunter bleibt Scrollraum
     $('.hkd-row').style.paddingBottom = under ? under + 8 + 'px' : '';
     const aw = st.clientWidth - 92, ah = st.clientHeight - 16 - under;
@@ -131,6 +134,9 @@ export function openKorrektur(ctx, pid, tid) {
     if (k === 'prev' && pos > 0) return go(list[pos - 1].p.id);
     if (k === 'next' && pos < list.length - 1) return go(list[pos + 1].p.id);
     if (k === 'erase') { erase = !erase; sel = null; return draw(); }
+    if (k === 'side') { // Seite des Erwartungshorizonts (hochkant) wechseln, gilt fürs Konto
+      const P = X.S?.user?.prefs; if (!P) return; P.hk_rechts = !P.hk_rechts; draw();
+      X.api?.('set_prefs', { prefs: { hk_rechts: P.hk_rechts } }).then(r => { X.S.user.prefs = r.prefs; }, () => { }); return; }
     if (k === 'zin' || k === 'zout' || k === 'zfit') { // um die Bildmitte zoomen
       const m = $('.hkd-main'), cx = (m.scrollLeft + m.clientWidth / 2) / (m.scrollWidth || 1), cy = (m.scrollTop + m.clientHeight / 2) / (m.scrollHeight || 1);
       ZOOM = k === 'zfit' ? 1 : Math.round(Math.min(4, Math.max(0.5, k === 'zin' ? ZOOM * 1.25 : ZOOM / 1.25)) * 100) / 100;
@@ -182,7 +188,7 @@ body.hkd-open{overflow:hidden}
 .hkd-top{display:flex;align-items:center;gap:10px}.hkd-top .btn{min-width:44px;min-height:44px;font-size:20px}
 .hkd-who{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.hkd-who b{font-size:18px}.hkd-who span{color:var(--ink-2);font-size:14px}
 .hkd-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.hkd-pts{display:flex;flex-direction:column;gap:6px}.hkd-pts label{font-weight:700;display:flex;align-items:center;gap:6px;margin:0}
+.hkd-pts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.hkd-pts label{font-weight:700;display:flex;align-items:center;gap:6px;margin:0}
 .hkd-pts input{width:84px;font-size:20px;font-weight:800;text-align:center;padding:6px}.hkd-pts small{color:var(--ink-2);font-size:12px;max-width:260px}
 .hkd-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hkd .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -219,6 +225,10 @@ body.hkd-open{overflow:hidden}
 .hkd-info summary::-webkit-details-marker{display:none}.hkd-info summary{list-style:none}.hkd-info .chev{transition:transform .15s}.hkd-info[open] .chev{transform:rotate(90deg)}
 .hkd-info[open]{right:64px;max-height:min(60%,520px);overflow:auto}
 .hkd-stage.port .hkd-info{bottom:auto;top:8px}
-.hkd-stage.port .hkd-info[open]{right:auto;bottom:8px;width:min(46%,460px);max-height:none}`;
+.hkd-stage.port .hkd-info[open]{right:auto;bottom:8px;width:min(46%,460px);max-height:none}
+.hkd-side{display:none;position:absolute;top:6px;right:6px;width:40px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);cursor:pointer;align-items:center;justify-content:center;padding:0}
+.hkd-stage.port .hkd-info[open] .hkd-side{display:flex}.hkd-stage.port .hkd-info[open] summary{padding-right:46px}
+.hkd-stage.port.rechts .hkd-info{left:auto;right:64px}
+.hkd-stage.port.rechts .hkd-info[open]{left:auto;right:8px}`;
   document.head.append(st);
 }
