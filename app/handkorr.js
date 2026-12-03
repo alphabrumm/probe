@@ -2,11 +2,11 @@
 // Punktespalte rechts, Punkte additiv oder subtraktiv aus den Stempeln, ‹ › zum vorherigen/nächsten Schüler (gleiche Aufgabe).
 // Gespeichert in der (verschlüsselten) Bewertung: g.hk[pid][taskId] = Anmerkung, g.hkMode[taskId] = 'add' | 'sub',
 // die Punkte wie sonst in g.manual[pid][taskId]. Nie an eine KI.
-import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, colHtml, txtSize, rotOf, rotImage, rotateAnn } from './handview.js';
+import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, RED, annCol, colHtml, txtSize, rotOf, rotImage, rotateAnn } from './handview.js';
 const ROTI = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
 
 // ▲▼ an Stempeln: als SVG mit fester Farbe (Textzeichen erschienen in Safari weiß auf weiß)
-const ARR = d => `<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="${d > 0 ? 'M8 1.5 14.5 10.5H1.5Z' : 'M8 10.5 14.5 1.5H1.5Z'}" fill="${GREEN}"/></svg>`;
+const ARR = d => `<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="${d > 0 ? 'M8 1.5 14.5 10.5H1.5Z' : 'M8 10.5 14.5 1.5H1.5Z'}" fill="var(--hkc,${GREEN})"/></svg>`;
 let TOOL = 'stamp', STAMP = 'ok', ZOOM = 1; // bleibt beim Wechsel zum nächsten Schüler (ZOOM 1 = Foto eingepasst)
 const ZSVG = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ZI = { in: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>'), out: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/>'),
@@ -23,6 +23,7 @@ export function openKorrektur(ctx, pid, tid) {
   const mine = g.hk[pid] = g.hk[pid] || {};
   const ann = mine[tid] = mine[tid] || { w: 0, h: 0, s: [], st: [] }; ann.tx = ann.tx || [];
   if (ann.man == null && !ann.st.length && !ann.s.length && g.manual[pid]?.[tid] != null) ann.man = g.manual[pid][tid]; // schon von Hand bewertet
+  if (ann.col == null && X.S?.user?.prefs?.hk_rot && !ann.s.length && !ann.st.length && !ann.tx.length) ann.col = 'rot'; // neue Korrektur: Farbe der Lehrkraft
   let mode = g.hkMode[tid] || 'add', erase = false, hist = [], sel = null;
 
   const ov = document.createElement('div'); ov.className = 'hkd'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Korrektur');
@@ -35,14 +36,17 @@ export function openKorrektur(ctx, pid, tid) {
       <div class="hkd-pts"><label>Punkte <input id="hkp" type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal"> / ${String(t.pts).replace('.', ',')}</label>
         <div class="seg" id="hkm"><button type="button" data-m="add">Additiv</button><button type="button" data-m="sub">Subtraktiv</button></div>
 </div>
-      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div><button type="button" class="btn sm hkd-ic" data-k="erase" aria-pressed="false" title="Radierer" aria-label="Radierer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19"/><path d="M22 21H7M5 11l9 9"/></svg></button><button type="button" class="btn sm hkd-ic" data-k="undo" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-        <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
+      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen" title="Frei zeichnen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Zeichnen</button><button type="button" data-t="stamp">Stempel</button></div><button type="button" class="btn sm hkd-ic" data-k="erase" aria-pressed="false" title="Radierer" aria-label="Radierer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19"/><path d="M22 21H7M5 11l9 9"/></svg></button><button type="button" class="btn sm hkd-ic" data-k="undo" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="btn sm hkd-ic hkd-colbtn" data-k="col"><span class="dot g"></span><span class="dot r"></span></button>
+        <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k, ann.col === 'rot' ? RED : GREEN)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="var(--hkc)" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="var(--hkc)" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
         
         </div></div>
     <div class="hkd-stage"><div class="hkd-main"><div class="hkd-row"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div></div><div class="hkd-zoom" role="group" aria-label="Ansicht"><button type="button" data-k="zin" title="Vergrößern" aria-label="Vergrößern">${ZI.in}</button><button type="button" data-k="zout" title="Verkleinern" aria-label="Verkleinern">${ZI.out}</button><button type="button" data-k="zfit" title="Einpassen" aria-label="Einpassen">${ZI.fit}</button><button type="button" data-k="rotr" title="Foto im Uhrzeigersinn drehen" aria-label="Foto im Uhrzeigersinn drehen">${ROTI(1)}</button></div>
     ${t.rubric?.length || t.solution ? `<details class="hkd-info"><button type="button" class="hkd-side" data-k="side" title="Erwartungshorizont auf die andere Seite" aria-label="Erwartungshorizont auf die andere Seite"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h13M17 5l3 3-3 3M17 16H4M7 13l-3 3 3 3"/></svg></button><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}</div>`;
   document.body.append(ov); document.body.classList.add('hkd-open');
   const $ = s => ov.querySelector(s), svg = $('#hkv'), im = $('.hkd-pic img');
+  const paint = () => { ov.style.setProperty('--hkc', annCol(ann)); ov.classList.toggle('rot', ann.col === 'rot'); const b = $('[data-k=col]'); if (b) { b.setAttribute('aria-label', ann.col === 'rot' ? 'Korrekturfarbe: Rot (antippen für Grün)' : 'Korrekturfarbe: Grün (antippen für Rot)'); b.title = b.getAttribute('aria-label'); }
+    ov.querySelectorAll('#hks [data-s]').forEach(x => { if (x.dataset.s !== 'txt') x.querySelector('svg').outerHTML = stampIcon(x.dataset.s, annCol(ann)); }); };
+  paint();
   $('.hkd-info')?.addEventListener('toggle', () => draw());
 
   const total = () => annTotal(ann, mode, t.pts);
@@ -72,12 +76,12 @@ export function openKorrektur(ctx, pid, tid) {
     size();
     const u = unit(ann);
     svg.setAttribute('viewBox', `0 0 ${ann.w} ${ann.h}`);
-    svg.innerHTML = annSvgInner(ann, { text: false }) + (sel && ann.st.includes(sel) ? `<circle cx="${sel.x}" cy="${sel.y}" r="${u * 0.85}" fill="none" stroke="${GREEN}" stroke-width="${u * 0.04}" stroke-dasharray="${u * 0.15}"/>` : '');
+    svg.innerHTML = annSvgInner(ann, { text: false }) + (sel && ann.st.includes(sel) ? `<circle cx="${sel.x}" cy="${sel.y}" r="${u * 0.85}" fill="none" stroke="${annCol(ann)}" stroke-width="${u * 0.04}" stroke-dasharray="${u * 0.15}"/>` : '');
     // ▲▼ neben jedem Stempel, der welche hat; Werte in der Punktespalte auf gleicher Höhe
     const k = im.clientWidth / ann.w, fs = txtSize(ann) * k;
     $('#hkr').innerHTML = ann.tx.map(q => `<div class="hkd-tx${sel === q ? ' on' : ''}" style="left:${(100 * q.x / ann.w).toFixed(2)}%;top:${(100 * q.y / ann.h).toFixed(2)}%;font-size:${fs.toFixed(1)}px"><span class="grip" data-grip="${q.id}" title="verschieben" aria-hidden="true">⠿</span><textarea data-tx="${q.id}" rows="${Math.max(1, String(q.t).split('\n').length)}" placeholder="Text …" aria-label="Textfeld">${X.esc(q.t)}</textarea>${sel === q ? `<button type="button" class="hkd-del" data-deltx="${q.id}" aria-label="Textfeld löschen" title="Textfeld löschen" style="left:0;top:0">×</button>` : ''}</div>`).join('')
       + (sel && ann.st.includes(sel) ? `<button type="button" class="hkd-del" data-del="${sel.id}" aria-label="Stempel löschen" title="Stempel löschen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y - u * 0.85) / ann.h).toFixed(2)}%">×</button>` : '') + ann.st.filter(s => hasArrows(s.k, mode)).map(s => `<span class="hkd-ud" style="left:${(100 * (s.x + u * 0.75) / ann.w).toFixed(2)}%;top:${(100 * s.y / ann.h).toFixed(2)}%"><button type="button" data-up="${s.id}" aria-label="plus 0,5">${ARR(1)}</button><button type="button" data-dn="${s.id}" aria-label="minus 0,5">${ARR(-1)}</button></span>`).join('');
-    $('#hkc').outerHTML = colHtml(ann.st.map(s => ({ y: s.y, v: stampVal(s, mode) })).filter(x => x.v != null), ann.h, 'hkd-col', 50).replace('<div class="hkd-col"', '<div class="hkd-col" id="hkc"');
+    $('#hkc').outerHTML = colHtml(ann.st.map(s => ({ y: s.y, v: stampVal(s, mode) })).filter(x => x.v != null), ann.h, 'hkd-col', 50, annCol(ann)).replace('<div class="hkd-col"', '<div class="hkd-col" id="hkc"');
     const tot = total();
     $('#hkp').value = ann.man != null ? String(ann.man) : tot != null ? String(tot) : '';
     $('#hka').innerHTML = ann.man != null ? `von Hand${tot != null ? ` · aus den Stempeln wären es ${String(tot).replace('.', ',')} <button type="button" class="btn sm" data-k="auto">↺ übernehmen</button>` : ''}`
@@ -106,7 +110,7 @@ export function openKorrektur(ctx, pid, tid) {
     }
     if (TOOL === 'pen') {
       snap(); const line = [x0, y0]; ann.s.push(line); const lw = Math.max(2, ann.w * 0.0035);
-      const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); Object.entries({ fill: 'none', stroke: GREEN, 'stroke-width': lw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', points: line.join(' ') }).forEach(([a, v]) => pl.setAttribute(a, v)); svg.append(pl);
+      const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); Object.entries({ fill: 'none', stroke: annCol(ann), 'stroke-width': lw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', points: line.join(' ') }).forEach(([a, v]) => pl.setAttribute(a, v)); svg.append(pl);
       const mv = ev => { const [x, y] = pt(ev), lx = line[line.length - 2], ly = line[line.length - 1]; if (Math.hypot(x - lx, y - ly) >= ann.w * 0.0025) { line.push(x, y); pl.setAttribute('points', line.join(' ')); } };
       const up = () => { svg.removeEventListener('pointermove', mv); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); if (line.length < 4) line.push(x0 + 1, y0); draw(); commit(); };
       svg.addEventListener('pointermove', mv); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
@@ -136,6 +140,10 @@ export function openKorrektur(ctx, pid, tid) {
     if (k === 'prev' && pos > 0) return go(list[pos - 1].p.id);
     if (k === 'next' && pos < list.length - 1) return go(list[pos + 1].p.id);
     if (k === 'erase') { erase = !erase; sel = null; return draw(); }
+    if (k === 'col') { // Korrekturfarbe dieser Korrektur wechseln; wird zur Standardfarbe der Lehrkraft
+      if (ann.col === 'rot') delete ann.col; else ann.col = 'rot'; paint(); draw(); commit();
+      const P = X.S?.user?.prefs; if (P) { P.hk_rot = ann.col === 'rot'; X.api?.('set_prefs', { prefs: { hk_rot: P.hk_rot } }).then(r => { X.S.user.prefs = r.prefs; }, () => { }); }
+      return; }
     if (k === 'side') { // Seite des Erwartungshorizonts (hochkant) wechseln, gilt fürs Konto
       const P = X.S?.user?.prefs; if (!P) return; P.hk_rechts = !P.hk_rechts; draw();
       X.api?.('set_prefs', { prefs: { hk_rechts: P.hk_rechts } }).then(r => { X.S.user.prefs = r.prefs; }, () => { }); return; }
@@ -191,21 +199,23 @@ body.hkd-open{overflow:hidden}
 .hkd-who{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.hkd-who b{font-size:18px}.hkd-who span{color:var(--ink-2);font-size:14px}
 .hkd-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .hkd-pts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.hkd-tools{display:contents}.hkd-st{flex-basis:100%;order:9}
+.hkd-colbtn{gap:0}.hkd-colbtn .dot{width:14px;height:14px;border-radius:50%;border:2px solid transparent;opacity:.35}.hkd-colbtn .dot.g{background:${GREEN}}.hkd-colbtn .dot.r{background:${RED};margin-left:-4px}
+.hkd:not(.rot) .hkd-colbtn .dot.g,.hkd.rot .hkd-colbtn .dot.r{opacity:1;transform:scale(1.25);z-index:1}
 .hkd-ic{min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
 .hkd-who small{color:var(--ink-2);font-size:12px}.hkd-who small .btn{margin-left:4px}.hkd-pts label{font-weight:700;display:flex;align-items:center;gap:6px;margin:0}
-.hkd-pts input{width:84px;font-size:20px;font-weight:800;text-align:center;padding:6px}.hkd-pts small{color:var(--ink-2);font-size:12px;max-width:260px}
+.hkd-pts input{width:64px;font-size:20px;font-weight:800;text-align:center;padding:6px}.hkd-pts small{color:var(--ink-2);font-size:12px;max-width:260px}
 .hkd .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.hkd .seg button{border:0;background:var(--surface,#fff);padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink);min-height:40px}
+.hkd .seg button{border:0;background:var(--surface,#fff);padding:8px 10px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink);min-height:40px}
 .hkd .seg button[aria-pressed=true]{background:${GREEN};color:#fff}
 .hkd-st{display:inline-flex;flex-wrap:wrap;gap:8px}.hkd-st button{width:68px;min-height:58px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font:inherit}
 .hkd-st button span{font-size:11px;font-weight:600;color:var(--ink-2,#555);line-height:1.1}
 .hkd-st button[data-s=txt]{margin-left:10px}
 .hkd-tx{position:absolute;display:flex;align-items:flex-start;gap:2px;pointer-events:auto;transform:translate(-14px,0)}
-.hkd-tx .grip{cursor:grab;color:${GREEN};font-size:14px;line-height:1.4;padding:2px;touch-action:none;user-select:none;opacity:.6}
-.hkd-tx textarea{font:inherit;font-weight:600;color:${GREEN};background:rgba(255,255,255,.7);border:1px dashed transparent;border-radius:4px;padding:0 3px;resize:none;min-width:5em;width:auto;field-sizing:content;line-height:1.2;outline:none}
-.hkd-tx.on textarea,.hkd-tx textarea:focus{border-color:${GREEN}}
+.hkd-tx .grip{cursor:grab;color:var(--hkc);font-size:14px;line-height:1.4;padding:2px;touch-action:none;user-select:none;opacity:.6}
+.hkd-tx textarea{font:inherit;font-weight:600;color:var(--hkc);background:rgba(255,255,255,.7);border:1px dashed transparent;border-radius:4px;padding:0 3px;resize:none;min-width:5em;width:auto;field-sizing:content;line-height:1.2;outline:none}
+.hkd-tx.on textarea,.hkd-tx textarea:focus{border-color:var(--hkc)}
 .hkd-tx .hkd-del{transform:translate(-60%,-60%)}
-.hkd-st button[aria-pressed=true]{outline:3px solid ${GREEN};outline-offset:-2px;background:color-mix(in srgb,${GREEN} 12%,#fff)}
+.hkd-st button[aria-pressed=true]{outline:3px solid var(--hkc);outline-offset:-2px;background:color-mix(in srgb,var(--hkc) 12%,#fff)}
 .hkd [data-k=erase][aria-pressed=true]{background:#fde6e6;border-color:#d55}
 .hkd-stage{position:relative;flex:1;min-height:280px}
 .hkd-main{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
@@ -215,11 +225,11 @@ body.hkd-open{overflow:hidden}
 .hkd-pic>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .hkd-arw{position:absolute;inset:0;pointer-events:none}
 .hkd-ud{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;pointer-events:auto}
-.hkd-ud button{-webkit-appearance:none;appearance:none;width:34px;height:28px;border:1.5px solid ${GREEN};background:#fff;color:${GREEN};border-radius:7px;line-height:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.hkd-ud button{-webkit-appearance:none;appearance:none;width:34px;height:28px;border:1.5px solid var(--hkc);background:#fff;color:var(--hkc);border-radius:7px;line-height:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .hkd-del{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#d92d2d;color:#fff;font-size:17px;font-weight:800;line-height:1;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .hkd-del::after{content:'';position:absolute;inset:-9px}
-.hkd-col{position:relative;min-width:64px;flex:none;margin-left:8px;border-left:2px dashed ${GREEN}66}
-.hkd-col span{position:absolute;left:8px;transform:translateY(-50%);font-weight:800;font-size:18px;color:${GREEN};white-space:nowrap}
+.hkd-col{position:relative;min-width:64px;flex:none;margin-left:8px;border-left:2px dashed color-mix(in srgb,var(--hkc) 40%,transparent)}
+.hkd-col span{position:absolute;left:8px;transform:translateY(-50%);font-weight:800;font-size:18px;color:var(--hkc);white-space:nowrap}
 .hkd-zoom{position:absolute;right:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:6px}
 .hkd-zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface,#fff) 92%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
 .hkd-zoom button:disabled{opacity:.4;cursor:default}
