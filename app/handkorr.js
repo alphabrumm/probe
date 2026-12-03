@@ -80,7 +80,7 @@ export function openKorrektur(ctx, pid, tid) {
     // ▲▼ neben jedem Stempel, der welche hat; Werte in der Punktespalte auf gleicher Höhe
     const k = im.clientWidth / ann.w, fs = txtSize(ann) * k;
     $('#hkr').innerHTML = ann.tx.map(q => `<div class="hkd-tx${sel === q ? ' on' : ''}" style="left:${(100 * q.x / ann.w).toFixed(2)}%;top:${(100 * q.y / ann.h).toFixed(2)}%;font-size:${fs.toFixed(1)}px"><span class="grip" data-grip="${q.id}" title="verschieben" aria-hidden="true">⠿</span><textarea data-tx="${q.id}" rows="${Math.max(1, String(q.t).split('\n').length)}" placeholder="Text …" aria-label="Textfeld">${X.esc(q.t)}</textarea>${sel === q ? `<button type="button" class="hkd-del" data-deltx="${q.id}" aria-label="Textfeld löschen" title="Textfeld löschen" style="left:0;top:0">×</button>` : ''}</div>`).join('')
-      + (sel && ann.st.includes(sel) ? `<button type="button" class="hkd-del" data-del="${sel.id}" aria-label="Stempel löschen" title="Stempel löschen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y - u * 0.85) / ann.h).toFixed(2)}%">×</button>` : '') + ann.st.filter(s => hasArrows(s.k, mode)).map(s => `<span class="hkd-ud" style="left:${(100 * (s.x + u * 0.75) / ann.w).toFixed(2)}%;top:${(100 * s.y / ann.h).toFixed(2)}%"><button type="button" data-up="${s.id}" aria-label="plus 0,5">${ARR(1)}</button><button type="button" data-dn="${s.id}" aria-label="minus 0,5">${ARR(-1)}</button></span>`).join('');
+      + (sel && ann.st.includes(sel) ? `<button type="button" class="hkd-del" data-del="${sel.id}" aria-label="Stempel löschen" title="Stempel löschen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y - u * 0.85) / ann.h).toFixed(2)}%">×</button><button type="button" class="hkd-addtx" data-addtx="${sel.id}" aria-label="Textfeld an den Stempel hängen" title="Textfeld an den Stempel hängen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y + u * 0.85) / ann.h).toFixed(2)}%"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 6h10M10 6v12M17 14v6M14 17h6"/></svg></button>` : '') + ann.st.filter(s => hasArrows(s.k, mode)).map(s => `<span class="hkd-ud" style="left:${(100 * (s.x + u * 0.75) / ann.w).toFixed(2)}%;top:${(100 * s.y / ann.h).toFixed(2)}%"><button type="button" data-up="${s.id}" aria-label="plus 0,5">${ARR(1)}</button><button type="button" data-dn="${s.id}" aria-label="minus 0,5">${ARR(-1)}</button></span>`).join('');
     $('#hkc').outerHTML = colHtml(ann.st.map(s => ({ y: s.y, v: stampVal(s, mode) })).filter(x => x.v != null), ann.h, 'hkd-col', 50, annCol(ann)).replace('<div class="hkd-col"', '<div class="hkd-col" id="hkc"');
     const tot = total();
     $('#hkp').value = ann.man != null ? String(ann.man) : tot != null ? String(tot) : '';
@@ -92,7 +92,7 @@ export function openKorrektur(ctx, pid, tid) {
     $('#hks').hidden = TOOL !== 'stamp' || erase; $('[data-k=erase]').setAttribute('aria-pressed', String(erase)); $('[data-k=undo]').disabled = !hist.length;
     $('#hkc').style.height = im.clientHeight + 'px';
   }
-  const snap = () => { hist.push(JSON.stringify({ s: ann.s, st: ann.st })); if (hist.length > 60) hist.shift(); };
+  const snap = () => { hist.push(JSON.stringify({ s: ann.s, st: ann.st, tx: ann.tx })); if (hist.length > 60) hist.shift(); };
   const pt = e => { const r = svg.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * ann.w), Math.round((e.clientY - r.top) / r.height * ann.h)]; };
   const hitStamp = (x0, y0) => { const u = unit(ann); let best = null, d0 = u * 0.9; for (const s of ann.st) { const d = Math.hypot(s.x - x0, s.y - y0); if (d < d0) { d0 = d; best = s; } } return best; };
 
@@ -105,7 +105,7 @@ export function openKorrektur(ctx, pid, tid) {
       if (q) { snap(); ann.tx = ann.tx.filter(z => z !== q); sel = null; draw(); commit(); return; }
       const s = hitStamp(x0, y0), r = unit(ann) * 0.6;
       const k = s ? -1 : ann.s.findIndex(p => { for (let j = 0; j < p.length; j += 2) if (Math.hypot(p[j] - x0, p[j + 1] - y0) < r) return true; return false; });
-      if (s || k >= 0) { snap(); if (s) ann.st = ann.st.filter(q => q !== s); else ann.s.splice(k, 1); sel = null; draw(); commit(); }
+      if (s || k >= 0) { snap(); if (s) { ann.st = ann.st.filter(q => q !== s); ann.tx = ann.tx.filter(q => q.at !== s.id); } else ann.s.splice(k, 1); sel = null; draw(); commit(); }
       return;
     }
     if (TOOL === 'pen') {
@@ -125,7 +125,7 @@ export function openKorrektur(ctx, pid, tid) {
     if (!s) { s = { id: Math.random().toString(36).slice(2, 9), k: STAMP, x: x0, y: y0, adj: 0 }; ann.st.push(s); moved = true; }
     sel = s; draw();
     const dx = s.x - x0, dy = s.y - y0;
-    const mv = ev => { const [x, y] = pt(ev); s.x = Math.max(0, Math.min(ann.w, x + dx)); s.y = Math.max(0, Math.min(ann.h, y + dy)); moved = true; draw(); };
+    const mv = ev => { const [x, y] = pt(ev), ox = s.x, oy = s.y; s.x = Math.max(0, Math.min(ann.w, x + dx)); s.y = Math.max(0, Math.min(ann.h, y + dy)); for (const q of ann.tx) if (q.at === s.id) { q.x += s.x - ox; q.y += s.y - oy; } moved = true; draw(); };
     const up = () => { svg.removeEventListener('pointermove', mv); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); if (!moved) hist.pop(); draw(); commit(); };
     svg.addEventListener('pointermove', mv); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   });
@@ -158,13 +158,17 @@ export function openKorrektur(ctx, pid, tid) {
       rotImage(img, rotOf(ann)).then(src => { im.onload = () => { draw(); ov.querySelectorAll('[data-k=rotr]').forEach(x => { x.disabled = false; }); }; im.src = src; commit(); })
         .catch(() => { rotateAnn(ann, k === 'rotr' ? -1 : 1); ov.querySelectorAll('[data-k=rotr]').forEach(x => { x.disabled = false; }); X.toast('Das Foto ließ sich nicht drehen.'); });
       return; }
-    if (k === 'undo') { const h = hist.pop(); if (h) { const o = JSON.parse(h); ann.s = o.s; ann.st = o.st; sel = null; draw(); commit(); } return; }
+    if (k === 'undo') { const h = hist.pop(); if (h) { const o = JSON.parse(h); ann.s = o.s; ann.st = o.st; if (o.tx) ann.tx = o.tx; sel = null; draw(); commit(); } return; }
     if (k === 'auto') { delete ann.man; draw(); commit(); return; }
     if (b.dataset.m) { mode = g.hkMode[tid] = b.dataset.m; draw(); commit(); return; } // gilt für diese Aufgabe bei allen Schülern
     if (b.dataset.t) { TOOL = b.dataset.t; erase = false; sel = null; return draw(); }
     if (b.dataset.s) { STAMP = b.dataset.s; TOOL = 'stamp'; erase = false; return draw(); }
     if (b.dataset.deltx) { const q = ann.tx.find(z => z.id === b.dataset.deltx); if (q) { snap(); ann.tx = ann.tx.filter(z => z !== q); sel = null; draw(); commit(); } return; }
-    if (b.dataset.del) { const s = ann.st.find(q => q.id === b.dataset.del); if (s) { snap(); ann.st = ann.st.filter(q => q !== s); sel = null; draw(); commit(); } return; }
+    if (b.dataset.addtx) { // Textfeld an den Stempel hängen: rechts daneben, wandert mit dem Stempel
+      const st = ann.st.find(q => q.id === b.dataset.addtx); if (!st) return; const u = unit(ann);
+      snap(); const q = { id: Math.random().toString(36).slice(2, 9), at: st.id, x: Math.round(Math.min(ann.w - u, st.x + u * 1.6)), y: Math.round(st.y - u * 0.35), t: '' }; ann.tx.push(q); sel = q; draw();
+      setTimeout(() => ov.querySelector(`[data-tx="${q.id}"]`)?.focus(), 30); return; }
+    if (b.dataset.del) { const s = ann.st.find(q => q.id === b.dataset.del); if (s) { snap(); ann.st = ann.st.filter(q => q !== s); ann.tx = ann.tx.filter(q => q.at !== s.id); sel = null; draw(); commit(); } return; }
     const ud = b.dataset.up || b.dataset.dn;
     if (ud) { const s = ann.st.find(q => q.id === ud); if (!s) return; snap(); s.adj = Math.round(((s.adj || 0) + (b.dataset.up ? 0.5 : -0.5)) * 2) / 2; sel = s; draw(); commit(); }
   });
@@ -228,6 +232,8 @@ body.hkd-open{overflow:hidden}
 .hkd-ud button{-webkit-appearance:none;appearance:none;width:34px;height:28px;border:1.5px solid var(--hkc);background:#fff;color:var(--hkc);border-radius:7px;line-height:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .hkd-del{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#d92d2d;color:#fff;font-size:17px;font-weight:800;line-height:1;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .hkd-del::after{content:'';position:absolute;inset:-9px}
+.hkd-addtx{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:var(--hkc);color:#fff;padding:0;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.hkd-addtx::after{content:'';position:absolute;inset:-8px}
 .hkd-col{position:relative;min-width:64px;flex:none;margin-left:8px;border-left:2px dashed color-mix(in srgb,var(--hkc) 40%,transparent)}
 .hkd-col span{position:absolute;left:8px;transform:translateY(-50%);font-weight:800;font-size:18px;color:var(--hkc);white-space:nowrap}
 .hkd-zoom{position:absolute;right:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:6px}

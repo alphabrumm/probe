@@ -55,6 +55,7 @@ export function annSvgInner(ann, { text = true } = {}) {
   const lw = Math.max(2, (ann.w || 1000) * 0.0035), u = unit(ann), fs = txtSize(ann), c = annCol(ann);
   return (text ? (ann.tx || []).filter(t => t.t).map(t => `<text x="${t.x}" y="${t.y}" font-size="${fs}" fill="${c}" font-family="Helvetica, Arial, sans-serif" font-weight="600">${String(t.t).split('\n').map((l, j) => `<tspan x="${t.x}" dy="${j ? 1.2 : 0.9}em">${escX(l)}</tspan>`).join('')}</text>`).join('') : '')
     + (ann.s || []).map(p => `<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+    + (ann.tx || []).filter(t => t.at).map(t => { const s = (ann.st || []).find(z => z.id === t.at); return s ? `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${c}" stroke-width="${lw * 0.6}" stroke-dasharray="${lw * 2} ${lw * 1.5}" opacity=".55"/>` : ''; }).join('') // Textfeld hängt am Stempel
     + (ann.st || []).map(s => stampSvg(s.k, s.x, s.y, u, '', c)).join('');
 }
 /**
@@ -100,7 +101,7 @@ export function rotateAnn(ann, d) {
 /** für die Ergebnisseite: Anmerkung mit fertigen Werten (der Schüler braucht den Modus nicht) */
 export function annForReport(ann, mode) {
   if (!ann || !ann.w) return null;
-  return { w: ann.w, h: ann.h, ...(rotOf(ann) ? { rot: rotOf(ann) } : {}), ...(ann.col === 'rot' ? { col: 'rot' } : {}), s: ann.s || [], tx: (ann.tx || []).filter(t => t.t).map(t => ({ x: t.x, y: t.y, t: String(t.t).slice(0, 2000) })), st: (ann.st || []).map(s => ({ k: s.k, x: s.x, y: s.y, v: stampVal(s, mode) })) };
+  return { w: ann.w, h: ann.h, ...(rotOf(ann) ? { rot: rotOf(ann) } : {}), ...(ann.col === 'rot' ? { col: 'rot' } : {}), s: ann.s || [], tx: (ann.tx || []).filter(t => t.t).map(t => ({ x: t.x, y: t.y, t: String(t.t).slice(0, 2000), ...(t.at ? { at: t.at } : {}) })), st: (ann.st || []).map(s => ({ k: s.k, x: s.x, y: s.y, v: stampVal(s, mode), ...((ann.tx || []).some(t => t.at === s.id && t.t) ? { id: s.id } : {}) })) };
 }
 export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(sol)}</div></div>` : '';
 let css = false;
