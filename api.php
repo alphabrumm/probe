@@ -14,7 +14,7 @@ function out(array $data, int $code = 200): never { http_response_code($code); e
 function fail(string $msg, int $code = 400): never { out(['error' => $msg], $code); }
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-session_name('probe_sid');
+session_name(($_SERVER['HTTP_X_PROBE_TAB'] ?? '') === 'demo' ? 'probe_demo' : 'probe_sid'); // Demo-Fenster: eigene Sitzung, damit das echte Konto im anderen Tab angemeldet bleibt
 // Sitzungen im eigenen Datenordner und so lange wie IDLE (8 h): Der Standard des Webspace räumt sonst nach ~24 Minuten ohne Anfrage auf
 // (z. B. während die Lehrkraft auf die KI wartet) – und meldet ab, obwohl probe 8 Stunden zulässt.
 ini_set('session.gc_maxlifetime', (string)(8 * 3600));

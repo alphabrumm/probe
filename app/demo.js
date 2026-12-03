@@ -93,7 +93,7 @@ export async function seedDemos({ api, K, S }, force = false) {
   await loadHand();
   const exams = [];
   const TASKS = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app']);
-  for (const [klasse, done, make, titel, fach, art] of [['7d', true, magnetismus, DEMO_TITLE, 'Physik', 'Kurzarbeit'], ['7p', false, magnetismus, DEMO_TITLE, 'Physik', 'Kurzarbeit'],
+  for (const [klasse, done, make, titel, fach, art] of [['7d', true, magnetismus, DEMO_TITLE, 'Physik', 'Kurzarbeit'], // 7p (zweite Magnetismus-Prüfung) entfällt seit der Demo-Tour
     ['6a', false, englisch, ENGLISCH_TITLE, 'Englisch', 'AKL']]) {
     const doc = ensureKeys(make(klasse)), { student, key } = splitExam(doc);
     const T = doc.stations.flatMap(st => st.blocks).filter(b => TASKS.has(b.type));

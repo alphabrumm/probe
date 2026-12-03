@@ -148,7 +148,7 @@ XP: 15
 async function parse(text) { const r = await demoDoc({ lernpfadText: text }); if (!r.doc) throw new Error('Demo-Lernpfad: ' + r.errors.join('; ')); return r.doc; }
 
 /** Kurse der 7d mit Einheiten anlegen (nur einmal je Demo-Konto) */
-async function seed(H) {
+export async function seed(H) { // auch für die Demo-Tour (Bereich Unterricht)
   const { api, K, S } = H, cat = await api('catalog'), sj = cat.schuljahr, F = cat.alle_faecher || [];
   const fid = name => +(F.find(f => f.name.toLowerCase() === name.toLowerCase())?.id || 0);
   const list = async () => (await api('cl_list', { schuljahr: sj })).classes.filter(c => c.name.toLowerCase() === '7d');

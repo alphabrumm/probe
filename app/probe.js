@@ -19,6 +19,9 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const main = $('#main');
 const S = { user: null, csrf: '', keys: null, priv: null, catalog: null, sj: null };
+/* Demo-Fenster (Demo & Tour): eigene Sitzung je Tab – sessionStorage gilt nur für diesen Tab */
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } };
+const DEMO_TAB = () => ss('probe.demotab') === '1';
 const PP_ARTEN = ['AKL', 'Kurzarbeit', 'Schulaufgabe']; // erscheinen im Prüfungsplan der Klasse, sobald „Termin steht“ an ist
 const ARTEN = { 'Übungsprüfung': 'Übungsprüfung', AKL: 'AKL (angekündigter kleiner Leistungsnachweis)', Kurzarbeit: 'Kurzarbeit', Schulaufgabe: 'Schulaufgabe' };
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
@@ -28,7 +31,7 @@ const fmtPts = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
 async function api(a, data = {}, again = false) {
   let r, j;
   try {
-    r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '' }, body: JSON.stringify({ a, ...data }) });
+    r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a, ...data }) });
     j = await r.json();
   } catch (e) { throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Läuft PHP?` : 'Keine Verbindung zum Server.'); }
   if (r.status === 401 && !['login', 'unlock_check', 'change_password'].includes(a)) { S.user = null; S.priv = null; boot(); throw new Error(j.error || 'Bitte anmelden'); }
@@ -59,11 +62,14 @@ function pwRules(p1, p2) { if (p1.length < 10) return 'Das Passwort braucht mind
 /* ---------- Start ---------- */
 async function boot() {
   if (!window.isSecureContext || !crypto?.subtle) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe braucht HTTPS</h2><p>Die Verschlüsselung funktioniert im Browser nur auf sicheren Seiten. Rufe probe mit <b>https://</b> auf${location.protocol === 'http:' ? ` – also <a href="${location.href.replace(/^http:/, 'https:')}">${location.href.replace(/^http:/, 'https:').replace(/[?#].*$/, '')}</a>` : ''}. Falls das nicht geht: beim Hoster für diese (Sub-)Domain ein SSL-Zertifikat einschalten.</p></div></div>`; return; }
+  const dm = location.hash.match(/^#demo=([cpu]{0,3})$/); // aus „Demo & Tour“: neues Fenster mit eigenem Demo-Konto (eigene Sitzung)
+  if (dm) { ss('probe.demotab', '1'); history.replaceState(null, '', location.pathname + location.search); document.title = 'probe · Demo'; }
   let st;
   try { st = await api('status'); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe ist nicht erreichbar</h2><p class="err">${esc(e.message)}</p></div></div>`; return; }
   S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.solReq = st.sol_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
+  if (dm) return startDemo(dm[1] || 'c');
   const hk = location.hash.match(/^#k=([^&]{1,40})(?:&r=([A-Za-z0-9_-]{30,60}))?$/), hr = location.hash.match(/^#reg=([A-Za-z0-9_-]{30,60})$/); // Start aus ByCS (Kurs „probe Kollegium“)
   if (hk || hr) history.replaceState(null, '', location.pathname + location.search);
   if (!S.user && hr) return viewRegister(hr[1]);
@@ -105,7 +111,7 @@ function drawNav() {
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
 /** Demo-Konto: schwebende Pille unten rechts – öffnet PathFinder Play als Schülerin Anna Alm (app/playdemo.js) */
 function playPill() {
-  let p = $('#playPill'); const on = !!(S.user?.is_demo && S.priv);
+  let p = $('#playPill'); const on = !!(S.user?.is_demo && S.priv && S.user.prefs?.unterricht !== false); // nur wenn in der Demo „Unterricht“ gewählt ist
   if (!on) { p?.remove(); return; } if (p) return;
   p = document.createElement('button'); p.id = 'playPill'; p.type = 'button'; p.className = 'play-pill';
   p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'PathFinder Play als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
@@ -134,7 +140,7 @@ function drawWho() {
       </fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
-      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}<button class="btn" data-demo>Beispielprüfungen neu anlegen</button><button class="btn" data-wk>👋 Einführung</button>${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
+      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'gelb'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
@@ -146,10 +152,10 @@ function drawWho() {
     d.el.onclick = async e => {
       if (e.target.closest('[data-out]')) { await api('logout').catch(() => { }); S.user = null; S.priv = null; S.csrf = ''; d.close(); location.hash = '#/'; boot(); }
       if (e.target.closest('[data-pw]')) { d.close(); changePassword(); }
-      if (e.target.closest('[data-wk]')) { d.close(); welcome(true); return; }
+      if (e.target.closest('[data-tour]')) { d.close(); tourAsk(true); return; }
+      if (e.target.closest('[data-tourgo]')) { d.close(); import('./tour.js').then(M => M.startTour(ss('probe.demomods') || 'cpu')); return; }
       if (e.target.closest('[data-bspapps]')) { try { S.user.prefs = (await api('set_prefs', { prefs: { apps_aus: [] } })).prefs; (await import('./papps.js')).dropCache(); d.close(); toast('✓ Alle Beispiel-Apps sind wieder da (Modul Unterricht → probe-Apps).'); if (/^#\/unterricht/.test(location.hash)) route(); } catch (er) { toast('⚠ ' + esc(er.message)); } }
       if (e.target.closest('[data-fa]')) { d.close(); myFaecher(); }
-      if (e.target.closest('[data-demo]')) { d.close(); if (!confirm('Die Beispielprüfungen 7d und 7p noch einmal anlegen? Vorhandene bleiben, bis du sie löschst.')) return; await demos(true); location.hash = '#/'; route(); }
     };
   };
 }
@@ -160,7 +166,7 @@ function route() {
   let m;
   if (!S.cHint) { import('./sol.js').then(M => M.keyTick(helpers())).catch(() => { }); } // SOL: Lehrkräfte-Schlüssel an neue Kolleg:innen weitergeben
   if (!S.cHint) { S.cHint = true; cleanLocal(); coachingHint(helpers()).then(() => talksHint(helpers())); } // nach der Anmeldung: Editor-Reste (Klartext mit Lösungen) entfernen, Coaching-Hinweise und -Zwischenstände // Coaching: ab 15. Juli bei jeder Anmeldung an Export/Löschen erinnern
-  if (S.user.demo || S.demoTried || (S.user.prefs || {}).pruefungen === false) welcome(); // beim ersten Login erst nach den Beispielprüfungen
+  if (!S.user.is_demo) tourAsk(); // erstes Anmelden: „Demo & Tour“ (eigenes Fenster) statt Beispielprüfungen im eigenen Konto (3.12.2026)
   if (h === '/admin' && S.user.is_admin) return viewAdmin();
   if (h === '/coaching') { stopLive(); return viewCoachingList(helpers()); }
   if ((m = h.match(/^\/c\/(\d+)$/))) { stopLive(); return viewCoaching(helpers(), +m[1]); }
@@ -183,50 +189,10 @@ function route() {
     const to = [[P.unterricht, '#/unterricht'], [P.coaching !== false, '#/coaching'], [P.notizen, '#/notizen'], [P.umfragen, '#/umfragen'], [S.user.fachleitung?.length, '#/resp'], [S.user.is_berater, '#/berater']].find(x => x[0]);
     if (to && h === '/') { location.replace(to[1]); return; }
   }
-  if (!S.user.demo && !S.demoTried && P.pruefungen !== false) return demos(false).then(() => { viewDashboard(); welcome(); });
   return viewDashboard();
-}
-/** Willkommen: beim ersten Login (und über das Nutzermenü) – wie probe aufgebaut ist; noch ohne Apps */
-function welcome(force = false) {
-  if (!force && (S.wkShown || S.user.prefs?.willkommen)) return; S.wkShown = true;
-  const P = S.user.prefs || {}, seen = async () => { if (S.user.prefs?.willkommen) return; try { S.user.prefs = (await api('set_prefs', { prefs: { willkommen: true } })).prefs; } catch (e) { } };
-  const step = (ic, t, p) => `<div class="wk-step"><span class="ic">${ic}</span><div><b>${t}</b><p>${p}</p></div></div>`;
-  const PAGES = [
-    step('👋', 'Willkommen bei probe', 'probe ist deine Plattform für <b>digitale Prüfungen</b> und <b>interaktiven Unterricht</b> am iPad. Namen, Antworten und Noten werden in deinem Browser verschlüsselt – nur du kannst sie lesen.'),
-    step('🏫', 'Zuerst: deine Kurse', 'Lege unter <b>„Kurse“</b> deine Kurse an – Klasse, Fach und Namensliste (z. B. 8a Physik). Namen liest du aus der Schulverwaltung ein, auch aus mehreren Listen (Mischklassen). Oberstufenkurse kennzeichnest du mit einem Häkchen. Danach planst du für diese Kurse Prüfungen und Unterricht.'),
-    step('▶️', 'Unterricht', `Starte interaktive Lerneinheiten – Lernpfade und Challenges – in einer Klasse. Du siehst jederzeit live, wie weit jede:r ist, und kannst gezielt betreuen.${P.unterricht ? '' : ' <i>Das Modul „Unterricht“ schaltest du über deinen Namen oben rechts ein.</i>'}`)
-      + step('📝', 'Prüfungen', 'Plane digitale Prüfungen für deine Klassen. Während der Prüfung gibt es keine Rückmeldung; bewertet wird nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von dir mit Erwartungshorizont.'),
-    step('📱', 'Schüler brauchen keine Logins', 'Sie koppeln ihr iPad per <b>QR-Code</b>: an eine Prüfung oder einmal an ihre Fachklasse bzw. ihren Kurs für den Unterricht.')
-      + step('🧪', 'Zum Ausprobieren', 'Beispielprüfungen sind schon angelegt – schau sie dir in Ruhe an. Diese Einführung findest du jederzeit wieder über deinen Namen oben rechts.'),
-  ];
-  let i = 0;
-  const d = dialog('Willkommen', '<div class="wk" id="wk"></div>', { onClose: seen });
-  const draw = () => {
-    const last = i === PAGES.length - 1;
-    $('#wk', d.el).innerHTML = `${PAGES[i]}<div class="wk-dots">${PAGES.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="btns">${i ? '<button class="btn" data-w="-1">‹ Zurück</button>' : ''}<span class="sp" style="flex:1"></span>${last ? '<button class="btn" data-w="look">Erst umsehen</button><button class="btn pri" data-w="klasse">＋ Ersten Kurs anlegen</button>' : '<button class="btn pri" data-w="1">Weiter ›</button>'}</div>`;
-  };
-  draw();
-  d.el.addEventListener('click', async e => {
-    const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
-    if (w === '1' || w === '-1') { i = Math.max(0, Math.min(PAGES.length - 1, i + +w)); draw(); return; }
-    d.close();
-    if (w === 'klasse') { location.hash = '#/klassen'; (await import('./kmodul.js')).classForm(helpers(), null, {}); }
-  });
 }
 /** Hilfen für die Ansichten in run.js und resp.js */
 function helpers() { return { S, api, K, examKey, drawWho, cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
-/** Beispielprüfungen anlegen: beim ersten Mal von selbst, später über das Konto-Menü */
-async function demos(force) {
-  S.demoTried = true;
-  try {
-    const { seedDemos } = await import('./demo.js');
-    const made = await withBusy('Beispielprüfungen werden angelegt …', () => seedDemos({ api, K, S }, force));
-    S.user.demo = true;
-    if (S.user.is_demo) try { await (await import('./sol.js')).seedSolDemo(helpers()); } catch (er) { } // Demo: Lernpläne 7d (du bist Klassleitung), 7a, 7b, 8c
-    if (made) toast(force ? '✓ Beispielprüfungen 7d, 7p und 6a neu angelegt' : '👋 Zum Ausprobieren: drei Beispielprüfungen – Physik 7d (schon geschrieben), Physik 7p und Englisch 6a (vorbereitet)', 7000);
-  } catch (er) { toast('⚠ Beispielprüfungen: ' + esc(er.message), 5000); }
-}
 
 /* ---------- Einrichtung, Anmeldung, Schlüssel ---------- */
 function viewSetup() {
@@ -368,21 +334,48 @@ function viewUnlock() {
 /* ---------- Demo-Modus: vorübergehendes Konto, eigene Schlüssel, Beispielprüfungen ---------- */
 const DEMO_KEY = 'probe.demo';
 const demoCreds = () => { try { return JSON.parse(sessionStorage.getItem(DEMO_KEY)); } catch (e) { return null; } };
-async function startDemo() {
+/** Demo-Konto (4 Stunden) mit Beispielen nur für die gewählten Bereiche (c Coaching, p Prüfungen, u Unterricht), danach die Tour */
+async function startDemo(mods = 'cpu') {
+  if (typeof mods !== 'string') mods = 'cpu'; ss('probe.demomods', mods);
   try {
     await withBusy('Demo wird vorbereitet …', async () => {
       const pw = K.startPassword(), salt = K.randomSalt(), { auth, key } = await K.fromPassword(pw, salt), kp = await K.newKeyPair();
       const r = await api('demo_start', { salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key) });
-      S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; S.demoTried = false;
+      S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; S.demoTried = true;
       try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ k: r.user.kuerzel, pw })); } catch (e) { }
+      try { S.user.prefs = (await api('set_prefs', { prefs: { pruefungen: mods.includes('p'), unterricht: mods.includes('u'), coaching: mods.includes('c'), sol: false, notizen: false, umfragen: false, planpad: false, willkommen: true } })).prefs; } catch (e) { }
+      if (mods.includes('p')) try { await (await import('./demo.js')).seedDemos({ api, K, S }); S.user.demo = true; } catch (e) { }
+      if (mods.includes('u')) try { await (await import('./playdemo.js')).seed(helpers()); } catch (e) { }
     });
-    location.hash = '#/'; route();
+    location.hash = mods.includes('p') ? '#/' : mods.includes('u') ? '#/unterricht' : '#/coaching'; drawWho(); route();
+    setTimeout(() => import('./tour.js').then(M => M.startTour(mods)), 700);
   } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
+}
+/** „Demo & Tour“: beim ersten Anmelden und über das Nutzermenü – öffnet ein eigenes Fenster mit Demo-Konto */
+function tourAsk(force = false) {
+  if (!force && (S.wkShown || S.user.prefs?.willkommen || S.user.is_demo)) return; S.wkShown = true;
+  const seen = async () => { if (S.user.prefs?.willkommen) return; try { S.user.prefs = (await api('set_prefs', { prefs: { willkommen: true } })).prefs; } catch (e) { } };
+  const d = dialog('Willkommen bei probe', `<p>Möchtest du in einem <b>separaten Fenster</b> durch eine Demo von probe geführt werden? Dein eigenes Konto bleibt dabei unberührt.</p>
+    <p><b>Welche Bereiche möchtest du kennenlernen?</b></p>
+    <label class="ck tour-ck"><input type="checkbox" data-m="c" checked> Coaching</label>
+    <label class="ck tour-ck"><input type="checkbox" data-m="p"> Digitale Prüfungen</label>
+    <label class="ck tour-ck"><input type="checkbox" data-m="u"> Unterricht mit digitalen Lernpfaden</label>
+    <p class="help">Die Demo ist ein eigenes Konto mit Beispielen – nach 4 Stunden wird alles gelöscht. Du findest diese Auswahl jederzeit wieder über deinen Namen oben rechts → „Demo &amp; Tour“.</p>
+    <div class="btns"><button class="btn pri" id="tgo">Demo starten</button><button class="btn ghost" id="tno">Jetzt nicht</button></div>`);
+  $('#tno', d.el).onclick = () => { seen(); d.close(); };
+  $('#tgo', d.el).onclick = () => {
+    const m = [...d.el.querySelectorAll('[data-m]')].filter(c => c.checked).map(c => c.dataset.m).join('');
+    if (!m) { toast('Bitte mindestens einen Bereich wählen.'); return; }
+    const w = window.open(location.href.replace(/[?#].*$/, '') + '#demo=' + m, '_blank');
+    if (!w) toast('⚠ Das Fenster wurde blockiert – bitte Pop-ups für probe erlauben.', 6000);
+    seen(); d.close();
+  };
 }
 async function endDemo() {
   if (!confirm('Demo beenden? Alle Demo-Prüfungen werden sofort gelöscht.')) return;
   await api('demo_end').catch(() => { });
   try { sessionStorage.removeItem(DEMO_KEY); } catch (e) { }
+  if (DEMO_TAB()) { ss('probe.demotab', null); ss('probe.demomods', null); window.close(); } // eigenes Demo-Fenster schließen (wenn der Browser es zulässt)
   S.user = null; S.priv = null; S.csrf = ''; location.hash = '#/'; boot();
 }
 
@@ -813,7 +806,7 @@ async function viewAdmin() {
     if (d.bknew != null) { try { const r = await withBusy('wird gesichert …', () => api('bk_create')); toast('✓ Sicherung angelegt'); backups(); } catch (e) { toast('⚠ ' + esc(e.message)); } return; }
     if (d.bkget) {
       try {
-        const r = await withBusy('wird geladen …', () => fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '' }, body: JSON.stringify({ a: 'bk_download', name: d.bkget }) }));
+        const r = await withBusy('wird geladen …', () => fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a: 'bk_download', name: d.bkget }) }));
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download fehlgeschlagen');
         const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = d.bkget; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); backups();
       } catch (e) { toast('⚠ ' + esc(e.message)); }
