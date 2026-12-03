@@ -5,6 +5,8 @@
 import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, colHtml, txtSize, rotOf, rotImage, rotateAnn } from './handview.js';
 const ROTI = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
 
+// ▲▼ an Stempeln: als SVG mit fester Farbe (Textzeichen erschienen in Safari weiß auf weiß)
+const ARR = d => `<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="${d > 0 ? 'M8 1.5 14.5 10.5H1.5Z' : 'M8 10.5 14.5 1.5H1.5Z'}" fill="${GREEN}"/></svg>`;
 let TOOL = 'stamp', STAMP = 'ok', ZOOM = 1; // bleibt beim Wechsel zum nächsten Schüler (ZOOM 1 = Foto eingepasst)
 const ZSVG = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ZI = { in: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>'), out: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/>'),
@@ -74,7 +76,7 @@ export function openKorrektur(ctx, pid, tid) {
     // ▲▼ neben jedem Stempel, der welche hat; Werte in der Punktespalte auf gleicher Höhe
     const k = im.clientWidth / ann.w, fs = txtSize(ann) * k;
     $('#hkr').innerHTML = ann.tx.map(q => `<div class="hkd-tx${sel === q ? ' on' : ''}" style="left:${(100 * q.x / ann.w).toFixed(2)}%;top:${(100 * q.y / ann.h).toFixed(2)}%;font-size:${fs.toFixed(1)}px"><span class="grip" data-grip="${q.id}" title="verschieben" aria-hidden="true">⠿</span><textarea data-tx="${q.id}" rows="${Math.max(1, String(q.t).split('\n').length)}" placeholder="Text …" aria-label="Textfeld">${X.esc(q.t)}</textarea>${sel === q ? `<button type="button" class="hkd-del" data-deltx="${q.id}" aria-label="Textfeld löschen" title="Textfeld löschen" style="left:0;top:0">×</button>` : ''}</div>`).join('')
-      + (sel && ann.st.includes(sel) ? `<button type="button" class="hkd-del" data-del="${sel.id}" aria-label="Stempel löschen" title="Stempel löschen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y - u * 0.85) / ann.h).toFixed(2)}%">×</button>` : '') + ann.st.filter(s => hasArrows(s.k, mode)).map(s => `<span class="hkd-ud" style="left:${(100 * (s.x + u * 0.75) / ann.w).toFixed(2)}%;top:${(100 * s.y / ann.h).toFixed(2)}%"><button type="button" data-up="${s.id}" aria-label="plus 0,5">▲</button><button type="button" data-dn="${s.id}" aria-label="minus 0,5">▼</button></span>`).join('');
+      + (sel && ann.st.includes(sel) ? `<button type="button" class="hkd-del" data-del="${sel.id}" aria-label="Stempel löschen" title="Stempel löschen" style="left:${(100 * (sel.x - u * 0.85) / ann.w).toFixed(2)}%;top:${(100 * (sel.y - u * 0.85) / ann.h).toFixed(2)}%">×</button>` : '') + ann.st.filter(s => hasArrows(s.k, mode)).map(s => `<span class="hkd-ud" style="left:${(100 * (s.x + u * 0.75) / ann.w).toFixed(2)}%;top:${(100 * s.y / ann.h).toFixed(2)}%"><button type="button" data-up="${s.id}" aria-label="plus 0,5">${ARR(1)}</button><button type="button" data-dn="${s.id}" aria-label="minus 0,5">${ARR(-1)}</button></span>`).join('');
     $('#hkc').outerHTML = colHtml(ann.st.map(s => ({ y: s.y, v: stampVal(s, mode) })).filter(x => x.v != null), ann.h, 'hkd-col', 50).replace('<div class="hkd-col"', '<div class="hkd-col" id="hkc"');
     const tot = total();
     $('#hkp').value = ann.man != null ? String(ann.man) : tot != null ? String(tot) : '';
@@ -210,10 +212,10 @@ body.hkd-open{overflow:hidden}
 .hkd-row{display:flex;align-items:flex-start;margin:auto;padding:8px 0}
 .hkd-pic{position:relative;line-height:0;flex:none}
 .hkd-pic img{display:block;max-width:none;max-height:none;width:auto;background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.15);user-select:none;-webkit-user-select:none;pointer-events:none}
-.hkd-pic svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hkd-pic>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .hkd-arw{position:absolute;inset:0;pointer-events:none}
 .hkd-ud{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;pointer-events:auto}
-.hkd-ud button{width:30px;height:24px;border:1px solid ${GREEN};background:#fff;color:${GREEN};border-radius:6px;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.hkd-ud button{-webkit-appearance:none;appearance:none;width:34px;height:28px;border:1.5px solid ${GREEN};background:#fff;color:${GREEN};border-radius:7px;line-height:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .hkd-del{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#d92d2d;color:#fff;font-size:17px;font-weight:800;line-height:1;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .hkd-del::after{content:'';position:absolute;inset:-9px}
 .hkd-col{position:relative;min-width:64px;flex:none;margin-left:8px;border-left:2px dashed ${GREEN}66}
