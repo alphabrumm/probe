@@ -5,7 +5,10 @@
 import { STAMPS, stampVal, annTotal, hasArrows, fmtV, stampSvg, stampIcon, unit, annSvgInner, solutionHtml, ensureCss, IMG_RE, GREEN, colHtml, txtSize, rotOf, rotImage, rotateAnn } from './handview.js';
 const ROTI = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
 
-let TOOL = 'stamp', STAMP = 'ok'; // bleibt beim Wechsel zum nächsten Schüler
+let TOOL = 'stamp', STAMP = 'ok', ZOOM = 1; // bleibt beim Wechsel zum nächsten Schüler (ZOOM 1 = Foto eingepasst)
+const ZSVG = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ZI = { in: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>'), out: ZSVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/>'),
+  fit: ZSVG('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>') };
 
 /** ctx = { X, S2, results, saveGrading, onClose(pid) } */
 export function openKorrektur(ctx, pid, tid) {
@@ -34,8 +37,8 @@ export function openKorrektur(ctx, pid, tid) {
         <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
         <button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
         <span class="hkd-rot"><button type="button" class="btn sm" data-k="rotl" title="Foto nach links drehen" aria-label="Foto nach links drehen">${ROTI(-1)}</button><button type="button" class="btn sm" data-k="rotr" title="Foto nach rechts drehen" aria-label="Foto nach rechts drehen">${ROTI(1)}</button></span></div></div>
-    <div class="hkd-main"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div>
-    ${t.rubric?.length || t.solution ? `<details class="hkd-info"><summary>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}`;
+    <div class="hkd-stage"><div class="hkd-main"><div class="hkd-row"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div></div><div class="hkd-zoom" role="group" aria-label="Ansicht"><button type="button" data-k="zin" title="Vergrößern" aria-label="Vergrößern">${ZI.in}</button><button type="button" data-k="zout" title="Verkleinern" aria-label="Verkleinern">${ZI.out}</button><button type="button" data-k="zfit" title="Einpassen" aria-label="Einpassen">${ZI.fit}</button></div>
+    ${t.rubric?.length || t.solution ? `<details class="hkd-info"><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}</div>`;
   document.body.append(ov); document.body.classList.add('hkd-open');
   const $ = s => ov.querySelector(s), svg = $('#hkv'), im = $('.hkd-pic img');
 
@@ -47,7 +50,16 @@ export function openKorrektur(ctx, pid, tid) {
     else mine[tid] = ann;
     ctx.saveGrading();
   }
+  function size() { // Foto eingepasst (ZOOM 1) bzw. vergrößert/verkleinert; Erwartungshorizont liegt darüber und nimmt keinen Platz weg
+    const st = $('.hkd-main'), aw = st.clientWidth - 92, ah = st.clientHeight - 16;
+    const base = ann.w ? Math.max(160, Math.min(ah, aw * ann.h / ann.w)) : Math.max(160, ah);
+    im.style.height = Math.round(base * ZOOM) + 'px';
+    $('.hkd-stage').classList.toggle('port', !!ann.w && ann.h > ann.w * 1.05);
+    svg.style.touchAction = ZOOM > 1 ? 'pan-x pan-y' : 'none'; // vergrößert: Finger verschiebt, Stift/Maus zeichnet
+    $('[data-k=zout]').disabled = ZOOM <= 0.5; $('[data-k=zin]').disabled = ZOOM >= 4; $('[data-k=zfit]').disabled = ZOOM === 1;
+  }
   function draw() {
+    size();
     const u = unit(ann);
     svg.setAttribute('viewBox', `0 0 ${ann.w} ${ann.h}`);
     svg.innerHTML = annSvgInner(ann, { text: false }) + (sel && ann.st.includes(sel) ? `<circle cx="${sel.x}" cy="${sel.y}" r="${u * 0.85}" fill="none" stroke="${GREEN}" stroke-width="${u * 0.04}" stroke-dasharray="${u * 0.15}"/>` : '');
@@ -64,9 +76,6 @@ export function openKorrektur(ctx, pid, tid) {
     ov.querySelectorAll('#hkt [data-t]').forEach(b => b.setAttribute('aria-pressed', String(!erase && b.dataset.t === TOOL)));
     ov.querySelectorAll('#hks [data-s]').forEach(b => b.setAttribute('aria-pressed', String(!erase && TOOL === 'stamp' && b.dataset.s === STAMP)));
     $('#hks').hidden = TOOL !== 'stamp' || erase; $('[data-k=erase]').setAttribute('aria-pressed', String(erase)); $('[data-k=undo]').disabled = !hist.length;
-    // Foto so groß wie möglich, ohne dass etwas aus dem Bild ragt (Höhe bis zur Info-Leiste)
-    const info = $('.hkd-info'), top = $('.hkd-main').getBoundingClientRect().top + ov.scrollTop;
-    im.style.maxHeight = Math.max(240, window.innerHeight - top - (info ? info.offsetHeight + 12 : 0) - 16) + 'px';
     $('#hkc').style.height = im.clientHeight + 'px';
   }
   const snap = () => { hist.push(JSON.stringify({ s: ann.s, st: ann.st })); if (hist.length > 60) hist.shift(); };
@@ -75,7 +84,7 @@ export function openKorrektur(ctx, pid, tid) {
 
   // Zeichnen, Stempeln, Verschieben, Radieren – Stift, Maus oder Finger
   svg.addEventListener('pointerdown', e => {
-    if (!ann.w) return; e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    if (!ann.w || (ZOOM > 1 && e.pointerType === 'touch')) return; e.preventDefault(); svg.setPointerCapture(e.pointerId);
     const [x0, y0] = pt(e);
     if (erase) {
       const q = ann.tx.find(q => Math.hypot(q.x - x0, q.y - y0) < unit(ann) * 1.4);
@@ -117,6 +126,11 @@ export function openKorrektur(ctx, pid, tid) {
     if (k === 'prev' && pos > 0) return go(list[pos - 1].p.id);
     if (k === 'next' && pos < list.length - 1) return go(list[pos + 1].p.id);
     if (k === 'erase') { erase = !erase; sel = null; return draw(); }
+    if (k === 'zin' || k === 'zout' || k === 'zfit') { // um die Bildmitte zoomen
+      const m = $('.hkd-main'), cx = (m.scrollLeft + m.clientWidth / 2) / (m.scrollWidth || 1), cy = (m.scrollTop + m.clientHeight / 2) / (m.scrollHeight || 1);
+      ZOOM = k === 'zfit' ? 1 : Math.round(Math.min(4, Math.max(0.5, k === 'zin' ? ZOOM * 1.25 : ZOOM / 1.25)) * 100) / 100;
+      if (Math.abs(ZOOM - 1) < 0.04) ZOOM = 1;
+      draw(); m.scrollLeft = cx * m.scrollWidth - m.clientWidth / 2; m.scrollTop = cy * m.scrollHeight - m.clientHeight / 2; return; }
     if ((k === 'rotl' || k === 'rotr') && ann.w) { // Foto drehen: Anmerkungen drehen mit, das abgegebene Original bleibt unverändert
       rotateAnn(ann, k === 'rotr' ? 1 : -1); sel = null; hist = [];
       ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = true; });
@@ -180,9 +194,11 @@ body.hkd-open{overflow:hidden}
 .hkd-st button[aria-pressed=true]{outline:3px solid ${GREEN};outline-offset:-2px;background:color-mix(in srgb,${GREEN} 12%,#fff)}
 .hkd [data-k=erase][aria-pressed=true]{background:#fde6e6;border-color:#d55}
 .hkd-rot{display:inline-flex;gap:6px;margin-left:6px}.hkd-rot .btn{min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
-.hkd-main{display:flex;align-items:flex-start;justify-content:center;flex:1;min-height:0}
-.hkd-pic{position:relative;line-height:0;max-width:calc(100% - 76px)}
-.hkd-pic img{display:block;max-width:100%;width:auto;height:auto;background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.15);user-select:none;-webkit-user-select:none;pointer-events:none}
+.hkd-stage{position:relative;flex:1;min-height:280px}
+.hkd-main{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.hkd-row{display:flex;align-items:flex-start;margin:auto;padding:8px 0}
+.hkd-pic{position:relative;line-height:0;flex:none}
+.hkd-pic img{display:block;max-width:none;max-height:none;width:auto;background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.15);user-select:none;-webkit-user-select:none;pointer-events:none}
 .hkd-pic svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .hkd-arw{position:absolute;inset:0;pointer-events:none}
 .hkd-ud{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;pointer-events:auto}
@@ -191,6 +207,14 @@ body.hkd-open{overflow:hidden}
 .hkd-del::after{content:'';position:absolute;inset:-9px}
 .hkd-col{position:relative;min-width:64px;flex:none;margin-left:8px;border-left:2px dashed ${GREEN}66}
 .hkd-col span{position:absolute;left:8px;transform:translateY(-50%);font-weight:800;font-size:18px;color:${GREEN};white-space:nowrap}
-.hkd-info{background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 12px}`;
+.hkd-zoom{position:absolute;right:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.hkd-zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface,#fff) 92%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
+.hkd-zoom button:disabled{opacity:.4;cursor:default}
+.hkd-info{position:absolute;z-index:4;left:8px;bottom:8px;max-width:calc(100% - 72px);background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 4px 18px rgba(0,0,0,.22)}
+.hkd-info summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center;gap:6px}
+.hkd-info summary::-webkit-details-marker{display:none}.hkd-info summary{list-style:none}.hkd-info .chev{transition:transform .15s}.hkd-info[open] .chev{transform:rotate(90deg)}
+.hkd-info[open]{right:64px;max-height:min(60%,520px);overflow:auto}
+.hkd-stage.port .hkd-info{bottom:auto;top:8px}
+.hkd-stage.port .hkd-info[open]{right:auto;bottom:8px;width:min(46%,460px);max-height:none}`;
   document.head.append(st);
 }
