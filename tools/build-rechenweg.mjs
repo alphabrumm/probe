@@ -305,6 +305,53 @@ Prüfung: ergebnis: F = 2400 N
 Tipp: Steht da „2400 kg·m/s²“, ist das dasselbe wie 2400 N – die Einheit rechnest du über „Einheit“ um.
 XP: 20
 
+## Station: Brüche | Zerlegen, wegheben, kürzen
+Mit **+ Term** unten schreibst du einen Term oder Bruch – auf einem Pad wie am Taschenrechner: **a/b** legt einen Bruch an (was davor steht, wird der Zähler), mit **▲ ▼** wechselst du zwischen Zähler und Nenner.
+
+Bei einem Bruch steht jeder Faktor in einem eigenen Kästchen:
+- **Zerlegen:** Tippe eine Zahl an und dann auf „Zerlegen“ – aus 12 wird z. B. 2 · 2 · 3.
+- **Wegheben:** Zieh einen Faktor auf denselben Faktor auf der anderen Seite des Bruchstrichs. Beide werden durchgestrichen. Ist nichts Gleiches mehr übrig, schreibt die App den Rest hin.
+- **Kürzen mit …** und **Erweitern mit …** machen es in einem Schritt.
+
+### App-Aufgabe: Kürzen durch Wegheben
+Kürze $\\frac{12}{18}$ vollständig. Tippe die 12 an, dann „Zerlegen“ → Primfaktoren. Zerlege auch die 18. Zieh dann jede 2 und jede 3 aus dem Zähler auf ihren Partner im Nenner.
+\`\`\`vorlage
+term: 12/18
+ziel: kürzen
+\`\`\`
+Prüfung: term: 2/3; gekürzt
+Tipp: Eine 2 im Zähler hebt sich nur mit einer 2 im Nenner weg – zerlege also zuerst, bis überall nur noch kleine Faktoren stehen.
+XP: 15
+
+### App-Aufgabe: Kürzen mit einer Zahl
+Kürze $\\frac{24}{36}$ vollständig – diesmal mit „Kürzen mit …“. Du darfst auch in mehreren Schritten kürzen (erst mit 2, dann mit 6 …).
+\`\`\`vorlage
+term: 24/36
+ziel: kürzen
+\`\`\`
+Prüfung: term: 2/3; gekürzt
+Tipp: Mit „Gekürzt?“ prüfst du, ob noch ein gemeinsamer Teiler übrig ist.
+XP: 15
+
+### App-Aufgabe: Erweitern
+Erweitere $\\frac{3}{8}$ auf den Nenner 24.
+\`\`\`vorlage
+term: 3/8
+ziel: erweitern auf 24
+\`\`\`
+Prüfung: term: 9/24
+Tipp: Womit musst du 8 malnehmen, damit 24 herauskommt?
+XP: 10
+
+### App-Aufgabe: Mit Variablen
+Kürze $\\frac{6x^2}{9xy}$. Auch Variablen stehen als eigene Kästchen da – x² sind zwei x.
+\`\`\`vorlage
+term: 6x^2/(9x*y)
+ziel: kürzen
+\`\`\`
+Prüfung: term: 2x/(3y); gekürzt
+XP: 15
+
 ### Quiz
 ? Bei welcher Stufe fasst du „5x − 2x“ selbst zusammen und tippst das Ergebnis ein?
 [ ] geführt
@@ -344,9 +391,9 @@ const MANIFEST = {
     { name: 'weggehoben', text: 'ein Gegenpaar weggehoben (+ b − b, m im Zähler und Nenner, √(v²))' },
   ],
   regeln: 'Werkzeug zum Notieren von Rechenwegen in Mathematik und Physik. Jede App-Aufgabe hat ihr eigenes Blatt; ohne Aufgabe gibt es ein freies Blatt, auf dem die Schüler die Führung selbst wählen. Aufbau: oben Gegeben und Gesucht (Chips), darunter Formeln (aus der Vorlage und aus der eingebauten Sammlung für Physik, Mathematik, Chemie), darunter der Rechenweg als nummerierte Zeilen mit Vermerk (z. B. „| − 5“). Bedienung in allen Stufen gleich: unter jeder Zahl und Variable hängt eine Kugel an einem Stab; Kugel auf eine Kugel derselben Seite ziehen koppelt (Kopplungen bleiben über die Zeilen bestehen, bis man entkoppelt); zum Umformen zuerst die Rechenart wählen (+ − · : x² √), dann eine Kugel über das Gleichheitszeichen ziehen – mit Live-Vorschau, die Rechnung gilt für beide Seiten. Eine gekoppelte Kugel antippen bietet „Vereinfachen“ (Klammern), „Ausklammern“ (gemeinsamer Faktor; nicht eindeutig: Faktor durch Koppeln wählen) oder „Zusammenfassen“. Führung „geführt“: die App schlägt den nächsten Schritt vor (Kugel gekoppelt, Rechenart vorgewählt, beides pulsiert). Führung „halb“ (Standard): Zahlen (auch mit Einheiten) und gleichartige Terme rechnet die App nach dem Loslassen aus. Führung „frei“: nur Zahlen werden ausgerechnet; anderes fassen die Schüler zusammen und tippen das Ergebnis in ein kleines Eingabefeld, eigene Zeilen dürfen sie auch schreiben. Die App prüft jede Zeile gegen die vorige.',
-  vorlagen: 'Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. „angaben: vorgegeben | symbole | zusammenstellen | frei“ – wie viel bei Gegeben/Gesucht schon dasteht: symbole = die Werte aus „gegeben“ bzw. dem Text stehen da, die Schüler wählen das Größensymbol; zusammenstellen = die Schüler wählen eine Größe (Schalter „Δ Delta“ setzt Δ davor) und ordnen ihr einen Wert aus der Angabe zu; frei = selbst eintippen. „größen: m, t, s, x, v“ – Größen zur Auswahl (z. B. Kinematik). „umrechnen: direkt | vorschrift“ – Angaben in andere Einheiten umrechnen: direkt rechnet die App, mit Vorschrift wählen die Schüler z. B. „· 3,6“ (ohne Angabe: direkt, bei Führung frei mit Vorschrift). Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).',
+  vorlagen: 'Zeilen „Schlüssel: Wert“ (alle optional). „führung: geführt | halb | frei“ (ohne Angabe: halb). „start: 3x + 5 = 11“ – Gleichung, mit der der Rechenweg beginnt (für reine Gleichungsaufgaben). „term: 12/18“ – Term statt Gleichung: die Schüler zerlegen Zahlen, heben gleiche Faktoren in Zähler und Nenner weg, kürzen, erweitern oder schreiben selbst um (oben stehen dann keine Gegeben/Gesucht/Formeln). „ziel: kürzen | erweitern auf 24 | vereinfachen“ – zum Term; die App meldet, wenn das Ziel erreicht ist. „gegeben: s = 120 m; t = 8 s“ – gegebene Größen vorbelegen (sonst tragen die Schüler sie ein). „gesucht: v in km/h“ – gesuchte Größe, auf Wunsch mit Einheit. „formel: Geschwindigkeit :: v = s/t“ – Formel zur Aufgabe, mehrere Zeilen möglich (Name vor „::“ ist optional). „sammlung: aus“ – nur die Formeln der Vorlage anbieten. „fach: Physik“ und „jg: 8“ – sortieren die Formelsammlung. „text: …“ – der Aufgabentext noch einmal in einer Zeile; daraus schlägt die App (mit Führung) Zahlen mit Einheit als gegebene Größen vor. „angaben: vorgegeben | symbole | zusammenstellen | frei“ – wie viel bei Gegeben/Gesucht schon dasteht: symbole = die Werte aus „gegeben“ bzw. dem Text stehen da, die Schüler wählen das Größensymbol; zusammenstellen = die Schüler wählen eine Größe (Schalter „Δ Delta“ setzt Δ davor) und ordnen ihr einen Wert aus der Angabe zu; frei = selbst eintippen. „größen: m, t, s, x, v“ – Größen zur Auswahl (z. B. Kinematik). „umrechnen: direkt | vorschrift“ – Angaben in andere Einheiten umrechnen: direkt rechnet die App, mit Vorschrift wählen die Schüler z. B. „· 3,6“ (ohne Angabe: direkt, bei Führung frei mit Vorschrift). Schreibweise von Formeln: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0}, griechische Buchstaben und Δ direkt (Δv). Einheiten: m, km, cm, s, min, h, kg, g, m/s, km/h, m/s², N, J, kJ, W, Pa, V, A, Ω, l, %, … (auch zusammengesetzt wie kg/m³).',
   vorlageBeispiel: 'führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t',
-  pruefung: 'Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).',
+  pruefung: 'Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. „term: 2/3“ – der letzte Schritt eines Terms lautet genau so (gleich viel wert und in dieser Form, also 2/3 und nicht 4/6). „gekürzt“ – der letzte Schritt eines Terms ist ein vollständig gekürzter Bruch. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).',
   pruefungBeispiel: 'ergebnis: t = 16 s; gegeben: 2',
   pruefungsmodus: false,
   theme: { farben: {
@@ -407,11 +454,13 @@ const SHELL_JS = String.raw`
 
   /** Vorlage lesen: Zeilen „Schlüssel: Wert“ */
   function parseVorlage(v) {
-    const c = { guide: 'halb', geg: [], ges: [], formeln: [], start: '', nur: false, fach: '', jg: 0, text: '', groessen: [], angaben: '', umrechnen: '' };
+    const c = { guide: 'halb', geg: [], ges: [], formeln: [], start: '', nur: false, fach: '', jg: 0, text: '', groessen: [], angaben: '', umrechnen: '', term: '', ziel: '' };
     for (const line of String(v || '').replace(/\r/g, '').split('\n')) {
       const m = line.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*:\s*(.*)$/); if (!m) continue; const k = norm(m[1]), val = m[2].trim(); if (!val) continue;
       if (k === 'fuehrung') { const g = norm(val); c.guide = /^gef/.test(g) || g === 'voll' ? 'gefuehrt' : g === 'frei' ? 'frei' : 'halb'; }
       else if (k === 'start') c.start = c.start || val;
+      else if (k === 'term') c.term = c.term || val;
+      else if (k === 'ziel') { const w = norm(val), n = (w.match(/\d+/) || [])[0]; c.ziel = /^k/.test(w) ? 'kürzen' : /^erw/.test(w) ? 'erweitern' + (n ? ' auf ' + n : '') : /^verein/.test(w) ? 'vereinfachen' : ''; }
       else if (k === 'gegeben') c.geg.push(...val.split(/\s*;\s*/).filter(Boolean));
       else if (k === 'gesucht') c.ges.push(...val.split(/\s*;\s*/).filter(Boolean));
       else if (k === 'formel' || k === 'formeln') c.formeln.push(...val.split(/\s*;\s*/).filter(Boolean));
@@ -431,6 +480,9 @@ const SHELL_JS = String.raw`
   /* ---------- Prüfung ---------- */
   function parsePruefung(p) { return String(p || '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^([A-Za-zÄÖÜäöüß]+)\s*(?::\s*(.*))?$/); return m ? { k: norm(m[1]), v: (m[2] || '').trim() } : null; }).filter(Boolean); }
   function resultsOf(st) { const out = []; for (const L of (st && st.lines) || []) { try { const r = K.fromSrc(L.src); if (!r.eq) continue; const x = K.resultOf(r.eq); if (x) out.push({ ...x, st: L.st || '' }); } catch (e) { } } return out; }
+  /** letzter (nicht falscher) Schritt jedes Terms als Baum */
+  function lastTerms(st) { const out = []; for (const T of (st && st.terms) || []) { const S2 = (T.steps || []).filter(x => x.st !== 'falsch'), y = S2[S2.length - 1]; if (y && (T.steps || []).length > 1) try { out.push(K.termOf(y.src)); } catch (e) { } } return out; }
+  const termSteps = st => ((st && st.terms) || []).reduce((n, T) => n + (T.steps || []).length, 0);
   function bewerte(st, cfg, pr) {
     const C = parsePruefung(pr), list = [], lines = (st && st.lines) || [], res = resultsOf(st);
     let tol = 0.005; for (const c of C) if (c.k === 'toleranz') { const n = parseFloat(c.v.replace(',', '.')); if (isFinite(n)) tol = /%/.test(c.v) ? n / 100 : n; }
@@ -446,19 +498,25 @@ const SHELL_JS = String.raw`
           return Math.abs(have - target) <= tol * Math.abs(target) + 1e-12; });
         list.push({ ok, label: 'Ergebnis' + (sym ? ' für ' + sym.replace('_', '') : ''), note: 'Ergebnis' + (sym ? ' ' + sym.replace('_', '') : '') + (ok ? ' richtig' : res.length ? ' falsch' : ' fehlt') });
       }
+      else if (c.k === 'term') { // letzter Schritt eines Terms lautet so (gleich viel wert und in dieser Form)
+        let want = null; try { want = K.parseExpr(c.v); } catch (e) { continue; }
+        const L = lastTerms(st), ok = L.some(x => K.sameExpr(x, want) && K.toText(x) === K.toText(want));
+        list.push({ ok, label: 'Term umgeformt', note: 'Term ' + (ok ? 'richtig' : L.length ? 'noch nicht am Ziel' : 'fehlt') }); }
+      else if (c.k === 'gekuerzt') { const ok = lastTerms(st).some(x => { const v = K.fracView(x); return v ? K.isReduced(v) : false; }) && termSteps(st) > 1;
+        list.push({ ok, label: 'vollständig gekürzt', note: ok ? 'gekürzt' : 'nicht vollständig gekürzt' }); }
       else if (c.k === 'zeilen') list.push({ ok: lines.length >= n, label: Math.min(lines.length, n) + '/' + n + ' Zeilen', note: 'Zeilen ' + lines.length + '/' + n });
       else if (c.k === 'gegeben') { const h = ((st && st.geg) || []).length; list.push({ ok: h >= n, label: Math.min(h, n) + '/' + n + ' gegebene Größen', note: 'Gegeben ' + h + '/' + n }); }
       else if (c.k === 'gesucht') { const h = ((st && st.ges) || []).length; list.push({ ok: h >= 1, label: 'Gesucht notiert', note: 'Gesucht ' + (h ? 'notiert' : 'fehlt') }); }
-      else if (c.k === 'fehlerfrei') { const bad = lines.filter(l => l.st === 'falsch').length; list.push({ ok: lines.length > 0 && !bad, label: 'keine falsche Zeile', note: bad ? bad + ' falsche Zeile(n)' : 'fehlerfrei' }); }
+      else if (c.k === 'fehlerfrei') { const bad = lines.filter(l => l.st === 'falsch').length + ((st && st.terms) || []).reduce((n, T) => n + (T.steps || []).filter(x => x.st === 'falsch').length, 0); list.push({ ok: (lines.length > 0 || termSteps(st) > 1) && !bad, label: 'keine falsche Zeile', note: bad ? bad + ' falsche Zeile(n)' : 'fehlerfrei' }); }
     }
-    if (!list.length) { const ok = lines.length > 0; return { ok, score: ok ? 1 : 0, note: lines.length + ' Zeilen', list }; }
+    if (!list.length) { const ok = lines.length > 0 || termSteps(st) > 1; return { ok, score: ok ? 1 : 0, note: lines.length + ' Zeilen', list }; }
     const k = list.filter(x => x.ok).length;
     return { ok: k === list.length, score: Math.round(k / list.length * 100) / 100, note: list.map(x => (x.ok ? '✓ ' : '✗ ') + x.note).join(' · '), list };
   }
   function summary() {
-    const st = sheet(), n = ((st && st.lines) || []).length, res = resultsOf(st), last = res[res.length - 1];
-    const text = (T ? '' : 'Freies Blatt: ') + n + (n === 1 ? ' Zeile' : ' Zeilen') + (last ? ', zuletzt ' + last.name.replace('_', '') + ' = ' + String(+last.value.toPrecision(5)).replace('.', ',') + (last.unit ? ' ' + last.unit : '') : '');
-    return { pct: exam ? 0 : T ? Math.round(bewerte(st, cfgNow(), T.pruefung).score * 100) : n ? 100 : 0, text };
+    const st = sheet(), n = ((st && st.lines) || []).length, res = resultsOf(st), last = res[res.length - 1], tc = ((st && st.terms) || []).length;
+    const text = (T ? '' : 'Freies Blatt: ') + (tc && !n ? tc + (tc === 1 ? ' Term' : ' Terme') + ', zuletzt ' + K.termChainText(st.terms[tc - 1].steps || []).split(' = ').pop() : n + (n === 1 ? ' Zeile' : ' Zeilen')) + (last ? ', zuletzt ' + last.name.replace('_', '') + ' = ' + String(+last.value.toPrecision(5)).replace('.', ',') + (last.unit ? ' ' + last.unit : '') : '');
+    return { pct: exam ? 0 : T ? Math.round(bewerte(st, cfgNow(), T.pruefung).score * 100) : n || tc ? 100 : 0, text };
   }
 
   /* ---------- Anzeige ---------- */
