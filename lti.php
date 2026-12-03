@@ -15,6 +15,7 @@ header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 
 const LTI_STATE_TTL = 600;
+date_default_timezone_set('Europe/Berlin');
 
 function lti_dir(): string { $d = data_dir() . '/lti'; if (!is_dir($d)) mkdir($d, 0700, true); return $d; }
 function b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
@@ -85,6 +86,15 @@ if ($a === 'login') {
     $in = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
     $iss = (string)($in['iss'] ?? ''); $cid = (string)($in['client_id'] ?? '');
     $p = null; foreach (platforms() as $x) if ($x['iss'] === $iss && ($cid === '' || $x['client_id'] === $cid)) { $p = $x; break; }
+    if (!$p) { // Übernahme beim nächsten Start (Admin hat sie für 10 Minuten eingeschaltet): Moodle zeigt die Daten nicht überall an
+        $cf = lti_dir() . '/uebernahme.json'; $cap = is_file($cf) ? json_decode((string)file_get_contents($cf), true) : null;
+        if ($cap && (int)$cap['until'] >= time() && preg_match('~^https://[^\s/?#]+(/[^\s?#]*)?$~', $iss) && $cid !== '') {
+            $root = rtrim($iss, '/');
+            $p = ['iss' => $iss, 'client_id' => $cid, 'deployment' => (string)($in['lti_deployment_id'] ?? ''), 'jwks' => "$root/mod/lti/certs.php", 'auth' => "$root/mod/lti/auth.php",
+                  'token' => "$root/mod/lti/token.php", 'name' => 'übernommen am ' . date('d.m.Y H:i'), 'uebernommen' => time()];
+            $P = platforms(); $P[] = $p; save_platforms($P); @unlink($cf);
+        }
+    }
     if (!$p) fail_page("Diese Plattform ist in probe nicht eingetragen (iss: $iss, client_id: $cid). Admin: lti.php?a=setup");
     $state = b64u(random_bytes(24)); $nonce = b64u(random_bytes(24));
     foreach (glob(lti_dir() . '/state-*.json') ?: [] as $f) if (time() - filemtime($f) > LTI_STATE_TTL) @unlink($f); // alte aufräumen
@@ -164,7 +174,8 @@ if ($a === 'setup') {
         if (!hash_equals($_SESSION['lti_csrf'], (string)($_POST['csrf'] ?? ''))) page('LTI einrichten', '<p class="bad">Sitzung abgelaufen – bitte neu laden.</p>', 403);
         $f = fn($k, $max = 400) => trim(mb_substr((string)($_POST[$k] ?? ''), 0, $max));
         $new = ['iss' => rtrim($f('iss'), '/'), 'client_id' => $f('client_id'), 'deployment' => $f('deployment'), 'jwks' => $f('jwks'), 'auth' => $f('auth'), 'token' => $f('token'), 'name' => $f('name', 80) ?: 'ByCS'];
-        if (!empty($_POST['del'])) { save_platforms(array_filter(platforms(), fn($x) => $x['client_id'] !== $_POST['del'])); $msg = 'Plattform entfernt.'; }
+        if (!empty($_POST['capture'])) { file_put_contents(lti_dir() . '/uebernahme.json', json_encode(['until' => time() + 600, 'by' => (int)$u['id']])); $msg = 'Übernahme ist 10 Minuten lang eingeschaltet: Jetzt im Kurs die Aktivität „probe (Test)“ öffnen.'; }
+        elseif (!empty($_POST['del'])) { save_platforms(array_filter(platforms(), fn($x) => $x['client_id'] !== $_POST['del'])); $msg = 'Plattform entfernt.'; }
         elseif ($new['iss'] === '' || $new['client_id'] === '' || !preg_match('~^https://~', $new['jwks']) || !preg_match('~^https://~', $new['auth'])) $msg = 'Bitte Plattform-ID, Client-ID, Schlüssel-URL und Authentifizierungs-URL (https) angeben.';
         else { $P = array_filter(platforms(), fn($x) => !($x['iss'] === $new['iss'] && $x['client_id'] === $new['client_id'])); $P[] = $new; save_platforms($P);
             try { $n = count(platform_keys($new, true)['keys']); $msg = "Gespeichert. Schlüssel der Plattform abgerufen ($n). Jetzt im Kurs die Aktivität öffnen."; } catch (Throwable $e) { $msg = 'Gespeichert, aber: ' . $e->getMessage(); } }
@@ -179,11 +190,14 @@ if ($a === 'setup') {
         . $cp('Typ des öffentlichen Schlüssels', 'Keyset-URL') . $cp('Public keyset (Keyset-URL)', "$b?a=jwks")
         . $cp('Login-URL (Initiate login URL)', "$b?a=login") . $cp('Weiterleitungs-URI (Redirection URI)', "$b?a=launch")
         . '<p><small>Außerdem: <b>Startcontainer: Neues Fenster</b> · Datenschutz: <b>Name, E-Mail und Benutzernamen nie</b> an das Tool senden · Bewertungen: nein.</small></p></div>'
-        . '<div class="box"><h2>2 · Daten von Moodle hier eintragen</h2><p>Nach dem Speichern zeigt Moodle beim Tool die <b>Tool-Konfigurationsdetails</b> (Symbol „i“ bzw. „Details“).</p>'
+        . '<div class="box"><h2>2 · Plattform übernehmen</h2><p>Moodle zeigt die Konfigurationsdetails nicht überall an. Einfacher: Knopf antippen und <b>innerhalb von 10 Minuten</b> im Kurs die Aktivität „probe (Test)“ öffnen. probe übernimmt Plattform-ID, Client-ID und Deployment-ID aus diesem einen Start, danach ist die Übernahme wieder aus.</p>'
+        . (($cap = @json_decode((string)@file_get_contents(lti_dir() . '/uebernahme.json'), true)) && (int)$cap['until'] >= time() ? '<p class="ok">Übernahme läuft noch bis ' . date('H:i', (int)$cap['until']) . ' Uhr.</p>' : '')
+        . '<form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="capture" value="1"><button>Plattform beim nächsten Start übernehmen</button></form>'
+        . '<details style="margin-top:12px"><summary>… oder Daten von Moodle von Hand eintragen</summary>'
         . '<form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '">'
         . $in('name', 'Bezeichnung', 'z. B. „ByCS Informatik 9“') . $in('iss', 'Plattform-ID', 'z. B. https://lernplattform.mebis.bycs.de') . $in('client_id', 'Client-ID') . $in('deployment', 'Deployment-ID')
         . $in('jwks', 'Public keyset URL', 'endet meist auf /mod/lti/certs.php') . $in('auth', 'Authentifizierungs-URL (Authentication request URL)', 'endet meist auf /mod/lti/auth.php') . $in('token', 'Access token URL', 'für den Probelauf nicht nötig')
-        . '<button>Speichern</button></form></div>'
+        . '<button>Speichern</button></form></details></div>'
         . ($list ? '<div class="box"><h2>Eingetragene Plattformen</h2><table>' . $list . '</table></div>' : '')
         . '<div class="box"><h2>3 · Testen</h2><p>Im Kurs eine Aktivität <b>„Externes Tool“ → probe (Test)</b> anlegen und öffnen – einmal als Lehrkraft, einmal in der Schüleransicht bzw. mit einem Testschüler. Die Seite zeigt an, ob alles passt. Es wird nichts gespeichert.</p></div>');
 }
