@@ -191,6 +191,15 @@ function ucoupling(array $in): array {
     if ($L = play_lock($k)) out(['error' => 'Du schreibst gerade eine Prüfung – Play ist so lange gesperrt.', 'lock' => $L], 423);
     return $k;
 }
+/* ---------- ByCS (LTI): Schüler-Sitzung → Verknüpfung mit der Kennung im Kurs ---------- */
+/** uid_hash der ByCS-Sitzung aus $in['lti'] (Play schickt sie beim Einlösen eines QR-Codes mit); null ohne gültige Sitzung */
+function lti_uid(array $in): ?string {
+    $t = (string)($in['lti'] ?? ''); if (!preg_match('~^[A-Za-z0-9_-]{30,60}$~', $t)) return null;
+    $st = db()->prepare('SELECT uid_hash FROM lti_sessions WHERE token_hash = ? AND expires > ?'); $st->execute([hash('sha256', $t), time()]); return $st->fetchColumn() ?: null;
+}
+function lti_link(string $uid, int $cid, string $sid): void { db()->prepare('INSERT OR REPLACE INTO lti_links (uid_hash, class_id, sid, created) VALUES (?,?,?,?)')->execute([$uid, $cid, $sid, time()]); }
+function lti_sid(string $uid, int $cid): ?string { $st = db()->prepare('SELECT sid FROM lti_links WHERE uid_hash = ? AND class_id = ?'); $st->execute([$uid, $cid]); return $st->fetchColumn() ?: null; }
+
 /* ---------- Prüfungsmodus: Play-Sperre für Prüflinge ----------
    Der Browser der Lehrkraft meldet beim Öffnen der Prüfung die Kennungen der Kinder aus der Prüfungsliste (keine Namen).
    Gesperrt ist die Kennung – auf jedem Gerät, in jedem Browser – und jede andere Kopplung desselben Play-Speichers (andere Klassen).
@@ -1982,6 +1991,7 @@ case 'ut_merge': { // selbst eingetragene Person (Tafel-QR-Code) einem Namen der
     $pdo->beginTransaction();
     if ($from === $to) { $pdo->prepare('UPDATE ucouplings SET name_enc = NULL WHERE class_id = ? AND sid = ?')->execute([$c['id'], $from]); $pdo->commit(); out([]); } // in die Namensliste aufgenommen
     $pdo->prepare('UPDATE ucouplings SET sid = ?, name_enc = NULL WHERE class_id = ? AND sid = ?')->execute([$to, $c['id'], $from]);
+    $pdo->prepare('UPDATE lti_links SET sid = ? WHERE class_id = ? AND sid = ?')->execute([$to, $c['id'], $from]); // ByCS-Verknüpfung zieht mit
     $st = $pdo->prepare('SELECT p.unit_id, p.updated, p.submitted, q.updated AS t2, q.submitted AS s2 FROM uprogress p JOIN units n ON n.id = p.unit_id LEFT JOIN uprogress q ON q.unit_id = p.unit_id AND q.sid = ? WHERE n.class_id = ? AND p.sid = ?');
     $st->execute([$to, $c['id'], $from]);
     foreach ($st->fetchAll() as $x) {
@@ -2203,6 +2213,7 @@ case 'ut_pair': { // Einmal-QR-Code einlösen → Geräteschlüssel
     if (!$k) { throttle_fail('u'); fail('Dieser QR-Code ist schon benutzt oder nicht mehr gültig. Bitte deine Lehrkraft um einen neuen.', 403); }
     $tok = bin2hex(random_bytes(24));
     $pdo->prepare('UPDATE ucouplings SET token_hash = ?, qr_hash = NULL, paired = ?, last_seen = ? WHERE id = ?')->execute([hash('sha256', $tok), time(), time(), $k['id']]);
+    if ($uid = lti_uid($in)) lti_link($uid, (int)$k['class_id'], (string)$k['sid']); // aus ByCS gestartet: dieses Konto = diese Kennung
     out(['token' => $tok]);
 }
 case 'ut_move': { // Safari: Übergabe-Geheimnis für das Symbol auf dem Home-Bildschirm (eine Stunde gültig, jedes Laden erneuert es)
@@ -2223,16 +2234,20 @@ case 'ut_join': { // Tafel-QR-Code mit PIN einlösen → Geräteschlüssel; der 
     throttle('t', 120); $pdo = db(); $sec = str($in, 'secret', 80, true);
     $st = $pdo->prepare('SELECT c.*, u.pub_key, u.kuerzel FROM classes c JOIN users u ON u.id = c.owner_id WHERE c.id = ? AND c.tafel_hash = ?'); $st->execute([(int)($in['class'] ?? 0), hash('sha256', $sec)]); $c = $st->fetch();
     if (!$c || (int)$c['tafel_until'] < time()) { throttle_fail('t'); fail('Dieser Tafel-Code gilt nicht mehr. Bitte deine Lehrkraft, ihn neu zu zeigen.', 403); }
-    if ($a === 'ut_tafel_info') out(['class' => ['name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind']], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key']]);
+    if ($a === 'ut_tafel_info') { $uid = lti_uid($in); out(['class' => ['name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind']], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key'], 'known' => $uid && lti_sid($uid, (int)$c['id']) !== null]); }
     if (!hash_equals((string)$c['tafel_pin'], hash('sha256', $sec . '|' . str($in, 'pin', 12, true)))) {
         throttle_fail('t');
         $f = (int)$c['tafel_fails'] + 1; // zu viele falsche PINs: Code verfällt (die Lehrkraft zeigt einen neuen)
         if ($f >= 25) { $pdo->prepare('UPDATE classes SET tafel_hash = NULL, tafel_pin = NULL, tafel_until = NULL, tafel_fails = 0 WHERE id = ?')->execute([$c['id']]); fail('Zu viele falsche PINs – der Tafel-Code gilt nicht mehr. Bitte deine Lehrkraft um einen neuen.', 403); }
         $pdo->prepare('UPDATE classes SET tafel_fails = ? WHERE id = ?')->execute([$f, $c['id']]); fail('Die PIN stimmt nicht.', 403);
     }
-    $ne = str($in, 'name_enc', 4000, true); $sid = 'T' . bin2hex(random_bytes(8)); $tok = bin2hex(random_bytes(24));
-    $pdo->prepare('INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, name_enc) VALUES (?,?,?,?,?,?,?)')->execute([$c['id'], $sid, hash('sha256', $tok), time(), time(), time(), $ne]);
-    out(['token' => $tok]);
+    $tok = bin2hex(random_bytes(24));
+    $uid = lti_uid($in); $known = $uid ? lti_sid($uid, (int)$c['id']) : null; // aus ByCS gestartet und schon bekannt: wieder derselbe Platz, ohne neue Zuordnung
+    $ne = str($in, 'name_enc', 4000, !$known);
+    $sid = $known ?: 'T' . bin2hex(random_bytes(8));
+    $pdo->prepare('INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, name_enc) VALUES (?,?,?,?,?,?,?)')->execute([$c['id'], $sid, hash('sha256', $tok), time(), time(), time(), $known ? null : $ne]);
+    if ($uid && !$known) lti_link($uid, (int)$c['id'], $sid);
+    out(['token' => $tok, 'known' => (bool)$known]);
 }
 case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn noch nicht vorhanden), öffentlicher Schlüssel der Lehrkraft
     $pdo = db(); $k = ucoupling($in); if ($k['kind'] === 'sol') sol_autoend();

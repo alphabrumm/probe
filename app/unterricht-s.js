@@ -111,6 +111,9 @@ async function store(mode, fn, name = 'k') { const db = await DB(); return new P
 const allK = () => store('readonly', s => s.getAll()), putK = k => store('readwrite', s => s.put(k)), delK = c => store('readwrite', s => s.delete(c));
 const getU = id => store('readonly', s => s.get(id), 'u'), putU = x => store('readwrite', s => s.put(x), 'u');
 const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('readwrite', s => s.put(x), 's'), delS = id => store('readwrite', s => s.delete(id), 's'); // s = Einstellungen (Style Me)
+/* ByCS-Start (lti.php → play.html#lti=…): Sitzung merken; beim Einlösen eines QR-Codes mitschicken, damit probe das Kind wiedererkennt */
+async function ltiFromHash() { const m = location.hash.match(/^#lti=([A-Za-z0-9_-]{30,60})$/); if (!m) return false; history.replaceState(null, '', location.pathname); if (!DEMO) await putS({ id: 'lti', t: m[1], at: Date.now() }).catch(() => { }); return true; }
+const ltiTok = async () => DEMO ? undefined : ((await getS('lti').catch(() => null))?.t || undefined);
 const allP = () => store('readonly', s => s.getAll(), 'p'), putP = x => store('readwrite', s => s.put(x), 'p'), delP = id => store('readwrite', s => s.delete(id), 'p');
 if (!DEMO) try { navigator.storage?.persist?.(); } catch (e) { }
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
@@ -193,7 +196,7 @@ async function pairFromHash() {
   const m = location.hash.match(/^#u=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})\.(.*)$/); if (!m) return null;
   history.replaceState(null, '', location.pathname); // Geheimnis sofort aus der Adresse entfernen
   const [, c, s, k, nm] = m; let [v, n] = ['', '']; try { [v, n = ''] = decodeURIComponent(nm).split('|'); } catch (e) { }
-  try { const r = await api('ut_pair', { class: +c, secret: s }); await putK({ c: +c, token: r.token, k, v, n, at: Date.now() }); return { ok: true, v }; }
+  try { const r = await api('ut_pair', { class: +c, secret: s, lti: await ltiTok() }); await putK({ c: +c, token: r.token, k, v, n, at: Date.now() }); return { ok: true, v }; }
   catch (er) { return { error: er.message }; }
 }
 
@@ -203,23 +206,23 @@ async function joinFromHash() {
   history.replaceState(null, '', location.pathname);
   const [, c, s, k] = m, have = (await allK()).find(x => x.c === +c);
   if (have) return `<div class="u-hint">Dieses iPad ist mit diesem Unterricht schon gekoppelt${have.v ? ` (${esc(have.v)} ${esc(have.n)})` : ''}.</div>`;
-  let I; try { I = await api('ut_tafel_info', { class: +c, secret: s }); } catch (er) { return `<div class="u-hint u-err">${esc(er.message)}</div>`; }
+  const lti = await ltiTok(); let I; try { I = await api('ut_tafel_info', { class: +c, secret: s, lti }); } catch (er) { return `<div class="u-hint u-err">${esc(er.message)}</div>`; }
   home.innerHTML = `${TITLE}
     <form class="u-cl u-join" id="join" autocomplete="off"><h2>${esc(I.class.name)}${I.class.fach ? ' · ' + esc(I.class.fach) : ''}</h2><div class="help">Lehrkraft ${esc(I.teacher)}</div>
       <label>PIN von der Tafel<input id="jPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus></label>
-      <label>Vorname<input id="jV" maxlength="40" required autocapitalize="words"></label>
-      <label>Nachname<input id="jN" maxlength="40" required autocapitalize="words"></label>
+      ${I.known ? '<p class="help">Du bist über ByCS angemeldet und in diesem Unterricht schon bekannt – nur noch die PIN.</p>' : `<label>Vorname<input id="jV" maxlength="40" required autocapitalize="words"></label>
+      <label>Nachname<input id="jN" maxlength="40" required autocapitalize="words"></label>`}
       <p class="u-err" id="jErr"></p><button class="btn" id="jGo">Eintragen</button>
-      <p class="help">Dein Name geht verschlüsselt an deine Lehrkraft – nur sie kann ihn lesen.</p></form>`;
+      ${I.known ? '' : '<p class="help">Dein Name geht verschlüsselt an deine Lehrkraft – nur sie kann ihn lesen.</p>'}</form>`;
   return new Promise(res => {
     $('#join').onsubmit = async ev => {
-      ev.preventDefault(); const pin = $('#jPin').value.trim(), v = $('#jV').value.trim(), n = $('#jN').value.trim();
-      if (!/^\d{4,6}$/.test(pin) || !v || !n) { $('#jErr').textContent = 'Bitte PIN, Vor- und Nachnamen eintragen.'; return; }
+      ev.preventDefault(); const pin = $('#jPin').value.trim(), v = I.known ? '' : $('#jV').value.trim(), n = I.known ? '' : $('#jN').value.trim();
+      if (!/^\d{4,6}$/.test(pin) || (!I.known && (!v || !n))) { $('#jErr').textContent = I.known ? 'Bitte die PIN eintragen.' : 'Bitte PIN, Vor- und Nachnamen eintragen.'; return; }
       $('#jGo').disabled = true; $('#jErr').textContent = '';
       try {
-        const r = await api('ut_join', { class: +c, secret: s, pin, name_enc: await K.seal(I.pub_key, { v, n }) });
+        const r = await api('ut_join', { class: +c, secret: s, pin, lti, ...(I.known ? {} : { name_enc: await K.seal(I.pub_key, { v, n }) }) });
         await putK({ c: +c, token: r.token, k, v, n, at: Date.now() });
-        res(`<div class="u-hint">✓ Eingetragen – hallo ${esc(v)}!</div>`);
+        res(`<div class="u-hint">✓ ${r.known ? 'Wieder gekoppelt – deine Arbeit ist wieder da' : 'Eingetragen'}${v ? ` – hallo ${esc(v)}` : ''}!</div>`);
       } catch (er) { $('#jErr').textContent = er.message; $('#jGo').disabled = false; if (er.status === 403 && /gilt nicht mehr/.test(er.message)) $('#jGo').hidden = true; }
     };
   });
@@ -917,6 +920,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
   if (location.hash.startsWith('#demo=')) msg = await demoStart();
   else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
   if (DEMO) demoBand();
+  if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>';
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();

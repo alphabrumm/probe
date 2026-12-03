@@ -6,6 +6,8 @@
 //   lti.php?a=jwks    öffentlicher Schlüssel von probe (für Moodle „Public keyset“)
 //   lti.php?a=login   Login-Start (OIDC, von Moodle aufgerufen)
 //   lti.php?a=launch  Rückkehr von Moodle mit dem signierten id_token (Tool-URL und Weiterleitungs-URL)
+// Je Plattform „Probelauf“ (nur anzeigen) oder „aktiv“: Lehrkräfte → probe-Anmeldung, Schüler → Play mit einer Sitzung (lti_sessions),
+// die beim Einlösen eines QR-Codes die Kopplung mit dem ByCS-Konto verknüpft (lti_links). Die ByCS-Kennung liegt nur als HMAC vor.
 
 declare(strict_types=1);
 require __DIR__ . '/intern/db.php';
@@ -25,6 +27,9 @@ function base_url(): string {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     return ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/lti.php';
 }
+/** geheimer Wert für den Schlüssel-Hash der ByCS-Kennung (liegt nur im Datenordner) */
+function pepper(): string { $f = lti_dir() . '/pepper.bin'; if (!is_file($f)) { file_put_contents($f, random_bytes(32)); chmod($f, 0600); } return (string)file_get_contents($f); }
+function app_url(string $f): string { return preg_replace('~lti\.php$~', $f, base_url()); }
 function platforms(): array { $f = lti_dir() . '/plattformen.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 function save_platforms(array $p): void { file_put_contents(lti_dir() . '/plattformen.json', json_encode(array_values($p), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)); }
 
@@ -147,6 +152,15 @@ if ($a === 'launch') {
     $pii = array_values(array_filter(['name', 'given_name', 'family_name', 'email', 'picture', 'preferred_username'], fn($k) => !empty($c[$k])));
     $ext = (array)($c[$L . 'ext'] ?? []); if (!empty($ext['user_username'])) $pii[] = 'ext.user_username';
     $lis = (array)($c[$L . 'lis'] ?? []); $ign = !empty($lis['person_sourcedid']) ? ['lis.person_sourcedid (ID-Nummer aus der Nutzerverwaltung)'] : []; // schickt Moodle immer mit, nicht abschaltbar
+    if (($p['mode'] ?? 'aktiv') === 'aktiv') { // weiterleiten
+        if (!$allOk) fail_page('Der Start aus ByCS ließ sich nicht prüfen (' . implode(', ', array_keys(array_filter($checks, fn($v) => !$v))) . '). Bitte die Aktivität neu öffnen.');
+        if ($teacher) { header('Location: ' . app_url(''), true, 303); exit; }
+        $tok = b64u(random_bytes(32)); $uid = hash_hmac('sha256', $c['iss'] . '|' . (string)($c['sub'] ?? ''), pepper());
+        if ((string)($c['sub'] ?? '') === '') fail_page('ByCS hat keine Kennung mitgeschickt.');
+        $db = db(); $db->prepare('DELETE FROM lti_sessions WHERE expires < ?')->execute([time()]);
+        $db->prepare('INSERT INTO lti_sessions (token_hash, uid_hash, created, expires) VALUES (?,?,?,?)')->execute([hash('sha256', $tok), $uid, time(), time() + 180 * 86400]);
+        header('Location: ' . app_url('play.html') . '#lti=' . $tok, true, 303); exit;
+    }
     $row = fn($k, $v) => '<tr><th>' . h($k) . '</th><td>' . $v . '</td></tr>';
     $body = '<h1>' . ($allOk ? '<span class="ok">✓</span> LTI-Start erfolgreich' : '<span class="bad">!</span> LTI-Start mit Fehlern') . '</h1>'
         . '<p><small>Probelauf: probe zeigt nur an, was ByCS mitgeschickt hat. <b>Nichts davon wird gespeichert.</b></small></p>'
@@ -175,7 +189,8 @@ if ($a === 'setup') {
         if (!hash_equals($_SESSION['lti_csrf'], (string)($_POST['csrf'] ?? ''))) page('LTI einrichten', '<p class="bad">Sitzung abgelaufen – bitte neu laden.</p>', 403);
         $f = fn($k, $max = 400) => trim(mb_substr((string)($_POST[$k] ?? ''), 0, $max));
         $new = ['iss' => rtrim($f('iss'), '/'), 'client_id' => $f('client_id'), 'deployment' => $f('deployment'), 'jwks' => $f('jwks'), 'auth' => $f('auth'), 'token' => $f('token'), 'name' => $f('name', 80) ?: 'ByCS'];
-        if (!empty($_POST['capture'])) { file_put_contents(lti_dir() . '/uebernahme.json', json_encode(['until' => time() + 600, 'by' => (int)$u['id']])); $msg = 'Übernahme ist 10 Minuten lang eingeschaltet: Jetzt im Kurs die Aktivität „probe (Test)“ öffnen.'; }
+        if (!empty($_POST['mode'])) { $P = platforms(); foreach ($P as &$x) if ($x['client_id'] === $_POST['cid']) $x['mode'] = $_POST['mode'] === 'test' ? 'test' : 'aktiv'; unset($x); save_platforms($P); $msg = 'Gespeichert.'; }
+        elseif (!empty($_POST['capture'])) { file_put_contents(lti_dir() . '/uebernahme.json', json_encode(['until' => time() + 600, 'by' => (int)$u['id']])); $msg = 'Übernahme ist 10 Minuten lang eingeschaltet: Jetzt im Kurs die Aktivität „probe (Test)“ öffnen.'; }
         elseif (!empty($_POST['del'])) { save_platforms(array_filter(platforms(), fn($x) => $x['client_id'] !== $_POST['del'])); $msg = 'Plattform entfernt.'; }
         elseif ($new['iss'] === '' || $new['client_id'] === '' || !preg_match('~^https://~', $new['jwks']) || !preg_match('~^https://~', $new['auth'])) $msg = 'Bitte Plattform-ID, Client-ID, Schlüssel-URL und Authentifizierungs-URL (https) angeben.';
         else { $P = array_filter(platforms(), fn($x) => !($x['iss'] === $new['iss'] && $x['client_id'] === $new['client_id'])); $P[] = $new; save_platforms($P);
@@ -184,7 +199,7 @@ if ($a === 'setup') {
     $b = base_url(); tool_key();
     $cp = fn($label, $v) => '<label>' . h($label) . '</label><input readonly value="' . h($v) . '" onclick="this.select()">';
     $in = fn($k, $label, $hint = '') => '<label for="' . $k . '">' . h($label) . '</label><input id="' . $k . '" name="' . $k . '" autocomplete="off">' . ($hint ? "<small>$hint</small>" : '');
-    $list = implode('', array_map(fn($x) => '<tr><td>' . h($x['name']) . '<br><small>' . h($x['iss']) . '</small></td><td><code>' . h($x['client_id']) . '</code><br><small>Deployment ' . h($x['deployment'] ?: '–') . '</small></td><td><form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="del" value="' . h($x['client_id']) . '"><button style="background:#d0302f;margin:0">Entfernen</button></form></td></tr>', platforms()));
+    $list = implode('', array_map(fn($x) => '<tr><td>' . h($x['name']) . '<br><small>' . h($x['iss']) . '</small></td><td><code>' . h($x['client_id']) . '</code><br><small>Deployment ' . h($x['deployment'] ?: '–') . '</small></td><td><form method="post" style="margin-bottom:8px"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="cid" value="' . h($x['client_id']) . '"><input type="hidden" name="mode" value="' . (($x['mode'] ?? 'aktiv') === 'aktiv' ? 'test' : 'aktiv') . '"><b>' . (($x['mode'] ?? 'aktiv') === 'aktiv' ? 'aktiv' : 'Probelauf') . '</b><br><button style="margin:4px 0 0;padding:6px 10px">' . (($x['mode'] ?? 'aktiv') === 'aktiv' ? 'auf Probelauf stellen' : 'aktiv schalten') . '</button></form><form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="del" value="' . h($x['client_id']) . '"><button style="background:#d0302f;margin:0;padding:6px 10px">Entfernen</button></form></td></tr>', platforms()));
     page('LTI einrichten', '<h1>probe · LTI einrichten (Probelauf)</h1>' . ($msg ? '<p class="box"><b>' . h($msg) . '</b></p>' : '')
         . '<div class="box"><h2>1 · In Moodle eintragen</h2><p>Im ByCS-Kurs: <b>Mehr → LTI-Tools → Tool hinzufügen</b> (manuell konfigurieren). Diese Werte übernehmen:</p>'
         . $cp('Tool-Name', 'probe (Test)') . $cp('Tool-URL', "$b?a=launch") . $cp('LTI-Version', 'LTI 1.3')
@@ -200,7 +215,7 @@ if ($a === 'setup') {
         . $in('jwks', 'Public keyset URL', 'endet meist auf /mod/lti/certs.php') . $in('auth', 'Authentifizierungs-URL (Authentication request URL)', 'endet meist auf /mod/lti/auth.php') . $in('token', 'Access token URL', 'für den Probelauf nicht nötig')
         . '<button>Speichern</button></form></details></div>'
         . ($list ? '<div class="box"><h2>Eingetragene Plattformen</h2><table>' . $list . '</table></div>' : '')
-        . '<div class="box"><h2>3 · Testen</h2><p>Im Kurs eine Aktivität <b>„Externes Tool“ → probe (Test)</b> anlegen und öffnen – einmal als Lehrkraft, einmal in der Schüleransicht bzw. mit einem Testschüler. Die Seite zeigt an, ob alles passt. Es wird nichts gespeichert.</p></div>');
+        . '<div class="box"><h2>3 · Betrieb</h2><p><b>aktiv:</b> Lehrkräfte landen auf der probe-Anmeldung, Schüler in Play. Beim ersten Mal scannen sie den QR-Code ihres Unterrichts; danach erkennt probe sie beim Scannen wieder (gleicher Platz, keine Zuordnung). <b>Probelauf:</b> zeigt nur an, was ByCS schickt, speichert nichts.</p></div>');
 }
 
 page('probe · LTI', '<h1>probe · LTI</h1><p>Probelauf. Einrichten: <a href="?a=setup">lti.php?a=setup</a> (Admin).</p>');
