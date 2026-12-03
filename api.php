@@ -200,6 +200,14 @@ function lti_uid(array $in): ?string {
 function lti_link(string $uid, int $cid, string $sid): void { db()->prepare('INSERT OR REPLACE INTO lti_links (uid_hash, class_id, sid, created) VALUES (?,?,?,?)')->execute([$uid, $cid, $sid, time()]); }
 function lti_sid(string $uid, int $cid): ?string { $st = db()->prepare('SELECT sid FROM lti_links WHERE uid_hash = ? AND class_id = ?'); $st->execute([$uid, $cid]); return $st->fetchColumn() ?: null; }
 
+/** Konto zum Ausweis aus dem Kollegiumskurs (lti_reg) – nur wenn es mit genau diesem ByCS-Konto verknüpft ist */
+function lti_reset_user(array $in): array {
+    $st = db()->prepare('SELECT u.* FROM lti_reg r JOIN users u ON u.lti_uid = r.uid_hash AND u.is_demo = 0 WHERE r.token_hash = ? AND r.expires > ?');
+    $st->execute([hash('sha256', str($in, 'reg', 80, true)), time()]); $u = $st->fetch();
+    if (!$u) { throttle_fail('reset'); fail('Der Link ist abgelaufen. Bitte im ByCS-Kurs „probe Kollegium“ noch einmal auf probe tippen.', 410); }
+    return $u;
+}
+
 /* ---------- Prüfungsmodus: Play-Sperre für Prüflinge ----------
    Der Browser der Lehrkraft meldet beim Öffnen der Prüfung die Kennungen der Kinder aus der Prüfungsliste (keine Namen).
    Gesperrt ist die Kennung – auf jedem Gerät, in jedem Browser – und jede andere Kopplung desselben Play-Speichers (andere Klassen).
@@ -547,6 +555,28 @@ case 'lti_register': { // Lehrkraft legt ihr Konto selbst an – nur mit einem f
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
+case 'lti_reset_info': { // „Passwort vergessen“ (nur mit frischem Ausweis aus dem ByCS-Kurs „probe Kollegium“ und nur für verknüpfte Konten)
+    throttle('reset', 30); $u = lti_reset_user($in);
+    out(['kuerzel' => $u['kuerzel'], 'rec_salt' => $u['rec_salt'], 'priv_rec' => $u['priv_rec'], 'has_keys' => (bool)$u['pub_key']]); // priv_rec ist mit dem Wiederherstellungscode verschlüsselt
+}
+case 'lti_reset': {
+    throttle('reset', 30); $u = lti_reset_user($in); $pdo = db();
+    $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
+    if (!b64ok($salt) || !hexok($auth) || !b64ok(str($in, 'priv_pw', 4000, true))) fail('Ungültige Daten');
+    $pdo->beginTransaction();
+    if (!empty($in['keep'])) { // mit Wiederherstellungscode: Schlüssel bleiben, nur neu mit dem neuen Passwort verschlüsselt
+        if (!$u['pub_key']) fail('Keine Schlüssel vorhanden');
+        $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, priv_pw = ?, must_setup = 0, pw_lti = ? WHERE id = ?')->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['priv_pw'], time(), $u['id']]);
+    } else { // ohne Code neu beginnen – wie beim Startpasswort: alte verschlüsselte Daten sind unlesbar
+        foreach (['pub_key', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
+        if ($u['pub_key']) { $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); $pdo->prepare('DELETE FROM exams WHERE owner_id = ?')->execute([$u['id']]); $pdo->prepare('UPDATE users SET demo = 0 WHERE id = ?')->execute([$u['id']]); }
+        $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0, pw_lti = ? WHERE id = ?')
+            ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), $u['id']]);
+    }
+    $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$u['lti_uid']]); $pdo->commit();
+    session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
+    $u = user((int)$u['id']); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
+}
 case 'prelogin': { // Salz zum Kürzel (für unbekannte Kürzel ein gleichbleibendes Schein-Salz)
     $k = str($in, 'kuerzel', 20, true);
     $st = db()->prepare('SELECT salt FROM users WHERE kuerzel = ?'); $st->execute([$k]);
@@ -641,7 +671,7 @@ case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tage
 }
 case 'admin_list': {
     admin(); $pdo = db();
-    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login, created, via_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
+    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login, created, via_lti, pw_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
     $fl = $pdo->query('SELECT user_id, fachschaft_id FROM fachleitungen')->fetchAll();
     $G = []; foreach ($pdo->query('SELECT user_id, app_id FROM papp_grants ORDER BY app_id') as $r) $G[(int)$r['user_id']][] = $r['app_id'];
     foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); $x['apps'] = $G[(int)$x['id']] ?? []; }

@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 48;
+const DB_VERSION = 49;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => ''];     // bei jeder neuen Migration erhöhen
@@ -687,6 +687,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE UNIQUE INDEX users_lti ON users(lti_uid) WHERE lti_uid IS NOT NULL;
         CREATE TABLE lti_reg (token_hash TEXT PRIMARY KEY, uid_hash TEXT NOT NULL, expires INTEGER NOT NULL);
         PRAGMA user_version = 48;
+        SQL);
+    }
+    if ($v < 49) { // „Passwort vergessen“ über ByCS: Zeitpunkt der letzten Rücksetzung (Hinweis für den Admin)
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN pw_lti INTEGER;
+        PRAGMA user_version = 49;
         SQL);
     }
 }

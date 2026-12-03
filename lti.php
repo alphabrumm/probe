@@ -158,9 +158,9 @@ if ($a === 'launch') {
             if ((string)($c['sub'] ?? '') === '') fail_page('ByCS hat keine Kennung mitgeschickt.');
             $uid = hash_hmac('sha256', $c['iss'] . '|' . (string)$c['sub'], pepper()); $db = db();
             $q = $db->prepare('SELECT kuerzel FROM users WHERE lti_uid = ? AND is_demo = 0'); $q->execute([$uid]); $k = $q->fetchColumn();
-            if ($k) { header('Location: ' . app_url('') . '#k=' . rawurlencode((string)$k), true, 303); exit; } // bekannt: Anmeldung mit vorausgefülltem Kürzel
-            $tok = b64u(random_bytes(32)); $db->prepare('DELETE FROM lti_reg WHERE expires < ? OR uid_hash = ?')->execute([time(), $uid]);
+            $tok = b64u(random_bytes(32)); $db->prepare('DELETE FROM lti_reg WHERE expires < ? OR uid_hash = ?')->execute([time(), $uid]); // einmaliger Ausweis, 30 Minuten
             $db->prepare('INSERT INTO lti_reg (token_hash, uid_hash, expires) VALUES (?,?,?)')->execute([hash('sha256', $tok), $uid, time() + 1800]);
+            if ($k) { header('Location: ' . app_url('') . '#k=' . rawurlencode((string)$k) . '&r=' . $tok, true, 303); exit; } // bekannt: Anmeldung mit vorausgefülltem Kürzel (+ „Passwort vergessen?“)
             header('Location: ' . app_url('') . '#reg=' . $tok, true, 303); exit;
         }
         if ($teacher) { header('Location: ' . app_url(''), true, 303); exit; }

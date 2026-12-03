@@ -64,10 +64,10 @@ async function boot() {
   S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.solReq = st.sol_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
-  const hk = location.hash.match(/^#k=([^&]{1,40})$/), hr = location.hash.match(/^#reg=([A-Za-z0-9_-]{30,60})$/); // Start aus ByCS (Kurs „probe Kollegium“)
+  const hk = location.hash.match(/^#k=([^&]{1,40})(?:&r=([A-Za-z0-9_-]{30,60}))?$/), hr = location.hash.match(/^#reg=([A-Za-z0-9_-]{30,60})$/); // Start aus ByCS (Kurs „probe Kollegium“)
   if (hk || hr) history.replaceState(null, '', location.pathname + location.search);
   if (!S.user && hr) return viewRegister(hr[1]);
-  if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(hk ? decodeURIComponent(hk[1]) : ''); }
+  if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(hk ? decodeURIComponent(hk[1]) : '', '', hk?.[2] || ''); }
   if (S.user.must_setup) return viewKeySetup();
   if (!S.priv) return viewUnlock();
   route();
@@ -280,7 +280,40 @@ async function viewRegister(reg) {
     } catch (er) { $('#err').textContent = er.message; }
   };
 }
-function viewLogin(pre = '', reg = '') {
+/** Passwort vergessen – nur mit Ausweis aus dem ByCS-Kurs „probe Kollegium“ (Konto mit ByCS verknüpft) */
+async function viewReset(rt) {
+  let I; try { I = await api('lti_reset_info', { reg: rt }); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow stack"><h2>Link abgelaufen</h2><p class="err">${esc(e.message)}</p><button class="btn" id="li">Zur Anmeldung</button></div></div>`; $('#li').onclick = () => viewLogin(); return; }
+  main.innerHTML = `<div class="center"><div class="card narrow stack"><img class="hero-ic" src="${themeIcon(curTheme())}" alt=""><h2 class="tc">Neues Passwort für ${esc(I.kuerzel)}</h2>
+    <p class="help tc">Du hast dich über ByCS ausgewiesen. Mit deinem Wiederherstellungscode bleiben alle deine Prüfungen lesbar.</p>
+    ${I.has_keys ? field('Wiederherstellungscode', '<input type="text" id="rc" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">', 'Steht auf dem Ausdruck, den du beim Einrichten bekommen hast.') : ''}
+    ${field('Neues Passwort', '<input type="password" id="p1" autocomplete="new-password">', 'Mindestens 10 Zeichen.')}
+    ${field('Neues Passwort wiederholen', '<input type="password" id="p2" autocomplete="new-password">')}
+    ${I.has_keys ? '<label class="ck"><input type="checkbox" id="fresh">Ich habe keinen Code mehr – neu beginnen. Meine bisherigen Prüfungen werden gelöscht.</label>' : ''}
+    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Passwort setzen</button><button class="btn ghost" id="back">Zurück</button></div></div></div>`;
+  $('#back').onclick = () => viewLogin(I.kuerzel, '', rt);
+  const fr = $('#fresh'); if (fr) fr.onchange = () => { $('#rc').disabled = fr.checked; };
+  $('#go').onclick = async () => {
+    const p1 = $('#p1').value, p2 = $('#p2').value, e = pwRules(p1, p2); $('#err').textContent = '';
+    if (e) { $('#err').textContent = e; return; }
+    const fresh = !I.has_keys || fr?.checked;
+    if (fresh && I.has_keys && !confirm('Wirklich neu beginnen? Deine bisherigen Prüfungen und verschlüsselten Daten sind danach nicht mehr lesbar.')) return;
+    try {
+      await withBusy('Neues Passwort wird eingerichtet …', async () => {
+        const salt = K.randomSalt(), { auth, key } = await K.fromPassword(p1, salt);
+        if (!fresh) {
+          let priv; try { priv = await K.unwrapPriv(I.priv_rec, await K.fromRecovery($('#rc').value, I.rec_salt)); } catch (x) { throw new Error('Der Wiederherstellungscode passt nicht.'); }
+          const r = await api('lti_reset', { reg: rt, keep: 1, salt, auth, priv_pw: await K.wrapPriv(priv, key) });
+          S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = priv; drawWho(); toast('✓ Neues Passwort gespeichert'); location.hash = ''; route(); return;
+        }
+        const kp = await K.newKeyPair(), code = K.newRecoveryCode(), rec_salt = K.randomSalt();
+        const r = await api('lti_reset', { reg: rt, salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key), rec_salt, priv_rec: await K.wrapPriv(kp.priv, await K.fromRecovery(code, rec_salt)) });
+        S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; drawWho();
+        showRecovery(code, () => { location.hash = ''; route(); });
+      });
+    } catch (er) { $('#err').textContent = er.message; }
+  };
+}
+function viewLogin(pre = '', reg = '', rt = '') {
   main.innerHTML = `<div class="center"><form class="card narrow stack" id="f"><img class="hero-ic" src="${themeIcon(curTheme())}" alt=""><h1 class="tc wm hero-wm" aria-label="probe">probe</h1><p class="help tc">Digitale Prüfungen – Anmeldung für Lehrkräfte</p>
     ${field('Nutzername', '<input type="text" id="k" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" required>')}
     ${field('Passwort', '<input type="password" id="p" autocomplete="current-password" required>')}
@@ -290,8 +323,9 @@ function viewLogin(pre = '', reg = '') {
     <p class="help tc">Eine Prüfung zum Auswerten und eine startklare, die du mit einem Schüler-iPad per QR-Code ausprobieren kannst. Jede Demo ist für sich – nach 4 Stunden wird alles gelöscht.</p></div></div>`;
   $('#demo').onclick = startDemo;
   if (pre) $('#k').value = pre;
+  if (rt) { const h = $('#f .help.tc:last-of-type'); if (h) h.innerHTML = '<button type="button" class="btn ghost sm" id="forgot">Passwort vergessen?</button>'; $('#forgot').onclick = () => viewReset(rt); }
   if (reg) $('#f .help.tc:not(:first-of-type)')?.insertAdjacentHTML('beforebegin', '<p class="help tc">Nach der Anmeldung ist dein Konto mit deinem ByCS-Zugang verknüpft – beim nächsten Start aus ByCS steht dein Kürzel schon da.</p>');
-  setTimeout(() => $(pre ? '#p' : '#k').focus(), 50);
+  setTimeout(() => $(pre ? '#p' : '#k')?.focus(), 50);
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); $('#err').textContent = '';
     const k = $('#k').value.trim(), p = $('#p').value;
@@ -747,7 +781,7 @@ async function viewAdmin() {
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
   if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><select id="ufach" aria-label="Lehrkräfte mit diesem Fach auswählen" title="Lehrkräfte mit diesem Fach auswählen"><option value="">Auswählen nach Fach …</option>${D.faecher.filter(f => D.users.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" data-uappsmany id="uappsmany" disabled>Apps für ausgewählte</button><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Apps</th><th>Status</th><th></th></tr>
     ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td><td>${+u.is_admin ? '<span class="help" title="Admins sehen alle Apps">alle</span>' : `<button class="btn sm${u.apps.length ? '' : ' ghost'}" data-uapps="${u.id}" title="Apps dieser Lehrkraft freigeben">${u.apps.length ? `${u.apps.length} ${u.apps.length === 1 ? 'App' : 'Apps'}` : 'keine'}</button>`}</td>
-    <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}${+u.via_lti ? ` <span class="chip${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' warn' : ''}" title="selbst angelegt über den ByCS-Kurs „probe Kollegium“">über ByCS${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' · neu' : ''}</span>` : ''}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
+    <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}${+u.via_lti ? ` <span class="chip${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' warn' : ''}" title="selbst angelegt über den ByCS-Kurs „probe Kollegium“">über ByCS${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' · neu' : ''}</span>` : ''}${+u.pw_lti ? ` <span class="chip" title="Passwort selbst über ByCS zurückgesetzt">Passwort über ByCS zurückgesetzt am ${new Date(u.pw_lti * 1000).toLocaleDateString('de-DE')}</span>` : ''}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
   if (adminTab === 'fs') h += `<div class="bar"><h2 style="margin:0">Fachschaften</h2><span class="sp"></span><button class="btn" data-fsauto>Fachschaften für gewählte Fächer anlegen</button><button class="btn pri" data-fsadd>＋ Fachschaft</button></div>
     ${D.fachschaften.length ? `<table class="t"><tr><th>Fachschaft</th><th>Fächer</th><th>Fachleitung</th><th></th></tr>${D.fachschaften.map(f => `<tr><td><b>${esc(f.name)}</b></td><td><span class="fl">${D.faecher.filter(x => +x.fachschaft_id === +f.id).map(x => `<span class="chip">${esc(x.name)}</span>`).join('') || '<span class="help">keine</span>'}</span></td><td>${D.users.filter(u => u.fachleitung.includes(+f.id)).map(u => esc(u.kuerzel)).join(', ') || '<span class="help">keine</span>'}</td><td class="act"><button class="btn sm" data-fsedit="${f.id}">Bearbeiten</button> <button class="btn sm danger" data-fsdel="${f.id}">Löschen</button></td></tr>`).join('')}</table>` : '<p class="help">Noch keine Fachschaft. Eine Fachschaft (z. B. „Physik“ oder „Naturwissenschaften“) bündelt Fächer; ihre Fachleitung bekommt die Prüfungen zur Respizienz.</p>'}`;
   if (adminTab === 'fa') h += `<div class="bar"><h2 style="margin:0">Fächer</h2><span class="sp"></span><button class="btn pri" data-faadd>＋ Fach</button></div><p class="help">Vorbelegt nach LehrplanPLUS Gymnasium Bayern. Ausgeblendete Fächer stehen beim Anlegen einer Prüfung nicht zur Wahl.</p>
