@@ -26,14 +26,14 @@ export function openKorrektur(ctx, pid, tid) {
   const ov = document.createElement('div'); ov.className = 'hkd'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Korrektur');
   ov.innerHTML = `<div class="hkd-top">
       <button class="btn" data-k="prev"${pos > 0 ? ` title="${esc(list[pos - 1].p.v)} ${esc(list[pos - 1].p.n)}"` : ' disabled'} aria-label="vorheriger Schüler">‹</button>
-      <div class="hkd-who"><b>${esc(x.p.v)} ${esc(x.p.n)}</b><span>${i + 1}. ${esc(t.title)} · ${pos + 1} / ${list.length}</span></div>
+      <div class="hkd-who"><b>${esc(x.p.v)} ${esc(x.p.n)}</b><span>${i + 1}. ${esc(t.title)} · ${pos + 1} / ${list.length}</span><small id="hka"></small></div>
       <button class="btn" data-k="next"${pos < list.length - 1 ? ` title="${esc(list[pos + 1].p.v)} ${esc(list[pos + 1].p.n)}"` : ' disabled'} aria-label="nächster Schüler">›</button>
       <button class="btn ghost" data-k="close" aria-label="Schließen">✕</button></div>
     <div class="hkd-bar">
       <div class="hkd-pts"><label>Punkte <input id="hkp" type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal"> / ${String(t.pts).replace('.', ',')}</label>
         <div class="seg" id="hkm"><button type="button" data-m="add">Additiv</button><button type="button" data-m="sub">Subtraktiv</button></div>
-        <small id="hka"></small></div>
-      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div><button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
+</div>
+      <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div><button type="button" class="btn sm hkd-ic" data-k="erase" aria-pressed="false" title="Radierer" aria-label="Radierer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19"/><path d="M22 21H7M5 11l9 9"/></svg></button><button type="button" class="btn sm hkd-ic" data-k="undo" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
         <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
         
         </div></div>
@@ -187,10 +187,11 @@ body.hkd-open{overflow:hidden}
 .hkd{position:fixed;inset:0;z-index:1000;background:var(--bg,#f3f5fb);display:flex;flex-direction:column;padding:10px 14px 14px;gap:8px;overflow:auto}
 .hkd-top{display:flex;align-items:center;gap:10px}.hkd-top .btn{min-width:44px;min-height:44px;font-size:20px}
 .hkd-who{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.hkd-who b{font-size:18px}.hkd-who span{color:var(--ink-2);font-size:14px}
-.hkd-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.hkd-pts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.hkd-pts label{font-weight:700;display:flex;align-items:center;gap:6px;margin:0}
+.hkd-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hkd-pts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.hkd-tools{display:contents}.hkd-st{flex-basis:100%;order:9}
+.hkd-ic{min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
+.hkd-who small{color:var(--ink-2);font-size:12px}.hkd-who small .btn{margin-left:4px}.hkd-pts label{font-weight:700;display:flex;align-items:center;gap:6px;margin:0}
 .hkd-pts input{width:84px;font-size:20px;font-weight:800;text-align:center;padding:6px}.hkd-pts small{color:var(--ink-2);font-size:12px;max-width:260px}
-.hkd-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hkd .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .hkd .seg button{border:0;background:var(--surface,#fff);padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink);min-height:40px}
 .hkd .seg button[aria-pressed=true]{background:${GREEN};color:#fff}
