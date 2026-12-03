@@ -24,6 +24,11 @@ let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_lis
 const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.self ? ' <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span>' : ''}`;
 const TAFEL = new Map(); // offener Tafel-Code je Klasse (Geheimnis und PIN nur hier im Browser): cid → { s, pin, until (ms) }
 let POLL = null; // Abfrage des Dashboards (endet von selbst, wenn die Seite gewechselt wird)
+/* Zurück im Tab bzw. in der App (iPad: Safari hält Abfragen im Hintergrund an): Dashboard und Live-Ansichten holen sofort neu */
+const RESUME = new Set();
+const resumeAll = () => { if (document.visibilityState === 'visible') for (const f of [...RESUME]) try { f(); } catch (er) { } };
+addEventListener('visibilitychange', resumeAll); addEventListener('pageshow', e => { if (e.persisted) resumeAll(); }); addEventListener('online', resumeAll);
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 
 /* ---------- Übersicht: Klassen + Meine Lernpfade ---------- */
 export async function viewUnterricht(H) {
@@ -534,15 +539,29 @@ export async function viewUClass(H, cid) {
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
   draw(H, P);
-  POLL = setInterval(async () => {
-    if (location.hash !== `#/uk/${cid}`) { clearInterval(POLL); $('.u-board')?.remove(); return; }
-    if (document.visibilityState !== 'visible' || $('.dlg')) return;
+  // Abfrage: nie zwei gleichzeitig, hängende Anfragen brechen nach 15 s ab; nach Tab-/App-Wechsel sofort neu holen,
+  // klappt das nicht oder war die Verbindung lange weg, baut sich die Ansicht von selbst neu auf (wie Verlassen und wieder Hineingehen)
+  let busy = false, fails = 0; P.okAt = Date.now();
+  const here = () => location.hash === `#/uk/${cid}`;
+  const tick = async (resume = false) => {
+    if (!here()) { stop(); $('.u-board')?.remove(); return; }
+    if (document.visibilityState !== 'visible' || busy) return;
+    if (!resume && $('.dlg')) return;
+    if (resume && Date.now() - P.okAt > 60000) return reinit(); // lange weg: frisch einsteigen
+    busy = true;
     try {
-      const ch = await pull(H, P); if (!(++P.tick % 3)) loadShares(H, P); if (ch) pubStats(H, P);
+      const ch = await withTimeout(pull(H, P), 15000); P.okAt = Date.now(); fails = 0;
+      if (!(++P.tick % 3)) loadShares(H, P); if (ch) pubStats(H, P);
       if ([...P.dev].some(([s, d]) => s[0] === 'T' && d.paired && !P.roster.some(r => r.sid === s))) { await reload(H, P); boardCount(P); } // neu über den Tafel-Code
       else if (ch) drawLive(H, P); else drawSeen(H, P);
-    } catch (er) { }
-  }, 5000);
+    } catch (er) { if (++fails >= 3 || resume) { busy = false; return reinit(); } }
+    finally { busy = false; }
+  };
+  const reinit = () => { if (!here() || $('.dlg') || $('.papp-author')) return; stop(); const y = scrollY; viewUClass(H, cid).then(() => scrollTo(0, y)).catch(() => { }); };
+  const stop = () => { clearInterval(POLL); RESUME.delete(onBack); };
+  const onBack = () => tick(true);
+  RESUME.add(onBack);
+  POLL = setInterval(() => tick(), 5000);
 }
 /** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet probe von selbst zu */
 async function loadSelfs(H, P, R, auto = true) {
@@ -836,13 +855,14 @@ async function watchApp(H, P, uid, sid) {
   const live = u.status === 'laeuft', wcid = u.sol ? u.sol.plan : P.cid, ping = () => api('ut_watch', { id: wcid, sid }).catch(() => { });
   if (live) ping();
   const iv = live ? setInterval(() => pull(H, P).catch(() => { }), 2000) : null, iw = live ? setInterval(ping, 15000) : null;
+  const back = () => { ping(); pull(H, P).catch(() => { }); }; if (live) RESUME.add(back); // zurück im Tab: Gerät sofort wieder auf „Lehrkraft schaut zu“
   const papp = u.form === 'papp', lp = papp ? doc.lernpfad : doc;
   // Kommentare wie bei JPad (uedit.comments_enc, Klassenschlüssel); „gelesen“ meldet das Gerät nicht – es zeigt den Punkt nur, bis die Person sie geöffnet hat
   const ck = await ukeyOf(H, P, u), loadCm = async () => { try { const E = await api('ut_edit', { unit: uid, sid, op: 'state' }); return E.comments_enc ? (await K.openExamDoc(ck, E.comments_enc)).list || [] : []; } catch (er) { return []; } };
   PA.watchLive(H, { title: `👁 ${r.v} ${r.n} · ${papp ? (doc.app?.m?.icon || '🧩') + ' ' : ''}${u.title || ''}`, live, app: papp ? doc.app : null, lernpfad: lp,
     get: () => P.prog.get(uid)?.get(sid), comments: loadCm,
     onComment: live ? async c => { const L = await loadCm(); L.push({ id: Math.random().toString(36).slice(2, 10), ...c, at: Date.now() }); await api('ut_edit', { unit: uid, sid, op: 'comments', comments_enc: await K.sealExamDoc(ck, { list: L.slice(-50) }) }); } : null,
-    onClose: () => { clearInterval(iv); clearInterval(iw); if (live) api('ut_watch', { id: wcid, sid, off: 1 }).catch(() => { }); } });
+    onClose: () => { clearInterval(iv); clearInterval(iw); RESUME.delete(back); if (live) api('ut_watch', { id: wcid, sid, off: 1 }).catch(() => { }); } });
 }
 /** Kennzahlen einer Einheit über alle, die begonnen haben: Ø und bester Fortschritt, Ø Bearbeitungszeit */
 function agg(P, u) {
