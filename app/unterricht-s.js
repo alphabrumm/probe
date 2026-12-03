@@ -912,6 +912,12 @@ $('#sbSub').onclick = askSubmit;
 $('#sbBack').onclick = () => { if (dirty) send(false); setTimeout(backHome, dirty ? 800 : 0); };
 addEventListener('pagehide', () => { if (dirty && cur) send(false); });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && cur) send(false); });
+/* Lernpfad verlassen (Seite verborgen): die Lehrkraft sieht es im Dashboard – Kamera für handschriftliche Aufgaben zählt nicht */
+const camOpen = () => { const t = +document.documentElement.getAttribute('data-pf-camera') || 0; return t && Date.now() - t < 5 * 60e3; };
+addEventListener('visibilitychange', async () => {
+  const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
+  try { const dev = await devId(); fetch('api.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) }) }).catch(() => { }); } catch (e) { }
+});
 
 /* ---------- Start ---------- */
 (async () => {

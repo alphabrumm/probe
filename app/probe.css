@@ -572,3 +572,12 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-appsel .ai { font-size: 24px; line-height: 1; flex: none; width: 28px; text-align: center; }
 .u-appsel .at { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .u-appsel .at .help { margin: 0; line-height: 1.4; }
+
+/* Fokus verlassen: Alarm im Unterricht (Zeile oben, pulsiert rot) und in der Prüfung */
+@keyframes fokpulse { 0%, 100% { background: color-mix(in srgb, #d0302f 10%, transparent) } 50% { background: color-mix(in srgb, #d0302f 32%, transparent) } }
+tr.u-fokalarm > td, tr.fok-alarm > td { animation: fokpulse 1.4s ease-in-out infinite }
+tr.u-fokalarm > td:first-child, tr.fok-alarm > td:first-child { box-shadow: inset 4px 0 0 #d0302f }
+.fok-banner { border: 2px solid #d0302f; background: color-mix(in srgb, #d0302f 12%, var(--surface, #fff)); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin: 16px 0 0; animation: fokpulse 1.4s ease-in-out infinite }
+.fok-banner h2 { margin: 0 0 6px; font-size: 18px; color: #d0302f }
+.fok-banner .fok-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; flex-wrap: wrap }
+@media (prefers-reduced-motion: reduce) { tr.u-fokalarm > td, tr.fok-alarm > td, .fok-banner { animation: none; background: color-mix(in srgb, #d0302f 20%, transparent) } }

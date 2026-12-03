@@ -67,12 +67,28 @@ export async function viewLive(e, helpers) {
       <div class="stack"><div><span class="help">Code</span><div class="big">${esc(e.code)}</div></div>${e.pin_on ? `<div><span class="help">PIN</span><div class="big pin">${esc(e.pin)}</div></div>` : ''}
       <div class="help link">${esc(link)}</div><button class="btn" id="beamer">⛶ Für den Beamer</button></div></section>
     <section class="card"><h2 id="state"></h2><div class="stat" id="stat"></div><div class="btns" id="acts"></div><p class="help" id="hint"></p><p class="help" id="playLock"></p></section></div>
-    <section class="card" style="margin-top:16px"><div class="bar"><h2 style="margin:0">Teilnehmer</h2><span class="sp"></span><button class="btn sm" id="imp">⤒ Abgabe aus Datei</button></div><div class="scroll-x"><table class="t" id="tab"></table></div></section>`;
+    <div id="fokAlert"></div>
+    <section class="card" style="margin-top:16px"><div class="bar"><h2 style="margin:0">Teilnehmer</h2><span class="sp"></span><label class="check" title="Ton, sobald jemand die Prüfung verlässt"><input type="checkbox" id="fokTon"${X.S?.user?.prefs?.fokus_ton_aus ? '' : ' checked'}> Ton bei Fokusverlust</label><button class="btn sm" id="imp">⤒ Abgabe aus Datei</button></div><div class="scroll-x"><table class="t" id="tab"></table></div></section>`;
   $('#beamer').onclick = () => beamer(e, link);
   $('#showQr') && ($('#showQr').onclick = () => { const q = $('#qrAll'); q.hidden = !q.hidden; $('#showQr').textContent = q.hidden ? 'QR-Code vergessen? Gemeinsamen QR-Code zeigen' : 'Gemeinsamen QR-Code ausblenden'; });
   $('#imp').onclick = () => importFile(e);
   $('#ansehen').onclick = ev => { ev.stopPropagation(); X.view(e); };
   if (['offen', 'geschlossen'].includes(e.status)) playSperre(e, k);
+  /* Fokusverlust: sofort auffälliger Hinweis (bis „gesehen“) und Ton */
+  const fokAck = new Map(), fokPrev = new Map(); let fokFirst = true, actx = null;
+  const unlockAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (x) { } };
+  main.addEventListener('pointerdown', unlockAudio, { capture: true }); // Safari spielt Töne erst nach einer Berührung
+  const beep = () => { if (!$('#fokTon')?.checked || !actx) return; try { [0, .22].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = i ? 660 : 880; o.type = 'sine';
+    g.gain.setValueAtTime(.0001, actx.currentTime + d); g.gain.exponentialRampToValueAtTime(.4, actx.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d + .18);
+    o.connect(g).connect(actx.destination); o.start(actx.currentTime + d); o.stop(actx.currentTime + d + .2); }); } catch (x) { } };
+  $('#fokTon').onchange = ev => { unlockAudio(); const P = X.S?.user?.prefs; if (P) { P.fokus_ton_aus = !ev.target.checked; X.api('set_prefs', { prefs: { fokus_ton_aus: P.fokus_ton_aus } }).catch(() => { }); } };
+  const fokDraw = (P, now) => {
+    let neu = false; for (const p of P) { const f = +p.fokus || 0; if (!fokFirst && f > (fokPrev.get(p.id) ?? 0)) { neu = true; } fokPrev.set(p.id, f); }
+    if (neu) beep(); fokFirst = false;
+    const A = P.filter(p => (+p.fokus || 0) > (fokAck.get(p.id) || 0)).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+    setHtml('#fokAlert', A.length ? `<div class="fok-banner" role="alert"><h2>⚠ ${A.length === 1 ? 'Jemand hat' : A.length + ' Personen haben'} die Prüfung verlassen</h2>${A.map(p => `<div class="fok-row"><b>${esc(p.v)} ${esc(p.n)}</b><span class="chip bad">${+p.fokus}× verlassen</span><button class="btn sm" data-fack="${p.id}">gesehen</button></div>`).join('')}</div>` : '');
+    return new Set(A.map(p => p.id));
+  };
   let lastP = null; // Knöpfe nur neu zeichnen, wenn sie sich ändern – sonst verschwindet der Knopf alle 4 s unter dem Finger
   const setHtml = (sel, h) => { const n = $(sel); if (n && n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } };
   const draw = async () => {
@@ -89,12 +105,13 @@ export async function viewLive(e, helpers) {
       + `<button class="btn" data-join>${e.join_open ? '🔒 Einlass sperren' : '🔓 Einlass öffnen'}</button><button class="btn danger" data-st="beendet">■ Beenden und auswerten</button>`);
     $('#hint').textContent = e.status === 'offen' ? (e.join_open ? (e.pqr ? 'Schüler scannen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') + '. Wer seinen vergessen hat, meldet sich über den gemeinsamen QR-Code mit Namen an.' : 'Schüler scannen den QR-Code und melden sich mit Namen' + (e.pin_on ? ' und PIN' : '') + ' an.') : 'Einlass gesperrt: Neue Anmeldungen sind nicht möglich, angemeldete Schüler arbeiten weiter.')
       : 'Solange geschlossen ist, kann niemand speichern oder abgeben. Wieder öffnen setzt die Prüfung fort; Beenden ist endgültig.';
+    const FA = fokDraw(P, now);
     const rows = P.map(p => ({ ...p, m: M?.byPerson.get(p.id) })).sort((a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de'));
     const ago = t => !t ? '–' : now - t < 60 ? 'gerade' : `vor ${Math.round((now - t) / 60)} min`;
     const since = p => { const j = +p.joined; if (!j || +p.imported) return '–'; const bis = p.status === 'abgegeben' ? (+p.saved || +p.last_seen || now) : now, m = Math.max(0, Math.floor((bis - j) / 60)), spaet = e.opened && j - e.opened >= 120 ? Math.round((j - e.opened) / 60) : 0; // Nachzügler: wie viel später beigetreten
       return (p.status === 'abgegeben' ? `${m} min` : `seit ${m} min`) + (spaet ? ` <span class="chip warn" title="${spaet} min nach dem Start beigetreten">+${spaet} min später</span>` : ''); };
     if (!document.activeElement?.closest?.('#tab select')) setHtml('#tab', `<tr><th>Name</th><th>Status</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
-      + rows.map(p => `<tr><td><b>${esc(p.n)}</b>, ${esc(p.v)}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
+      + rows.map(p => `<tr${FA.has(p.id) ? ' class="fok-alarm"' : ''}><td><b>${esc(p.n)}</b>, ${esc(p.v)}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
         <td>${p.status === 'abgegeben' ? `<span class="chip good">✓ abgegeben${+p.imported ? ' (Datei)' : ''}</span>` : now - p.last_seen > 75 ? `<span class="chip bad">offline ${ago(p.last_seen)}</span>` : '<span class="chip">arbeitet</span>'}</td>
         <td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
         <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[0, 5, 10, 15, 20, 30, 45].map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
@@ -122,6 +139,7 @@ export async function viewLive(e, helpers) {
   clockTimer = setInterval(clock, 1000);
   main.onclick = async ev => {
     const t = ev.target.closest('button'); if (!t) return;
+    if (t.dataset.fack) { const p = lastP?.find(x => String(x.id) === t.dataset.fack); fokAck.set(p ? p.id : t.dataset.fack, +p?.fokus || 0); draw(); return; }
     try {
       if (t.dataset.plus) { setExam(await X.api('exam_verlaengern', { id: e.id, delta: +t.dataset.plus })); X.toast(`⏱ +${t.dataset.plus} min für alle`); return; }
       if (t.dataset.unplus != null) { if (confirm(`Die Verlängerung um ${e.verlaengert} min für alle zurücknehmen?`)) setExam(await X.api('exam_verlaengern', { id: e.id, set: 0 })); return; }

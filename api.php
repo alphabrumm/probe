@@ -138,8 +138,8 @@ function ufields(array $u): array {
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
-const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot']; // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
-const PREFS_ON = ['pruefungen', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Klassen (über Prüfungen/Coaching), Prüfungen, Coaching – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
+const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus']; // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
@@ -2247,7 +2247,9 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     $p = $pdo->prepare("SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND p.updated >= ?"); $p->execute([$c['id'], $since]);
     $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND n.status = 'laeuft' ORDER BY a.created DESC");
     $a->execute([$c['id']]);
-    out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
+    $f = $pdo->prepare("SELECT f.unit_id, f.sid, COUNT(*) AS n, MAX(f.t) AS last, GROUP_CONCAT(CASE WHEN f.t > ? THEN f.t END) AS recent FROM ufokus f JOIN units n ON n.id = f.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) GROUP BY f.unit_id, f.sid");
+    $f->execute([time() - 3600, $c['id']]);
+    out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'fokus' => $f->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
 }
 case 'ut_ann': { // Ansage an die Klasse (alle oder einzelne) in einer laufenden Einheit – springt auf den Geräten von selbst auf
     $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?) AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2347,6 +2349,14 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         'exams' => array_values(array_map(fn($x) => array_diff_key($x, ['sids' => 1]), array_filter(pp_exams((int)$k['class_id']), fn($x) => $x['sids'] === null || in_array((string)$k['sid'], $x['sids'], true)))),
         'rules' => pp_rules(), 'role' => in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)] : null;
     out(['sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+}
+case 'ut_fokus': { // Gerät: Lernpfad verlassen (Seite verborgen) – die Lehrkraft sieht es im Dashboard
+    $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0);
+    $st = $pdo->prepare("SELECT id, targets FROM units WHERE id = ? AND class_id = ? AND status = 'laeuft'"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch();
+    if (!$n || ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true))) out([]);
+    $q = $pdo->prepare('SELECT MAX(t) FROM ufokus WHERE unit_id = ? AND sid = ?'); $q->execute([$uid, $k['sid']]);
+    if (time() - (int)$q->fetchColumn() >= 2) $pdo->prepare('INSERT INTO ufokus (unit_id, sid, t) VALUES (?,?,?)')->execute([$uid, $k['sid'], time()]); // höchstens eines je 2 s
+    out([]);
 }
 case 'ut_lockcheck': { // Play: Ist eine meiner Kopplungen gerade für eine Prüfung gesperrt? (ohne Fehler, auch für den Sperrbildschirm)
     $T = $in['tokens'] ?? null; if (!is_array($T)) fail('Ungültig'); $dev = (string)($in['dev'] ?? '');
