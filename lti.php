@@ -146,7 +146,7 @@ if ($a === 'launch') {
     $ctx = (array)($c[$L . 'context'] ?? []); $rl = (array)($c[$L . 'resource_link'] ?? []);
     $pii = array_values(array_filter(['name', 'given_name', 'family_name', 'email', 'picture', 'preferred_username'], fn($k) => !empty($c[$k])));
     $ext = (array)($c[$L . 'ext'] ?? []); if (!empty($ext['user_username'])) $pii[] = 'ext.user_username';
-    $lis = (array)($c[$L . 'lis'] ?? []); if (!empty($lis['person_sourcedid'])) $pii[] = 'lis.person_sourcedid';
+    $lis = (array)($c[$L . 'lis'] ?? []); $ign = !empty($lis['person_sourcedid']) ? ['lis.person_sourcedid (ID-Nummer aus der Nutzerverwaltung)'] : []; // schickt Moodle immer mit, nicht abschaltbar
     $row = fn($k, $v) => '<tr><th>' . h($k) . '</th><td>' . $v . '</td></tr>';
     $body = '<h1>' . ($allOk ? '<span class="ok">✓</span> LTI-Start erfolgreich' : '<span class="bad">!</span> LTI-Start mit Fehlern') . '</h1>'
         . '<p><small>Probelauf: probe zeigt nur an, was ByCS mitgeschickt hat. <b>Nichts davon wird gespeichert.</b></small></p>'
@@ -158,6 +158,7 @@ if ($a === 'launch') {
         . $row('Aktivität', h((string)($rl['title'] ?? '–')) . ' <small>(ID ' . h((string)($rl['id'] ?? '–')) . ')</small>')
         . $row('Plattform', h((string)($c['iss'] ?? '')) . ' <small>Deployment ' . h((string)($c[$L . 'deployment_id'] ?? '–')) . '</small>')
         . $row('Personenbezogene Felder', $pii ? '<span class="bad">mitgeschickt: ' . h(implode(', ', $pii)) . '</span><br><small>In den Tool-Einstellungen bei Moodle auf „Nie“ stellen.</small>' : '<span class="ok">keine</span> <small>(kein Name, keine E-Mail, kein Benutzername)</small>')
+        . ($ign ? $row('Weitere Kennung', '<span style="color:#b07a00;font-weight:700">mitgeschickt, wird ignoriert: ' . h(implode(', ', $ign)) . '</span><br><small>Moodle schickt sie immer mit (kein Schalter). probe speichert und verwendet sie nie.</small>') : '')
         . '</table></div>';
     page('LTI-Probelauf', $body);
 }
