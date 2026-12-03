@@ -36,11 +36,12 @@ export function openKorrektur(ctx, pid, tid) {
       <div class="hkd-tools"><div class="seg" id="hkt"><button type="button" data-t="pen">✎ Frei zeichnen</button><button type="button" data-t="stamp">Stempel</button></div>
         <div class="hkd-st" id="hks">${STAMPS.map(([k, n, h]) => `<button type="button" data-s="${k}" title="${h}" aria-label="${h}">${stampIcon(k)}<span>${n}</span></button>`).join('')}<button type="button" data-s="txt" title="Textfeld zum Reintippen" aria-label="Textfeld"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="${GREEN}" stroke-width="2"/><path d="M8 9h8M12 9v7" stroke="${GREEN}" stroke-width="2" stroke-linecap="round"/></svg><span>Textfeld</span></button></div>
         <button type="button" class="btn sm" data-k="erase" aria-pressed="false">⌫ Radierer</button><button type="button" class="btn sm" data-k="undo">↶ Rückgängig</button>
-        <span class="hkd-rot"><button type="button" class="btn sm" data-k="rotl" title="Foto nach links drehen" aria-label="Foto nach links drehen">${ROTI(-1)}</button><button type="button" class="btn sm" data-k="rotr" title="Foto nach rechts drehen" aria-label="Foto nach rechts drehen">${ROTI(1)}</button></span></div></div>
-    <div class="hkd-stage"><div class="hkd-main"><div class="hkd-row"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div></div><div class="hkd-zoom" role="group" aria-label="Ansicht"><button type="button" data-k="zin" title="Vergrößern" aria-label="Vergrößern">${ZI.in}</button><button type="button" data-k="zout" title="Verkleinern" aria-label="Verkleinern">${ZI.out}</button><button type="button" data-k="zfit" title="Einpassen" aria-label="Einpassen">${ZI.fit}</button></div>
+        </div></div>
+    <div class="hkd-stage"><div class="hkd-main"><div class="hkd-row"><div class="hkd-pic"><img src="${img}" alt="Lösung von ${esc(x.p.v)}" draggable="false"><svg id="hkv" aria-hidden="true"></svg><div class="hkd-arw" id="hkr"></div></div><div class="hkd-col" id="hkc"></div></div></div><div class="hkd-zoom" role="group" aria-label="Ansicht"><button type="button" data-k="zin" title="Vergrößern" aria-label="Vergrößern">${ZI.in}</button><button type="button" data-k="zout" title="Verkleinern" aria-label="Verkleinern">${ZI.out}</button><button type="button" data-k="zfit" title="Einpassen" aria-label="Einpassen">${ZI.fit}</button><button type="button" data-k="rotr" title="Foto im Uhrzeigersinn drehen" aria-label="Foto im Uhrzeigersinn drehen">${ROTI(1)}</button></div>
     ${t.rubric?.length || t.solution ? `<details class="hkd-info"><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Erwartungshorizont und Musterlösung</summary>${t.rubric?.length ? `<div class="help">${t.rubric.map(r => `${esc(r.t)} (${String(r.p).replace('.', ',')} P.)`).join(' · ')}</div>` : ''}${solutionHtml(t.solution)}</details>` : ''}</div>`;
   document.body.append(ov); document.body.classList.add('hkd-open');
   const $ = s => ov.querySelector(s), svg = $('#hkv'), im = $('.hkd-pic img');
+  $('.hkd-info')?.addEventListener('toggle', () => draw());
 
   const total = () => annTotal(ann, mode, t.pts);
   function commit() { // Punkte und Bewertung speichern
@@ -51,10 +52,14 @@ export function openKorrektur(ctx, pid, tid) {
     ctx.saveGrading();
   }
   function size() { // Foto eingepasst (ZOOM 1) bzw. vergrößert/verkleinert; Erwartungshorizont liegt darüber und nimmt keinen Platz weg
-    const st = $('.hkd-main'), aw = st.clientWidth - 92, ah = st.clientHeight - 16;
+    const st = $('.hkd-main'), info = $('.hkd-info'), port = !!ann.w && ann.h > ann.w * 1.05, open = !!info?.open;
+    $('.hkd-stage').classList.toggle('port', port);
+    st.style.left = open && port ? info.offsetWidth + 16 + 'px' : ''; // hochkant: Foto rückt neben den Erwartungshorizont
+    const under = open && !port ? info.offsetHeight + 8 : 0; // quer: eingepasst wird über dem Erwartungshorizont, darunter bleibt Scrollraum
+    $('.hkd-row').style.paddingBottom = under ? under + 8 + 'px' : '';
+    const aw = st.clientWidth - 92, ah = st.clientHeight - 16 - under;
     const base = ann.w ? Math.max(160, Math.min(ah, aw * ann.h / ann.w)) : Math.max(160, ah);
     im.style.height = Math.round(base * ZOOM) + 'px';
-    $('.hkd-stage').classList.toggle('port', !!ann.w && ann.h > ann.w * 1.05);
     svg.style.touchAction = ZOOM > 1 ? 'pan-x pan-y' : 'none'; // vergrößert: Finger verschiebt, Stift/Maus zeichnet
     $('[data-k=zout]').disabled = ZOOM <= 0.5; $('[data-k=zin]').disabled = ZOOM >= 4; $('[data-k=zfit]').disabled = ZOOM === 1;
   }
@@ -133,9 +138,9 @@ export function openKorrektur(ctx, pid, tid) {
       draw(); m.scrollLeft = cx * m.scrollWidth - m.clientWidth / 2; m.scrollTop = cy * m.scrollHeight - m.clientHeight / 2; return; }
     if ((k === 'rotl' || k === 'rotr') && ann.w) { // Foto drehen: Anmerkungen drehen mit, das abgegebene Original bleibt unverändert
       rotateAnn(ann, k === 'rotr' ? 1 : -1); sel = null; hist = [];
-      ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = true; });
-      rotImage(img, rotOf(ann)).then(src => { im.onload = () => { draw(); ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = false; }); }; im.src = src; commit(); })
-        .catch(() => { rotateAnn(ann, k === 'rotr' ? -1 : 1); ov.querySelectorAll('[data-k=rotl],[data-k=rotr]').forEach(x => { x.disabled = false; }); X.toast('Das Foto ließ sich nicht drehen.'); });
+      ov.querySelectorAll('[data-k=rotr]').forEach(x => { x.disabled = true; });
+      rotImage(img, rotOf(ann)).then(src => { im.onload = () => { draw(); ov.querySelectorAll('[data-k=rotr]').forEach(x => { x.disabled = false; }); }; im.src = src; commit(); })
+        .catch(() => { rotateAnn(ann, k === 'rotr' ? -1 : 1); ov.querySelectorAll('[data-k=rotr]').forEach(x => { x.disabled = false; }); X.toast('Das Foto ließ sich nicht drehen.'); });
       return; }
     if (k === 'undo') { const h = hist.pop(); if (h) { const o = JSON.parse(h); ann.s = o.s; ann.st = o.st; sel = null; draw(); commit(); } return; }
     if (k === 'auto') { delete ann.man; draw(); commit(); return; }
@@ -193,7 +198,6 @@ body.hkd-open{overflow:hidden}
 .hkd-tx .hkd-del{transform:translate(-60%,-60%)}
 .hkd-st button[aria-pressed=true]{outline:3px solid ${GREEN};outline-offset:-2px;background:color-mix(in srgb,${GREEN} 12%,#fff)}
 .hkd [data-k=erase][aria-pressed=true]{background:#fde6e6;border-color:#d55}
-.hkd-rot{display:inline-flex;gap:6px;margin-left:6px}.hkd-rot .btn{min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
 .hkd-stage{position:relative;flex:1;min-height:280px}
 .hkd-main{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
 .hkd-row{display:flex;align-items:flex-start;margin:auto;padding:8px 0}
