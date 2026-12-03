@@ -525,6 +525,28 @@ case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigen
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
+case 'lti_reg_info': { // Selbstregistrierung über ByCS (Kurs „probe Kollegium“): gilt der Link noch?
+    $st = db()->prepare('SELECT 1 FROM lti_reg WHERE token_hash = ? AND expires > ?'); $st->execute([hash('sha256', str($in, 'reg', 80, true)), time()]);
+    if (!$st->fetchColumn()) fail('Der Link zum Anlegen ist abgelaufen. Bitte im ByCS-Kurs „probe Kollegium“ noch einmal auf probe tippen.', 410);
+    out([]);
+}
+case 'lti_register': { // Lehrkraft legt ihr Konto selbst an – nur mit einem frischen Link aus dem ByCS-Kurs „probe Kollegium“
+    throttle('reg', 20); $pdo = db(); $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT uid_hash FROM lti_reg WHERE token_hash = ? AND expires > ?'); $st->execute([hash('sha256', str($in, 'reg', 80, true)), time()]); $uh = $st->fetchColumn();
+    if (!$uh) { throttle_fail('reg'); fail('Der Link zum Anlegen ist abgelaufen. Bitte im ByCS-Kurs „probe Kollegium“ noch einmal auf probe tippen.', 410); }
+    $q = $pdo->prepare('SELECT kuerzel FROM users WHERE lti_uid = ?'); $q->execute([$uh]); if ($k0 = $q->fetchColumn()) fail("Du hast schon ein probe-Konto ($k0). Bitte melde dich damit an.", 409);
+    $k = str($in, 'kuerzel', 20, true); if (!preg_match('~^[\p{L}0-9._-]{2,20}$~u', $k)) fail('Kürzel: 2–20 Buchstaben, Ziffern oder . _ -');
+    if (preg_match('~^demo-~i', $k)) fail('Dieses Kürzel ist reserviert.');
+    $q = $pdo->prepare('SELECT 1 FROM users WHERE kuerzel = ?'); $q->execute([$k]); if ($q->fetchColumn()) fail('Dieses Kürzel ist schon vergeben. Wenn es deins ist, melde dich mit deinem Passwort an – oder wähle ein anderes.', 409);
+    $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
+    foreach (['pub_key', 'priv_pw', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
+    if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
+    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1)')
+        ->execute([$k, str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh]);
+    $id = (int)$pdo->lastInsertId(); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); $pdo->commit();
+    session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
+    $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
+}
 case 'prelogin': { // Salz zum Kürzel (für unbekannte Kürzel ein gleichbleibendes Schein-Salz)
     $k = str($in, 'kuerzel', 20, true);
     $st = db()->prepare('SELECT salt FROM users WHERE kuerzel = ?'); $st->execute([$k]);
@@ -541,6 +563,11 @@ case 'login': {
         usleep(300000); fail('Nutzername oder Passwort stimmt nicht', 401);
     }
     $pdo->prepare('UPDATE users SET last_login = ? WHERE id = ?')->execute([time(), $u['id']]);
+    if (($rg = (string)($in['reg'] ?? '')) !== '' && !$u['lti_uid'] && !$u['is_demo']) { // vorhandenes Konto aus dem Kurs „probe Kollegium“: mit dem ByCS-Konto verknüpfen
+        $q = $pdo->prepare('SELECT uid_hash FROM lti_reg WHERE token_hash = ? AND expires > ?'); $q->execute([hash('sha256', $rg), time()]);
+        if ($uh = $q->fetchColumn()) { $x = $pdo->prepare('SELECT 1 FROM users WHERE lti_uid = ?'); $x->execute([$uh]);
+            if (!$x->fetchColumn()) { $pdo->prepare('UPDATE users SET lti_uid = ? WHERE id = ?')->execute([$uh, $u['id']]); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); } }
+    }
     session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
@@ -614,7 +641,7 @@ case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tage
 }
 case 'admin_list': {
     admin(); $pdo = db();
-    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
+    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, last_login, created, via_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
     $fl = $pdo->query('SELECT user_id, fachschaft_id FROM fachleitungen')->fetchAll();
     $G = []; foreach ($pdo->query('SELECT user_id, app_id FROM papp_grants ORDER BY app_id') as $r) $G[(int)$r['user_id']][] = $r['app_id'];
     foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); $x['apps'] = $G[(int)$x['id']] ?? []; }

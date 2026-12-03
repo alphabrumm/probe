@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 47;
+const DB_VERSION = 48;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => ''];     // bei jeder neuen Migration erhöhen
@@ -678,6 +678,15 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE TABLE lti_links (uid_hash TEXT NOT NULL, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, sid TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (uid_hash, class_id));
         CREATE INDEX lti_links_class ON lti_links(class_id, sid);
         PRAGMA user_version = 47;
+        SQL);
+    }
+    if ($v < 48) { // ByCS (LTI): Lehrkräfte melden sich über den Kurs „probe Kollegium“ an bzw. registrieren sich selbst (lti_uid = HMAC der ByCS-Kennung)
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN lti_uid TEXT;
+        ALTER TABLE users ADD COLUMN via_lti INTEGER NOT NULL DEFAULT 0;
+        CREATE UNIQUE INDEX users_lti ON users(lti_uid) WHERE lti_uid IS NOT NULL;
+        CREATE TABLE lti_reg (token_hash TEXT PRIMARY KEY, uid_hash TEXT NOT NULL, expires INTEGER NOT NULL);
+        PRAGMA user_version = 48;
         SQL);
     }
 }

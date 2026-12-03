@@ -64,7 +64,10 @@ async function boot() {
   S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.solReq = st.sol_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
-  if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(); }
+  const hk = location.hash.match(/^#k=([^&]{1,40})$/), hr = location.hash.match(/^#reg=([A-Za-z0-9_-]{30,60})$/); // Start aus ByCS (Kurs „probe Kollegium“)
+  if (hk || hr) history.replaceState(null, '', location.pathname + location.search);
+  if (!S.user && hr) return viewRegister(hr[1]);
+  if (!S.user) { S.cHint = false; S.cDemo = false; S.uDemo = false; S.tDemo = false; return viewLogin(hk ? decodeURIComponent(hk[1]) : ''); }
   if (S.user.must_setup) return viewKeySetup();
   if (!S.priv) return viewUnlock();
   route();
@@ -249,7 +252,35 @@ function viewSetup() {
     } catch (er) { $('#err').textContent = er.message; }
   };
 }
-function viewLogin() {
+/** Selbstregistrierung einer Lehrkraft (Link aus dem ByCS-Kurs „probe Kollegium“, 30 Minuten gültig) */
+async function viewRegister(reg) {
+  try { await api('lti_reg_info', { reg }); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow stack"><h2>Link abgelaufen</h2><p class="err">${esc(e.message)}</p><button class="btn" id="li">Zur Anmeldung</button></div></div>`; $('#li').onclick = () => viewLogin(); return; }
+  main.innerHTML = `<div class="center"><div class="card narrow stack"><img class="hero-ic" src="${themeIcon(curTheme())}" alt=""><h1 class="tc">Willkommen bei probe</h1>
+    <p class="help tc">Du kommst aus dem ByCS-Kurs „probe Kollegium“. Hier legst du dein eigenes probe-Konto an.</p>
+    ${field('Kürzel', '<input type="text" id="k" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">', 'Damit meldest du dich an – am besten dein Lehrerkürzel.')}
+    ${field('Name (optional)', '<input type="text" id="n" autocomplete="name">')}
+    ${field('Passwort', '<input type="password" id="p1" autocomplete="new-password">', 'Mindestens 10 Zeichen. Es verschlüsselt deine Prüfungen und verlässt dieses Gerät nie.')}
+    ${field('Passwort wiederholen', '<input type="password" id="p2" autocomplete="new-password">')}
+    <div class="err" id="err"></div><button class="btn pri" id="go">Konto anlegen</button>
+    <p class="help tc"><button type="button" class="btn ghost sm" id="have">Ich habe schon ein probe-Konto</button></p></div></div>`;
+  setTimeout(() => $('#k').focus(), 50);
+  $('#have').onclick = () => viewLogin('', reg);
+  $('#go').onclick = async () => {
+    const k = $('#k').value.trim(), p1 = $('#p1').value, p2 = $('#p2').value, e = pwRules(p1, p2);
+    if (!k) { $('#err').textContent = 'Bitte dein Kürzel eintragen.'; return; }
+    if (e) { $('#err').textContent = e; return; }
+    try {
+      await withBusy('Dein Konto und deine Schlüssel werden angelegt …', async () => {
+        const salt = K.randomSalt(), { auth, key } = await K.fromPassword(p1, salt), kp = await K.newKeyPair();
+        const code = K.newRecoveryCode(), rec_salt = K.randomSalt();
+        const r = await api('lti_register', { reg, kuerzel: k, name: $('#n').value.trim(), salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key), rec_salt, priv_rec: await K.wrapPriv(kp.priv, await K.fromRecovery(code, rec_salt)) });
+        S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; drawWho();
+        showRecovery(code, () => { location.hash = ''; route(); });
+      });
+    } catch (er) { $('#err').textContent = er.message; }
+  };
+}
+function viewLogin(pre = '', reg = '') {
   main.innerHTML = `<div class="center"><form class="card narrow stack" id="f"><img class="hero-ic" src="${themeIcon(curTheme())}" alt=""><h1 class="tc wm hero-wm" aria-label="probe">probe</h1><p class="help tc">Digitale Prüfungen – Anmeldung für Lehrkräfte</p>
     ${field('Nutzername', '<input type="text" id="k" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" required>')}
     ${field('Passwort', '<input type="password" id="p" autocomplete="current-password" required>')}
@@ -258,7 +289,9 @@ function viewLogin() {
     <div class="card narrow demo-card"><button type="button" class="demo-btn" id="demo"><img src="${themeIcon(curTheme())}" alt=""><span><b>Demo-Modus starten</b><small>ohne Konto ausprobieren</small></span><i aria-hidden="true">›</i></button>
     <p class="help tc">Eine Prüfung zum Auswerten und eine startklare, die du mit einem Schüler-iPad per QR-Code ausprobieren kannst. Jede Demo ist für sich – nach 4 Stunden wird alles gelöscht.</p></div></div>`;
   $('#demo').onclick = startDemo;
-  setTimeout(() => $('#k').focus(), 50);
+  if (pre) $('#k').value = pre;
+  if (reg) $('#f .help.tc:not(:first-of-type)')?.insertAdjacentHTML('beforebegin', '<p class="help tc">Nach der Anmeldung ist dein Konto mit deinem ByCS-Zugang verknüpft – beim nächsten Start aus ByCS steht dein Kürzel schon da.</p>');
+  setTimeout(() => $(pre ? '#p' : '#k').focus(), 50);
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); $('#err').textContent = '';
     const k = $('#k').value.trim(), p = $('#p').value;
@@ -266,7 +299,7 @@ function viewLogin() {
       await withBusy('Anmelden …', async () => {
         const { salt } = await api('prelogin', { kuerzel: k });
         const { auth, key } = await K.fromPassword(p, salt);
-        const r = await api('login', { kuerzel: k, auth });
+        const r = await api('login', { kuerzel: k, auth, ...(reg ? { reg } : {}) });
         S.user = r.user; S.csrf = r.csrf; S.keys = r.keys;
         if (S.user.must_setup) { S.startPw = p; viewKeySetup(); return; }
         S.priv = await K.unwrapPriv(S.keys.priv_pw, key);
@@ -714,7 +747,7 @@ async function viewAdmin() {
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
   if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><select id="ufach" aria-label="Lehrkräfte mit diesem Fach auswählen" title="Lehrkräfte mit diesem Fach auswählen"><option value="">Auswählen nach Fach …</option>${D.faecher.filter(f => D.users.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" data-uappsmany id="uappsmany" disabled>Apps für ausgewählte</button><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Apps</th><th>Status</th><th></th></tr>
     ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td><td>${+u.is_admin ? '<span class="help" title="Admins sehen alle Apps">alle</span>' : `<button class="btn sm${u.apps.length ? '' : ' ghost'}" data-uapps="${u.id}" title="Apps dieser Lehrkraft freigeben">${u.apps.length ? `${u.apps.length} ${u.apps.length === 1 ? 'App' : 'Apps'}` : 'keine'}</button>`}</td>
-    <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
+    <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}${+u.via_lti ? ` <span class="chip${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' warn' : ''}" title="selbst angelegt über den ByCS-Kurs „probe Kollegium“">über ByCS${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' · neu' : ''}</span>` : ''}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
   if (adminTab === 'fs') h += `<div class="bar"><h2 style="margin:0">Fachschaften</h2><span class="sp"></span><button class="btn" data-fsauto>Fachschaften für gewählte Fächer anlegen</button><button class="btn pri" data-fsadd>＋ Fachschaft</button></div>
     ${D.fachschaften.length ? `<table class="t"><tr><th>Fachschaft</th><th>Fächer</th><th>Fachleitung</th><th></th></tr>${D.fachschaften.map(f => `<tr><td><b>${esc(f.name)}</b></td><td><span class="fl">${D.faecher.filter(x => +x.fachschaft_id === +f.id).map(x => `<span class="chip">${esc(x.name)}</span>`).join('') || '<span class="help">keine</span>'}</span></td><td>${D.users.filter(u => u.fachleitung.includes(+f.id)).map(u => esc(u.kuerzel)).join(', ') || '<span class="help">keine</span>'}</td><td class="act"><button class="btn sm" data-fsedit="${f.id}">Bearbeiten</button> <button class="btn sm danger" data-fsdel="${f.id}">Löschen</button></td></tr>`).join('')}</table>` : '<p class="help">Noch keine Fachschaft. Eine Fachschaft (z. B. „Physik“ oder „Naturwissenschaften“) bündelt Fächer; ihre Fachleitung bekommt die Prüfungen zur Respizienz.</p>'}`;
   if (adminTab === 'fa') h += `<div class="bar"><h2 style="margin:0">Fächer</h2><span class="sp"></span><button class="btn pri" data-faadd>＋ Fach</button></div><p class="help">Vorbelegt nach LehrplanPLUS Gymnasium Bayern. Ausgeblendete Fächer stehen beim Anlegen einer Prüfung nicht zur Wahl.</p>
