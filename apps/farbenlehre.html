@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<title>Farbenlehre</title>
+<style>
+:root{--bg:#fbf6ec;--fl:#fffdf8;--tx:#2b2118;--ln:#cdb98f;--ak:#a3205e;--bt:#a3205e;--btx:#ffffff;--ov:rgba(43,33,24,.55)}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1d1712;--fl:#2a2119;--tx:#f5ece0;--ln:#6a5640;--ak:#ff8fc0;--bt:#b8316f;--btx:#ffffff;--ov:rgba(0,0,0,.6)}
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.3 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;gap:6px;padding:6px}
+#bar{display:flex;flex-wrap:wrap;gap:6px}
+.btn{min-height:44px;min-width:44px;border:2px solid var(--ln);background:var(--fl);color:var(--tx);border-radius:22px;padding:0 14px;font:inherit;font-weight:700;touch-action:manipulation;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn[aria-selected=true],.btn[aria-pressed=true]{background:var(--bt);border-color:var(--bt);color:var(--btx)}
+#tabs{display:flex;gap:6px;flex-wrap:wrap}
+#status{min-height:2.6em;font-size:15px;font-weight:600;color:var(--tx);display:flex;align-items:center}
+#wrap{position:relative;flex:1 1 0;min-height:140px;border-radius:14px;overflow:hidden;border:3px solid #8a5a2b;background:#fffaf0}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;display:block}
+#tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#toolM,#toolL{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 auto}
+#tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;padding:6px;border-radius:12px;background:linear-gradient(#b07a40,#86552a);box-shadow:inset 0 2px 4px rgba(255,255,255,.25),inset 0 -3px 6px rgba(0,0,0,.3);flex:1 1 280px;max-width:520px}
+.pan{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-height:58px;padding:3px 1px 2px;border:2px solid #d9cdb2;border-radius:10px;background:#f7f1e3;color:#2b1d0e;font:inherit;font-size:11px;font-weight:800;touch-action:manipulation;cursor:pointer;overflow:hidden;letter-spacing:-.2px}
+.pan svg{width:32px;height:32px;display:block}
+.pan[aria-pressed=true]{border:3px solid #111;background:#ffffff;transform:translateY(-3px);box-shadow:0 5px 0 #4a2d12;animation:dip .45s ease-out}
+.pan:disabled{opacity:.55}
+.pan .shine{animation:none}
+.pan[aria-pressed=true] .shine{animation:shine 2.4s ease-in-out infinite}
+@keyframes dip{0%{transform:translateY(-12px) scale(1.08)}60%{transform:translateY(0) scale(.97)}100%{transform:translateY(-3px) scale(1)}}
+@keyframes shine{0%,100%{opacity:.25}50%{opacity:.7}}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dot{display:inline-block;border-radius:50%;background:currentColor;vertical-align:middle;margin-right:6px}
+.lampbtn .sw{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--tx);vertical-align:-3px;margin-right:6px}
+#frage{position:absolute;inset:0;background:var(--ov);display:flex;align-items:center;justify-content:center;padding:12px}
+#frage .card{background:var(--fl);color:var(--tx);border:2px solid var(--ln);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;max-width:320px}
+#frage .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@media (prefers-reduced-motion:reduce){.pan[aria-pressed=true],.pan[aria-pressed=true] .shine{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <div id="tabs" role="tablist">
+      <button class="btn" id="tabM" role="tab" aria-selected="true">Malkasten</button>
+      <button class="btn" id="tabL" role="tab" aria-selected="false">Licht</button>
+    </div>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="frage" hidden>
+      <div class="card">
+        <div>Alles löschen und neu beginnen?</div>
+        <div class="row">
+          <button class="btn" id="jaNeu">Ja, neu beginnen</button>
+          <button class="btn" id="neinNeu">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="tools">
+    <div id="toolM">
+      <div id="tray"></div>
+      <div class="grp" id="sizes">
+        <button class="btn sz" data-g="0" aria-pressed="false"><span class="dot" style="width:8px;height:8px"></span>Fein</button>
+        <button class="btn sz" data-g="1" aria-pressed="true"><span class="dot" style="width:13px;height:13px"></span>Mittel</button>
+        <button class="btn sz" data-g="2" aria-pressed="false"><span class="dot" style="width:19px;height:19px"></span>Dick</button>
+        <button class="btn" id="undo">Zurück</button>
+      </div>
+    </div>
+    <div id="toolL" hidden>
+      <div class="grp" id="lamps"></div>
+    </div>
+    <button class="btn" id="neu">Neu beginnen</button>
+  </div>
+</div>
+
+<script type="application/json" id="probe-app">{
+ "name": "Farbenlehre",
+ "icon": "🎨",
+ "beschreibung": "Male mit dem Pinsel Farbkleckse, die sich wie Wasserfarben mischen (subtraktiv), oder mische farbiges Licht aus drei Lampen (additiv).",
+ "fach": "Kunst",
+ "jg": "5-13",
+ "version": "1",
+ "events": [
+  {
+   "name": "gruen-gemischt",
+   "text": "Gelb und Cyan wurden übereinander gemalt: Grün entsteht."
+  },
+  {
+   "name": "rot-gemischt",
+   "text": "Gelb und Magenta wurden übereinander gemalt: Rot entsteht."
+  },
+  {
+   "name": "blau-gemischt",
+   "text": "Magenta und Cyan wurden übereinander gemalt: Blau entsteht."
+  },
+  {
+   "name": "schwarz-gemischt",
+   "text": "Gelb, Magenta und Cyan liegen übereinander: fast Schwarz entsteht."
+  },
+  {
+   "name": "gelb-leuchtet",
+   "text": "Rotes und grünes Licht überlappen (beide Lampen an): Gelb entsteht."
+  },
+  {
+   "name": "cyan-leuchtet",
+   "text": "Grünes und blaues Licht überlappen: Cyan entsteht."
+  },
+  {
+   "name": "magenta-leuchtet",
+   "text": "Rotes und blaues Licht überlappen: Magenta entsteht."
+  },
+  {
+   "name": "weiss-leuchtet",
+   "text": "Rotes, grünes und blaues Licht überlappen alle drei: Weiß entsteht."
+  }
+ ],
+ "summary": "Anteil der acht möglichen Mischungen (4 mit Farbe, 4 mit Licht), die die Schülerin oder der Schüler schon entdeckt hat.",
+ "regeln": "Zwei Ansichten, oben umschaltbar. 'Malkasten' (subtraktive Mischung): sechs Farbnäpfe (Gelb, Magenta, Cyan, Rot, Grün, Blau), drei Pinselgrößen, mit dem Finger tippen oder ziehen. Farben, die übereinander liegen, mischen sich wie Wasserfarben (Multiplikation): Gelb+Cyan=Grün, Gelb+Magenta=Rot, Magenta+Cyan=Blau, alle drei = fast Schwarz. Jeder Strich trägt sein Kürzel (Ge, Ma, Cy, Ro, Gr, Bl). 'Zurück' nimmt den letzten Strich weg. 'Licht' (additive Mischung): drei Lampen (Rot, Grün, Blau) auf dunklem Grund, mit dem Finger verschiebbar und unten an/aus schaltbar; überlappen zwei Lampen, entsteht Gelb (R+G), Cyan (G+B) oder Magenta (R+B), alle drei ergeben Weiß; die Mischfarbe wird beschriftet. Ereignisse werden gemeldet, sobald eine Mischung neu entsteht (beim Loslassen des Fingers bzw. Umschalten). Die App hat keine Vorlagen, keine Prüfung und keinen Prüfungsmodus. Nicht möglich: Weiß oder Schwarz als Farbnapf, Farbverläufe, Speichern von Bildern, Mischungsverhältnisse einstellen (Lampenhelligkeit ist nur an/aus). Fachbegriffe: additive und subtraktive Farbmischung, Grundfarben, Sekundärfarben. Aufgaben immer mit genau einem Ereignis stellen.",
+ "demo": "# Farbenlehre – Demo\nArt: Lernpfad\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Malkasten\nWähle unten einen **Farbnapf**, stelle den Pinsel auf Fein, Mittel oder Dick und male mit dem Finger. Mit **Zurück** nimmst du den letzten Strich weg, mit **Neu beginnen** startest du von vorn. Farben, die übereinander liegen, mischen sich wie Wasserfarben (**subtraktiv**).\n### App-Aufgabe: Gelb trifft Cyan\nMale einen gelben Klecks und male mit Cyan darüber.\nEreignis: gruen-gemischt\nTipp: Die Näpfe heißen Gelb (Ge) und Cyan (Cy).\nXP: 10\n\n## Station: Licht\nWechsle oben zu **Licht**. Hier leuchten drei Lampen: Rot, Grün und Blau. Ziehe sie mit dem Finger und schalte sie unten an oder aus. Licht mischt sich **additiv**: Je mehr Licht, desto heller.\n### App-Aufgabe: Rot und Grün\nSchiebe die rote und die grüne Lampe übereinander.\nEreignis: gelb-leuchtet\nTipp: Beide Lampen müssen an sein.\nXP: 10\n### Quiz\n? Was entsteht, wenn rotes, grünes und blaues Licht übereinander leuchten?\n[x] Weiß\n[ ] Schwarz\n[ ] Gelb\n\n## Anhang\nkopf: <svg viewBox='0 0 200 200'><path d='M100 25C150 20 185 55 180 100C176 145 140 178 95 175C50 172 18 140 22 98C26 55 55 28 100 25Z' fill='#e9c98f'/><circle cx='72' cy='72' r='20' fill='#ffe600'/><circle cx='118' cy='66' r='20' fill='#ff2d95'/><circle cx='142' cy='110' r='20' fill='#00aeef'/><circle cx='70' cy='122' r='14' fill='#fffaf0'/><rect x='96' y='128' width='70' height='9' rx='4' fill='#7a4a1e' transform='rotate(-35 130 132)'/></svg>",
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#fbf6ec",
+    "flaeche": "#fffdf8",
+    "schrift": "#2b2118",
+    "linien": "#e2d3b8",
+    "akzent1": "#a3205e",
+    "akzent2": "#0b6f9e",
+    "knoepfe": "#a3205e",
+    "kopf": [
+     "#ffe9a8",
+     "#ffd3e6"
+    ],
+    "kopfschrift": "#2b2118"
+   },
+   "dunkel": {
+    "hintergrund": "#1d1712",
+    "flaeche": "#2a2119",
+    "schrift": "#f5ece0",
+    "linien": "#4a3b2b",
+    "akzent1": "#ff8fc0",
+    "akzent2": "#6fd0ff",
+    "knoepfe": "#b8316f",
+    "kopf": [
+     "#3b2a1a",
+     "#3a1d2e"
+    ],
+    "kopfschrift": "#f5ece0"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "rund, dünn, Fläche",
+  "knoepfe": "Pille, gefüllt",
+  "schrift": "Handwriting",
+  "trenner": "Welle",
+  "muster": "Punkte",
+  "deko": "Pinsel, bunte Farbkleckse, Wassertropfen, Malkasten-Näpfchen"
+ }
+}</script>
+
+<script>
+let state = null, readonly = false, loaded = false, task = null, exam = false;
+const send = m => parent.postMessage(Object.assign({ type: 'probe-app' }, m), '*');
+const hi = setInterval(() => { if (!loaded) send({ action: 'ready', v: 2 }); else clearInterval(hi); }, 1000); send({ action: 'ready', v: 2 });
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.type !== 'probe-app') return;
+  if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; state = m.state || neuerStand(); zeigeStand(); }
+  if (m.action === 'flush') send({ action: 'state', state, summary: zusammenfassung(), req: m.req });
+});
+function speichern() { if (!readonly && state) send({ action: 'state', state, summary: zusammenfassung() }); }
+function ereignis(name) { if (!readonly) send({ action: 'event', name }); }
+
+/* ---------- Daten ---------- */
+const PAL = [
+  { id: 'ge', n: 'Gelb',    k: 'Ge', hex: '#ffe600', rgb: '255,230,0',  m: 1 },
+  { id: 'ma', n: 'Magenta', k: 'Ma', hex: '#ff2d95', rgb: '255,45,149', m: 2 },
+  { id: 'cy', n: 'Cyan',    k: 'Cy', hex: '#00aeef', rgb: '0,174,239',  m: 4 },
+  { id: 'ro', n: 'Rot',     k: 'Ro', hex: '#ff3000', rgb: '255,48,0',   m: 3 },
+  { id: 'gr', n: 'Grün',    k: 'Gr', hex: '#00a050', rgb: '0,160,80',   m: 5 },
+  { id: 'bl', n: 'Blau',    k: 'Bl', hex: '#1a2a9e', rgb: '26,42,158',  m: 6 }
+];
+const PAL_BY = {}; PAL.forEach(p => PAL_BY[p.id] = p);
+const SIZES = [0.035, 0.06, 0.1];
+const MASKNAME = { 3: 'Rot', 5: 'Grün', 6: 'Blau', 7: 'fast Schwarz' };
+const MASKEVT = { 3: 'rot-gemischt', 5: 'gruen-gemischt', 6: 'blau-gemischt', 7: 'schwarz-gemischt' };
+const MASKKEY = { 3: 'rot', 5: 'gruen', 6: 'blau', 7: 'schwarz' };
+const KEYS = ['rot', 'gruen', 'blau', 'schwarz', 'gelb', 'cyan', 'magenta', 'weiss'];
+const LK = ['r', 'g', 'b'];
+const LAMP = {
+  r: { n: 'Rot',  k: 'R', rgb: '255,0,0' },
+  g: { n: 'Grün', k: 'G', rgb: '0,255,0' },
+  b: { n: 'Blau', k: 'B', rgb: '0,0,255' }
+};
+const PAPER = '#fffaf0';
+const MAXSTR = 300, MAXPTS = 1800, MAXSTRPTS = 60;
+
+function neuerStand() {
+  return {
+    v: 1, modus: 'malen', farbe: 'ge', groesse: 1, hinweis: '', entdeckt: [], strokes: [],
+    lampen: { r: { x: 0.25, y: 0.35, an: true }, g: { x: 0.75, y: 0.35, an: true }, b: { x: 0.5, y: 0.75, an: true } }
+  };
+}
+const rd = v => Math.round(v * 1000) / 1000;
+const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const isNum = v => typeof v === 'number' && isFinite(v);
+function reparieren(st) {
+  const n = neuerStand();
+  if (!st || typeof st !== 'object' || Array.isArray(st)) return n;
+  const o = { v: 1 };
+  o.modus = st.modus === 'licht' ? 'licht' : 'malen';
+  o.farbe = PAL_BY[st.farbe] ? st.farbe : n.farbe;
+  o.groesse = (st.groesse === 0 || st.groesse === 1 || st.groesse === 2) ? st.groesse : 1;
+  o.hinweis = typeof st.hinweis === 'string' ? st.hinweis.slice(0, 120) : '';
+  o.entdeckt = [];
+  if (Array.isArray(st.entdeckt)) st.entdeckt.forEach(k => { if (KEYS.includes(k) && !o.entdeckt.includes(k)) o.entdeckt.push(k); });
+  o.strokes = [];
+  if (Array.isArray(st.strokes)) {
+    st.strokes.slice(-MAXSTR).forEach(s => {
+      if (!s || typeof s !== 'object' || !PAL_BY[s.c] || !isNum(s.r) || !Array.isArray(s.p) || !s.p.length) return;
+      const p = [];
+      s.p.slice(0, MAXSTRPTS).forEach(q => { if (Array.isArray(q) && isNum(q[0]) && isNum(q[1])) p.push([rd(cl(q[0], 0, 1)), rd(cl(q[1], 0, 1))]); });
+      if (!p.length) return;
+      o.strokes.push({ c: s.c, r: rd(cl(s.r, 0.01, 0.2)), p, s: isNum(s.s) ? Math.floor(s.s) : 1 });
+    });
+  }
+  o.lampen = {};
+  LK.forEach(k => {
+    const l = st.lampen && st.lampen[k], d = n.lampen[k];
+    o.lampen[k] = l && isNum(l.x) && isNum(l.y)
+      ? { x: rd(cl(l.x, 0.04, 0.96)), y: rd(cl(l.y, 0.04, 0.96)), an: l.an !== false }
+      : { x: d.x, y: d.y, an: d.an };
+  });
+  return o;
+}
+function zusammenfassung() {
+  const n = state && Array.isArray(state.entdeckt) ? state.entdeckt.length : 0;
+  return { pct: Math.round(n / KEYS.length * 100), text: n + ' von ' + KEYS.length + ' Mischungen entdeckt' };
+}
+
+/* ---------- Elemente ---------- */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap'), statusEl = $('status');
+const base = document.createElement('canvas'), bctx = base.getContext('2d');
+const off = document.createElement('canvas'), octx = off.getContext('2d');
+let W = 300, H = 300, dpr = 1, raf = 0, baseDirty = true, anim = null, drag = null;
+const lvl = { r: 1, g: 1, b: 1 };
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* Farbnäpfe bauen */
+(function () {
+  const tray = $('tray');
+  PAL.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'pan'; b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', p.n);
+    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#cfc6b0" stroke="#9a8e72" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="' + p.hex + '" stroke="#00000033" stroke-width="1"/><ellipse class="shine" cx="15" cy="14" rx="6" ry="3" fill="#ffffff" opacity=".4" transform="rotate(-30 15 14)"/></svg><span>' + p.n + '</span>';
+    b.addEventListener('click', () => { if (readonly) return; state.farbe = p.id; ui(); speichern(); });
+    tray.appendChild(b);
+  });
+  const lamps = $('lamps');
+  LK.forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'btn lampbtn'; b.dataset.k = k; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = '<span class="sw" style="background:rgb(' + LAMP[k].rgb + ')"></span><span class="t"></span>';
+    b.addEventListener('click', () => toggleLamp(k));
+    lamps.appendChild(b);
+  });
+})();
+
+$('tabM').addEventListener('click', () => setModus('malen'));
+$('tabL').addEventListener('click', () => setModus('licht'));
+function setModus(m) {
+  if (readonly || !state || state.modus === m) return;
+  state.modus = m; ui(); kick(); speichern();
+}
+document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => {
+  if (readonly) return; state.groesse = +b.dataset.g; ui(); speichern();
+}));
+$('undo').addEventListener('click', () => {
+  if (readonly || !state.strokes.length) return;
+  const last = state.strokes[state.strokes.length - 1];
+  if (anim && anim.stroke === last) anim = null; else commitAnim();
+  state.strokes.pop(); baseDirty = true; state.hinweis = ''; ui(); kick(); speichern();
+});
+$('neu').addEventListener('click', () => { if (!readonly) $('frage').hidden = false; });
+$('neinNeu').addEventListener('click', () => { $('frage').hidden = true; });
+$('jaNeu').addEventListener('click', () => {
+  if (readonly) return;
+  const modus = state.modus;
+  state = neuerStand(); state.modus = modus;
+  zeigeStand(); speichern();
+});
+
+function zeigeStand() {
+  state = reparieren(state);
+  anim = null; drag = null; baseDirty = true;
+  LK.forEach(k => { lvl[k] = state.lampen[k].an ? 1 : 0; });
+  document.body.classList.toggle('ro', readonly);
+  $('frage').hidden = true;
+  resizeCanvas(true);
+  ui(); kick();
+}
+
+function ui() {
+  if (!state) return;
+  const m = state.modus === 'malen';
+  $('tabM').setAttribute('aria-selected', m); $('tabL').setAttribute('aria-selected', !m);
+  $('toolM').hidden = !m; $('toolL').hidden = m;
+  document.querySelectorAll('.pan').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === state.farbe));
+  document.querySelectorAll('.sz').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === state.groesse));
+  document.querySelectorAll('.lampbtn').forEach(b => {
+    const k = b.dataset.k, an = state.lampen[k].an;
+    b.setAttribute('aria-pressed', an);
+    b.querySelector('.t').textContent = LAMP[k].n + ': ' + (an ? 'an' : 'aus');
+  });
+  document.querySelectorAll('button').forEach(b => { b.disabled = readonly; });
+  setStatus();
+}
+function setStatus() {
+  if (!state) return;
+  let t;
+  if (state.modus === 'malen') {
+    t = state.hinweis || 'Wähle einen Farbnapf und male. Male Farben übereinander!';
+  } else {
+    const mx = lichtMix();
+    t = mx.length ? mx.map(x => x.txt).join('  |  ') : 'Ziehe die Lampen übereinander. Schalte sie unten an oder aus.';
+  }
+  statusEl.textContent = (readonly ? 'Nur ansehen. ' : '') + t;
+}
+
+/* ---------- Canvas ---------- */
+function resizeCanvas(force) {
+  const w = Math.floor(wrap.clientWidth - 6), h = Math.floor(wrap.clientHeight - 6);
+  const wc = Math.max(2, wrap.clientWidth), hc = Math.max(2, wrap.clientHeight);
+  const nd = Math.min(2, window.devicePixelRatio || 1);
+  if (!force && wc === W && hc === H && nd === dpr) return;
+  W = wc; H = hc; dpr = nd;
+  [cv, base, off].forEach(c => { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); });
+  baseDirty = true; kick();
+}
+addEventListener('resize', () => resizeCanvas(false));
+if (window.ResizeObserver) new ResizeObserver(() => { resizeCanvas(false); }).observe(wrap);
+
+function hash(n) { const t = Math.sin(n * 127.1) * 43758.5453; return t - Math.floor(t); }
+function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+
+function dab(c, x, y, R, rgb, seed) {
+  if (R < 0.5) return;
+  const n = 12, pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, rr = R * (0.86 + 0.14 * hash(seed * 13 + i));
+    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+  }
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  c.beginPath();
+  const m0 = mid(pts[n - 1], pts[0]); c.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) { const mm = mid(pts[i], pts[(i + 1) % n]); c.quadraticCurveTo(pts[i][0], pts[i][1], mm[0], mm[1]); }
+  c.closePath();
+  const g = c.createRadialGradient(x, y, 0, x, y, R * 1.05);
+  g.addColorStop(0, 'rgba(' + rgb + ',0.86)');
+  g.addColorStop(0.7, 'rgba(' + rgb + ',0.9)');
+  g.addColorStop(0.95, 'rgba(' + rgb + ',1)');
+  g.addColorStop(1, 'rgba(' + rgb + ',0.7)');
+  c.fillStyle = g; c.fill();
+}
+
+function renderStroke(c, s, births, now) {
+  const p = PAL_BY[s.c]; if (!p) return;
+  const m = Math.min(W, H), R0 = s.r * m;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const q of s.p) {
+    x0 = Math.min(x0, q[0] * W - R0 * 1.35); x1 = Math.max(x1, q[0] * W + R0 * 1.35);
+    y0 = Math.min(y0, q[1] * H - R0 * 1.35); y1 = Math.max(y1, q[1] * H + R0 * 1.35);
+  }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+  const bw = x1 - x0, bh = y1 - y0; if (bw <= 0 || bh <= 0) return;
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  octx.globalCompositeOperation = 'source-over';
+  octx.clearRect(x0, y0, bw, bh);
+  for (let i = 0; i < s.p.length; i++) {
+    let k = 1;
+    if (births && births[i] != null) k = easeOutBack(cl((now - births[i]) / 380, 0, 1));
+    dab(octx, s.p[i][0] * W, s.p[i][1] * H, R0 * k, p.rgb, s.s + i * 7);
+  }
+  c.globalCompositeOperation = 'multiply';
+  c.drawImage(off, x0 * dpr, y0 * dpr, bw * dpr, bh * dpr, x0, y0, bw, bh);
+  c.globalCompositeOperation = 'source-over';
+}
+
+function rebuildBase() {
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bctx.globalCompositeOperation = 'source-over';
+  bctx.fillStyle = PAPER; bctx.fillRect(0, 0, W, H);
+  for (const s of state.strokes) { if (anim && s === anim.stroke) continue; renderStroke(bctx, s, null, 0); }
+  baseDirty = false;
+}
+function commitAnim() {
+  if (!anim) return;
+  if (!baseDirty) { bctx.setTransform(dpr, 0, 0, dpr, 0, 0); renderStroke(bctx, anim.stroke, null, 0); }
+  anim = null;
+}
+
+function drawLabels() {
+  ctx.font = 'bold 12px -apple-system,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  for (const s of state.strokes) {
+    const p = PAL_BY[s.c]; if (!p || !s.p.length) continue;
+    const x = s.p[0][0] * W, y = s.p[0][1] * H;
+    ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#111111';
+    ctx.strokeText(p.k, x, y); ctx.fillText(p.k, x, y);
+  }
+}
+
+function drawMalen(now) {
+  if (baseDirty) rebuildBase();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(base, 0, 0, W, H);
+  if (anim) renderStroke(ctx, anim.stroke, REDUCE ? null : anim.births, now);
+  drawLabels();
+  if (!state.strokes.length) {
+    ctx.font = '600 16px -apple-system,system-ui,sans-serif';
+    ctx.fillStyle = '#6b5a44'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Tippe oder ziehe zum Malen', W / 2, H / 2);
+  }
+}
+
+/* ---------- Licht ---------- */
+const lampR = () => Math.max(60, 0.3 * Math.min(W, H));
+function lichtMix() {
+  const R = lampR(), L = state.lampen, res = [];
+  const near = (a, b) => Math.hypot((L[a].x - L[b].x) * W, (L[a].y - L[b].y) * H) < R * 1.35;
+  const defs = [
+    ['r', 'g', 'Gelb', 'Rot + Grün = Gelb', 'gelb-leuchtet', 'gelb'],
+    ['g', 'b', 'Cyan', 'Grün + Blau = Cyan', 'cyan-leuchtet', 'cyan'],
+    ['r', 'b', 'Magenta', 'Rot + Blau = Magenta', 'magenta-leuchtet', 'magenta']
+  ];
+  defs.forEach(d => {
+    if (L[d[0]].an && L[d[1]].an && near(d[0], d[1])) res.push({ key: d[0] + d[1], name: d[2], txt: d[3], ev: d[4], fund: d[5], a: d[0], b: d[1] });
+  });
+  if (LK.every(k => L[k].an) && near('r', 'g') && near('g', 'b') && near('r', 'b'))
+    res.push({ key: 'rgb', name: 'Weiß', txt: 'Rot + Grün + Blau = Weiß', ev: 'weiss-leuchtet', fund: 'weiss', a: null });
+  return res;
+}
+const mixKeys = () => new Set(lichtMix().map(m => m.key));
+function merke(k) { if (!state.entdeckt.includes(k)) state.entdeckt.push(k); }
+function feuerLicht(vor) {
+  lichtMix().forEach(m => { if (!vor.has(m.key)) { ereignis(m.ev); merke(m.fund); } });
+}
+function toggleLamp(k) {
+  if (readonly || !state) return;
+  const vor = mixKeys();
+  state.lampen[k].an = !state.lampen[k].an;
+  feuerLicht(vor); ui(); speichern(); kick();
+}
+
+function halo(txt, x, y, size) {
+  ctx.font = 'bold ' + size + 'px -apple-system,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000000'; ctx.fillStyle = '#ffffff';
+  ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y);
+}
+function drawLicht(now) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#0b0b14'; ctx.fillRect(0, 0, W, H);
+  const R = lampR(), L = state.lampen;
+  ctx.globalCompositeOperation = 'lighter';
+  LK.forEach((k, i) => {
+    const v = lvl[k]; if (v < 0.02) return;
+    const pulse = REDUCE ? 0 : Math.sin(now / 700 + i * 2.1) * 0.02;
+    const RR = R * (1 + pulse) * (0.55 + 0.45 * v), x = L[k].x * W, y = L[k].y * H;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, RR);
+    g.addColorStop(0, 'rgba(' + LAMP[k].rgb + ',' + v + ')');
+    g.addColorStop(0.65, 'rgba(' + LAMP[k].rgb + ',' + (0.9 * v) + ')');
+    g.addColorStop(1, 'rgba(' + LAMP[k].rgb + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, RR, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+  const mx = lichtMix(), tri = mx.find(m => m.key === 'rgb');
+  let cx = 0, cy = 0; LK.forEach(k => { cx += L[k].x * W / 3; cy += L[k].y * H / 3; });
+  mx.forEach(m => {
+    if (m.key === 'rgb') { halo('Weiß', cx, cy, 16); return; }
+    let x = (L[m.a].x + L[m.b].x) / 2 * W, y = (L[m.a].y + L[m.b].y) / 2 * H;
+    if (tri) { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; x += dx / d * R * 0.45; y += dy / d * R * 0.45; }
+    halo(m.name, x, y, 15);
+  });
+  LK.forEach(k => {
+    const x = L[k].x * W, y = L[k].y * H, on = L[k].an;
+    ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = on ? 'rgb(' + LAMP[k].rgb + ')' : '#3a3a44'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.setLineDash(on ? [] : [4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    halo(LAMP[k].k, x, y, 17);
+    halo(LAMP[k].n + (on ? '' : ' (aus)'), x, y + 34, 12);
+  });
+}
+
+/* ---------- Schleife ---------- */
+function kick() { if (!raf && state) raf = requestAnimationFrame(frame); }
+function frame() {
+  raf = 0; if (!state) return;
+  const now = performance.now();
+  let again = false;
+  LK.forEach(k => {
+    const tgt = state.lampen[k].an ? 1 : 0;
+    if (REDUCE) lvl[k] = tgt;
+    else if (Math.abs(lvl[k] - tgt) > 0.01) { lvl[k] += (tgt - lvl[k]) * 0.2; again = true; }
+    else lvl[k] = tgt;
+  });
+  if (state.modus === 'licht') {
+    drawLicht(now);
+    if (again || (!REDUCE && LK.some(k => state.lampen[k].an))) kick();
+    return;
+  }
+  drawMalen(now);
+  if (anim) {
+    if (!drag && anim.births.every(b => now - b >= 400)) commitAnim(); else again = true;
+  }
+  if (again) kick();
+}
+
+/* ---------- Eingabe ---------- */
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener('pointerdown', e => {
+  if (readonly || !state) return;
+  e.preventDefault();
+  const q = pos(e);
+  if (state.modus === 'malen') {
+    commitAnim();
+    const s = { c: state.farbe, r: SIZES[state.groesse], p: [[rd(cl(q.x / W, 0, 1)), rd(cl(q.y / H, 0, 1))]], s: Math.floor(Math.random() * 1000) };
+    state.strokes.push(s);
+    anim = { stroke: s, births: [performance.now()] };
+    drag = { type: 'stroke', s, id: e.pointerId };
+  } else {
+    const L = state.lampen, R = lampR(); let best = null, bd = 1e9;
+    LK.forEach(k => { const d = Math.hypot(L[k].x * W - q.x, L[k].y * H - q.y); if (d < bd) { bd = d; best = k; } });
+    if (best && bd <= Math.max(44, R * 0.6)) {
+      drag = { type: 'lamp', k: best, dx: L[best].x * W - q.x, dy: L[best].y * H - q.y, vor: mixKeys(), id: e.pointerId };
+    }
+  }
+  try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  kick();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || readonly) return;
+  e.preventDefault();
+  const q = pos(e);
+  if (drag.type === 'stroke') {
+    const s = drag.s, last = s.p[s.p.length - 1];
+    const sp = Math.max(8, s.r * Math.min(W, H) * 0.55);
+    if (s.p.length < MAXSTRPTS && Math.hypot(q.x - last[0] * W, q.y - last[1] * H) >= sp) {
+      s.p.push([rd(cl(q.x / W, 0, 1)), rd(cl(q.y / H, 0, 1))]);
+      anim.births.push(performance.now());
+    }
+  } else {
+    const l = state.lampen[drag.k];
+    l.x = rd(cl((q.x + drag.dx) / W, 0.04, 0.96)); l.y = rd(cl((q.y + drag.dy) / H, 0.04, 0.96));
+    setStatus();
+  }
+  kick();
+});
+function ende(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (readonly) return;
+  if (d.type === 'stroke') {
+    pruefeMischung(d.s); kuerzen(); ui(); speichern();
+  } else {
+    feuerLicht(d.vor); ui(); speichern();
+  }
+  kick();
+}
+cv.addEventListener('pointerup', ende);
+cv.addEventListener('pointercancel', ende);
+
+function kuerzen() {
+  let tot = state.strokes.reduce((a, s) => a + s.p.length, 0), cut = false;
+  while (state.strokes.length > 1 && (state.strokes.length > MAXSTR || tot > MAXPTS)) {
+    tot -= state.strokes.shift().p.length; cut = true;
+  }
+  if (cut) baseDirty = true;
+}
+function ueberlappt(a, b, m) {
+  const lim = (a.r + b.r) * m * 0.75;
+  for (const p of a.p) for (const q of b.p) if (Math.hypot((p[0] - q[0]) * W, (p[1] - q[1]) * H) < lim) return true;
+  return false;
+}
+function pruefeMischung(s) {
+  const own = PAL_BY[s.c].m, m = Math.min(W, H);
+  let mask = own; const names = [PAL_BY[s.c].n];
+  for (const o of state.strokes) {
+    if (o === s) continue;
+    const po = PAL_BY[o.c]; if (!po) continue;
+    if (ueberlappt(s, o, m)) { mask |= po.m; if (!names.includes(po.n)) names.push(po.n); }
+  }
+  if (mask !== own && MASKNAME[mask]) {
+    state.hinweis = names.join(' + ') + ' = ' + MASKNAME[mask];
+    merke(MASKKEY[mask]);
+    ereignis(MASKEVT[mask]);
+  }
+}
+</script>
+</body>
+</html>

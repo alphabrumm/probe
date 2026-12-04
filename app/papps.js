@@ -27,7 +27,8 @@ export const BUILTIN = [
   { id: 'chemietoolbox', kind: 'html', file: 'apps/chemietoolbox.html', ready: true, beispiel: true }, // Chemie: Periodensystem, Strukturformeln, Redox, Rechnen, Säuren und Basen (Prüfungsmodus)
   { id: 'textefolien', kind: 'html', file: 'apps/textefolien.html', ready: true, beispiel: true }, // alle Fächer: Dokumente und Präsentationen, Export .docx/.pptx/PDF über den Player (Prüfungsmodus)
   { id: 'rechenweg', kind: 'html', file: 'apps/rechenweg.html', ready: true, beispiel: true }, // MINT: Rechenwege notieren (dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben); erzeugt mit tools/build-rechenweg.mjs
-  { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true }, // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
+  { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true },
+  { id: 'farbenlehre', kind: 'html', file: 'apps/farbenlehre.html', ready: true, beispiel: true }, // Kunst 5–13: Farben mischen im Malkasten (subtraktiv) und mit Licht (additiv) // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
 ];
 
 let CACHE = null;
@@ -254,7 +255,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     </div>
     <div data-p="st"${urlApp ? '' : ' hidden'}>
       <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label></div>
-      <div class="row pa-row"><label class="f">Fach<select id="sf"><option value="">alle Fächer</option>${faecher.map(f => `<option>${esc(f)}</option>`).join('')}</select></label><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
+      <div class="row pa-row"><div class="f"><span>Fächer <span class="help">(keines = alle)</span></span>${fachBoxes(esc, 'sf', faecher)}</div><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
       <label class="f">Beschreibung<textarea id="sb" rows="2" maxlength="600"></textarea></label>
       <label class="f"><span>Regeln für die KI <span class="h">(eine pro Zeile – kommen in jeden KI-Prompt für Lernpfade mit dieser App)</span></span><textarea id="sr" rows="4" maxlength="4000" placeholder="z. B. Zuerst immer die Tierzelle, dann die Pflanzenzelle."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="sapply">Übernehmen und prüfen</button></div>
@@ -268,7 +269,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     <div class="btns"><button class="btn ghost danger" id="edel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn" id="ecmp" disabled>👁 Vorher / Nachher</button><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
     onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } });
   const E = s => $(s, d.el);
-  const fillSt = () => { const m = readManifest(cur).m || {}; E('#sn').value = m.name || ''; E('#si').value = m.icon || ''; const sf = E('#sf'); if (m.fach && ![...sf.options].some(o => o.value === m.fach)) sf.add(new Option(m.fach, m.fach)); sf.value = m.fach || ''; /* auch „Natur und Technik, Biologie“ */ E('#sj').value = m.jg || ''; E('#sb').value = m.beschreibung || ''; E('#sr').value = m.regeln || ''; };
+  const fillSt = () => { const m = readManifest(cur).m || {}; E('#sn').value = m.name || ''; E('#si').value = m.icon || ''; fachSet(d.el, 'sf', m.fach, esc); /* auch „Natur und Technik, Biologie“ */ E('#sj').value = m.jg || ''; E('#sb').value = m.beschreibung || ''; E('#sr').value = m.regeln || ''; };
   const size = () => { E('#esize').textContent = `Prompt mit dem ganzen Code (${kb(cur)} KB)`; };
   fillSt(); size();
   d.el.addEventListener('click', ev => { const t = ev.target.closest('[data-tab]'); if (!t) return; $$('[data-tab]', d.el).forEach(b => b.setAttribute('aria-pressed', b === t)); $$('[data-p]', d.el).forEach(p => { p.hidden = p.dataset.p !== t.dataset.tab; }); });
@@ -321,7 +322,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   E('#sapply').onclick = () => {
     const v = k => E(k).value.trim();
     if (!v('#sn')) { E('#sn').focus(); return; }
-    try { take(setManifest(cur, { name: v('#sn'), icon: v('#si') || '🧩', fach: v('#sf') || undefined, jg: v('#sj') || undefined, beschreibung: v('#sb'), regeln: v('#sr') || undefined }), 'Steckbrief geändert'); }
+    try { take(setManifest(cur, { name: v('#sn'), icon: v('#si') || '🧩', fach: fachGet(d.el, 'sf') || undefined, jg: v('#sj') || undefined, beschreibung: v('#sb'), regeln: v('#sr') || undefined }), 'Steckbrief geändert'); }
     catch (er) { E('#err').textContent = 'Der Steckbrief lässt sich nicht lesen: ' + er.message; }
   };
   E('#edemo').onclick = async () => {
@@ -430,13 +431,21 @@ export function watchPapp(H, { title, html, get, onClose }) {
 const busyHtml = t => `<p class="help pa-busy" role="status"><span class="pa-hg" aria-hidden="true">⏳</span> ${t}<span class="pa-dots" aria-hidden="true"></span></p>`;
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
 const mbs = n => (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB', BIG = 1048576;
+/** Fächer einer App als Checkboxen (mehrere möglich; keines = alle Fächer) – Wert im Steckbrief: „Kunst, Physik“ */
+const fachBoxes = (esc, key, faecher) => `<div class="pa-faecher" data-fb="${key}">${faecher.map(f => `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`;
+const fachGet = (el, key) => [...el.querySelectorAll(`[data-fb="${key}"] input:checked`)].map(x => x.value).join(', ');
+function fachSet(el, key, val, esc) {
+  const box = el.querySelector(`[data-fb="${key}"]`), want = String(val || '').split(',').map(x => x.trim()).filter(Boolean);
+  for (const f of want) if (![...box.querySelectorAll('input')].some(x => x.value.toLowerCase() === f.toLowerCase())) box.insertAdjacentHTML('beforeend', `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`); // z. B. „Natur und Technik“
+  box.querySelectorAll('input').forEach(x => { x.checked = want.some(f => f.toLowerCase() === x.value.toLowerCase()); });
+}
 export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, drafts = null }) {
   const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false, big = null; // big: große Datei (über 1 MB) – steht nicht im Textfeld
   const d = dialog('＋ Eigene probe-App', `<div class="pa-steps">
     <p class="help">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
     <h3>1 · Beschreibe deine App</h3>
     <div class="row pa-row"><label class="f">Name<input type="text" id="an" maxlength="60" placeholder="z. B. Zellaufbau"><span class="h">so heißt die App im Unterricht</span></label>
-      <label class="f">Fach<select id="af"><option value="">alle Fächer</option>${faecher.map(f => `<option>${esc(f)}</option>`).join('')}</select><span class="h">für welches Fach die App gedacht ist</span></label>
+      <div class="f"><span>Fächer</span>${fachBoxes(esc, 'af', faecher)}<span class="h">für welche Fächer die App gedacht ist – keines angehakt = alle Fächer</span></div>
       <label class="f">Jahrgangsstufe<input type="text" id="aj" maxlength="10" placeholder="z. B. 5-7" inputmode="numeric"><span class="h">leer = alle</span></label></div>
     <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Eine Tier- und eine Pflanzenzelle beschriften: Karten mit Zellkern, Zellmembran … an die richtige Stelle ziehen; ein Tipp auf einen Teil zeigt seine Aufgabe."></textarea></label>
     <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. Farben wie im Schulbuch, große Schrift, keine Punkte"></textarea></label>
@@ -450,12 +459,12 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     <div id="ares"></div>
     <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="adel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
     onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } }); // beim Schließen: Entwurf sichern, Liste zeigt „In Bearbeitung“
-  const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: $('#af', d.el).value, jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim() });
+  const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: fachGet(d.el, 'af'), jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim() });
   // Entwurf: verschlüsselt wie jede eigene App, aber noch nicht nutzbar (form 'app', draft 'neu')
   const v = s => $(s, d.el).value;
   const dsave = async () => {
     if (!drafts || fin) return; clearTimeout(dTimer); dTimer = null;
-    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: v('#af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: big ? big.html : v('#ah') };
+    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: fachGet(d.el, 'af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: big ? big.html : v('#ah') };
     try { draftId = await drafts.save(draftId, doc); dropCache(); $('#adraft', d.el).textContent = '💾 Entwurf gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); $('#adel', d.el).hidden = false; }
     catch (er) { $('#adraft', d.el).textContent = '⚠ Entwurf nicht gespeichert: ' + er.message; }
   };
@@ -467,7 +476,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     else { big = null; ta.value = text; }
   };
   $('#ah', d.el).addEventListener('focus', ev => { if (big) ev.target.select(); }); // Hinweis markieren: Einfügen ersetzt ihn
-  if (draft) { const I = draft.doc.info || {}, sf = $('#af', d.el); $('#an', d.el).value = I.name || ''; if (I.fach && ![...sf.options].some(o => o.value === I.fach)) sf.add(new Option(I.fach, I.fach)); sf.value = I.fach || ''; $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; setAnswer(draft.doc.answer || '');
+  if (draft) { const I = draft.doc.info || {}; $('#an', d.el).value = I.name || ''; fachSet(d.el, 'af', I.fach, esc); $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; setAnswer(draft.doc.answer || '');
     $('#adraft', d.el).textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
   $('#adel', d.el).hidden = !draftId;
   $('#adel', d.el).onclick = async () => { if (!confirm('Entwurf verwerfen? Die Angaben und die eingefügte Antwort sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
