@@ -358,6 +358,19 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   das Fach aus dem Steckbrief der App; eigene Apps nur für die Lehrkraft, die sie angelegt hat.
 * **Dashboard:** laufende Einheiten live (alle 7 s; zuletzt aktiv, Fortschritt, Stationen, Tipps, Zeit, Abgabe), beendete Einheiten
   (die letzten 3 als Kacheln, ältere eingeklappt), **Bearbeitungsstatistik** (Schüler × Einheiten, keine Note), Kopplung.
+* **Fremde HTML-Seiten** (`app/fremd.js`, Laufzeit `app/fremdrt.js`): „Datei einlesen“ erkennt HTML-Seiten, die kein PathFinder-Export
+  sind (z. B. von einer anderen KI gebaut), und legt sie als Material `html` an (Kachel „HTML · fremd“). Beim Einlesen ein Bericht, was in probe
+  nicht geht (Dateien aus dem Internet, fetch, IndexedDB, eingebettete Seiten); „Dateien aus dem Internet einbetten“ lädt Skripte, Stylesheets,
+  Schriften und Bilder einmal im Browser der Lehrkraft und baut sie ein – Schüler-Geräte verbinden sich nie mit fremden Servern.
+  Im Unterricht läuft die Seite wie eine probe-App ohne Lernpfad (abgeschottet, CSP ohne Netz). Ohne eigene probe-Anbindung setzt Play eine
+  Brücke davor: Ersatz für localStorage/sessionStorage (der Stand landet als `state.ls` verschlüsselt beim Gerät und bei der Lehrkraft und
+  ist beim nächsten Öffnen schon eingebacken), alert/confirm als Hinweis in der Seite. Dashboard: „geöffnet“, Fokus, Abgabe; Prozent nur mit
+  Anbindung (`summary.pct` → `sum`). **Nie in Prüfungen.**
+  **Konvertieren:** (a) in einen Lernpfad/eine Challenge – Import-Dialog von PathFinder (`openKIImport`, Vorgaben über
+  `startDialog: 'import'`/`importPreset`, `host.importStarted`/`importDone`), die KI listet „Nicht übernommen:“ auf; (b) „HTML behalten, nur
+  anbinden“ – Prompt mit der ganzen Seite, Antwort als Änderungsblöcke oder Datei, probe-Check, vorige Fassung bleibt (`doc.prev`).
+  Eine offene Umwandlung steht verschlüsselt im Material (`doc.conv`) und im Klartext nur als `meta.conv` (`lp`/`app`) für das Label
+  „Umwandlung offen“ – „Antwort einsetzen“ setzt den Dialog dort fort, auch auf einem anderen Gerät.
 
 ## Module
 

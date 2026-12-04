@@ -230,7 +230,7 @@ async function joinFromHash() {
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
 const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
-const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩' };
+const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
@@ -497,7 +497,7 @@ async function mergeTaken(k, r) {
     const p = PL.find(x => x.id === s.local_id && x.c === k.c); if (!p || p.hash !== s.hash) continue;
     const key = `${k.c}:${p.unit}`, old = await getU(key).catch(() => null);
     await putU({ ...(old || {}), ...clone(p.data), id: key }); await delP(p.id); PL = PL.filter(x => x.id !== p.id);
-    if (p.form !== 'jpad' && p.form !== 'papp') { const d = DOCS.get(key); if (d?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + d.id); } catch (e) { } }
+    if (p.form !== 'jpad' && p.form !== 'papp' && p.form !== 'html') { const d = DOCS.get(key); if (d?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + d.id); } catch (e) { } }
     NOTE.set(k.c, `✓ Deine Lehrkraft hat deine Kopie von „${esc(p.title.replace(/^Kopie: /, ''))}“ übernommen – sie ist jetzt dein Stand in der Einheit.`);
   }
 }
@@ -545,7 +545,7 @@ async function openUnit(c, id, mode = 'live') {
   if (mode === 'live' && !I.units.some(y => y.id === id)) mode = 'ro';
   if (u.form === 'jpad') return mode === 'live' ? openJPad(k, u, doc, I) : openEnded(k, u, doc, I);
   const key = `${c}:${id}`, U = (await getU(key).catch(() => null)) || await restoreU(k, id, key);
-  if (u.form === 'papp') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
+  if (u.form === 'papp' || u.form === 'html') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
   openLp({ k, I, u, doc, mode, data: U || {}, key });
 }
 /** Kopfleiste für Lernpfad und Lernpfad + App */
@@ -677,13 +677,18 @@ function sideApps(PP, d, D, push, mode) {
 }
 /** Lernpfad + App: links die App, rechts der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
-  const { u, doc, mode } = o, PP = await import('../vendor/pathfinder/core/pfpapp.js');
-  const data = clone(mode === 'copy' ? o.p.data || {} : o.data) || {}, m = doc.app?.m || {};
+  const { u, mode } = o, PP = await import('../vendor/pathfinder/core/pfpapp.js'), html = (o.u?.form || o.p?.form) === 'html';
+  const data = clone(mode === 'copy' ? o.p.data || {} : o.data) || {};
+  // fremde HTML-Seite: läuft wie eine App ohne Lernpfad; ohne eigene probe-Anbindung mit Brücke (fremdrt.js, Stand aus localStorage eingebacken)
+  const doc = html ? (await import('./fremdrt.js')).asAppDoc(o.doc, data.app?.state) : o.doc, m = doc.app?.m || {};
   bar(mode === 'copy' ? o.p.title : u.title || m.name || 'App', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   const A = $('#app'); A.classList.add('u-split'); const left = document.createElement('div'); left.className = 'u-papp'; A.prepend(left);
   const push = sink(o), ah = PP.createAppHost({ events: m.events || [], name: m.name || 'App', vorlagen: m.vorlagen || '', icon: m.icon || '' });
   const app = PP.mountApp(left, { html: doc.app?.html || '', state: data.app?.state ?? null, readonly: mode === 'ro',
-    onState: (state, summary) => { data.app = { state, summary }; push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
+    onState: (state, summary) => { data.app = { state, summary };
+      if (html && summary) data.sum = { pct: summary.pct, mins: Math.round((Date.now() - (data.t0 || Date.now())) / 60000), st: [], total: 0, solved: 0 }; // Fortschritt der angebundenen Seite: wie bei Lernpfaden (Leiste, Ø der Klasse)
+      push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
+  if (html && mode === 'live' && !data.t0) { data.t0 = Date.now(); push(clone(data)); } // Lehrkraft sieht „geöffnet“, auch wenn die Seite nichts meldet
   if (doc.lernpfad) {
     const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App' });
     ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
@@ -710,7 +715,7 @@ async function openProject(id) {
   if (p.kind === 'copy') {
     const x = await unitCtx(p.c, p.unit); if (!x) { alert('Die Einheit zu dieser Kopie gibt es nicht mehr. Du kannst die Kopie löschen.'); return; }
     const o = { k, I, u: x.u, doc: x.doc, mode: 'copy', p, key: `${p.c}:${p.unit}` };
-    if (p.form === 'jpad') return openJCopy(o); if (p.form === 'papp') return openPapp(o); return openLp(o);
+    if (p.form === 'jpad') return openJCopy(o); if (p.form === 'papp' || p.form === 'html') return openPapp(o); return openLp(o);
   }
   if (I.exam) { alert('🔒 Während einer Prüfung sind die Apps gesperrt.'); return; }
   const a = APPD.get(`${p.c}:${p.app}`); if (!a) { alert('Deine Lehrkraft hat diese App gerade nicht freigegeben.'); return; }

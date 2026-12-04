@@ -1634,10 +1634,10 @@ case 'lp_list': { $u = teacher(); $st = db()->prepare('SELECT id, title, form, m
 case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT * FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('Lernpfad nicht gefunden', 404)]); }
 case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im Klartext für die Liste
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
-    $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
-    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null]); // ki: Entwurf „wartet auf die KI-Antwort“
+    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
     $meta = $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null;
     if ($id) { $st = $pdo->prepare('UPDATE lpaths SET title = ?, form = ?, meta = ?, doc_enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$title, $form, $meta, $doc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Lernpfad nicht gefunden', 404); }
     else { $pdo->prepare('INSERT INTO lpaths (owner_id, title, form, meta, doc_enc, created, updated) VALUES (?,?,?,?,?,?,?)')->execute([$u['id'], $title, $form, $meta, $doc, time(), time()]); $id = (int)$pdo->lastInsertId(); }
@@ -1658,7 +1658,7 @@ case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empf
     $target = $scope === 'alle' ? null : (int)($in['target'] ?? 0); $lp = (int)($in['lp_id'] ?? 0) ?: null;
     if ($scope === 'fs' && !in_array($target, array_map(fn($f) => (int)$f['id'], lps_my_fs((int)$u['id'])), true)) fail('Diese Fachschaft gehört nicht zu dir.');
     $doc = str($in, 'doc_enc', 40_000_000, true); $ok = str($in, 'owner_key', 4000, true);
-    $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null]), JSON_UNESCAPED_UNICODE) : null;
     $allowed = array_map(fn($x) => (int)$x['id'], lps_members($scope, $target, (int)$u['id']));
@@ -2217,7 +2217,7 @@ case 'ut_revoke': { // alle Geräte eines Schülers sperren (und offene QR-Codes
 case 'ut_start': { // Unterrichtseinheit starten: Lernpfad, mit dem Klassenschlüssel verschlüsselt; targets = Liste von Kennungen oder null (alle)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null;
-    $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app'], true) ? $in['form'] : 'lernpfad';
+    $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started) VALUES (?,?,?,?,?,'laeuft',?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, time()]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }

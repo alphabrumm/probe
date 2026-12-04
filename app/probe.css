@@ -609,3 +609,21 @@ tr.u-fokalarm > td:first-child, tr.fok-alarm > td:first-child { box-shadow: inse
 .pa-faecher { display: flex; flex-wrap: wrap; gap: 2px 14px; max-height: 168px; overflow-y: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
 .pa-faecher .pa-fb { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer }
 .pa-faecher .pa-fb input { width: 20px; height: 20px; margin: 0 }
+
+/* fremde HTML-Seiten (fremd.js) – Farben über die Variablen, damit hell und dunkel passen */
+.chip.fr-chip { background: var(--surface-2); color: var(--ink-2); border: 1px dashed var(--line); font-weight: 600; }
+.fr-t { border-style: dashed; }
+.fr-scan { margin: 6px 0 12px 0; padding-left: 20px; font-size: .92em; color: var(--ink-2); }
+.fr-scan li { margin: 3px 0; }
+.fr-scan li.good { color: var(--good); } .fr-scan li.bad { color: var(--bad); } .fr-scan li.warn { color: #9a5b00; }
+@media (prefers-color-scheme: dark) { .fr-scan li.warn { color: var(--a2); } }
+.fr-good { background: var(--goods); color: var(--good); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.fr-bad { background: var(--bads); color: var(--bad); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.fr-bad ul { margin: 4px 0 0 18px; padding: 0; }
+.fr-steps { display: flex; gap: 8px; margin: 0 0 12px; }
+.fr-step { flex: 1; display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
+.fr-step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: .85em; }
+.fr-step.on { border-color: var(--a1); color: var(--ink); background: var(--a1s); }
+.fr-step.on b { background: var(--a1); color: #fff; }
+@media (prefers-color-scheme: dark) { .fr-step.on b { color: #0e1222; } }
+.dlg .btns .sp { flex: 1; }
