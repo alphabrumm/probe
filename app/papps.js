@@ -116,7 +116,7 @@ const fachList = a => a.fach || ''; // Fach aus dem Steckbrief (wer die App nutz
 export async function kiApps(H) {
   const C = await loadApps(H);
   return C.apps.filter(a => allowed(C, a)) // nur Apps, die die Lehrkraft sieht – keine, dann bietet der KI-Dialog keine App-Umsetzung an
-    .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
+    .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Mit der App „${a.name}“`,
       hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', rulesBlock: a.m ? appPromptRules(a.m, { block: true, id: a.id }) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }
 
@@ -163,7 +163,15 @@ export async function builtinLernpfad(a) {
 
 /* ---------- Bauen: links die App (zum Ausprobieren), rechts der Lernpfad-Editor mit „App-Aufgaben“ ---------- */
 /** save(id, mat) → id; onDone() nach dem Schließen */
-export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
+/** Lernpfad mit fester App → normaler Lernpfad: jede App-Aufgabe öffnet die App (b.app), die App reist in doc.apps mit */
+export function unfixDoc(mat, d) {
+  const doc = JSON.parse(JSON.stringify(d || mat.lernpfad || {})), a = mat.app || {};
+  (doc.stations || []).forEach(s => { delete s.appView; (s.blocks || []).forEach(b => { if (b.type === 'apptask') b.app = a.id; }); });
+  doc.apps = { [a.id]: { id: a.id, name: a.m?.name || a.id, icon: a.m?.icon || '', m: a.m, html: a.html } };
+  if (!['lernpfad', 'challenge'].includes(doc.form)) doc.form = 'lernpfad'; if (mat.meta) doc.meta = mat.meta; doc.title = doc.title || mat.title;
+  return doc;
+}
+export function authorPapp(H, { id = null, mat, ki = false, save, onDone, unfix }) {
   const { esc, toast } = H;
   const w = document.createElement('div'); w.className = 'papp-author';
   w.innerHTML = `<div class="pa-bar"><b>${esc(mat.app.m?.icon || '🧩')} ${esc(mat.app.m?.name || 'App')}</b><span class="help">links ausprobieren · rechts der Lernpfad: mit „KI“ oben im Editor erweitern, App-Aufgaben über ＋ Baustein → App-Aufgabe; in der Vorschau lösen die Ereignisse der App sie</span><span class="sp"></span><span class="help" id="paSaved"></span></div>
@@ -176,12 +184,14 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone }) {
     onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
   const sp = makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: mat.app.m?.name || 'App' });
   window.pappTask = t => { sp.show('app'); app.task(t); }; // „In der App öffnen“ im Editor bzw. in der Vorschau
-  const close = async () => { await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
+  const close = async () => { removeEventListener('hashchange', close); await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
+  addEventListener('hashchange', close); // Ansicht gewechselt: speichern und schließen
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: mat.lernpfad || undefined, startDialog: ki ? 'ki' : !mat.lernpfad, forms: ['lernpfad', 'challenge'], papp: { events: mat.app.m?.events || [], name: mat.app.m?.name, icon: mat.app.m?.icon, vorlagen: mat.app.m?.vorlagen || '' },
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return { id: mat.app.id, name: m?.name || mat.app.m?.name, rules: m ? appPromptRules(m) : '', ...(m?.theme ? { theme: m.theme } : {}) }; })(), // jeder KI-Prompt im Editor kennt die App – und ihr Design
+      ...(unfix ? { appFix: { off: async d => { pending = null; clearTimeout(timer); await saving; removeEventListener('hashchange', close); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg); unfix(id, d); } } } : {}),
       host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);
@@ -194,7 +204,7 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   let doc = null; try { doc = await builtinLernpfad(a); } catch (e) { }
   const w = document.createElement('div'); w.className = 'papp-author';
   w.innerHTML = `<div class="pa-bar"><b>${esc(a.icon || '🧩')} ${esc(a.name)} – Demo</b><span class="help">zum Ausprobieren – nichts wird gespeichert</span><span class="sp"></span>
-      ${onBuild ? '<button class="btn sm" data-b="lernpfad">＋ Lernpfad damit</button><button class="btn sm" data-b="challenge">＋ Challenge damit</button>' : ''}<button class="btn sm pri" data-x>Schließen</button></div>
+      ${onBuild ? '<button class="btn sm" data-b="neu" title="Die Demo als eigenen Lernpfad übernehmen oder einen neuen Lernpfad bzw. eine Challenge mit dieser App erstellen">＋ Lernpfad oder Challenge mit dieser App</button>' : ''}<button class="btn sm pri" data-x>Schließen</button></div>
     <div class="pa-split"><div class="pa-app" id="paApp"${doc ? '' : ' style="flex:1"'}></div>${doc ? '<div class="pa-lp"><iframe src="lv.html" title="Demo-Lernpfad"></iframe></div>' : ''}</div>`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   if (!doc) toast('Diese App bringt keinen Demo-Lernpfad mit – du siehst nur die App.', 5000);
@@ -494,23 +504,30 @@ export { appFitsFach, appFitsJg };
 /* ---------- Live-Ansicht für Lernpfad, Challenge und Lernpfad + App ---------- */
 /** links die App (falls vorhanden), rechts der Lernpfad (lv.html, schreibgeschützt) mit dem Stand der Person; 📍 = mitgehen zur Station,
  *  in der die Person gerade ist; 💬 = Kommentar (onComment). get() liefert den neuesten Stand { app, sum, prog, updated }. */
-export function watchLive(H, { title, live, app, lernpfad, get, comments, onComment, onClose }) {
+export function watchLive(H, { title, live, app, apps, lernpfad, get, comments, onComment, onClose }) {
+  // apps: normaler Lernpfad mit App-Aufgaben – links die App, die die Person gerade geöffnet hat (x.appOpen), sonst ein Hinweis
+  const side = !app && apps && Object.keys(apps).length ? apps : null;
   const { esc, dialog, toast } = H, w = document.createElement('div'); w.className = 'papp-author';
   w.innerHTML = `<div class="pa-bar"><b>${esc(title)}</b><span class="help" id="paSum"></span><span class="sp"></span>
       ${live && lernpfad ? '<button class="btn sm" data-go title="Zur Station springen, in der die Person gerade arbeitet (beim Öffnen geschieht das einmal von selbst)">📍 Zur Station</button>' : ''}
       ${onComment ? '<button class="btn sm" data-cm>💬 Kommentar</button>' : ''}<button class="btn sm" data-x>Schließen</button></div>
-    <div class="pa-split">${app ? '<div class="pa-app" id="paApp"></div>' : ''}${lernpfad ? `<div class="pa-lp"${app ? '' : ' style="flex:1"'}><iframe src="lv.html" title="Lernpfad (Live-Ansicht)"></iframe></div>` : ''}</div>`;
+    <div class="pa-split">${app || side ? '<div class="pa-app" id="paApp"></div>' : ''}${lernpfad ? `<div class="pa-lp"${app || side ? '' : ' style="flex:1"'}><iframe src="lv.html" title="Lernpfad (Live-Ansicht)"></iframe></div>` : ''}</div>`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const x0 = get(), fr = $('iframe', w); let last = x0?.updated || 0, ready = false; // gesprungen wird nur beim Öffnen (und auf „📍 Zur Station“)
-  const A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null;
-  const sp = app && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app.m?.name || 'App' }) : null;
+  let A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null, sideId = null;
+  const showSide = x => { if (!side) return; const id = x?.appOpen && side[x.appOpen]?.html ? x.appOpen : null; if (id === sideId && (A || !id)) { if (A && id) A.load(x?.apps?.[id]?.state ?? null, true); return; }
+    A?.destroy(); A = null; sideId = id; const el = $('#paApp', w); el.innerHTML = '';
+    if (!id) { el.innerHTML = '<p class="help" style="padding:16px">Gerade ist keine App geöffnet – sobald die Person eine App-Aufgabe öffnet, erscheint die App hier.</p>'; return; }
+    A = mountApp(el, { html: side[id].html, state: x?.apps?.[id]?.state ?? null, readonly: true }); };
+  showSide(x0);
+  const sp = (app || side) && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app?.m?.name || 'App' }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
     const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, icon: app?.m?.icon, follow: true }); };
   addEventListener('message', onMsg);
   const stName = id => plain(lernpfad?.stations?.find(s => s.id === id)?.title) || '';
-  const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text, x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
+  const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text || (side && x.appOpen ? (side[x.appOpen]?.name || 'App') + (x.apps?.[x.appOpen]?.summary?.text ? ': ' + x.apps[x.appOpen].summary.text : ' offen') : ''), x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
   line();
-  const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, false); } catch (e) { } } line(); }, 1500);
+  const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; if (side) showSide(x); else A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, false); } catch (e) { } } line(); }, 1500);
   w.onclick = async ev => {
     if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); sp?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
     if (ev.target.closest('[data-go]')) { try { fr.contentWindow.lvGo(); } catch (e) { } return; }

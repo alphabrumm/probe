@@ -13,7 +13,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
-const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: '🧩 App-Lernpfad' };
+const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App' };
+const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
@@ -46,13 +47,13 @@ export async function viewUnterricht(H) {
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json) oder JPad-Projektdatei (.json)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
-    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : `<div class="tile lp-t"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
-      : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (einfach oder mit einer App) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
+      : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
-    <p class="help" style="margin-top:0">probe-Apps laufen im Unterricht links neben einem Lernpfad; App-Aufgaben im Lernpfad prüfen, was die Schüler in der App tun. Im KI-Dialog erscheinen sie in Schritt 2 als „Umsetzung“, wenn das Fach passt.</p>
-    <div class="bar lp-filter"><span class="sp"></span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
+    <p class="help" style="margin-top:0">probe-Apps sind interaktive Werkzeuge für Lernpfade und Challenges: Entweder ist eine App dauerhaft neben dem Lernpfad eingeblendet, oder einzelne App-Aufgaben öffnen eine App, bis „Erledigt“ getippt wird. App-Aufgaben prüfen, was die Schüler in der App tun. Du wählst Apps beim Erstellen mit KI (Schritt „Aufgaben“) oder über „Demo ansehen“.</p>
+    <div class="bar lp-filter"><span class="sp"></span><span class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
     <div id="paList"><p class="help">lädt …</p></div></div>`;
   drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
@@ -61,6 +62,7 @@ export async function viewUnterricht(H) {
     try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
   });
   main.onclick = async ev => {
+    const lt = ev.target.closest('[data-lp]'); if (lt && PULSE.delete(+lt.dataset.lp)) lt.classList.remove('lp-puls');
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]'), kp = ev.target.closest('[data-kiprompt]');
     if (kp) return kiPromptDialog(H, +kp.dataset.kiprompt);
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
@@ -267,14 +269,19 @@ async function drawAppList(H) {
   const { esc } = H, el = $('#paList'); if (!el) return;
   let C; try { C = await PA.loadApps(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
   const sec = $('#paSec'); if (sec) sec.hidden = !PA.anyApps(C); if (!PA.anyApps(C)) return; // keine Apps freigegeben (Admin): Kategorie ganz weg
-  if ($('#paOwn')) $('#paOwn').hidden = !PA.canOwn(C);
+  if ($('#paOwn')) $('#paOwn').hidden = !PA.canOwn(C); if ($('#paOwnHint')) $('#paOwnHint').hidden = PA.canOwn(C);
   const A = C.apps.filter(a => PA.allowed(C, a)), DR = PA.canOwn(C) ? (C.drafts || []) : [], ch = a => DR.some(x => x.kind === 'aenderung' && x.target === a.id);
   const dname = x => x.kind === 'aenderung' ? (C.apps.find(a => a.id === x.target)?.name || x.name) : x.name;
   el.innerHTML = `<div class="tiles">${DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target)).map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
     <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · ' + esc(a.jg) : ''}</span><span class="t">${esc(a.name)}</span>
     <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
       : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)">✕</button>` : ''}`}</span></div>`).join('')}</div>`;
-  if ($('#paOwn')) $('#paOwn').onclick = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
+  const ownNew = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
+  if ($('#paOwn')) $('#paOwn').onclick = () => { // offener Entwurf: lieber fortsetzen als einen zweiten anlegen
+    const open = DR.filter(x => x.kind === 'neu'); if (!open.length) return ownNew();
+    const d = H.dialog('＋ Eigene probe-App', `<p>Du hast noch ${open.length === 1 ? `einen Entwurf: <b>${esc(dname(open[0]))}</b>` : `${open.length} Entwürfe`}. Wartest du dort auf die Antwort der KI, setze ihn fort – dann musst du nichts neu eingeben.</p>
+      <div class="btns">${open.length === 1 ? `<button class="btn pri" data-o="weiter">Entwurf fortsetzen</button>` : ''}<button class="btn" data-o="neu">Neue App beginnen</button></div>`);
+    d.el.onclick = ev => { const o = ev.target.closest('[data-o]')?.dataset.o; if (!o) return; d.close(); if (o === 'neu') ownNew(); else draftAction(H, 'go', open[0].lpid); }; };
 }
 /** Entwürfe von Apps (neu oder Änderung): verschlüsselt in den eigenen Lernpfaden (form 'app', nur ohne Steckbrief-HTML) */
 const draftApi = H => ({ save: (id, d) => saveLp(H, id, d), del: id => H.api('lp_del', { id }) });
@@ -289,10 +296,12 @@ async function draftAction(H, what, id) {
 async function newMenu(H, btn) {
   const { esc } = H; document.querySelector('.u-menu')?.remove();
   let C = { apps: [] }; try { C = await PA.loadApps(H); } catch (e) { }
-  const A = C.apps.filter(a => a.ready !== false && a.kind !== 'pfapp' && PA.allowed(C, a));
+  // probe-Apps wählt man im KI-Dialog (Reiter 2, auch „App dauerhaft einblenden“) oder im Editor; eigene Menüeinträge nur noch für JPad (eigene Lernumgebung)
+  const A = C.apps.filter(a => a.ready !== false && a.kind === 'jpad' && PA.allowed(C, a)), anyApp = C.apps.some(a => a.ready !== false && a.kind !== 'pfapp' && a.kind !== 'jpad' && PA.allowed(C, a));
   const m = document.createElement('div'); m.className = 'u-menu'; m.setAttribute('role', 'menu');
-  m.innerHTML = `<button role="menuitem" data-nu="lernpfad">＋ Einfacher Lernpfad</button><button role="menuitem" data-nu="challenge">＋ Einfache Challenge</button>
-    ${A.length ? `<div class="u-menu-h">Mit App</div>${A.map(a => `<button role="menuitem" data-nu="lernpfad" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Lernpfad <span class="u-menu-i">${esc(a.icon || '')}</span></button><button role="menuitem" data-nu="challenge" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Challenge <span class="u-menu-i">${esc(a.icon || '')}</span></button>`).join('')}` : ''}`;
+  m.innerHTML = `<button role="menuitem" data-nu="lernpfad">＋ Lernpfad</button><button role="menuitem" data-nu="challenge">＋ Challenge</button>
+    ${anyApp ? '<div class="u-menu-h" style="text-transform:none;font-weight:400">Apps wählst du beim Erstellen mit KI (Schritt „Aufgaben“) oder in der Demo einer App.</div>' : ''}
+    ${A.length ? `<div class="u-menu-h">JPad</div>${A.map(a => `<button role="menuitem" data-nu="lernpfad" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Lernpfad <span class="u-menu-i">${esc(a.icon || '')}</span></button><button role="menuitem" data-nu="challenge" data-app="${esc(a.id)}">＋ ${esc(a.name)}-Challenge <span class="u-menu-i">${esc(a.icon || '')}</span></button>`).join('')}` : ''}`;
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + scrollY + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.right + scrollX - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
   const off = ev => { if (!m.contains(ev.target)) { m.remove(); removeEventListener('click', off, true); } };
@@ -345,7 +354,7 @@ async function appAction(H, what, appId, art = 'lernpfad') {
   if (what === 'edit') return PA.editAppDialog(H, a, { faecher: C.faecher, drafts: draftApi(H), draft: (C.drafts || []).find(x => x.kind === 'aenderung' && x.target === a.id) || null,
     load: async () => { const { item } = await H.api('lp_get', { id: a.lpid }); return { id: a.lpid, doc: await H.K.open(H.S.priv, item.doc_enc) }; },
     save: async (id, d) => { const r = await saveLp(H, id, d); if (id) await updateAppShares(H, id, d); return r; }, lernpfade: id => appLernpfade(H, id), saveLernpfad: (id, d) => saveLp(H, id, d), onDone: () => drawAppList(H) });
-  if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: art2 => appAction(H, 'new', appId, art2) }); }
+  if (what === 'demo') { if (a.kind === 'jpad') { if (UAPPS.jpad) window.open(UAPPS.jpad, '_blank'); else toast('JPad ist hier nicht eingerichtet.'); return; } return PA.demoPapp(H, a, { onBuild: () => appBuildDialog(H, a, C) }); }
   if (what === 'del') { if (!confirm(`App „${a.name}“ löschen? Schon gebaute Lernpfade mit dieser App behalten ihre Kopie.`)) return; await H.api('lp_del', { id: a.lpid }); PA.dropCache(); drawAppList(H); return; }
   if (what === 'new') { // App-Lernpfad bzw. -Challenge: mit KI (Art und Fach vorgewählt) oder selbst (Gerüst aus den Ereignissen der App)
     const ch = art === 'challenge', L = String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -368,6 +377,29 @@ async function appAction(H, what, appId, art = 'lernpfad') {
     };
   }
 }
+/** Aus der Demo einer App: Demo als Lernpfad übernehmen, oder neuer Lernpfad bzw. neue Challenge mit der App (KI-Dialog, App schon gewählt) */
+function appBuildDialog(H, a, C) {
+  const { esc, toast } = H, L = String(a.fach || '').split(',').map(s => s.trim()).filter(Boolean);
+  const fach = L.find(f => C.meine.some(m => m.toLowerCase() === f.toLowerCase())) || L[0] || '';
+  const demoOk = !!(a.m?.lernpfad || a.m?.lernpfadText);
+  const d = H.dialog(`Lernpfad oder Challenge mit „${esc(a.name)}“`, `<div class="stack" style="gap:10px">
+      ${demoOk ? `<button class="btn pri" data-st="demo">Diese Demo als Lernpfad anlegen</button><p class="help" style="margin:-4px 0 6px">Damit lernen die Schüler die App kennen. Die App ist dabei dauerhaft eingeblendet; Bausteine kannst du entfernen oder ergänzen. Der Lernpfad erscheint unter deinen Lernpfaden als „Demo ${esc(a.name)}“.</p>` : ''}
+      <button class="btn${demoOk ? '' : ' pri'}" data-st="lernpfad">Neuer Lernpfad mit dieser App</button><p class="help" style="margin:-4px 0 6px">Der KI-Dialog öffnet sich mit „${esc(a.name)}“ schon gewählt${fach ? ` und Fach „${esc(fach)}“` : ''}. Dort entscheidest du, ob die App dauerhaft eingeblendet ist oder sich nur bei einzelnen Aufgaben öffnet.</p>
+      <button class="btn" data-st="challenge">Neue Challenge mit dieser App</button><p class="help" style="margin:-4px 0 0">Übungsaufgaben mit der App – ebenfalls über den KI-Dialog, die App ist schon gewählt.</p>
+    </div>`);
+  d.el.onclick = async ev => {
+    const st = ev.target.closest('[data-st]')?.dataset.st; if (!st) return; d.close();
+    if (st !== 'demo') return editLp(H, null, null, { art: st, ki: { art: st, projs: [a.id], ...(fach ? { fach } : {}) } });
+    let doc = null; try { doc = await PA.builtinLernpfad(a); } catch (e) { }
+    if (!doc) { toast('Diese App bringt keinen lesbaren Demo-Lernpfad mit.', 5000); return; }
+    doc.id = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); doc.form = 'lernpfad'; // eigene Kennung: Fortschritt nicht mit der Demo teilen
+    doc.title = esc('Demo ' + a.name);
+    const mat = PA.material(a, doc); mat.title = 'Demo ' + a.name;
+    try { const id = await saveLp(H, null, mat); PULSE.add(id); await viewUnterricht(H);
+      document.querySelector(`[data-lp="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      toast(`„Demo ${esc(a.name)}“ liegt jetzt bei deinen Lernpfaden.`); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
+  };
+}
 /** Gerüst eines Lernpfads zu einer App: eine Station mit einer App-Aufgabe je Ereignis (höchstens 3) */
 function skeletonDoc(a) {
   const id = () => Math.random().toString(36).slice(2, 10), ev = (a.m?.events || []).slice(0, 3);
@@ -376,7 +408,17 @@ function skeletonDoc(a) {
     cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } };
 }
 function authorApp(H, id, mat, ki = false) {
-  PA.authorPapp(H, { id, mat, ki, save: (i, m) => saveLp(H, i, m), onDone: () => { if (location.hash === '#/unterricht') viewUnterricht(H); } });
+  PA.authorPapp(H, { id, mat, ki, save: (i, m) => saveLp(H, i, m), onDone: () => { if (location.hash === '#/unterricht') viewUnterricht(H); },
+    // ⚙ „App dauerhaft einblenden“ abgewählt: normaler Lernpfad, die App-Aufgaben öffnen die App nur bis „Erledigt“
+    unfix: async (i, d) => { const doc = PA.unfixDoc(mat, d); await saveLp(H, i, doc); editLp(H, i, doc); } });
+}
+/** normaler Lernpfad → Lernpfad mit dauerhaft eingeblendeter App (Material „papp“); die App aus doc.apps oder der App-Liste */
+async function fixApp(H, appId, d) {
+  const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId && x.html) || (d.apps?.[appId]?.html ? { id: appId, name: d.apps[appId].name, m: d.apps[appId].m, html: d.apps[appId].html } : null);
+  if (!a) { H.toast('Die App zu diesem Lernpfad gibt es nicht mehr.', 5000); return null; }
+  const lp = JSON.parse(JSON.stringify(d)); delete lp.apps; delete lp.appSide;
+  lp.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; }));
+  return PA.material(a, lp);
 }
 async function saveLp(H, id, d) {
   return (await H.api('lp_save', { id: id || 0, title: plain(d.title), form: ['challenge', 'jpad', 'papp', 'app'].includes(d.form) ? d.form : 'lernpfad', meta: d.meta || {}, doc_enc: await H.K.seal(H.S.keys.pub_key, d) })).id;
@@ -396,15 +438,21 @@ async function editLp(H, id, doc, start = {}) {
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
   const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = pending; pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d); }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
-  const close = async () => { clearInterval(keepAlive); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+  const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+  addEventListener('hashchange', close); // Ansicht gewechselt (z. B. Zurück-Geste): Editor speichern und schließen, statt die Seite zu überdecken
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.probeEdit({ doc: doc || undefined, startDialog: doc ? false : start.ki ? 'ki' : true, forms: ['lernpfad', 'challenge'],
       ...(start.art ? { newArt: start.art } : {}), ...(start.ki ? { kiPreset: start.ki } : {}),
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
-      kiApps: KIAPPS, appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
-        const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (a) authorApp(H, null, PA.material(a, d)); },
-      jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+      kiApps: KIAPPS,
+      // ⚙ „App dauerhaft einblenden“: denselben Lernpfad (gleiche Kachel) als Lernpfad mit fester App weiterbauen
+      appFix: { on: async (appId, d) => { pending = null; clearTimeout(timer); await saving; const mat = await fixApp(H, appId, d); if (!mat) return;
+        removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+        const nid = await saveLp(H, id, mat); authorApp(H, nid, mat); } },
+      appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+        const mat = await fixApp(H, appId, d); if (mat) authorApp(H, null, mat); },
+      jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
       host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) return; isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
         done: d => { if (!(isDraft && blankDoc(d))) pending = d; close(); },
@@ -859,7 +907,7 @@ async function watchApp(H, P, uid, sid) {
   const papp = u.form === 'papp', lp = papp ? doc.lernpfad : doc;
   // Kommentare wie bei JPad (uedit.comments_enc, Klassenschlüssel); „gelesen“ meldet das Gerät nicht – es zeigt den Punkt nur, bis die Person sie geöffnet hat
   const ck = await ukeyOf(H, P, u), loadCm = async () => { try { const E = await api('ut_edit', { unit: uid, sid, op: 'state' }); return E.comments_enc ? (await K.openExamDoc(ck, E.comments_enc)).list || [] : []; } catch (er) { return []; } };
-  PA.watchLive(H, { title: `👁 ${r.v} ${r.n} · ${papp ? (doc.app?.m?.icon || '🧩') + ' ' : ''}${u.title || ''}`, live, app: papp ? doc.app : null, lernpfad: lp,
+  PA.watchLive(H, { title: `👁 ${r.v} ${r.n} · ${papp ? (doc.app?.m?.icon || '🧩') + ' ' : ''}${u.title || ''}`, live, app: papp ? doc.app : null, apps: papp ? null : doc.apps || null, lernpfad: lp,
     get: () => P.prog.get(uid)?.get(sid), comments: loadCm,
     onComment: live ? async c => { const L = await loadCm(); L.push({ id: Math.random().toString(36).slice(2, 10), ...c, at: Date.now() }); await api('ut_edit', { unit: uid, sid, op: 'comments', comments_enc: await K.sealExamDoc(ck, { list: L.slice(-50) }) }); } : null,
     onClose: () => { clearInterval(iv); clearInterval(iw); RESUME.delete(back); if (live) api('ut_watch', { id: wcid, sid, off: 1 }).catch(() => { }); } });
@@ -903,7 +951,7 @@ function liveTable(H, P, u, frozen = false) {
   const sub = [...M.values()].filter(x => x.submitted).length, act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u);
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
     ${A ? `<p class="help u-leg"><span class="u-pbar"><i style="width:60%"></i><b class="avg" style="left:45%"></b><b class="best" style="left:85%"></b></span> eigener Stand · <span class="u-tick avg"></span> Ø der Klasse · <span class="u-tick best"></span> Beste:r (so sehen es die Schüler, anonym) · <span class="u-key slow"></span> mehr als 20 % hinter dem Ø · <span class="u-key fast"></span> mehr als 20 % vor dem Ø</p>` : ''}
-    <div class="scroll-x"><table class="t u-tab"><tr>${sth('live', 'name', 'Name')}${sth('live', 'fok', 'Fokus', ' title="Wie oft der Lernpfad verlassen wurde – sortieren"')}${frozen ? '' : sth('live', 'seen', 'zuletzt')}${sth('live', 'pct', 'Fortschritt')}${u.form === 'papp' ? sth('live', 'app', 'App') : ''}${st.map((s, i) => sth('live', 'st:' + s.id, String(i + 1), ` title="${esc(s.t)} – sortieren"`, 'u-st')).join('')}${sth('live', 'tips', 'Tipps')}${sth('live', 'mins', 'Zeit')}${sth('live', 'sub', 'Abgabe')}</tr>
+    <div class="scroll-x"><table class="t u-tab"><tr>${sth('live', 'name', 'Name')}${sth('live', 'fok', 'Fokus', ' title="Wie oft der Lernpfad verlassen wurde – sortieren"')}${frozen ? '' : sth('live', 'seen', 'zuletzt')}${sth('live', 'pct', 'Fortschritt')}${u.form === 'papp' || [...(P.prog.get(u.id) || new Map()).values()].some(x => x?.apps) ? sth('live', 'app', 'App') : ''}${st.map((s, i) => sth('live', 'st:' + s.id, String(i + 1), ` title="${esc(s.t)} – sortieren"`, 'u-st')).join('')}${sth('live', 'tips', 'Tipps')}${sth('live', 'mins', 'Zeit')}${sth('live', 'sub', 'Abgabe')}</tr>
     ${usorted(R, 'live', (r, k) => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen;
       if (k === 'fok') return P.fok?.get(u.id)?.get(r.sid)?.n ?? null;
       if (k === 'seen') return seen ? P.now - seen : null; if (!x) return null;
@@ -913,7 +961,8 @@ function liveTable(H, P, u, frozen = false) {
       return null; }).sort((a, b) => fokAlarm(P, u, b.sid) - fokAlarm(P, u, a.sid)).map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen, al = fokAlarm(P, u, r.sid);
       return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}"><td>${nameCell(esc, r)} <button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button></td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
         <td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : '<span class="help">nicht begonnen</span>'}</td>
-        ${u.form === 'papp' ? `<td class="help" title="meldet die App selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : ''}
+        ${u.form === 'papp' ? `<td class="help" title="meldet die App selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : [...(P.prog.get(u.id) || new Map()).values()].some(y => y?.apps) ? (() => { const S = x?.appOpen ? x.apps?.[x.appOpen]?.summary : null; // normaler Lernpfad: die gerade geöffnete App
+          return `<td class="help" title="die gerade geöffnete App meldet das selbst">${x?.appOpen ? 'offen' + (S ? ': ' + esc(S.text || S.pct + ' %') : '') : ''}</td>`; })() : ''}
         ${st.map(t => { const y = s?.st?.find(z => z.id === t.id); return `<td class="u-st ${!y ? '' : y.of ? (y.n === y.of ? 'ok' : y.n ? 'half' : y.v ? 'seen' : '') : y.v ? 'ok' : ''}" title="${esc(t.t)}${y ? `: ${y.of ? `${y.n}/${y.of} gelöst` : y.v ? 'angesehen' : ''}${y.tips ? `, ${y.tips} Tipp${y.tips === 1 ? '' : 's'}` : ''}${y.sols ? `, ${y.sols} Lösung${y.sols === 1 ? '' : 'en'}` : ''}` : ''}">${y ? (y.of ? (y.n === y.of ? '✓' : y.n ? `${y.n}/${y.of}` : y.v ? '·' : '') : y.v ? '✓' : '') : ''}</td>`; }).join('')}
         <td>${s ? s.st.reduce((a, z) => a + (z.tips || 0), 0) || '' : ''}</td><td class="help nowrap">${s ? `${s.mins} min${tdev(s.mins, A)}` : ''}</td><td>${x?.submitted ? `<span class="chip good" title="${esc(new Date(x.submitted * 1000).toLocaleString('de-DE'))}">✓</span>` : s && s.total > 0 && s.solved >= s.total ? '<span class="chip" title="fertig, nicht abgegeben – alle Aufgaben gelöst">🏁</span>' : ''}</td></tr>`; }).join('')}</table></div>`;
 }

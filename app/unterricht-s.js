@@ -656,7 +656,7 @@ async function openLp(o) {
 /** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard links, doc.appSide = 'rechts'), bis „Erledigt“ */
 function sideApps(PP, d, D, push, mode) {
   const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
-  const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
+  const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } if (D.appOpen) { delete D.appOpen; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */ x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
   const open = async b => {
     const a = d.apps?.[b.app]; if (!a?.html) { alert('Diese App ist im Lernpfad nicht enthalten – bitte deiner Lehrkraft Bescheid geben.'); return; }
     const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
@@ -665,7 +665,7 @@ function sideApps(PP, d, D, push, mode) {
     const A = $('#app'), right = d.appSide === 'rechts', panel = document.createElement('div'); panel.className = 'u-papp u-side';
     panel.innerHTML = `<div class="u-sidehd"><span class="u-sideic">${esc(a.icon || '')}</span><b>${esc(a.name || 'App')}</b><span class="sp"></span><button type="button" class="u-sidedone">✓ Erledigt</button></div><div class="u-sidebody"></div>`;
     if (right) A.append(panel); else A.prepend(panel); A.classList.add('u-split');
-    const x = S = { id: b.app, panel, pend: t };
+    const x = S = { id: b.app, panel, pend: t }; D.appOpen = b.app; push(); /* Live-Ansicht der Lehrkraft zeigt diese App */
     x.app = PP.mountApp(panel.querySelector('.u-sidebody'), { html: a.html, state: D.apps?.[b.app]?.state ?? null, readonly: mode === 'ro',
       onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, // erst nach „load“ (sonst überschreibt der Stand die Vorlage)
       onState: (state, summary) => { D.apps = { ...(D.apps || {}), [x.id]: { state, summary } }; push(); },
