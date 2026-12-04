@@ -449,8 +449,8 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .papp-cmp .pa-app-in { flex: 1; min-height: 0; }
 .pa-t .s .pa-ed { margin-left: auto; }
 /* probe-Apps: zugeklappt feste Größe – Kopf (Icon · Fächer · Jahrgang) höchstens 2 Zeilen, Name 1 Zeile mit „…“; aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
-#paList .tiles { grid-template-columns: repeat(auto-fill, 360px); gap: 12px; align-items: start; }
-.tile.pa-t[data-pat] { width: 360px; height: 92px; min-height: 0; padding: 10px 14px; gap: 4px; user-select: none; overflow: hidden; justify-content: flex-start; }
+#paList .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } /* iPad 10–13″: 3 nebeneinander, kleiner 2, Smartphone 1 */
+.tile.pa-t[data-pat] { height: 92px; min-height: 0; padding: 10px 14px; gap: 4px; user-select: none; overflow: hidden; justify-content: flex-start; }
 .tile.pa-t[data-pat] .k { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.35; flex: none; }
 .tile.pa-t[data-pat] .t { font-size: 18px; padding-right: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; margin-top: auto; }
 .tile.pa-t[data-pat] .pa-tog { position: absolute; right: 10px; bottom: 10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); transition: transform .2s; }
@@ -462,8 +462,10 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .tile.pa-t[data-pat].open .pa-tog { transform: rotate(180deg); top: 10px; bottom: auto; }
 .tile.pa-t[data-pat].open .pa-more { display: flex; }
 .tile.pa-t[data-pat]:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.pa-t .k .nw { white-space: nowrap; }
 .pa-t .pa-mini { font-size: 11px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
-@media (max-width: 780px) { #paList .tiles { grid-template-columns: 1fr; } .tile.pa-t[data-pat] { width: auto; } .tile.pa-t[data-pat].open { grid-column: auto; } }
+@media (max-width: 760px) { #paList .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile.pa-t[data-pat].open { grid-column: 1 / -1; } }
+@media (max-width: 480px) { #paList .tiles { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .tile.pa-t[data-pat] .pa-tog { transition: none; } }
 /* Lernpfade teilen */
 .sh-opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
