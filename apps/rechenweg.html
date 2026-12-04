@@ -834,7 +834,7 @@ const RW_CSS = `
 .rw-chip.fo.pinned { position: relative; padding-left: 8px; background: color-mix(in srgb, #fde68a 40%, var(--rcard)); }
 .rw-pinn { position: absolute; left: 50%; top: -11px; transform: translateX(-50%) rotate(18deg); color: #dc2626; display: inline-flex; pointer-events: none; } .rw-pinn .rw-ic { width: 17px; height: 17px; fill: #ef4444; stroke: #7f1d1d; stroke-width: 1.6; }
 .rw-pinpop { animation: rwpinpop calc(.45s * var(--rwsp, 1)) ease-out; } @keyframes rwpinpop { 0% { transform: translateY(-14px) scale(1.12) rotate(-4deg); opacity: .3; } 70% { transform: translateY(2px) rotate(1deg); } 100% { transform: none; opacity: 1; } }
-.rw-heft .rw-chip.fo.pinned { transform: rotate(-1.5deg); } .rw-heft .rw-chip.fo.pinned:nth-of-type(even) { transform: rotate(1.4deg); }
+
 .rw-ldel { color: var(--rink2); } .rw-ldel .rw-ic { width: 16px; height: 16px; }
 .rw-shint { font-size: 13px; color: var(--rink2); margin: 0 2px 6px; }
 .rw-fv { display: inline-flex; gap: 3px; margin-left: 4px; } .rw-fv span { font: italic 600 12.5px "Times New Roman", Times, serif; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; border: 1.2px dashed var(--rink2); color: var(--rink2); }
@@ -1050,30 +1050,30 @@ const RW_CSS = `
 .tp-row { display: inline-flex; align-items: center; justify-content: center; min-height: 1.1em; }
 .tp-slot { display: inline-block; min-width: 16px; height: .95em; border: 1.5px dashed var(--rink2); border-radius: 4px; opacity: .65; } .tp-slot.on { border-color: var(--racc); opacity: 1; }
 .tp-t { padding: 0 1px; } .rw-tpad .rw-pv { min-height: 22px; margin: 4px 2px 0; font-size: 13.5px; } .rw-tpad .rw-pv .err { color: var(--rbad); }
-/* Stil „Heft“: Punktpapier mit bunten Sticker-Punkten, weiße Kärtchen mit dicken Rändern und harten Schatten, leicht gekippt,
-   Überschriften als Klebeband. Die aktive Zeile und die aktive Term-Karte bleiben gerade (Ziehen der Kugeln braucht genaue Lage). */
+/* Stil „Heft“: Punktpapier mit bunten Sticker-Punkten, weiße Kärtchen mit dicken Rändern und harten Schatten, Überschriften als Klebeband.
+   Bewusst nichts gekippt – das lenkt beim Rechnen nur ab. */
 .rw.rw-heft { --hb: #1a1a2e; --hsh: #1a1a2e; --hdot1: color-mix(in srgb, #f15bb5 22%, transparent); --hdot2: color-mix(in srgb, #4cc9f0 24%, transparent); --hcard: #fff; --hgeg: #e3f6fb; --hges: #fff4c2; --hfo: #e9fbf2; --htape1: #ffd6e5; --htape2: #c9f2ff; --htape3: #d9f7c9; --htape4: #ffe9a8; --hhand: "Chalkboard SE", "Marker Felt", "Comic Sans MS", "Segoe Print", cursive; }
 @media (prefers-color-scheme: dark) { .rw.rw-heft.rw-auto { --hb: #0b0b16; --hsh: #05050c; --hcard: #22253a; --hgeg: #173643; --hges: #3d3518; --hfo: #183a2c; --htape1: #6b3550; --htape2: #255466; --htape3: #345a2a; --htape4: #6a5622; --hdot1: color-mix(in srgb, #f15bb5 16%, transparent); --hdot2: color-mix(in srgb, #4cc9f0 16%, transparent); } }
 .rw.rw-heft { border-color: var(--hb); }
 .rw-heft .rw-body { background-color: var(--rbg); background-image: radial-gradient(var(--hdot1) 2px, transparent 2.6px), radial-gradient(var(--hdot2) 2px, transparent 2.6px); background-size: 40px 40px; background-position: 0 0, 20px 20px; padding: 12px 12px 18px; }
-.rw-heft .rw-lab { display: inline-block; font: 700 13.5px/1.25 var(--hhand); letter-spacing: 0; text-transform: none; color: var(--rink); background: var(--htape1); padding: 2px 10px 3px; margin: 0 0 6px -4px; transform: rotate(-2.5deg); box-shadow: 1px 1px 0 rgba(0,0,0,.12); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 98% 100%, 2% 96%, 0 50%); }
-.rw-heft .rw-gg > div:nth-child(2) .rw-lab, .rw-heft .rw-gesbox .rw-lab { background: var(--htape4); transform: rotate(2deg); }
-.rw-heft .rw-fo .rw-lab { background: var(--htape3); transform: rotate(-1.5deg); }
+.rw-heft .rw-lab { display: inline-block; font: 700 13.5px/1.25 var(--hhand); letter-spacing: 0; text-transform: none; color: var(--rink); background: var(--htape1); padding: 2px 10px 3px; margin: 0 0 6px -4px; box-shadow: 1px 1px 0 rgba(0,0,0,.12); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 98% 100%, 2% 96%, 0 50%); }
+.rw-heft .rw-gg > div:nth-child(2) .rw-lab, .rw-heft .rw-gesbox .rw-lab { background: var(--htape4); }
+.rw-heft .rw-fo .rw-lab { background: var(--htape3); }
 .rw-heft .rw-sec:not(.rw-gg):not(.rw-fo) > .rw-lab { background: var(--htape2); }
 .rw-heft .rw-gg { gap: 12px; margin-bottom: 14px; }
-.rw-heft .rw-gg > div { background: var(--hcard); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); transform: rotate(-1.2deg); }
-.rw-heft .rw-gg > div:nth-child(2), .rw-heft .rw-gg > .rw-gesbox { transform: rotate(1.3deg); background: var(--hges); }
+.rw-heft .rw-gg > div { background: var(--hcard); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); }
+.rw-heft .rw-gg > div:nth-child(2), .rw-heft .rw-gg > .rw-gesbox { background: var(--hges); }
 .rw-heft .rw-gg.one > div:not(.rw-gesbox) { background: var(--hgeg); }
-.rw-heft .rw-fo { background: var(--hfo); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); transform: rotate(.6deg); margin-bottom: 14px; }
+.rw-heft .rw-fo { background: var(--hfo); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); margin-bottom: 14px; }
 .rw-heft .rw-chip { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); background: var(--hcard); }
 .rw-heft .rw-chip.geg { border-color: #0e7490; } .rw-heft .rw-chip.ges { border-color: #b45309; } .rw-heft .rw-chip.add { box-shadow: none; border-style: dashed; }
 .rw-heft .rw-chip.fo.fit { border-color: var(--rgood); box-shadow: 2px 2px 0 var(--rgood); }
 .rw-heft .rw-lines { gap: 9px; }
-.rw-heft .rw-line { background: var(--hcard); border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); transform: rotate(-.7deg); transition: transform calc(.2s * var(--rwsp, 1)); }
-.rw-heft .rw-line:nth-child(even) { transform: rotate(.6deg); } .rw-heft .rw-line:nth-child(3n) { transform: rotate(-.3deg); }
+.rw-heft .rw-line { background: var(--hcard); border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); }
+
 .rw-heft .rw-line.act { transform: none; border-color: var(--racc); box-shadow: 5px 5px 0 var(--racc); }
 .rw-heft .rw-empty { font-family: var(--hhand); }
-.rw-heft .rw-tcard { border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); background: var(--hcard); transform: rotate(-.8deg); }
+.rw-heft .rw-tcard { border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); background: var(--hcard); }
 .rw-heft .rw-tcard.act { transform: none; border-color: var(--racc); box-shadow: 5px 5px 0 var(--racc); }
 .rw-heft .rw-tools { border-top: 2.5px solid var(--hb); }
 .rw-heft .rw-b { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); }
@@ -1082,7 +1082,7 @@ const RW_CSS = `
 .rw-heft .rw-hd { border-bottom: 2.5px solid var(--hb); }
 .rw-heft .rw-hd b { font-family: var(--hhand); font-size: 16.5px; }
 .rw-heft .rw-k { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); }
-.rw-heft .rw-msg { border: 2px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); transform: rotate(-.8deg); }
+.rw-heft .rw-msg { border: 2px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); }
 @media (prefers-color-scheme: dark) { .rw.rw-auto { --rbg: #14161f; --rcard: #1d2030; --rink: #e8eaf4; --rink2: #a3a9c2; --rline: #343a55; --racc: #6366f1; --rgood: #22a559; --rbad: #ef6b6b; --rwarn: #e0a94a; } }
 `;
 
