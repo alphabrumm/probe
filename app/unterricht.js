@@ -753,7 +753,7 @@ function unitCard(H, P, u) {
     : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
   return `<section class="card u-unit${live ? ' u-live' : ' u-done'}${open ? '' : ' u-closed'}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
-    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
+    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
     ${open ? `${annList(H, P, u)}${liveTable(H, P, u, !live)}` : ''}</section>`;
 }
 function runHtml(H, P) {
@@ -1095,6 +1095,7 @@ function couplingHtml(H, P) {
     <td style="white-space:nowrap"><button class="btn sm" data-uqr="${esc(r.sid)}" title="Neuen QR-Code erzeugen (z. B. für ein neues oder zweites Gerät)">▦ Neuer QR-Code</button>${P.dev.get(r.sid)?.paired ? ` <button class="btn sm ghost danger" data-urev="${esc(r.sid)}" title="Alle Geräte dieser Person abmelden">Abmelden</button>` : ''}</td></tr>`).join('')}</table></div>`;
 }
 async function onClick(H, P, ev) {
+  const fi = ev.target.closest('[data-frinfo]'); if (fi) { const u = P.units.find(x => x.id === +fi.dataset.frinfo); if (u) FR.aboutDialog(H, htmlBridged(H, P, u)); return; }
   const fk = ev.target.closest('[data-fack]'); if (fk) { P.fack = P.fack || new Map(); P.fack.set(fk.dataset.fack, P.now || Math.floor(Date.now() / 1000)); drawLive(H, P); return; }
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');

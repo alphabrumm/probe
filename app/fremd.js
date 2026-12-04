@@ -359,3 +359,25 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
     try { await save(id, nd); dl.close(); toast(`${ic('check')} Angebunden – neu gestartete Einheiten melden jetzt Stand und Fortschritt. Laufende Einheiten behalten ihre Fassung.`, 6000); onDone?.(); }
     catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; } };
 }
+
+/** „Fremder Lernpfad“ (Label in der Einheit): Vor- und Nachteile einer HTML-Seite gegenüber einem probe-Lernpfad.
+    bridged: true = angebunden, false = nicht angebunden, null = unbekannt */
+export function aboutDialog(H, bridged = null) {
+  const li = a => a.map(t => `<li>${t}</li>`).join('');
+  H.dialog(`${ic('info')} Fremder Lernpfad`, `<p class="help" style="margin-top:0">Diese Einheit ist eine eigene HTML-Seite (z. B. von einer anderen KI gebaut), kein probe-Lernpfad. Sie läuft abgeschottet und ohne Internet – an Namen, Schlüssel oder andere Daten in probe kommt sie nicht heran.</p>
+    ${bridged === false ? `<div class="fr-warn" style="margin:8px 0">Diese Seite ist <b>nicht an probe angebunden</b>: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das ändert „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</div>`
+      : bridged === true ? `<div class="fr-good" style="margin:8px 0">Diese Seite ist an probe angebunden: Sie meldet Stand und Fortschritt, die Live-Ansicht (Auge) funktioniert.</div>` : ''}
+    <h3 class="fr-h">Vorteile</h3>
+    <ul class="fr-list good">${li(['Das Aussehen bleibt genau wie im Original.', 'Sie kann Interaktives, das PathFinder nicht kann: Simulationen, Animationen, Werkstätten, Spiele.', 'Fertiges Material ist sofort einsatzbereit, ohne Umbau.'])}</ul>
+    <h3 class="fr-h">Nachteile</h3>
+    <ul class="fr-list">${li([
+      '<b>Nicht in PathFinder bearbeitbar:</b> Jeder Tippfehler und jede neue Aufgabe geht über einen neuen KI-Durchlauf. „Für die Klasse korrigieren“ gibt es nicht – zum Nachbessern die Einheit beenden und neu starten.',
+      '<b>Dashboard gröber:</b> nur eine Zahl und eine Textzeile von der Seite selbst – keine Spalten je Station, keine Tipps, keine Zeit je Station, kein „alles gelöst“. Was die Prozente bedeuten, hat die KI beim Anbinden festgelegt.',
+      '<b>Live-Ansicht</b> nur so gut wie die Wiederherstellung, die die KI eingebaut hat; kein „Zur Station springen“. „Vorlage ansehen“ zeigt die Seite, keine Ansicht mit allen Lösungen.',
+      '<b>Ohne probe-Werkzeuge:</b> kein Rechenweg, keine App-Bausteine, keine Zusammenfassung fürs Heft; Schriftgröße und Dunkelmodus nur, wenn die Seite sie selbst mitbringt.',
+      '<b>Nie für Prüfungen</b>, und probe kann daraus keine Prüfung erzeugen; kein Export als Moodle-Test.',
+      '<b>Qualität ungeprüft:</b> probe prüft nur, ob die Seite das Protokoll spricht – nicht, ob Aufgaben und Lösungen fachlich stimmen. Lösungen stecken im Code der Seite.'])}</ul>
+    <h3 class="fr-h">Faustregel</h3>
+    <p class="help"><b>Anbinden</b>, wenn die Seite von ihrer Interaktivität lebt und du sie unverändert mehrmals einsetzt. <b>In einen Lernpfad umwandeln</b>, wenn du sie anpassen, korrigieren oder später daraus eine Prüfung machen willst – oder genau sehen willst, wer an welcher Aufgabe hängt. Beides findest du unter Unterricht → Lernpfade → „Konvertieren“ an der Kachel.</p>
+    <div class="btns"><span class="sp"></span><button class="btn pri" data-close>Verstanden</button></div>`, { wide: true });
+}
