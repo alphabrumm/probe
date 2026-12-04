@@ -248,8 +248,9 @@ ANTWORTFORMAT – nur Änderungsblöcke, NICHT die ganze Datei:
 >>>>>>> ERSETZEN
 - So viele Blöcke wie nötig, jeder ändert genau eine Stelle; der SUCHEN-Teil kommt in der Seite genau einmal vor.
 - Alle Blöcke zusammen in EINEM Codeblock; davor höchstens ein Satz, was du geändert hast.
-- Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock (oder als Datei „seite.html“) –
-  mit allen ausgelassenen Teilen als Platzhalter, genau wie oben.
+${String(html).length > 30000 ? `- Gib auf KEINEN Fall die ganze Datei aus: Sie ist zu lang und würde unterwegs abgeschnitten. Nur Änderungsblöcke – auch wenn es viele werden.
+- Das Protokoll (ready, load, state, flush) gehört in einen dieser Blöcke, z. B. als neues <script> vor </body>.` : `- Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock (oder als Datei „seite.html“) –
+  mit allen ausgelassenen Teilen als Platzhalter, genau wie oben.`}
 ${mode === 'datei' ? '' : `
 DIE SEITE (vollständig):
 ${fence}html
@@ -332,6 +333,12 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
     if (!t.trim()) { E('#bgRes').innerHTML = ''; return; }
     const a = readAppAnswer(t, S.html);
     if (a.errors.length) { E('#bgRes').innerHTML = `<div class="fr-bad">${a.errors.map(esc).join('<br>')}</div>`; res = { errors: a.errors, warnings: [] }; E('#bgFix').hidden = false; return; }
+    // ganze Datei statt Änderungsblöcken: abgeschnitten (lange Antworten brechen oft ab) oder ganz ohne Anbindung?
+    const cut = a.kind === 'datei' && /<\/html>\s*$/i.test(S.html.trim()) && !/<\/html>/i.test(a.html);
+    const none = !/["']probe-app["']/.test(a.html);
+    if (cut || none) { res = { errors: [cut ? `Die Antwort ist unvollständig: Die KI hat die ganze Datei geschickt (${kb(a.html.length)}), aber sie bricht vor dem Ende ab – lange Antworten werden oft abgeschnitten. Bitte die KI, nur Änderungsblöcke zu schicken.`
+        : `In der Antwort steckt keine Anbindung an probe (kein 'probe-app'). ${a.kind === 'bloecke' ? `Die ${a.n} Änderungsblöcke ändern die Seite, bauen aber das Protokoll nicht ein.` : 'Die KI hat die Seite ohne das Protokoll zurückgeschickt.'} Bitte die KI, das Protokoll (ready, load, state, flush) als Änderungsblock einzubauen.`], warnings: [] };
+      E('#bgRes').innerHTML = `<div class="fr-bad">${esc(res.errors[0])}</div>`; E('#bgFix').hidden = false; return; }
     const F = fatHtml(a.html, S.parts); html2 = F.html;
     if (F.missing.length) { res = { errors: [`Die KI hat ausgelassene Teile entfernt oder verändert (Platzhalter ${F.missing.map(n => PH(n)).join(', ')}). Sie müssen unverändert stehen bleiben.`], warnings: [] };
       E('#bgRes').innerHTML = `<div class="fr-bad">${esc(res.errors[0])}</div>`; E('#bgFix').hidden = false; return; }
@@ -343,7 +350,7 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
     E('#go').disabled = !!res.errors.length; E('#bgFix').hidden = !res.errors.length && !res.warnings.length;
   }
   E('#bgFix').onclick = async () => { if (!res) return;
-    const t = `probe hat deine angebundene Seite geprüft. Korrigiere GENAU diese Punkte und ändere sonst nichts:\n${[...res.errors.map(e => '- FEHLER: ' + e), ...res.warnings.map(e => '- Hinweis: ' + e)].join('\n')}\nBeziehe dich auf die Seite aus meiner ersten Nachricht (nicht auf eine geänderte Fassung) und gib ALLE Änderungsblöcke noch einmal aus – gleiches Antwortformat wie dort, ausgelassene Teile (${PH(1)} …) unverändert lassen.`;
+    const t = `probe hat deine angebundene Seite geprüft. Korrigiere GENAU diese Punkte und ändere sonst nichts:\n${[...res.errors.map(e => '- FEHLER: ' + e), ...res.warnings.map(e => '- Hinweis: ' + e)].join('\n')}\nBeziehe dich auf die Seite aus meiner ersten Nachricht (nicht auf eine geänderte Fassung) und gib ALLE Änderungsblöcke noch einmal aus – nur Änderungsblöcke, NICHT die ganze Datei, gleiches Antwortformat wie dort, ausgelassene Teile (${PH(1)} …) unverändert lassen.`;
     try { await navigator.clipboard.writeText(t); toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); } catch (e) { saveTxt(t, 'Korrektur-' + base(d) + '.txt'); } };
   E('#bgDrop').onclick = async () => { if (!confirm('Die offene Umwandlung verwerfen? Die Seite bleibt, wie sie ist.')) return;
     const nd = { ...d, meta: { ...(d.meta || {}) } }; delete nd.conv; delete nd.meta.conv; try { await save(id, nd); dl.close(); onDone?.(); } catch (er) { E('#err').textContent = er.message; } };
