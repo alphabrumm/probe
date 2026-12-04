@@ -117,7 +117,7 @@ export async function kiApps(H) {
   const C = await loadApps(H);
   return C.apps.filter(a => allowed(C, a)) // nur Apps, die die Lehrkraft sieht – keine, dann bietet der KI-Dialog keine App-Umsetzung an
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Als ${a.name}-Projekt realisieren`,
-      hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
+      hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', rulesBlock: a.m ? appPromptRules(a.m, { block: true, id: a.id }) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }
 
 /** Apps für Prüfungen: nur mit Prüfungsmodus (keine Rückmeldung in der Prüfung, Bewertung per „check“ bei der Lehrkraft) */
@@ -474,7 +474,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     lock(true); $('#ares', d.el).innerHTML = busyHtml(`${what ? what + ' · ' : ''}prüfe die App (probe-Check)`); await paint();
     try { res = await checkApp(html); } finally { lock(false); }
     $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
-      ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.infos?.length ? `<p class="help">${res.infos.map(esc).join(' ')}</p>` : ''}
       ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
     if (draftId) dsave(); // eingefügte Antwort im Entwurf merken
     const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };
