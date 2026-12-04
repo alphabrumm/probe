@@ -2390,11 +2390,11 @@ function openRechenweg(o = {}) {
   /* ----- Formel-Tastatur ----- */
   const GREEKK = ['α', 'β', 'γ', 'Δ', 'η', 'λ', 'μ', 'π', 'ρ', 'φ', 'ω'];
   function ctxVars() { const s = new Set(); S.geg.forEach(g => s.add(g.s)); S.ges.forEach(g => s.add(g.s)); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => s.add(v)); }); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => s.add(v))); return [...s].slice(0, 16); }
-  function kbOpen(k) { closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.tokens.length && k.abc === undefined && !gegVars(ctxVars()).length) kb.abc = 1; /* Gegeben/Gesucht ohne Vorschläge: mit den Buchstaben beginnen (sonst kompakt mit den Größen) */ if (kb.abc) kb.full = true; /* mit Buchstaben: volles Pad unten */ kbEl.hidden = false; kbDraw(); drawTools(); }
+  function kbOpen(k) { if (tPad) tpClose(); closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; if (kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [{ k: 'o', v: '=' }]; kb.car = 0; } /* das „=“ steht schon da */ if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.tokens.length && k.abc === undefined && !gegVars(ctxVars()).length) kb.abc = 1; /* Gegeben/Gesucht ohne Vorschläge: mit den Buchstaben beginnen (sonst kompakt mit den Größen) */ if (kb.abc) kb.full = true; /* mit Buchstaben: volles Pad unten */ kbEl.hidden = false; kbDraw(); drawTools(); }
   function kbClose() { kb = null; kbEl.hidden = true; kbEl.innerHTML = ''; kbEl.classList.remove('flt', 'up'); kbEl.style.bottom = ''; drawTools(); }
   const tkHtml = t => (t.k === 'n' ? esc(t.v) : t.k === 'v' ? symHtml(t.v) : t.k === 'U' ? `<span class="rw-u">${esc(K.unitText(t.f))}</span>` : t.k === 'f' ? '√' : ({ '*': '·', '-': '−', '/': '/', '^': '^' })[t.v] || esc(t.v));
   function kbParse() { // → { val } oder { err }
-    const T = kb.tokens; if (!T.length) return { err: '' };
+    const T = kb.tokens; if (!T.length || T.every(t => t.k === 'o' && t.v === '=')) return { err: '' };
     try {
       if (kb.mode === 'eq') { const r = K.parseLine(T); if (!r.eq) return { err: 'Es fehlt das Gleichheitszeichen.' }; return { val: r.eq, html: K.eqHtml(r.eq) }; }
       if (kb.mode === 'expr') { if (T.some(t => t.k === 'o' && t.v === '=')) return { err: 'Hier nur ein Term, kein „=“.' }; const x = K.parseTokens(T); return { val: x, html: K.toHtml(x, '', { dec: K.hasUnits(x) }) }; }
@@ -2488,8 +2488,33 @@ function openRechenweg(o = {}) {
       const hasSym = T.some(t => t.k === 'v' && t.v !== 'Δ'), u = T.findIndex(t => t.k === 'U');
       return T.map((t, i) => (i === u ? '<span class="rw-tk o"> in </span>' : '') + tk(t, i)).join('') + (hasSym ? '' : PH) + end + (u < 0 ? '<span class="rw-ph2"> in ?</span>' : '');
     }
-    return T.map(tk).join('') + end;
+    return fracIn();
   }
+  /** Eingabezeile mit Brüchen wie im Heft: „a / (b)“ erscheint als Bruch, die Klammern um Zähler und Nenner sind unsichtbar.
+   *  Der Cursor bleibt ein Zeichen-Index; kb.hid merkt sich die unsichtbaren Zeichen (Pfeiltasten springen darüber). */
+  function fracIn() {
+    const T = kb.tokens, C = kb.car, hid = new Set(); kb.hid = hid;
+    const isO = (j, vs) => j != null && T[j] && T[j].k === 'o' && vs.includes(T[j].v);
+    const build = (from, to) => { const L = []; for (let j = from; j < to; j++) { if (isO(j, ['('])) { let d = 0, k = j; for (; k < to; k++) { if (isO(k, ['('])) d++; else if (isO(k, [')']) && !--d) break; } if (k < to) { L.push({ g: 1, o: j, c: k, items: build(j + 1, k) }); j = k; continue; } } L.push({ t: j }); } return L; };
+    const io = (it, vs) => it && it.t != null && isO(it.t, vs);
+    const fr = L => { L = L.map(it => (it.g ? { ...it, items: fr(it.items) } : it));
+      for (let p = 0; p < L.length; p++) { if (!io(L[p], ['/'])) continue;
+        let s0 = p; while (s0 > 0 && !io(L[s0 - 1], ['+', '-', '=', '/'])) s0--; if (s0 > 0 && io(L[s0 - 1], ['/'])) continue; // a/b/c: erst der linke Bruch
+        let e = p + 1; if (io(L[e], ['-'])) e++; if (L[e] && L[e].t != null && T[L[e].t].k === 'f' && L[e + 1]?.g) e++; e = Math.min(e + 1, L.length); if (io(L[e], ['^'])) e = Math.min(e + 2, L.length);
+        const f = { f: 1, num: L.slice(s0, p), bar: L[p].t, den: L.slice(p + 1, e) }; L.splice(s0, e - s0, f); p = s0; }
+      return L; };
+    const car = j => (j === C ? '<span class="rw-car"></span>' : '');
+    const tk = j => car(j) + `<span class="rw-tk ${T[j].k === 'o' ? 'o' : ''}" data-ti="${j}">${tkHtml(T[j])}</span>`;
+    const hide = j => { hid.add(j); return car(j); };
+    const slot = j => (j === C ? '' : `<span class="tp-slot" data-tslot="${j}"></span>`);
+    const rr = L => L.map(it => (it.f ? frH(it) : it.g ? tk(it.o) + rr(it.items) + tk(it.c) : tk(it.t))).join('');
+    const side = (L, at) => { if (L.length === 1 && L[0].g) { const g = L[0]; return hide(g.o) + (g.items.length ? rr(g.items) : slot(g.c)) + hide(g.c); } return L.length ? rr(L) : slot(at); };
+    const frH = f => `<span class="rw-f"><span class="rw-fn">${side(f.num, f.bar)}${hide(f.bar)}</span><span class="rw-fd">${side(f.den, f.bar + 1)}</span></span>`;
+    const L = fr(build(0, T.length)), eqAt = L.findIndex(it => io(it, ['=']));
+    if (kb.mode === 'eq' && eqAt >= 0) { const l = L.slice(0, eqAt), r = L.slice(eqAt + 1); return (l.length ? rr(l) : slot(0)) + tk(L[eqAt].t) + (r.length ? rr(r) : slot(T.length)) + (C >= T.length ? '<span class="rw-car"></span>' : ''); }
+    return rr(L) + (C >= T.length ? '<span class="rw-car"></span>' : '');
+  }
+  const fracKeys = () => kb && kb.mode !== 'geg' && kb.mode !== 'ges';
   /** Größen für Gegeben/Gesucht: die der Lernpfad vorgibt (Rechenweg-Größen), sonst die aus Formeln und Rechenweg */
   const gegVars = V => (Array.isArray(cfg.groessen) && cfg.groessen.length ? cfg.groessen.slice(0, 10) : V);
   /** obere Leiste: links die Größen, rechts (Trennstrich) die passenden Einheiten als Kreise – beim Öffnen gemischt, danach fest */
@@ -2503,15 +2528,25 @@ function openRechenweg(o = {}) {
     if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.abc && gegKey(key)) { kbDraw(); return; }
     if (/^[0-9]$/.test(key)) { const p = prev(); if (kb.idx && p && p.k === 'v') p.v = p.v.includes('_') ? p.v + key : p.v + '_' + key; else if (p && p.k === 'n') p.v += key; else ins({ k: 'n', v: key }); }
     else if (key === ',') { const p = prev(); if (p && p.k === 'n') { if (!p.v.includes(',')) p.v += ','; } else ins({ k: 'n', v: '0,' }); }
+    else if (key === 'o:/' && fracKeys()) { kb.idx = false; const p = prev(), O = v => ({ k: 'o', v }), hasNum = p && !(p.k === 'o' && ['+', '-', '*', ':', '=', '(', '/', '^'].includes(p.v)) && p.k !== 'f'; // wie am Taschenrechner: was davor steht, wird der Zähler
+      if (hasNum) { T.splice(kb.car, 0, O('/'), O('('), O(')')); kb.car += 2; } else { T.splice(kb.car, 0, O('('), O(')'), O('/'), O('('), O(')')); kb.car += 1; } }
+    else if (key === 'o:=' && kb.mode === 'eq' && T.some(t => t.k === 'o' && t.v === '=')) kb.car = T.findIndex(t => t.k === 'o' && t.v === '=') + 1; // „=“ steht schon da: auf die rechte Seite
     else if (key.startsWith('o:')) { kb.idx = false; ins({ k: 'o', v: key.slice(2) }); if (key === 'o:=' && kb.mode === 'geg') kb.abc = 0; /* nach „=“ kommt die Zahl */ }
     else if (key.startsWith('v:')) { const n = key.slice(2), p = prev(); if (kb.idx && p && p.k === 'v' && n.length === 1) p.v = p.v.includes('_') ? p.v + n : p.v + '_' + n; else if (n === 'Δ') ins({ k: 'v', v: 'Δ', pre: 1 }); else if (p && p.k === 'v' && p.pre) { p.v += n; delete p.pre; } else ins({ k: 'v', v: n }); }
     else if (key === 'sq') { ins({ k: 'o', v: '^' }); ins({ k: 'n', v: '2' }); }
     else if (key === 'more') { kb.full = true; kb.grow = true; }
     else if (key.startsWith('u:')) { const pu = K.parseUnit(key.slice(2)); if (pu) ins({ k: 'U', f: pu.f }); }
     else if (key === 'sqrt') { ins({ k: 'f', v: 'sqrt' }); ins({ k: 'o', v: '(' }); }
+    else if (key === 'bs' && fracKeys() && kb.hid && kb.hid.has(kb.car - 1)) { // unsichtbare Bruch-Klammer: leeres Feld samt Bruch entfernen, sonst nur hineinwandern
+      const j = kb.car - 1, t = T[j], isO = (i, v) => T[i] && T[i].k === 'o' && T[i].v === v;
+      if (t.v === '(' && isO(j + 1, ')')) { T.splice(j, 2); kb.car = j;
+        if (isO(j - 1, '/')) { T.splice(j - 1, 1); kb.car = j - 1; if (isO(j - 2, ')')) { let d = 0, q = j - 2; for (; q >= 0; q--) { if (isO(q, ')')) d++; else if (isO(q, '(') && !--d) break; } if (q >= 0) { T.splice(j - 2, 1); T.splice(q, 1); kb.car = j - 3; } } } // Nenner leer: Bruch auflösen
+        else if (isO(j, '/')) { T.splice(j, 1); if (isO(j, '(') && isO(j + 1, ')')) T.splice(j, 2); } } // leerer Zähler eines leeren Bruchs
+      else kb.car = j; }
+    else if (key === 'bs' && kb.mode === 'eq' && prev() && prev().k === 'o' && prev().v === '=') kb.car--; // das „=“ bleibt stehen
     else if (key === 'bs') { const p = prev(); if (!p) return; if (p.k === 'n' && p.v.length > 1) p.v = p.v.slice(0, -1); else if (p.k === 'v' && p.v.includes('_')) { p.v = p.v.slice(0, -1); if (p.v.endsWith('_')) p.v = p.v.slice(0, -1); } else { T.splice(kb.car - 1, 1); kb.car--; } }
-    else if (key === 'left') kb.car = Math.max(0, kb.car - 1);
-    else if (key === 'right') kb.car = Math.min(T.length, kb.car + 1);
+    else if (key === 'left') { kb.car = Math.max(0, kb.car - 1); while (kb.hid && kb.car > 0 && kb.hid.has(kb.car) && kb.hid.has(kb.car - 1) && T[kb.car].v !== ')') kb.car--; } // über unsichtbare Bruch-Zeichen springen, in ein Feld hinein anhalten
+    else if (key === 'right') { kb.car = Math.min(T.length, kb.car + 1); while (kb.hid && kb.car < T.length && kb.hid.has(kb.car - 1) && kb.hid.has(kb.car) && T[kb.car - 1].v !== '(') kb.car++; }
     else if (key.startsWith('abc:')) { kb.abc = +key.slice(4); if (!kb.abc) kb.idx = false; }
     else if (key === 'idx') kb.idx = !kb.idx;
     else if (key === 'unit') { popup('Einheit', `<div class="rw-ugrid">${K.UNIT_LIST.map(u => `<button class="rw-b" data-u="${esc(u)}">${esc(u)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; closePop(); ins({ k: 'U', f: K.parseUnit(b.dataset.u).f }); kbDraw(); }); return; }
@@ -2602,6 +2637,7 @@ function openRechenweg(o = {}) {
     if (facAnim && !e.target.closest('.rw-pop, .rw-dd') && Date.now() - (facAnim.t0 || 0) > 300) facAnim.finish(); // jeder Klick beendet eine laufende Animation sofort
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
     if (t.closest('.rw-pop')) return;
+    const ts = t.closest('[data-tslot]'); if (ts && kb) { kb.car = +ts.dataset.tslot; kbDraw(); return; }
     const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
     if (t.closest('[data-in]') && kb) { kb.car = kb.tokens.length; kbDraw(); return; }
     const z = t.closest('[data-z]'); if (z) { const k = z.dataset.z, i = ZOOMS.indexOf(pref.zoom);
@@ -2624,7 +2660,7 @@ function openRechenweg(o = {}) {
       let U = []; try { const pu = g.u ? K.parseUnit(g.u) : null; U = pu ? K.unitsLike(pu.f).filter(x => x !== K.unitText(pu.f)) : []; } catch (er) { U = []; }
       const M = [...(canIns ? [{ k: 'ins', h: 'In die Gleichung einsetzen' }] : []), ...U.map(u => ({ k: 'u', u, h: `In ${u} umrechnen` })), { k: 'd', h: g.s.startsWith('Δ') ? 'Delta entfernen' : 'Delta setzen (Δ)' }];
       return dropdown(gg, g.s, M.map(x => esc(x.h)), j => { const x = M[j]; if (!x) return; closePop(); if (x.k === 'ins') ins(); else if (x.k === 'u') convPill(gi, x.u); else { snap(); S.geg[gi] = { ...g, s: g.s.startsWith('Δ') ? g.s.slice(1) : 'Δ' + g.s }; changed(); draw(); } }); }
-    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
+    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && kb.tokens.every(x => x.k === 'o' && x.v === '=')) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
     const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); loadG(); changed(); draw(); return; }
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
