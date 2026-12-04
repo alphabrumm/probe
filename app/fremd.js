@@ -225,12 +225,13 @@ und Bilder, die probe für dich ausgelassen hat. Lass sie GENAU so stehen, wie s
 1. PROTOKOLL (alle Nachrichten haben type: 'probe-app'; senden mit parent.postMessage(nachricht, '*'), empfangen mit addEventListener('message', …), nur Nachrichten mit event.source === parent annehmen)
    - Beim Start: { type:'probe-app', action:'ready', v:1 } – alle 300 ms wiederholen, bis „load“ kommt.
    - probe → Seite: { action:'load', state, readonly }. state = zuletzt gespeicherter Stand (null = neu): Stand vollständig wiederherstellen
-     (Antworten, gelöste Aufgaben, aktuelle Seite/Station). readonly: true = die Lehrkraft schaut nur zu – nichts verändern, nichts senden.
+     (Antworten, gelöste Aufgaben, aktuelle Seite/Station). readonly: true = die Lehrkraft schaut nur zu – nichts verändern und nichts VON SELBST senden (auf „flush“ aber trotzdem antworten, siehe unten).
      „load“ kann später erneut kommen (die Lehrkraft schaut live zu): dann den neuen Stand anzeigen.
    - Seite → probe nach jeder Änderung (gebündelt, höchstens alle 500 ms): { action:'state', state, summary:{ pct, text } }.
      state = kleines JSON (höchstens 200 kB) mit allem, was zum Wiederherstellen nötig ist. pct = Fortschritt 0–100 (z. B. gelöste Aufgaben
      geteilt durch alle Aufgaben), text = kurze Zeile für die Lehrkraft, z. B. „Station 3 von 5 · 7/12 Aufgaben“.
-   - probe → Seite: { action:'flush', req } – sofort { action:'state', state, summary, req } mit derselben req antworten.
+   - probe → Seite: { action:'flush', req } – IMMER sofort { action:'state', state, summary, req } mit derselben req antworten, AUCH bei readonly: true
+     (probe fragt so den angezeigten Stand ab; ohne Antwort lehnt der probe-Check die Seite ab).
 2. SPEICHER: localStorage, sessionStorage, IndexedDB und Cookies gibt es im Rahmen nicht. Ersetze sie durch den Stand („state“) aus Punkt 1.
 3. INTERNET: Nichts darf von außen geladen werden (Skripte, CDNs, Webfonts, Bilder, Videos, iframes, fetch). Was die Seite braucht,
    steckt in der Datei: kleine Bibliotheken direkt einbauen oder durch eigenen Code ersetzen, Schriften durch Systemschriften
