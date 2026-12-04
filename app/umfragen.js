@@ -12,6 +12,7 @@ const themeIco = () => { const t = document.documentElement.dataset.theme || 'ge
 // Klartext auf dem Server: nur Titel, Gruppe, Zähler und der veröffentlichte Fragebogen (die Fragen, nicht die Antworten).
 import { surveySpec, answersFromSvy, surveyStats } from '../vendor/pathfinder/core/pfsurvey.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap, showPdf } from './pdf.js';
+import { druck } from './drucken.js';
 import { qrMatrix, qrSvg } from './qr.js';
 import { newToken } from './pqr.js';
 import { tabsHtml } from './coaching.js';
@@ -240,13 +241,8 @@ function personDialog(H, D, r) {
   dialog(`${esc(fullName(r))}`, `<table class="c-table">${qs.map(q => `<tr><td style="width:45%"><b>${esc(q.q)}</b></td><td>${fmtAnswer(q, a[q.id], esc)}</td></tr>`).join('')}</table>`, { wide: true });
 }
 function printResults(D, esc) {
-  let pr = $('#uprint'); if (!pr) { pr = document.createElement('div'); pr.id = 'uprint'; document.body.append(pr); }
   const { s } = D;
-  pr.innerHTML = `<h1>${esc(s.titel || 'Umfrage')}</h1><p>${esc(s.gruppe || '')} · ${esc(MODES[s.mode].label)} · Stand ${new Date().toLocaleDateString('de-DE')}</p>${resultsHtml(D, esc, true)}`;
-  document.body.classList.add('u-printing');
-  const end = () => { document.body.classList.remove('u-printing'); pr.innerHTML = ''; removeEventListener('afterprint', end); };
-  addEventListener('afterprint', end);
-  setTimeout(() => { window.print(); setTimeout(() => { if (!matchMedia('print').matches) end(); }, 1500); }, 50);
+  druck('uprint', 'u-printing', `<h1>${esc(s.titel || 'Umfrage')}</h1><p>${esc(s.gruppe || '')} · ${esc(MODES[s.mode].label)} · Stand ${new Date().toLocaleDateString('de-DE')}</p>${resultsHtml(D, esc, true)}`);
 }
 
 /* ---------- QR-Code für Tafel und Beamer ---------- */

@@ -13,6 +13,7 @@ import { befragungEditor } from './umfragen.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap, showPdf } from './pdf.js';
 import { qrMatrix, qrSvg } from './qr.js';
 import { idbPut, idbDel, idbAll } from './idb.js';
+import { druck } from './drucken.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -423,12 +424,7 @@ function talk(H, D, x) {
 /* ---------- Drucken (für den Schul-Safe und Leerbögen) ---------- */
 /** fertige Druckseiten (.pp) über den Druckdialog ausgeben (A4) */
 function printPages(html) {
-  let pr = $('#cprint'); if (!pr) { pr = document.createElement('div'); pr.id = 'cprint'; document.body.append(pr); }
-  pr.innerHTML = html;
-  document.body.classList.add('c-printing');
-  const end = () => { document.body.classList.remove('c-printing'); pr.innerHTML = ''; removeEventListener('afterprint', end); };
-  addEventListener('afterprint', end);
-  setTimeout(() => { window.print(); setTimeout(() => { if (!matchMedia('print').matches) end(); }, 1500); }, 50);
+  druck('cprint', 'c-printing', html);
 }
 function printPeople(H, D, list) {
   const { S, toast } = H, { c, rTpl, gTpl } = D;

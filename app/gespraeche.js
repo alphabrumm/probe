@@ -6,6 +6,7 @@
 // in IndexedDB (übersteht Stromausfall und WLAN-Ausfall) und wird gelöscht, sobald der Server ihn hat. Nie an eine KI.
 // probe löscht nie von selbst: Ab dem 15. Juli erinnert es bei jeder Anmeldung an Export oder Löschen.
 import { idbPut, idbDel, idbAll } from './idb.js';
+import { druck } from './drucken.js';
 import { tabsHtml } from './coaching.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -157,17 +158,12 @@ function editor(H, t) {
 function printTalks(H, list) {
   const { S, esc, toast } = H;
   if (!list.length) { toast('Nichts zum Drucken.'); return; }
-  let pr = $('#cprint'); if (!pr) { pr = document.createElement('div'); pr.id = 'cprint'; document.body.append(pr); }
   const row = (l, v) => v ? `<div class="pq"><div class="pq-l">${l}</div><div class="pq-box">${esc(v).replace(/\n/g, '<br>')}</div></div>` : '';
-  pr.innerHTML = list.map(({ n }) => `<div class="pp"><div class="pp-head"><b>GESPRÄCHSNOTIZ · ${esc((ARTEN[n.art]?.[1] || '').toUpperCase())}</b><span>${esc(S.user.name || S.user.kuerzel)}</span></div>
+  druck('cprint', 'c-printing', list.map(({ n }) => `<div class="pp"><div class="pp-head"><b>GESPRÄCHSNOTIZ · ${esc((ARTEN[n.art]?.[1] || '').toUpperCase())}</b><span>${esc(S.user.name || S.user.kuerzel)}</span></div>
     <div class="pp-meta"><span>Mit: <u>${esc(who(n))}</u></span><span>Datum: <u>${esc(deDate(n.datum))} ${esc(n.zeit || '')}</u></span><span>Ort: <u>${esc(n.ort || '')}</u></span></div>
     <div class="pp-s">${row('Weitere Teilnehmende', n.teilnehmer)}${row('Anlass', n.anlass)}${row('Thema', n.thema)}${FELDER.map(([k, l]) => row(l, n[k])).join('')}
     ${row('Wiedervorlage', n.wieder ? deDate(n.wieder) + (n.erledigt ? ' (erledigt)' : '') : '')}${row('Informiert', (n.informiert || []).join(', '))}</div>
-    <div class="pp-conf">Vertraulich behandeln.</div></div>`).join('');
-  document.body.classList.add('c-printing');
-  const end = () => { document.body.classList.remove('c-printing'); pr.innerHTML = ''; removeEventListener('afterprint', end); };
-  addEventListener('afterprint', end);
-  setTimeout(() => { window.print(); setTimeout(() => { if (!matchMedia('print').matches) end(); }, 1500); }, 50);
+    <div class="pp-conf">Vertraulich behandeln.</div></div>`).join(''));
 }
 
 /* ---------- Export (verschlüsselt, Passphrase) und Datei öffnen ---------- */
