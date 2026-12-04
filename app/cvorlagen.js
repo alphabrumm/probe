@@ -236,22 +236,23 @@ export function viewHtml(tpl, v = {}) {
 
 /* ---------- Druckfassung (A4, wie die Papiervorlage) ---------- */
 const box = on => `<span class="pb${on ? ' on' : ''}">${on ? '✕' : ''}</span>`;
-function printQ(q, v) {
+function printQ(q, v, blank) {
   if (q.t === 'info') return `<div class="pq pq-info">${safeHtml(q.html || '')}</div>`;
   const lab = q.q ? `<div class="pq-l">${esc(q.q)}</div>` : '';
   if (q.t === 'scale') return `<div class="pq">${lab}<div class="pq-scale">${Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i).map(n => `<span class="${n === +v ? 'on' : ''}">${n}</span>`).join('')}</div><div class="pq-ends">${q.min} = ${esc(q.lo)} · ${q.max} = ${esc(q.hi)}</div></div>`;
   if (q.t === 'single' || q.t === 'multi' || q.t === 'consent') { const a = Array.isArray(v) ? v : [v]; return `<div class="pq">${lab}${q.text ? `<p class="pq-t">${esc(q.text)}</p>` : ''}<div class="pq-opts">${q.opts.map(o => `<span>${box(a.includes(o))} ${esc(o)}</span>`).join('')}</div></div>`; }
   if (q.t === 'date') return `<div class="pq pq-inline">${lab}<span class="pq-line">${v ? esc(new Date(v + 'T12:00').toLocaleDateString('de-DE')) : ''}</span></div>`;
   if (q.t === 'matrix') { const m = v || {}; return `<div class="pq">${lab}<table class="pq-mx"><tr><th></th>${q.vals.map(x => `<th>${esc(mxLab(q, x))}</th>`).join('')}</tr>${q.items.map((it, i) => `<tr><td>${i + 1}. ${esc(it)}</td>${q.vals.map(x => `<td>${box(m[i] === x)}</td>`).join('')}</tr>`).join('')}</table></div>`; }
+  if (blank) return `<div class="pq">${lab}<div class="pq-box pq-write" style="height:${(q.t === 'line' ? 1 : Math.min(q.rows || 3, 3)) * 6 + 1.5}mm"></div></div>`; // Leerbogen: Schreiblinien zum Ausfüllen von Hand
   return `<div class="pq">${lab}<div class="pq-box" style="min-height:${(q.t === "line" ? 1 : Math.min(q.rows || 3, 4)) * 1.2}em">${esc(v || '').replace(/\n/g, '<br>')}</div></div>`;
 }
-/** Eine A4-Seite (oder mehr) für den Ausdruck; meta: { name, klasse, datum, coach } */
+/** Eine A4-Seite (oder mehr) für den Ausdruck; meta: { name, klasse, datum, coach, blank } – blank: Leerbogen zum Ausfüllen von Hand (größere Schreibfelder) */
 export function printHtml(tpl, v = {}, meta = {}) {
-  const coach = tpl.kind === 'gespraech';
-  return `<div class="pp">
+  const coach = tpl.kind === 'gespraech', blank = !!meta.blank;
+  return `<div class="pp${blank ? ' pp-blank' : ''}">
     <div class="pp-head"><b>${esc(tpl.head)}</b><span>${esc(tpl.sub || '')}</span></div>
     <div class="pp-meta"><span>Name: <u>${esc(meta.name || '')}</u></span><span>Klasse: <u>${esc(meta.klasse || '')}</u></span><span>Datum: <u>${esc(meta.datum || '')}</u></span>${coach ? `<span>Coach: <u>${esc(meta.coach || '')}</u></span>` : ''}</div>
-    ${tpl.sections.map((s, i) => `<div class="pp-s"><h3><span class="cs-n">${i + 1}</span>${esc(s.title)}</h3>${s.qs.map(q => printQ(q, v[q.id])).join('')}</div>`).join('')}
+    ${tpl.sections.map((s, i) => `<div class="pp-s"><h3><span class="cs-n">${i + 1}</span>${esc(s.title)}</h3>${s.qs.map(q => printQ(q, v[q.id], blank)).join('')}</div>`).join('')}
     ${tpl.consent ? `<div class="pp-s pp-consent"><h3>${esc(tpl.consent.q)}</h3>${printQ({ ...tpl.consent, q: '' }, v.weitergabe)}<div class="pp-sign"><span>Unterschrift Schüler/in</span><span>ggf. Eltern</span></div></div>` : ''}
     ${tpl.foot ? `<div class="pp-foot">${tpl.foot.map(f => `<p>${esc(f)}</p>`).join('')}</div>` : ''}
     <div class="pp-conf">Vertraulich behandeln und nur für das Lerncoaching verwenden.</div>

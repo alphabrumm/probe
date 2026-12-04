@@ -420,18 +420,22 @@ function talk(H, D, x) {
   };
 }
 
-/* ---------- Drucken (für den Schul-Safe) ---------- */
-function printPeople(H, D, list) {
-  const { S, toast } = H, { c, rTpl, gTpl } = D;
-  if (!list.length) { toast('Noch nichts zum Drucken – es gibt weder Fragebögen noch Gesprächsnotizen.'); return; }
+/* ---------- Drucken (für den Schul-Safe und Leerbögen) ---------- */
+/** fertige Druckseiten (.pp) über den Druckdialog ausgeben (A4) */
+function printPages(html) {
   let pr = $('#cprint'); if (!pr) { pr = document.createElement('div'); pr.id = 'cprint'; document.body.append(pr); }
-  const coach = S.user.name || S.user.kuerzel;
-  pr.innerHTML = list.map(x => (x.sub ? printHtml(rTpl, x.sub.answers, { name: fullName(x), klasse: c.klasse, datum: deDate(new Date(x.sub.at)) }) : '')
-    + (x.note ? printHtml(gTpl, x.note.data || {}, { name: fullName(x), klasse: c.klasse, datum: deDate(x.note.datum), coach }) : '')).join('');
+  pr.innerHTML = html;
   document.body.classList.add('c-printing');
   const end = () => { document.body.classList.remove('c-printing'); pr.innerHTML = ''; removeEventListener('afterprint', end); };
   addEventListener('afterprint', end);
   setTimeout(() => { window.print(); setTimeout(() => { if (!matchMedia('print').matches) end(); }, 1500); }, 50);
+}
+function printPeople(H, D, list) {
+  const { S, toast } = H, { c, rTpl, gTpl } = D;
+  if (!list.length) { toast('Noch nichts zum Drucken – es gibt weder Fragebögen noch Gesprächsnotizen.'); return; }
+  const coach = S.user.name || S.user.kuerzel;
+  printPages(list.map(x => (x.sub ? printHtml(rTpl, x.sub.answers, { name: fullName(x), klasse: c.klasse, datum: deDate(new Date(x.sub.at)) }) : '')
+    + (x.note ? printHtml(gTpl, x.note.data || {}, { name: fullName(x), klasse: c.klasse, datum: deDate(x.note.datum), coach }) : '')).join(''));
 }
 
 /* ---------- QR-Codes (A4 je Schüler:in) ---------- */
@@ -562,13 +566,13 @@ export async function viewBerater(H) {
   const draw = () => {
     const R = all.filter(r => r.schuljahr === sj), jg = [...new Set(R.map(r => r.jgst))].sort((a, b) => a - b);
     main.innerHTML = `${tabsHtml('b', S)}<h1>Schulberatung: Lerncoaching</h1><p class="sub">Vorlagen der Schule und anonymisierte Zahlen der Klassleitungen – keine Namen, keine Freitexte.</p>
-      <section class="card" style="margin-bottom:18px"><div class="bar"><h2 style="margin:0">Vorlagen der Schule</h2><span class="sp"></span><button class="btn" data-ctnew="reflexion">＋ Selbstreflexion</button><button class="btn" data-ctnew="gespraech">＋ Gesprächsbogen</button></div>
+      <section class="card" style="margin-bottom:18px"><div class="bar"><h2 style="margin:0">Vorlagen der Schule</h2><span class="sp"></span><button class="btn" data-ctnew="reflexion">＋ Selbstreflexion</button><button class="btn" data-ctnew="gespraech">＋ Gesprächsbogen</button><button class="btn" data-ctpair title="Standard-Selbstreflexion und Standard-Gesprächsbogen als DIN A4 zum Ausfüllen von Hand">🖨 Standard-Bögen leer</button></div>
         <p class="help">Die Bögen sind Beispiele – passt sie in PathFinder an oder legt eigene an. Aktive Bögen stehen allen Lehrkräften beim Anlegen eines Coachings zur Wahl, der Standard ist dabei vorausgewählt. Laufende Coachings behalten die Fassung, mit der sie angelegt wurden. Fragen mit „↪ Weitergabe“ darf die Lehrkraft mit Einwilligung an die nächste Klassleitung weitergeben.</p>
         ${['reflexion', 'gespraech'].map(kind => `<h3 class="ct-h">${kind === 'reflexion' ? 'Selbstreflexion der Schüler:innen' : 'Gesprächsbogen'}</h3><div class="ct-list">${tplCatalog(T, CFG, kind).map(x => `<div class="ct">
           <label class="ck ct-std" title="Beim Anlegen eines Coachings vorausgewählt"><input type="radio" name="std-${kind}" data-ctstd="${x.id}" data-kind="${kind}"${x.std ? ' checked' : ''}> Standard</label>
           <b>${esc(x.label)}</b><span class="help">${questions(x.tpl).length} Fragen</span>
           <label class="ck"><input type="checkbox" data-ctact="${x.id}" data-kind="${kind}"${x.active ? ' checked' : ''}> für Lehrkräfte aktiv</label>
-          <button class="btn sm" data-ctedit="${x.id}" data-kind="${kind}">✎ Anpassen</button>${x.ct ? `<button class="btn sm ghost danger" data-ctdel="${x.id}" title="${x.base ? 'Anpassungen verwerfen' : 'Löschen'}">🗑</button>` : ''}</div>`).join('')}</div>`).join('')}</section>
+          <button class="btn sm" data-ctprint="${x.id}" title="Leerbogen als DIN A4 drucken – für Kolleginnen und Kollegen, die auf Papier coachen">🖨 Leerbogen</button><button class="btn sm" data-ctedit="${x.id}" data-kind="${kind}">✎ Anpassen</button>${x.ct ? `<button class="btn sm ghost danger" data-ctdel="${x.id}" title="${x.base ? 'Anpassungen verwerfen' : 'Löschen'}">🗑</button>` : ''}</div>`).join('')}</div>`).join('')}</section>
       ${sjs.length ? `<div class="bar"><select id="bsj" style="width:auto">${sjs.map(s => `<option${s === sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="help">${R.length} Klassen eingereicht</span></div>` : '<div class="empty"><h2>Noch keine Auswertungen</h2><p>Sobald Klassleitungen ihre Coaching-Zahlen einreichen, erscheinen sie hier nach Jahrgangsstufen.</p></div>'}
       ${jg.map(j => {
         const G = R.filter(r => r.jgst === j), vs = [...new Set(G.map(r => r.d.vorlage))], gs = [...new Set(G.map(r => r.d.gbogen))];
@@ -584,6 +588,8 @@ export async function viewBerater(H) {
     main.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ctnew) return tplEditor(H, null, b.dataset.ctnew);
+      if (b.dataset.ctprint) { const x = find(b.dataset.ctprint); if (x) printPages(printHtml(x.tpl, {}, { blank: true })); return; }
+      if ('ctpair' in b.dataset) { const std = k => tplCatalog(T, CFG, k).find(x => x.std); return printPages(['reflexion', 'gespraech'].map(std).filter(Boolean).map(x => printHtml(x.tpl, {}, { blank: true })).join('')); }
       if (b.dataset.ctedit) { const x = find(b.dataset.ctedit); if (!x) return;
         if (x.ex) return tplEditor(H, { doc: vorlageDoc(x.tpl), base: x.id, baseActive: x.active, baseStd: x.std, cfg: CFG }, x.tpl.kind); // Beispiel: angepasste Fassung tritt an seine Stelle
         try { const r = await api('ct_get', { id: x.ct.id }); tplEditor(H, { ...x.ct, doc: r.doc }, x.ct.kind); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return; }

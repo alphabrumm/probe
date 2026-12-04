@@ -111,6 +111,8 @@
 .pb.on { background: #e8edfb; }
 .pq-box { border: .6pt solid #777; border-radius: 3pt; padding: 3pt 5pt; white-space: normal; }
 .pq-mx { border-collapse: collapse; width: 100%; font-size: 9pt; } .pq-mx th, .pq-mx td { border-bottom: .4pt solid #bbb; padding: 1.5pt 3pt; } .pq-mx th { font-size: 8.5pt; } .pq-mx td:not(:first-child) { text-align: center; width: 22pt; }
+.pq-write { background: repeating-linear-gradient(transparent 0 5.8mm, #9a9a9a 5.8mm 6mm); background-position: 0 1mm; border-color: #999; }
+.pp-blank .pp-meta u { padding-right: 70pt; }
 .pp-consent { border: .8pt solid #000; border-radius: 4pt; padding: 5pt 7pt; }
 .pp-sign { display: flex; gap: 24pt; margin-top: 12pt; } .pp-sign span { flex: 1; border-top: .6pt solid #000; padding-top: 2pt; font-size: 8.5pt; }
 .pp-foot { font-size: 9pt; color: #333; } .pp-foot p { margin: 2pt 0; }

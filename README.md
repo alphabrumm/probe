@@ -109,6 +109,10 @@ PathFinder (neu, als Text oder ausgehend von einer eingebauten Vorlage) und gibt
 Ein Coaching speichert eine Kopie der Vorlage (`coachings.rspec/gspec`) – spätere Änderungen betreffen nur neue Coachings.
 Vorlagen enthalten nur Fragen (Klartext, Tabelle `ctemplates`); Hinweistexte werden vor dem Anzeigen bereinigt. Skala, Auswahl
 und Raster gehen in die Statistik ein, Fragen mit „Weitergabe“ in die Übergabe, die Einwilligung bleibt `weitergabe`.
+**Leerbögen (DIN A4):** Für Kolleginnen und Kollegen, die auf Papier coachen, druckt die Schulberatung jede Vorlage leer
+(„🖨 Leerbogen“ je Zeile, „🖨 Standard-Bögen leer“ für Standard-Selbstreflexion plus Standard-Gesprächsbogen).
+`printHtml(tpl, {}, { blank: true })` gibt dafür Textfelder mit Schreiblinien (6 mm) aus; Kompakt- und Gesprächsbögen passen
+auf eine Seite, „mit Fähigkeiten“ und „Fokus“ auf zwei.
 
 ## Datenbank-Sicherungen
 
