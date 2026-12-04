@@ -448,6 +448,16 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .papp-cmp .pa-lab { padding: 4px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--surface-2); }
 .papp-cmp .pa-app-in { flex: 1; min-height: 0; }
 .pa-t .s .pa-ed { margin-left: auto; }
+/* probe-Apps: zugeklappt nur Kopfzeile + Name, aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
+#paList .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; align-items: start; }
+.tile.pa-t[data-pat] { min-height: 0; padding: 10px 14px; gap: 2px; user-select: none; }
+.tile.pa-t[data-pat] .t { font-size: 17px; }
+.tile.pa-t[data-pat] .pa-more { display: none; flex-direction: column; gap: 6px; margin-top: 6px; }
+.tile.pa-t[data-pat].open { grid-column: span 2; border-color: var(--a1); }
+.tile.pa-t[data-pat].open .pa-more { display: flex; }
+.tile.pa-t[data-pat]:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.pa-t .pa-mini { font-size: 11px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+@media (max-width: 520px) { .tile.pa-t[data-pat].open { grid-column: auto; } }
 /* Lernpfade teilen */
 .sh-opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .sh-o { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
