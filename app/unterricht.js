@@ -9,6 +9,7 @@ import { Pdf, PAGE_W, PAGE_H, fit, wrap } from './pdf.js';
 import { unzip } from './zip.js';
 import * as PA from './papps.js';
 import * as FR from './fremd.js';
+import { speaksProbe } from './fremdrt.js';
 import { ic } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -449,7 +450,8 @@ async function htmlConvert(H, id) {
   const refresh = () => { if (location.hash === '#/unterricht') viewUnterricht(H); };
   FR.convertDialog(H, id, d, { save: (i, x) => saveLp(H, i, x), onDone: refresh,
     toLernpfad: conv => {
-      const file = new File([d.app?.html || ''], /\.html?$/i.test(d.fremd?.name || '') ? d.fremd.name : 'seite.html', { type: 'text/html' });
+      const file = new File([FR.slimHtml(d.app?.html || '').html], // eingebettete Bibliotheken und große Bilder braucht die KI nicht
+         /\.html?$/i.test(d.fremd?.name || '') ? d.fremd.name : 'seite.html', { type: 'text/html' });
       const preset = { file, fixed: true, art: conv?.art || 'lernpfad', fach: conv?.fach ?? d.meta?.fach ?? '', jg: conv?.jg ?? d.meta?.jg ?? '', extra: conv?.extra || '', ...(conv ? { step: 3 } : {}) };
       editLp(H, null, null, { art: preset.art, imp: { preset,
         started: async x => { d.conv = { kind: 'lp', at: Date.now(), art: x.art, fach: x.fach, jg: x.jg, extra: x.extra }; d.meta = { ...(d.meta || {}), conv: 'lp' };
@@ -744,10 +746,11 @@ const dShort = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numer
 function unitCard(H, P, u) {
   const { esc } = H, live = u.status === 'laeuft', open = uIsOpen(u);
   const when = live ? `seit ${new Date(u.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
-  const btns = live ? `<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+  const vw = `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
+  const btns = live ? `${vw}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     ${open && (u.form === 'lernpfad' || u.form === 'challenge') ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
-    : `<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
+    : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
   return `<section class="card u-unit${live ? ' u-live' : ' u-done'}${open ? '' : ' u-closed'}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
     <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
@@ -984,12 +987,62 @@ function fokCell(H, P, u, sid) {
   const f = P.fok?.get(u.id)?.get(sid); if (!f) return '<td></td>'; const al = fokAlarm(P, u, sid);
   return `<td class="nowrap"><span class="chip ${al ? 'bad' : f.n > 2 ? 'warn' : ''}" title="Lernpfad ${f.n}-mal verlassen, zuletzt ${new Date(f.last * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr">${f.n}×</span>${al ? ` <button class="btn sm" data-fack="${u.id}|${H.esc(sid)}" title="Alarm ausschalten – die Person rutscht wieder an ihren Platz">gesehen</button>` : ''}</td>`;
 }
+/** fremde HTML-Einheit: spricht die gestartete Fassung das probe-Protokoll? (Dokument einmal entschlüsseln, dann neu zeichnen) */
+function htmlBridged(H, P, u) {
+  const d = DOCC.uid === H.S.user?.id ? DOCC.get(u.id) : null; if (d) return !!d.bridged || speaksProbe(d.app?.html || '');
+  P.brLoad = P.brLoad || new Set(); if (P.brLoad.has(u.id)) return null; P.brLoad.add(u.id);
+  unitDoc(H, P, u).then(() => drawLive(H, P)).catch(() => { });
+  return null;
+}
+/** Fassung der Einheit, die die Klasse bekommen hat (mit dem Klassenschlüssel; nur im Speicher) */
+async function unitDoc(H, P, u) {
+  if (DOCC.uid !== H.S.user?.id) { DOCC.clear(); DOCC.uid = H.S.user?.id; }
+  let d = DOCC.get(u.id); if (d) return d;
+  d = await H.K.openExamDoc(await ukeyOf(H, P, u), (await H.api('ut_unit', { unit: u.id, op: 'doc' })).doc_enc); DOCC.set(u.id, d); return d;
+}
+/** „Vorlage ansehen“: die Fassung der Klasse, schreibgeschützt – Lernpfad und Challenge in PathFinder mit Lösungen; mit App links die App;
+    fremde HTML-Seite als Vorschau; JPad mit Startcode und Lernpfad (nichts wird gespeichert) */
+async function viewUnit(H, P, uid) {
+  const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  let d; try { d = await unitDoc(H, P, u); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  if (u.form === 'html') return FR.preview(H, d);
+  if (u.form === 'jpad') { const A = await import('../vendor/pathfinder/core/pfapp.js'), files = (d.project?.modules || []).map(x => ({ name: String(x.name).replace(/\.java$/, ''), text: x.text || '' }));
+    if (!UAPPS.jpad) return toast('JPad ist hier nicht eingerichtet.');
+    A.openApp({ app: 'jpad', url: UAPPS.jpad, mode: 'autor', task: 'v' + uid + '-' + Date.now(), title: u.title || 'JPad', files, closeLabel: 'Schließen', flushMs: 60000, extra: { project: d.project, projectKey: 'v' + Date.now() }, onState: () => { }, onClose: () => { } });
+    A.appStatus('Vorlage der Klasse – nur ansehen, Änderungen werden nicht gespeichert'); return; }
+  const papp = u.form === 'papp', lp = papp ? d.lernpfad : d;
+  if (!lp) { if (papp) return FR.preview(H, { title: u.title, app: d.app }); return; }
+  const label = `Vorlage der Klasse ${P.c?.name || ''}`.trim(), w = document.createElement('div'); w.className = papp ? 'papp-author' : 'editor';
+  w.innerHTML = papp ? `<div class="pa-bar"><b>${ic('eye')} ${esc(u.title || 'Vorlage')}</b><span class="help">links die App, rechts der Lernpfad mit allen Lösungen – nur ansehen</span><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
+      <div class="pa-split"><div class="pa-app" id="paApp"></div><div class="pa-lp"><iframe src="editor.html" title="Vorlage ansehen"></iframe></div></div>`
+    : '<iframe src="editor.html" title="Vorlage ansehen"></iframe>';
+  document.body.appendChild(w); document.body.style.overflow = 'hidden';
+  const fr = $('iframe', w); let app = null, sp = null;
+  if (papp) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'), SP = await import('./split.js');
+    app = PP.mountApp($('#paApp', w), { html: d.app?.html || '', onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } }, onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } } });
+    sp = SP.makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: d.app?.m?.name || 'App' }); window.pappTask = t => { sp.show('app'); app.task(t); }; }
+  const prevHtml = window.probeAppHtml; window.probeAppHtml = async id => d.apps?.[id]?.html || (prevHtml ? await prevHtml(id) : ''); // App-Aufgaben: die mitgelieferte App der Einheit
+  const close = () => { removeEventListener('hashchange', close); removeEventListener('message', onMsg); app?.destroy(); sp?.destroy(); if (papp) window.pappTask = null; window.probeAppHtml = prevHtml; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); };
+  addEventListener('hashchange', close); w.addEventListener('click', ev => { if (ev.target.closest('[data-x]')) close(); });
+  const onMsg = ev => {
+    if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
+    const apps = Object.entries(d.apps || {}).map(([id, a]) => ({ id, name: a.name || 'App', icon: a.icon || '', ready: true }));
+    fr.contentWindow.probeEdit({ doc: JSON.parse(JSON.stringify(lp)), readOnly: true, forms: [lp.form === 'challenge' ? 'challenge' : 'lernpfad'], readOnlyLabel: label,
+      readOnlyTitle: '„Ansicht“ zeigt alles mit Lösungen, Tipps und Musterantworten, „Vorschau“ lässt dich die Aufgaben selbst lösen. Ändern: „Für die Klasse korrigieren“.',
+      ...(papp ? { papp: { events: d.app?.m?.events || [], name: d.app?.m?.name, icon: d.app?.m?.icon, vorlagen: d.app?.m?.vorlagen || '' } } : apps.length ? { kiApps: apps } : {}),
+      host: papp ? { onStation: (info, o) => o?.editing ? false : sp.station(info), done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } : { done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } });
+  };
+  addEventListener('message', onMsg);
+}
 function liveTable(H, P, u, frozen = false) {
   if (u.form === 'jpad') return jpadTable(H, P, u, frozen);
   const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid));
+  const br = u.form === 'html' ? htmlBridged(H, P, u) : null; // fremde Seite: angebunden (true), nicht (false), noch unbekannt (null)
+  const eye = x => u.form !== 'html' || br === true || !!x?.app?.summary; // ohne Anbindung gibt es keine Live-Ansicht
   const st = [...M.values()].find(x => x.sum?.st)?.sum.st || [];
   const sub = [...M.values()].filter(x => x.submitted).length, act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u);
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
+    ${br === false ? `<p class="help u-frhint">${ic('info')} Diese HTML-Seite ist nicht an probe angebunden: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das geht mit „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</p>` : ''}
     ${A ? `<p class="help u-leg"><span class="u-pbar"><i style="width:60%"></i><b class="avg" style="left:45%"></b><b class="best" style="left:85%"></b></span> eigener Stand · <span class="u-tick avg"></span> Ø der Klasse · <span class="u-tick best"></span> Beste:r (so sehen es die Schüler, anonym) · <span class="u-key slow"></span> mehr als 20 % hinter dem Ø · <span class="u-key fast"></span> mehr als 20 % vor dem Ø</p>` : ''}
     <div class="scroll-x"><table class="t u-tab"><tr>${sth('live', 'name', 'Name')}${sth('live', 'fok', 'Fokus', ' title="Wie oft der Lernpfad verlassen wurde – sortieren"')}${frozen ? '' : sth('live', 'seen', 'zuletzt')}${sth('live', 'pct', 'Fortschritt')}${appForm(u.form) || [...(P.prog.get(u.id) || new Map()).values()].some(x => x?.apps) ? sth('live', 'app', u.form === 'html' ? 'Seite' : 'App') : ''}${st.map((s, i) => sth('live', 'st:' + s.id, String(i + 1), ` title="${esc(s.t)} – sortieren"`, 'u-st')).join('')}${sth('live', 'tips', 'Tipps')}${sth('live', 'mins', 'Zeit')}${sth('live', 'sub', 'Abgabe')}</tr>
     ${usorted(R, 'live', (r, k) => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen;
@@ -999,7 +1052,7 @@ function liveTable(H, P, u, frozen = false) {
       if (k === 'mins') return s?.mins ?? 0; if (k === 'sub') return x.submitted ? 0 : s && s.total > 0 && s.solved >= s.total ? 1 : 2; // abgegeben, dann fertig (🏁), dann der Rest
       if (k.startsWith('st:')) { const y = s?.st?.find(z => z.id === k.slice(3)); return !y ? 0 : y.of ? y.n / y.of + (y.v ? .001 : 0) : y.v ? 1 : 0; }
       return null; }).sort((a, b) => fokAlarm(P, u, b.sid) - fokAlarm(P, u, a.sid)).map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen, al = fokAlarm(P, u, r.sid);
-      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}"><td>${nameCell(esc, r)} <button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button></td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
+      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}"><td>${nameCell(esc, r)} ${eye(x) ? `<button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button>` : ''}</td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
         <td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : (x && u.form === 'html' ? '<span class="help" title="Die Seite meldet keinen Fortschritt – mit „Konvertieren → nur anbinden“ geht das">geöffnet</span>' : '<span class="help">nicht begonnen</span>')}</td>
         ${appForm(u.form) ? `<td class="help" title="meldet die ${u.form === 'html' ? 'Seite' : 'App'} selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : [...(P.prog.get(u.id) || new Map()).values()].some(y => y?.apps) ? (() => { const S = x?.appOpen ? x.apps?.[x.appOpen]?.summary : null; // normaler Lernpfad: die gerade geöffnete App
           return `<td class="help" title="die gerade geöffnete App meldet das selbst">${x?.appOpen ? 'offen' + (S ? ': ' + esc(S.text || S.pct + ' %') : '') : ''}</td>`; })() : ''}
@@ -1046,8 +1099,9 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
+  if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);
   if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
   if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
     try { await api('ut_unit', { unit: +b.dataset.uundo, op: 'docundo' }); DOCC.delete(+b.dataset.uundo); toast('↶ Vorige Fassung gilt wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }

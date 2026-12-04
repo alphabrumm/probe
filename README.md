@@ -368,7 +368,12 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   Anbindung (`summary.pct` → `sum`). **Nie in Prüfungen.**
   **Konvertieren:** (a) in einen Lernpfad/eine Challenge – Import-Dialog von PathFinder (`openKIImport`, Vorgaben über
   `startDialog: 'import'`/`importPreset`, `host.importStarted`/`importDone`), die KI listet „Nicht übernommen:“ auf; (b) „HTML behalten, nur
-  anbinden“ – Prompt mit der ganzen Seite, Antwort als Änderungsblöcke oder Datei, probe-Check, vorige Fassung bleibt (`doc.prev`).
+  anbinden“ – Antwort als Änderungsblöcke oder Datei, probe-Check, vorige Fassung bleibt (`doc.prev`). Die Seite kommt im Prompt (bis 100 KB)
+  oder als Datei zur KI (dann enthält der Prompt nur das Protokoll); eingebettete Bibliotheken, große minifizierte Blöcke und große Bilder ersetzt
+  `slimHtml` durch Platzhalter (`PROBE-EINGEBETTET-n`), `fatHtml` setzt sie beim Übernehmen wieder ein.
+  Dashboard: 👁 nur bei angebundenen Seiten (sonst Hinweis „nicht angebunden“).
+* **Vorlage ansehen** (jede Einheit): die Fassung der Klasse schreibgeschützt – Lernpfad/Challenge in PathFinder mit Lösungen (`readOnly`),
+  Lernpfad + App mit der App links, fremde Seite als Vorschau, JPad ohne Speichern.
   Eine offene Umwandlung steht verschlüsselt im Material (`doc.conv`) und im Klartext nur als `meta.conv` (`lp`/`app`) für das Label
   „Umwandlung offen“ – „Antwort einsetzen“ setzt den Dialog dort fort, auch auf einem anderen Gerät.
 

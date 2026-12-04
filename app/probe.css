@@ -627,3 +627,13 @@ tr.u-fokalarm > td:first-child, tr.fok-alarm > td:first-child { box-shadow: inse
 .fr-step.on b { background: var(--a1); color: #fff; }
 @media (prefers-color-scheme: dark) { .fr-step.on b { color: #0e1222; } }
 .dlg .btns .sp { flex: 1; }
+.fr-opts { display: grid; gap: 10px; margin: 12px 0; }
+.fr-opt { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.fr-opt:hover, .fr-opt:focus-visible { border-color: var(--a1); background: var(--a1s); }
+.fr-oh { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05em; }
+.fr-ol { font-size: .9em; color: var(--ink-2); line-height: 1.4; }
+.fr-ol b { color: var(--ink); }
+.fr-more { margin: 4px 0 0; } .fr-more summary { cursor: pointer; font-weight: 600; } .fr-more p { margin: 6px 0 0; }
+.fr-how { margin: 8px 0 4px 18px; padding: 0; } .fr-how li { margin: 2px 0; }
+.fr-mode small { display: block; }
+.u-frhint { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }

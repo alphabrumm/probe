@@ -183,17 +183,50 @@ export function infoDialog(H, id, d, { save, onDone }) {
 }
 
 /* ---------- Konvertieren ---------- */
-/** Prompt für eine fremde KI: dieselbe Seite behalten, nur an probe anbinden (Antwort: Änderungsblöcke oder die ganze Datei) */
-export function bridgePrompt(html, { fach = '', jg = '', extra = '' } = {}) {
+/* Für die KI ausgelassen: eingebettete Bibliotheken (aus „Dateien aus dem Internet einbetten“), sehr große minifizierte Skript- und
+   Stilblöcke und große eingebettete Bilder. Sie werden durch kurze Platzhalter ersetzt und beim Übernehmen wieder eingesetzt –
+   die KI sieht nur den eigenen Code der Seite, Prompt bzw. Datei bleiben klein, und an den Bibliotheken kann sie nichts verändern. */
+const PH = n => `PROBE-EINGEBETTET-${n}`, PHD = n => `data:probe/eingebettet;nr=${n}~`;
+export function slimHtml(html) {
+  const parts = [];
+  let h = String(html || '').replace(/(<(script|style)\b[^>]*>)([\s\S]*?)(<\/\2>)/gi, (m, open, tag, body, close) => {
+    const emb = /^\s*\/\* eingebettet aus ([^*]+?) \*\//.exec(body), big = body.length > 60000 && body.split('\n').length < body.length / 400;
+    if (!emb && !big) return m;
+    parts.push(body);
+    return `${open}/* ${PH(parts.length)}: ${emb ? 'Bibliothek aus ' + emb[1].trim().replace(/\*\//g, '') : 'große eingebaute Bibliothek'} – von probe ausgelassen, NICHT ändern oder entfernen */${close}`;
+  });
+  h = h.replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]{2000,}/g, m => { parts.push(m); return PHD(parts.length); });
+  return { html: h, parts, n: parts.length, saved: String(html || '').length - h.length };
+}
+/** Platzhalter wieder durch die ausgelassenen Teile ersetzen → { html, missing: [Nummern, die die KI entfernt hat] } */
+export function fatHtml(html, parts) {
+  let h = String(html || ''); const missing = [];
+  parts.forEach((body, i) => {
+    const n = i + 1;
+    if (body.startsWith('data:')) { if (!h.includes(PHD(n))) missing.push(n); else h = h.split(PHD(n)).join(body); return; }
+    const re = new RegExp(`/\\*\\s*${PH(n)}:[^*]*?\\*/`); if (!re.test(h)) { missing.push(n); return; } h = h.replace(re, () => body);
+  });
+  return { html: h, missing };
+}
+const SMALL = 100000; // bis hierher (ohne ausgelassene Teile) steckt die Seite direkt im Prompt, darüber geht sie als Datei
+
+/** Prompt für eine fremde KI: dieselbe Seite behalten, nur an probe anbinden. mode 'prompt': Code im Prompt; 'datei': Code kommt als Datei dazu */
+export function bridgePrompt(html, { fach = '', jg = '', extra = '', mode = 'prompt', name = 'seite.html' } = {}) {
   const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
   return `Du bindest eine bestehende Lern-Webseite (EINE HTML-Datei) an die Unterrichtsplattform probe an. Die Schüler arbeiten am iPad.
 probe zeigt die Seite in einem abgeschotteten Rahmen (iframe sandbox="allow-scripts", kein eigener Ursprung, kein Internet) und spricht mit ihr
 nur über postMessage. Die Seite soll für die Schüler GENAU SO aussehen und funktionieren wie bisher – ändere NUR, was für die Anbindung nötig ist.
+Baue sie NICHT neu, räume nichts „nebenbei“ auf, ändere keine Texte, Aufgaben oder Gestaltung.
 ${fach || jg ? `Einordnung: ${[fach, jg ? jg + '. Jahrgangsstufe' : ''].filter(Boolean).join(', ')}\n` : ''}${String(extra).trim() ? `Hinweise der Lehrkraft: ${String(extra).trim()}\n` : ''}
+${mode === 'datei' ? `DIE SEITE lade ich als Datei „${name}“ mit hoch. Lies sie vollständig, bevor du beginnst – falls sie fehlt, frag danach.\n` : 'DIE SEITE steht vollständig am Ende dieser Nachricht.\n'}
+AUSGELASSENE TEILE: Kommentare der Form /* ${PH(1)}: … */ (in <script> oder <style>) und Adressen der Form ${PHD(1)} stehen für Bibliotheken
+und Bilder, die probe für dich ausgelassen hat. Lass sie GENAU so stehen, wie sie sind – probe setzt die Originale danach wieder ein.
+
 1. PROTOKOLL (alle Nachrichten haben type: 'probe-app'; senden mit parent.postMessage(nachricht, '*'), empfangen mit addEventListener('message', …), nur Nachrichten mit event.source === parent annehmen)
    - Beim Start: { type:'probe-app', action:'ready', v:1 } – alle 300 ms wiederholen, bis „load“ kommt.
    - probe → Seite: { action:'load', state, readonly }. state = zuletzt gespeicherter Stand (null = neu): Stand vollständig wiederherstellen
      (Antworten, gelöste Aufgaben, aktuelle Seite/Station). readonly: true = die Lehrkraft schaut nur zu – nichts verändern, nichts senden.
+     „load“ kann später erneut kommen (die Lehrkraft schaut live zu): dann den neuen Stand anzeigen.
    - Seite → probe nach jeder Änderung (gebündelt, höchstens alle 500 ms): { action:'state', state, summary:{ pct, text } }.
      state = kleines JSON (höchstens 200 kB) mit allem, was zum Wiederherstellen nötig ist. pct = Fortschritt 0–100 (z. B. gelöste Aufgaben
      geteilt durch alle Aufgaben), text = kurze Zeile für die Lehrkraft, z. B. „Station 3 von 5 · 7/12 Aufgaben“.
@@ -208,47 +241,64 @@ ${fach || jg ? `Einordnung: ${[fach, jg ? jg + '. Jahrgangsstufe' : ''].filter(B
 
 ANTWORTFORMAT – nur Änderungsblöcke, NICHT die ganze Datei:
 <<<<<<< SUCHEN
-(zusammenhängende Zeilen, exakt aus dem Code unten kopiert – mit denselben Einrückungen, so viele, dass die Stelle eindeutig ist)
+(zusammenhängende Zeilen, exakt aus der Seite kopiert – mit denselben Einrückungen, so viele, dass die Stelle eindeutig ist)
 =======
 (die neuen Zeilen an ihrer Stelle)
 >>>>>>> ERSETZEN
-- So viele Blöcke wie nötig, jeder ändert genau eine Stelle; der SUCHEN-Teil kommt im Code genau einmal vor.
+- So viele Blöcke wie nötig, jeder ändert genau eine Stelle; der SUCHEN-Teil kommt in der Seite genau einmal vor.
 - Alle Blöcke zusammen in EINEM Codeblock; davor höchstens ein Satz, was du geändert hast.
-- Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock (oder als Datei „seite.html“).
-
+- Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock (oder als Datei „seite.html“) –
+  mit allen ausgelassenen Teilen als Platzhalter, genau wie oben.
+${mode === 'datei' ? '' : `
 DIE SEITE (vollständig):
 ${fence}html
 ${html}
-${fence}`;
+${fence}`}`;
 }
 
-const saveTxt = (text, name) => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); };
-const fname = (d, pre) => pre + (plain(d.title) || 'Seite').replace(/[^\wäöüÄÖÜß-]+/g, '-').slice(0, 40) + '.txt';
+const saveBlob = (blob, name) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); };
+const saveTxt = (text, name) => saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), name);
+const base = d => (plain(d.title) || 'Seite').replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'Seite';
 
 /** Wahl: in Lernpfad umwandeln oder nur anbinden; eine offene Umwandlung geht direkt weiter */
 export function convertDialog(H, id, d, { save, toLernpfad, onDone }) {
   const { esc, dialog } = H;
   if (d.conv?.kind === 'lp') return toLernpfad(d.conv);
   if (d.conv?.kind === 'app') return bridgeDialog(H, id, d, { save, onDone, step: 2 });
-  const dl = dialog(`${ic('swap')} „${esc(d.title || 'HTML-Seite')}“ konvertieren`, `<p class="help">Eine KI deiner Wahl (z. B. ByLKI oder Claude) baut die Seite um. Du kopierst einen Prompt, setzt die Antwort hier ein – das Original bleibt erhalten.
-    Du kannst zwischendurch in probe weiterarbeiten: Die offene Umwandlung bleibt an der Kachel („Umwandlung offen“).</p>
-    <div class="stack" style="gap:10px">
-      <button class="btn pri" data-cv="lp">${ic('book')} In einen probe-Lernpfad umwandeln</button><p class="help" style="margin:-4px 0 6px">Ergebnis: ein neuer Lernpfad oder eine Challenge im PathFinder-Format – mit Fortschritt je Station, Rechenweg, Live-Ansicht, Korrektur für die Klasse. Interaktive Teile, die es in PathFinder nicht gibt (z. B. Simulationen), listet die KI auf.</p>
-      <button class="btn" data-cv="app">${ic('link')} HTML behalten, nur an probe anbinden</button><p class="help" style="margin:-4px 0 0">Die Seite bleibt, wie sie ist, und meldet probe ihren Stand und Fortschritt in Prozent. Die bisherige Fassung kannst du zurückholen.</p>
-    </div>`);
+  const dl = dialog(`${ic('swap')} „${esc(d.title || 'HTML-Seite')}“ konvertieren`, `<p class="help" style="margin-top:0">Eine KI deiner Wahl (z. B. ByLKI oder Claude) baut die Seite um. probe erstellt dafür einen Prompt, du gibst ihn der KI und setzt ihre Antwort hier ein. <b>Das Original bleibt immer erhalten.</b> Du kannst zwischendurch in probe weiterarbeiten oder das Gerät wechseln – die Kachel zeigt „Umwandlung offen“, und „Antwort einsetzen“ macht dort weiter.</p>
+    <div class="fr-opts">
+      <button type="button" class="fr-opt" data-cv="lp"><span class="fr-oh">${ic('book')} In einen probe-Lernpfad umwandeln</span>
+        <span class="fr-ol"><b>Du bekommst:</b> einen neuen Lernpfad oder eine Challenge im PathFinder-Format, den du selbst weiter bearbeiten kannst – mit Fortschritt je Station, Live-Ansicht, Lösungen und Tipps, Rechenweg und „Für die Klasse korrigieren“.</span>
+        <span class="fr-ol"><b>Dafür:</b> Das Aussehen ist das von probe, nicht das Original. Was es in PathFinder nicht gibt (z. B. Simulationen, Spiele), listet die KI unter „Nicht übernommen“ auf.</span></button>
+      <button type="button" class="fr-opt" data-cv="app"><span class="fr-oh">${ic('link')} HTML behalten, nur an probe anbinden</span>
+        <span class="fr-ol"><b>Du bekommst:</b> dieselbe Seite, im Stil exakt wie bisher – aber sie meldet probe ihren Stand und Fortschritt in Prozent. Du siehst die Kinder live (Auge im Dashboard), ihr Stand wird gesichert.</span>
+        <span class="fr-ol"><b>Dafür:</b> Die Inhalte bleiben eine fertige Seite – in PathFinder bearbeiten kannst du sie nicht. Die vorige Fassung lässt sich zurückholen.</span></button>
+    </div>
+    <details class="help fr-more"><summary>Wie kommt die Seite zur KI?</summary>
+      <p>Beim Umwandeln steckt der Inhalt der Seite (Texte, Aufgaben, Skripte – ohne Gestaltung und große Bilder) im Prompt; sehr große Seiten lädst du zusätzlich als Datei in der KI hoch.
+      Beim Anbinden enthält der Prompt das Protokoll von probe; kleine Seiten stecken direkt darin, größere gibst du der KI als Datei. Eingebettete Bibliotheken und große Bilder lässt probe dabei weg und setzt sie danach wieder ein.
+      An die KI geht nur die Seite selbst – keine Namen und nichts aus deiner Klasse.</p></details>`, { wide: true });
   dl.el.onclick = ev => { const c = ev.target.closest('[data-cv]')?.dataset.cv; if (!c) return; dl.close();
     if (c === 'lp') toLernpfad(null); else bridgeDialog(H, id, d, { save, onDone, step: 1 }); };
 }
 
-/** Anbinden: Prompt (kopieren oder als Datei), Antwort einsetzen (Text oder Datei), probe-Check, übernehmen */
+/** Anbinden: Prompt (Code im Prompt oder als Datei), Antwort einsetzen (Text oder Datei), probe-Check, übernehmen */
 function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
   const { esc, dialog, toast, withBusy } = H; let res = null, html2 = '';
-  const base = d.app?.html || '', p = () => bridgePrompt(base, { fach: d.meta?.fach || '', jg: d.meta?.jg || '', extra: $('#bgX', dl.el)?.value || d.conv?.extra || '' });
-  const dl = dialog(`${ic('link')} „${esc(d.title || 'HTML-Seite')}“ an probe anbinden`, `<div class="fr-steps"><button type="button" class="fr-step" data-st="1"><b>1</b> Prompt</button><button type="button" class="fr-step" data-st="2"><b>2</b> Antwort einsetzen</button></div>
-    <div data-pg="1"><p class="help">Der Prompt enthält die komplette Seite. Füge ihn in deiner KI ein (oder lade ihn dort als Datei hoch, wenn er zu lang ist) und warte auf die Antwort.</p>
-      <label class="f">Hinweise für die KI <span class="help">(optional)</span><textarea id="bgX" rows="2" placeholder="z. B. Fortschritt = gelöste Quizfragen">${esc(d.conv?.extra || '')}</textarea></label>
-      <div class="btns"><button class="btn" id="bgF">${ic('download')} Prompt als Datei</button><button class="btn pri" id="bgC">${ic('copy')} Prompt kopieren</button></div></div>
-    <div data-pg="2" hidden><p class="help">Füge die komplette Antwort der KI ein – Änderungsblöcke oder die ganze Datei – oder lade ihre Datei.</p>
+  const S = slimHtml(d.app?.html || ''), auto = S.html.length <= SMALL ? 'prompt' : 'datei', fname = base(d) + '.html';
+  let mode = d.conv?.mode || auto;
+  const p = () => bridgePrompt(S.html, { fach: d.meta?.fach || '', jg: d.meta?.jg || '', extra: $('#bgX', dl.el)?.value || d.conv?.extra || '', mode, name: fname });
+  const dl = dialog(`${ic('link')} „${esc(d.title || 'HTML-Seite')}“ an probe anbinden`, `<div class="fr-steps"><button type="button" class="fr-step" data-st="1"><b>1</b> Prompt für die KI</button><button type="button" class="fr-step" data-st="2"><b>2</b> Antwort einsetzen</button></div>
+    <div data-pg="1"><p class="help" style="margin-top:0">Die KI baut in die Seite nur das „Sprechen“ mit probe ein: Stand melden, Stand wiederherstellen, Fortschritt in Prozent. Aussehen, Texte und Aufgaben bleiben, wie sie sind.</p>
+      <fieldset class="prefs fr-mode"><legend>Wie kommt die Seite zur KI?</legend>
+        <label class="pref"><input type="radio" name="bgM" value="prompt"${mode === 'prompt' ? ' checked' : ''}><span><b>Im Prompt${auto === 'prompt' ? ' <span class="chip good" style="display:inline-block;margin-left:6px;font-weight:600">empfohlen</span>' : ''}</b><small>Ein Schritt: Prompt kopieren, in der KI einfügen, abschicken. Gut für kleine Seiten – große Prompts nehmen manche KIs nicht an.</small></span></label>
+        <label class="pref"><input type="radio" name="bgM" value="datei"${mode === 'datei' ? ' checked' : ''}><span><b>Als Datei${auto === 'datei' ? ' <span class="chip good" style="display:inline-block;margin-left:6px;font-weight:600">empfohlen</span>' : ''}</b><small>Der Prompt enthält nur das Protokoll von probe und bleibt kurz. Die Seite lädst du als Datei „${esc(fname)}“ in der KI mit hoch.</small></span></label>
+      </fieldset>
+      <p class="help" id="bgSize"></p>
+      <label class="f">Hinweise für die KI (optional)<textarea id="bgX" rows="2" placeholder="z. B. Fortschritt = gelöste Quizfragen; die Lösungen nicht verändern">${esc(d.conv?.extra || '')}</textarea></label>
+      <ol class="help fr-how" id="bgHow"></ol>
+      <div class="btns"><button class="btn" id="bgF" title="Den Prompt als Textdatei speichern – zum Hochladen in der KI">${ic('download')} Prompt als Datei</button><button class="btn" id="bgD">${ic('download')} Seite für die KI</button><span class="sp"></span><button class="btn pri" id="bgC">${ic('copy')} Prompt kopieren</button></div></div>
+    <div data-pg="2" hidden><p class="help" style="margin-top:0">Füge die komplette Antwort der KI ein – Änderungsblöcke oder die ganze Datei – oder lade ihre Datei. probe prüft danach, ob die Seite richtig mit probe spricht.</p>
       <textarea id="bgIn" rows="9" spellcheck="false" style="width:100%;font:12px/1.4 ui-monospace,monospace" placeholder="<<<<<<< SUCHEN …"></textarea>
       <div class="btns" style="justify-content:flex-start"><label class="btn" style="cursor:pointer">${ic('upload')} Datei der KI laden<input type="file" id="bgFile" accept=".html,.htm,.txt,.md" hidden></label><button class="btn" id="bgChk">${ic('check')} Prüfen</button></div>
       <div id="bgRes"></div>
@@ -256,22 +306,34 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
       <div class="btns"><button class="btn ghost danger" id="bgDrop" title="Die offene Umwandlung verwerfen – die Seite bleibt unverändert">Umwandlung verwerfen</button><span class="sp"></span><button class="btn" id="bgFix" hidden>${ic('copy')} Korrektur-Prompt kopieren</button><button class="btn pri" id="go" disabled>Übernehmen</button></div></div>`, { wide: true });
   const E = q => $(q, dl.el);
   const go = n => { dl.el.querySelectorAll('[data-pg]').forEach(x => x.hidden = +x.dataset.pg !== n); dl.el.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', +x.dataset.st === n)); };
-  go(step);
-  const started = async () => { if (d.conv?.kind === 'app') { d.conv.extra = E('#bgX').value; return; } d.conv = { kind: 'app', at: Date.now(), extra: E('#bgX').value }; d.meta = { ...(d.meta || {}), conv: 'app' };
+  const how = () => {
+    E('#bgSize').innerHTML = `Seite für die KI: ${kb(S.html.length)}${S.n ? ` – ${S.n} eingebettete Bibliothek${S.n === 1 ? '' : 'en'} bzw. Bild${S.n === 1 ? '' : 'er'} (${kb(S.saved)}) lässt probe dabei weg und setzt sie danach wieder ein` : ''}.`;
+    E('#bgHow').innerHTML = (mode === 'prompt' ? ['„Prompt kopieren“ tippen.', 'In deiner KI einfügen und abschicken.', 'Wenn die KI fertig ist: ihre Antwort kopieren und hier bei Schritt 2 einsetzen.']
+      : ['„Seite für die KI“ tippen – die Datei wird gespeichert.', '„Prompt kopieren“ (oder „Prompt als Datei“) tippen.', 'In deiner KI den Prompt einfügen und die Datei hochladen, dann abschicken.', 'Wenn die KI fertig ist: ihre Antwort hier bei Schritt 2 einsetzen.']).map(t => `<li>${t}</li>`).join('');
+    E('#bgD').hidden = mode !== 'datei';
+  };
+  how(); go(step);
+  dl.el.addEventListener('change', ev => { if (ev.target.name === 'bgM') { mode = ev.target.value; how(); } });
+  const started = async () => { const x = E('#bgX').value;
+    if (d.conv?.kind === 'app') { d.conv.extra = x; d.conv.mode = mode; } else { d.conv = { kind: 'app', at: Date.now(), extra: x, mode }; d.meta = { ...(d.meta || {}), conv: 'app' }; }
     try { await save(id, d); onDone?.(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
   dl.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => go(+b.dataset.st));
+  E('#bgD').onclick = () => saveBlob(new Blob([S.html], { type: 'text/html;charset=utf-8' }), fname);
   E('#bgC').onclick = async () => { const t = p(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
-    await started(); if (ok) { toast('Prompt kopiert – in deiner KI einfügen und abschicken. Danach hier die Antwort einsetzen.', 6000); go(2); } else { saveTxt(t, fname(d, 'Prompt-Anbindung-')); toast('Kopieren ging nicht – der Prompt wurde als Datei gespeichert.', 6000); go(2); } };
-  E('#bgF').onclick = async () => { saveTxt(p(), fname(d, 'Prompt-Anbindung-')); await started(); toast('Prompt gespeichert – lade die Datei in deiner KI hoch.', 6000); go(2); };
+    await started(); if (!ok) saveTxt(t, 'Prompt-Anbindung-' + base(d) + '.txt');
+    toast(ok ? (mode === 'datei' ? 'Prompt kopiert – in deiner KI einfügen und die Seite als Datei mit hochladen. Danach hier die Antwort einsetzen.' : 'Prompt kopiert – in deiner KI einfügen und abschicken. Danach hier die Antwort einsetzen.') : 'Kopieren ging nicht – der Prompt wurde als Datei gespeichert.', 7000); go(2); };
+  E('#bgF').onclick = async () => { saveTxt(p(), 'Prompt-Anbindung-' + base(d) + '.txt'); await started(); toast(`Prompt gespeichert – lade ihn in deiner KI hoch${mode === 'datei' ? ', zusammen mit der Seite' : ''}.`, 6000); go(2); };
   E('#bgFile').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; E('#bgIn').value = await f.text(); ev.target.value = ''; check(); };
   E('#bgChk').onclick = () => check();
   const filt = (errs, h) => { const M = new Set(readManifest(h).errors); return errs.filter(e => !M.has(e) && !/Steckbrief|Demo-Lernpfad|„events“|„pruefung“/.test(e)); };
   async function check() {
     const t = E('#bgIn').value; E('#err').textContent = ''; E('#go').disabled = true; E('#bgFix').hidden = true; res = null;
     if (!t.trim()) { E('#bgRes').innerHTML = ''; return; }
-    const a = readAppAnswer(t, base);
+    const a = readAppAnswer(t, S.html);
     if (a.errors.length) { E('#bgRes').innerHTML = `<div class="fr-bad">${a.errors.map(esc).join('<br>')}</div>`; res = { errors: a.errors, warnings: [] }; E('#bgFix').hidden = false; return; }
-    html2 = a.html;
+    const F = fatHtml(a.html, S.parts); html2 = F.html;
+    if (F.missing.length) { res = { errors: [`Die KI hat ausgelassene Teile entfernt oder verändert (Platzhalter ${F.missing.map(n => PH(n)).join(', ')}). Sie müssen unverändert stehen bleiben.`], warnings: [] };
+      E('#bgRes').innerHTML = `<div class="fr-bad">${esc(res.errors[0])}</div>`; E('#bgFix').hidden = false; return; }
     const r = await withBusy('probe prüft die Seite …', () => checkApp(html2, { timeout: 6000 }));
     res = { errors: filt(r.errors, html2), warnings: r.warnings.filter(w => !/Steckbrief|„theme“|Demo/.test(w)) };
     const s = scanHtml(html2);
@@ -280,12 +342,12 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
     E('#go').disabled = !!res.errors.length; E('#bgFix').hidden = !res.errors.length && !res.warnings.length;
   }
   E('#bgFix').onclick = async () => { if (!res) return;
-    const t = `probe hat deine angebundene Seite geprüft. Korrigiere GENAU diese Punkte und ändere sonst nichts:\n${[...res.errors.map(e => '- FEHLER: ' + e), ...res.warnings.map(e => '- Hinweis: ' + e)].join('\n')}\nBeziehe dich auf die Seite aus meiner ersten Nachricht und gib ALLE Änderungsblöcke noch einmal aus (gleiches Antwortformat wie dort).`;
-    try { await navigator.clipboard.writeText(t); toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); } catch (e) { saveTxt(t, fname(d, 'Korrektur-')); } };
+    const t = `probe hat deine angebundene Seite geprüft. Korrigiere GENAU diese Punkte und ändere sonst nichts:\n${[...res.errors.map(e => '- FEHLER: ' + e), ...res.warnings.map(e => '- Hinweis: ' + e)].join('\n')}\nBeziehe dich auf die Seite aus meiner ersten Nachricht (nicht auf eine geänderte Fassung) und gib ALLE Änderungsblöcke noch einmal aus – gleiches Antwortformat wie dort, ausgelassene Teile (${PH(1)} …) unverändert lassen.`;
+    try { await navigator.clipboard.writeText(t); toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); } catch (e) { saveTxt(t, 'Korrektur-' + base(d) + '.txt'); } };
   E('#bgDrop').onclick = async () => { if (!confirm('Die offene Umwandlung verwerfen? Die Seite bleibt, wie sie ist.')) return;
     const nd = { ...d, meta: { ...(d.meta || {}) } }; delete nd.conv; delete nd.meta.conv; try { await save(id, nd); dl.close(); onDone?.(); } catch (er) { E('#err').textContent = er.message; } };
   E('#go').onclick = async () => { if (!html2 || res?.errors?.length) return; E('#go').disabled = true;
-    const nd = { ...d, prev: base, bridged: true, app: { ...d.app, html: html2 }, meta: { ...(d.meta || {}) } }; delete nd.conv; delete nd.meta.conv; nd.fremd = { ...(nd.fremd || {}), size: html2.length, scan: scanHtml(html2) };
-    try { await save(id, nd); dl.close(); toast(`${ic('check')} Angebunden – neue Einheiten melden jetzt Stand und Fortschritt. Laufende Einheiten behalten ihre Fassung.`, 6000); onDone?.(); }
+    const nd = { ...d, prev: d.app?.html || '', bridged: true, app: { ...d.app, html: html2 }, meta: { ...(d.meta || {}) } }; delete nd.conv; delete nd.meta.conv; nd.fremd = { ...(nd.fremd || {}), size: html2.length, scan: scanHtml(html2) };
+    try { await save(id, nd); dl.close(); toast(`${ic('check')} Angebunden – neu gestartete Einheiten melden jetzt Stand und Fortschritt. Laufende Einheiten behalten ihre Fassung.`, 6000); onDone?.(); }
     catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; } };
 }
