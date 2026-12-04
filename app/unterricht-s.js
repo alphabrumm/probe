@@ -574,8 +574,8 @@ function actions(o) {
 /* Lebenszeichen alle 8 s: merkt, wenn die Lehrkraft die Einheit beendet, zuschaut (Hinweis, schneller senden) oder kommentiert */
 let WATCH = false, PF = null, CM = { cupd: null, list: [], key: '' }, MYP = null, STATS = null;
 /** Leiste in der Kopfleiste: eigener Fortschritt, Strich für den Ø der Klasse, goldener Strich für den/die Beste (anonym, ab 3 Personen) */
-function drawP() {
-  const el = $('#sbP'); if (MYP == null) { el.hidden = true; return; } el.hidden = false;
+function drawP(el = $('#sbP')) {
+  if (!el) return; if (MYP == null) { el.hidden = true; return; } el.hidden = false;
   el.querySelector('i').style.width = MYP + '%';
   const [a, b] = el.querySelectorAll('b'); a.hidden = b.hidden = !STATS;
   if (STATS) { a.style.left = STATS.avg + '%'; b.style.left = STATS.max + '%'; }
@@ -755,11 +755,16 @@ async function openJPad(k, u, doc, I) {
   let comments = []; try { if (e0?.comments_enc) comments = (await K.openExamDoc(k.k, e0.comments_enc)).list || []; J.cupd = e0?.cupd ?? null; } catch (er) { }
   A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🟢 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: J.locked, closeLabel: '‹ Übersicht',
     extra: { comments, ...(J.locked ? { lockText: LOCK_TEXT } : {}), ...(doc.jcode ? { jcode: doc.jcode } : {}), ...(doc.project ? { project: doc.project, projectKey: 'u' + u.id } : {}) },
-    onState: st => { if (J.locked) return; J.last = { id: key, ev: J.ev, files: st.files, run: st.run || J.last?.run || null }; J.dirty = true; putU(J.last).catch(() => { }); clearTimeout(J.t); J.t = setTimeout(sendJ, J.watch ? 1200 : 3000); },
-    onClose: async () => { clearTimeout(J?.pt); await sendJ(); const c = J?.k?.c; J = null; goNext({ c }); } });
+    onState: st => { if (J.locked) return; if (st.progress && typeof st.progress.pct === 'number') { MYP = st.progress.pct; drawP(J.pw); }
+      J.last = { id: key, ev: J.ev, files: st.files, run: st.run || J.last?.run || null, lp: st.progress || J.last?.lp || null }; J.dirty = true; putU(J.last).catch(() => { }); clearTimeout(J.t); J.t = setTimeout(sendJ, J.watch ? 1200 : 3000); },
+    onClose: async () => { clearTimeout(J?.pt); await sendJ(); const c = J?.k?.c; J = null; MYP = null; STATS = null; goNext({ c }); } });
   // Hinweis in der Kopfleiste, solange die Lehrkraft zuschaut
   const bar = A.appBar(); let w = bar?.querySelector('.u-watch');
   if (bar && !w) { w = document.createElement('span'); w.className = 'u-watch'; w.textContent = '👁 Deine Lehrkraft schaut gerade zu'; bar.insertBefore(w, bar.querySelector('[data-close]')); }
+  // Fortschritt im Lernpfad (meldet JPad, sobald das Projekt einen Lernpfad hat): Leiste wie bei Lernpfaden, mit Ø und Bestem der Klasse
+  let pw = bar?.querySelector('.sb-p');
+  if (bar && !pw) { pw = document.createElement('span'); pw.className = 'sb-p'; pw.hidden = true; pw.innerHTML = '<span class="u-pbar"><i></i><b class="avg" hidden></b><b class="best" hidden></b></span><span class="sb-pt"></span>'; bar.insertBefore(pw, w || bar.querySelector('[data-close]')); }
+  J.pw = pw; STATS = u.stats || null; MYP = typeof saved?.lp?.pct === 'number' ? saved.lp.pct : null; drawP(pw);
   const badge = () => { if (w) { w.hidden = !J?.watch && !J?.locked; w.textContent = J?.locked ? '✎ Deine Lehrkraft bearbeitet deinen Code' : '👁 Deine Lehrkraft schaut gerade zu'; } };
   badge();
   if (e0) applyEdit(e0).then(badge);
@@ -769,6 +774,7 @@ async function openJPad(k, u, doc, I) {
       const r = await api('ut_poll', { token: k.token, have: [u.id] });
       J.watch = !!r.watch;
       const uu = r.units.find(x => x.id === u.id);
+      if (uu) { STATS = uu.stats || null; drawP(J.pw); }
       if (!uu) { await A.flushApp(800); const j = J; J = null; endedDialog(j, doc, I); return; } // Server nimmt nichts mehr an; der letzte Stand liegt im Gerät
       await applyEdit(uu.edit); badge(); if (uu.anns) annShow(k, uu.anns);
     } catch (er) { if (er.status === 401) { alert(er.message); return; } }
@@ -878,7 +884,8 @@ async function sendJ(ack) {
   if (!J || (!J.dirty && ack == null) || J.sending) return; J.sending = true; clearTimeout(J.t);
   const L = J.last || { files: [] }, lines = (L.files || []).reduce((a, f) => a + (f.text ? f.text.split('\n').length : 0), 0);
   try {
-    const data_enc = await K.seal(J.pub, { files: L.files, run: L.run, sum: { files: (L.files || []).length, lines }, at: Date.now() });
+    const lp = L.lp && typeof L.lp.pct === 'number' ? { pct: L.lp.pct, solved: L.lp.solved || 0, total: L.lp.total || 0, mins: L.lp.mins || 0, st: Array.isArray(L.lp.st) ? L.lp.st : [] } : {};
+    const data_enc = await K.seal(J.pub, { files: L.files, run: L.run, sum: { files: (L.files || []).length, lines, ...lp }, at: Date.now() });
     await api('ut_save', { token: J.k.token, unit: J.u.id, data_enc, ...(J.last?.files ? { mine_enc: await mineEnc(J.k, J.last) } : {}), ...(ack != null ? { ack } : {}) }); J.dirty = false;
   } catch (er) { if (er.offline) J.t = setTimeout(() => sendJ(ack), 15000); }
   finally { if (J) J.sending = false; }

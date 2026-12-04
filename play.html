@@ -115,6 +115,10 @@
   .u-pbar > b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; transition: left .4s; }
   .u-pbar > b.avg { background: #e2e8f0; } .u-pbar > b.best { background: #fbbf24; }
   .sb-pt b { color: #fbbf24; font-weight: 600; } .sb-pt i { font-style: normal; opacity: .8; }
+  /* Fortschritt über JPad (helle Kopfleiste der App) */
+  .pfapp-bar .sb-p { font-weight: 600; } .pfapp-bar .u-pbar { background: rgba(15, 23, 42, .14); } .pfapp-bar .u-pbar > b.avg { background: #475569; }
+  .pfapp-bar .sb-pt b { color: #b45309; }
+  @media (max-width: 700px) { .pfapp-bar .sb-p .sb-pt { display: none; } }
   @media (max-width: 900px) { .u-pbar { width: 90px; } .sb-pt .x { display: none; } }
   .sb-st { font-size: 11.5px; white-space: nowrap; } .sb-x { display: inline-flex; gap: 6px; }
   /* QR-Scanner */

@@ -485,12 +485,13 @@ function annList(H, P, u) {
 }
 async function annDialog(H, P, uid) {
   const { api, esc, toast, dialog, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
-  const M = P.prog.get(u.id) || new Map(), R = unitRows(P, u), pctOf = r => { const x = M.get(r.sid); return u.form === 'jpad' ? (x ? 1 : -1) : x ? x.sum?.pct ?? 0 : -1; };
+  const M = P.prog.get(u.id) || new Map(), R = unitRows(P, u), pctOf = r => { const x = M.get(r.sid); return u.form === 'jpad' && typeof x?.sum?.pct !== 'number' ? (x ? 1 : -1) : x ? x.sum?.pct ?? 0 : -1; };
+  const lpPct = r => u.form !== 'jpad' || typeof M.get(r.sid)?.sum?.pct === 'number';
   const sel = new Set(); let srt = { k: 'name', d: 1 };
   const rows = () => [...R].sort((a, b) => (srt.k === 'pct' ? pctOf(a) - pctOf(b) : `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de')) * srt.d || `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de'));
   const th = (k, l) => `<th class="u-sort${srt.k === k ? ' on' : ''}" data-asort="${k}" role="button" tabindex="0">${l}<i class="u-arr" aria-hidden="true">${srt.k === k ? (srt.d > 0 ? '▲' : '▼') : '↕'}</i></th>`;
   const tab = () => `<table class="t u-tab"><tr><th></th>${th('name', 'Name')}${th('pct', 'Fortschritt')}</tr>${rows().map(r => { const p = pctOf(r);
-    return `<tr><td><input type="checkbox" data-asid="${esc(r.sid)}"${sel.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.v + ' ' + r.n)}"></td><td>${esc(r.n)}, ${esc(r.v)}</td><td>${p < 0 ? '<span class="help">noch nicht begonnen</span>' : u.form === 'jpad' ? 'begonnen' : p + ' %'}</td></tr>`; }).join('')}</table>`;
+    return `<tr><td><input type="checkbox" data-asid="${esc(r.sid)}"${sel.has(r.sid) ? ' checked' : ''} aria-label="${esc(r.v + ' ' + r.n)}"></td><td>${esc(r.n)}, ${esc(r.v)}</td><td>${p < 0 ? '<span class="help">noch nicht begonnen</span>' : lpPct(r) ? p + ' %' : 'begonnen'}</td></tr>`; }).join('')}</table>`;
   const d = dialog(`📣 Ansage – ${esc(u.title || 'Einheit')}`, `<label>Ansage<textarea id="at" rows="3" maxlength="1000" placeholder="z. B. In Station 2 muss es 5 kg heißen."></textarea></label>
     <div class="stack" style="gap:4px;margin:10px 0"><label class="pref"><input type="radio" name="aw" value="all" checked><span>An alle Schüler:innen</span></label><label class="pref"><input type="radio" name="aw" value="some"><span>Nur an einzelne</span></label></div>
     <div id="asome" hidden><div class="btns" style="justify-content:flex-start"><button class="btn sm" data-aall="1">alle anhaken</button><button class="btn sm" data-aall="0">keine</button><span class="help" id="an"></span></div><div class="scroll-x" id="atab" style="max-height:320px;overflow:auto"></div></div>
@@ -736,10 +737,12 @@ function jpadTable(H, P, u, frozen) {
   const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid));
   const act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, runs = [...M.values()].filter(x => x.run).length;
   const tm = t => t ? new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
-  return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben Code geschrieben · ${runs} haben ihr Programm ausgeführt</p>
-    <div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${frozen ? '' : '<th>zuletzt</th>'}<th>Code</th><th>letzter Lauf</th><th></th></tr>
-    ${R.map(r => { const x = M.get(r.sid), seen = P.dev.get(r.sid)?.seen, out = x?.run ? String(x.run.output || '').trim().split('\n').slice(-6).join('\n') : '';
-      return `<tr><td>${nameCell(esc, r)}</td>${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : 'nicht gekoppelt'}</td>`}
+  const A = agg(P, u), hasLp = !!A; // Fortschritt im Lernpfad des Projekts (meldet JPad, sobald es einen gibt)
+  return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben Code geschrieben · ${runs} haben ihr Programm ausgeführt${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} %` : ''}</p>
+    <div class="scroll-x"><table class="t u-tab"><tr><th>Name</th>${frozen ? '' : '<th>zuletzt</th>'}${hasLp ? '<th>Fortschritt</th>' : ''}<th>Code</th><th>letzter Lauf</th><th></th></tr>
+    ${R.map(r => { const x = M.get(r.sid), seen = P.dev.get(r.sid)?.seen, out = x?.run ? String(x.run.output || '').trim().split('\n').slice(-6).join('\n') : '', s = typeof x?.sum?.pct === 'number' ? x.sum : null;
+      return `<tr${s ? rowCls(A, s.pct) : ''}><td>${nameCell(esc, r)}</td>${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : 'nicht gekoppelt'}</td>`}
+        ${hasLp ? `<td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : '<span class="help">nicht begonnen</span>'}</td>` : ''}
         <td>${x?.sum ? `${x.sum.files} Datei${x.sum.files === 1 ? '' : 'en'} · ${x.sum.lines} Zeilen` : '<span class="help">noch nichts geändert</span>'}</td>
         <td>${x?.run ? `<span class="chip ${x.run.error ? 'warn' : 'good'}" title="${esc(out || '(keine Ausgabe)')}">${x.run.error ? '⚠ Fehler' : '▶ lief'}</span> <span class="help">${esc(tm(x.run.at))}</span>` : '<span class="help">–</span>'}</td>
         <td><button class="btn sm" data-uwatch="${u.id}|${esc(r.sid)}" title="Code live ansehen (die Schülerin, der Schüler sieht einen Hinweis)"${x || P.dev.get(r.sid)?.paired ? '' : ' disabled'}>👁 Ansehen</button></td></tr>`; }).join('')}</table></div>`;
@@ -935,7 +938,7 @@ const tdev = (mins, A) => { if (!A || A.n < 2 || A.mins < 1) return ''; const d 
 /** Kennzahlen für die Leiste der Schüler veröffentlichen (nur Zahlen, ohne Personenbezug), wenn sie sich geändert haben */
 async function pubStats(H, P) {
   P.pub = P.pub || {};
-  for (const u of P.units.filter(u => u.status === 'laeuft' && u.form !== 'jpad')) {
+  for (const u of P.units.filter(u => u.status === 'laeuft')) { // JPad: nur mit Lernpfad (sonst kein Fortschritt, agg → null)
     const A = agg(P, u); if (!A) continue; const k = `${A.avg}/${A.max}/${A.n}`; if (P.pub[u.id] === k) continue;
     try { await H.api('ut_stats', { unit: u.id, avg: A.avg, max: A.max, n: A.n }); P.pub[u.id] = k; } catch (er) { }
   }
@@ -987,13 +990,15 @@ function zeitDev(P, U, r) {
 }
 function statHtml(H, P) {
   const { esc } = H, U = P.units.filter(u => !u.sol).slice().reverse();
-  const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
-  const avgOf = r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const jpLp = (u, r) => typeof P.prog.get(u.id)?.get(r.sid)?.sum?.pct === 'number'; // JPad-Einheit, deren Lernpfad Fortschritt meldet
+  const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' && !jpLp(u, r) ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
+  const avgOf = r => { const v = U.filter(u => (u.form !== 'jpad' || jpLp(u, r)) && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const RS = usorted(P.roster, 'stat', (r, k) => k === 'avg' ? avgOf(r) : k.startsWith('u:') ? pctOf(U.find(u => u.id === +k.slice(2)) || {}, r) : null);
   return `<div class="scroll-x"><table class="t u-tab"><tr>${sth('stat', 'name', 'Name')}${U.map(u => `<th class="k-ex u-sort${USORT.stat?.k === 'u:' + u.id ? ' on' : ''}" data-usort="stat|u:${u.id}" role="button" tabindex="0" title="${esc(u.title)} – sortieren">${esc((u.title || '–').slice(0, 14))}${(u.title || '').length > 14 ? '…' : ''}<br><span class="help">${new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</span>${u.status === 'beendet' ? ` <button type="button" class="btn sm ghost danger u-sdel" data-udel="${u.id}" title="Einheit „${esc(u.title || '')}“ löschen – mit allen Bearbeitungsständen" aria-label="Einheit löschen">🗑</button>` : ''}<i class="u-arr" aria-hidden="true">${USORT.stat?.k === 'u:' + u.id ? (USORT.stat.d > 0 ? '▲' : '▼') : '↕'}</i></th>`).join('')}${sth('stat', 'avg', 'Ø')}</tr>
-    ${RS.map(r => { const v = U.filter(u => u.form !== 'jpad' && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0);
+    ${RS.map(r => { const v = U.filter(u => (u.form !== 'jpad' || jpLp(u, r)) && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0);
       return `<tr><td>${nameCell(esc, r)}</td>${U.map(u => { if (!forSid(u, r.sid)) return '<td class="help">–</td>'; const x = P.prog.get(u.id)?.get(r.sid);
         if (u.form !== 'jpad' && x?.sum) { const A = agg(P, u); return `<td class="nowrap${rowCls(A, x.sum.pct) ? ' ' + rowCls(A, x.sum.pct).slice(8, -1) : ''}">${x.sum.pct} %${x.submitted ? ' ✓' : ''}${tdev(x.sum.mins || 0, A)}</td>`; }
+        if (u.form === 'jpad' && jpLp(u, r)) { const A = agg(P, u); return `<td class="nowrap${rowCls(A, x.sum.pct) ? ' ' + rowCls(A, x.sum.pct).slice(8, -1) : ''}">${x.sum.pct} %${x.run ? (x.run.error ? ' <span title="letzter Lauf mit Fehler">⚠</span>' : ' <span title="Programm ausgeführt">▶</span>') : ''}${tdev(x.sum.mins || 0, A)}</td>`; }
         if (u.form === 'jpad') return `<td>${x ? (x.run ? (x.run.error ? '<span title="letzter Lauf mit Fehler">⚠</span>' : '<span title="Programm ausgeführt">▶</span>') : '<span title="Code geschrieben">✎</span>') : '<span class="help">–</span>'}</td>`; return `<td>${x ? `${x.sum?.pct ?? 0} %${x.submitted ? ' ✓' : ''}` : '<span class="help">0 %</span>'}</td>`; }).join('')}<td class="nowrap"><b>${v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) + ' %' : ''}</b>${zeitDev(P, U, r)}</td></tr>`; }).join('')}</table></div>
     <p class="help">Prozent = gelöste Aufgaben des Lernpfads (ohne Aufgaben: angesehene Stationen) · +/− % = Bearbeitungszeit im Vergleich zum Ø der Klasse (+ = länger) · rot/grün = mehr als 20 % hinter bzw. vor dem Ø-Fortschritt · ✓ abgegeben · – nicht für diese Person gestartet${P.units.some(u => u.form === 'jpad') ? ' · JPad: ✎ Code geschrieben, ▶ ausgeführt, ⚠ letzter Lauf mit Fehler' : ''}. Das ist keine Note.</p>`;
 }
