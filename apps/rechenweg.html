@@ -831,6 +831,12 @@ const RW_CSS = `
 .rw-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 8px 0 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-gg.one { grid-template-columns: 1fr; }
+.rw-chip.fo.pinned { position: relative; padding-left: 8px; background: color-mix(in srgb, #fde68a 40%, var(--rcard)); }
+.rw-pinn { position: absolute; left: 50%; top: -11px; transform: translateX(-50%) rotate(18deg); color: #dc2626; display: inline-flex; pointer-events: none; } .rw-pinn .rw-ic { width: 17px; height: 17px; fill: #ef4444; stroke: #7f1d1d; stroke-width: 1.6; }
+.rw-pinpop { animation: rwpinpop calc(.45s * var(--rwsp, 1)) ease-out; } @keyframes rwpinpop { 0% { transform: translateY(-14px) scale(1.12) rotate(-4deg); opacity: .3; } 70% { transform: translateY(2px) rotate(1deg); } 100% { transform: none; opacity: 1; } }
+.rw-heft .rw-chip.fo.pinned { transform: rotate(-1.5deg); } .rw-heft .rw-chip.fo.pinned:nth-of-type(even) { transform: rotate(1.4deg); }
+.rw-ldel { color: var(--rink2); } .rw-ldel .rw-ic { width: 16px; height: 16px; }
+.rw-shint { font-size: 13px; color: var(--rink2); margin: 0 2px 6px; }
 .rw-fv { display: inline-flex; gap: 3px; margin-left: 4px; } .rw-fv span { font: italic 600 12.5px "Times New Roman", Times, serif; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; border: 1.2px dashed var(--rink2); color: var(--rink2); }
 .rw-fv span.g { border: 1.2px solid #0e7490; color: #0e7490; background: color-mix(in srgb, #0e7490 12%, transparent); } .rw-fv span.s { border: 1.2px dashed #b45309; color: #b45309; background: color-mix(in srgb, #b45309 12%, transparent); }
 .rw-chip.fo.fit { border-color: var(--rgood); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rgood) 35%, transparent); }
@@ -1106,7 +1112,7 @@ function openRechenweg(o = {}) {
     return S;
   };
   const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
-  let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh(); if (!Array.isArray(S.gp)) S.gp = []; if (!Array.isArray(S.terms)) S.terms = [];
+  let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh(); if (!Array.isArray(S.gp)) S.gp = []; if (!Array.isArray(S.terms)) S.terms = []; if (!Array.isArray(S.fpins)) S.fpins = [];
   const TM = !!cfg.term;
   const REIHE = /^f/i.test(cfg.reihe || '') ? 'formeln' : /^g/i.test(cfg.reihe || '') ? 'gesucht' : ''; // Rechenweg-Reihenfolge: Formeln zuerst | Gesucht → Formeln → Gegeben // Term-Aufgabe (Rechenweg-Term): oben nichts zu Gegeben/Gesucht/Formeln
   const undo = []; let sel = [], msgT = 0, kb = null, popEl = null;
@@ -1204,6 +1210,8 @@ function openRechenweg(o = {}) {
   const endW = () => { if (dragW) { dragW = null; saveGeo(); } }; el.addEventListener('pointerup', endW); el.addEventListener('pointercancel', endW);
 
   /* ----- Zeichnen ----- */
+  const pinFormeln = () => S.fpins.map(x => { try { return { name: x.name || '', eq: K.parseEq(x.f), pin: x.f }; } catch (e) { return null; } }).filter(Boolean);
+  const allFormeln = () => [...taskFormeln(), ...pinFormeln()];
   const taskFormeln = () => (cfg.formeln || []).map(f => { try { const m = String(f).split('::'); const eq = K.parseEq(m[m.length - 1]); return { name: m.length > 1 ? m[0].trim() : '', eq }; } catch (e) { return null; } }).filter(Boolean);
   /* Größen nach Dimension der Einheit: [Basis, Zeichen, Name, Standardeinheit] */
   const DIMS = [[{ m: 1 }, ['s', 'h', 'l', 'd', 'r'], 'Strecke', 'm'], [{ s: 1 }, ['t', 'T'], 'Zeit', 's'], [{ m: 1, s: -1 }, ['v'], 'Geschwindigkeit', 'm/s'], [{ m: 1, s: -2 }, ['a', 'g'], 'Beschleunigung', 'm/s²'],
@@ -1275,7 +1283,7 @@ function openRechenweg(o = {}) {
   }
   function draw() {
     applySug();
-    const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
+    const A = actLine(), TF = allFormeln(), dec = hasUnitsCtx();
     let h = '';
     const showGG = S.geg.length || S.ges.length || (!readonly && !TM);
     const gegH = `<div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${(S.gp || []).map((g, i) => `<span class="rw-chip geg open" data-gpend="${i}" role="button" title="${g.s ? 'Wert aus der Angabe wählen' : 'Größe wählen'}"><span class="rw-eqn" style="font-size:17px;padding:0">${g.s ? symHtml(g.s) : '<span class="q">?</span>'} = ${g.v !== '' ? K.toHtml(qNode(g), '', { dec: true }) : '<span class="q">?</span>'}</span>${readonly ? '' : `<button class="del" data-gpenddel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>`;
@@ -1284,7 +1292,7 @@ function openRechenweg(o = {}) {
     const gS = new Set(S.geg.map(g => g.s)), sS = new Set(S.ges.map(g => g.s));
     const fvH = f => { if (!S.geg.length && !S.ges.length) return { h: '', fit: false }; const V = [...new Set([...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)])], miss = V.filter(v => !gS.has(v) && !sS.has(v)), want = V.filter(v => sS.has(v));
       return { fit: !FREI && want.length === 1 && !miss.length, h: `<span class="rw-fv">${V.map(v => `<span class="${gS.has(v) ? 'g' : sS.has(v) ? 's' : ''}" title="${esc(v)}: ${gS.has(v) ? 'gegeben' : sS.has(v) ? 'gesucht' : 'noch unbekannt'}">${symHtml(v)}</span>`).join('')}</span>` }; };
-    const foH = !readonly && !TM ? `<div class="rw-sec rw-fo"><div class="rw-lab">${REIHE === 'formeln' ? 'Welche Formeln passen zur Aufgabe?' : 'Formeln'}</div><div class="rw-chips">${TF.map((f, i) => { const fv = fvH(f); return `<button class="rw-chip fo${fv.fit ? ' fit' : ''}" data-tf="${i}" title="${esc(f.name)}${fv.fit ? ' – passt: liefert das Gesuchte aus Gegebenem' : ''}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span>${fv.h}</button>`; }).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic(el.classList.contains('rw-heft') ? 'bookatom' : 'book')} Sammlung</button>`}</div></div>` : '';
+    const foH = !readonly && !TM ? `<div class="rw-sec rw-fo"><div class="rw-lab">${REIHE === 'formeln' ? 'Welche Formeln passen zur Aufgabe?' : 'Formeln'}</div><div class="rw-chips">${TF.map((f, i) => { const fv = fvH(f); return `<span class="rw-chip fo${fv.fit ? ' fit' : ''}${f.pin ? ' pinned' : ''}" data-tf="${i}" role="button" tabindex="0" title="${esc(f.name ? f.name + ' – ' : '')}antippen: als neue Zeile in den Rechenweg${fv.fit ? ' · passt: liefert das Gesuchte aus Gegebenem' : ''}">${f.pin ? `<i class="rw-pinn" aria-hidden="true">${ic('pin')}</i>` : ''}<span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span>${fv.h}${f.pin ? `<button class="del" data-fpdel="${esc(f.pin)}" aria-label="Nicht mehr anpinnen" title="Nicht mehr anpinnen"></button>` : ''}</span>`; }).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic(el.classList.contains('rw-heft') ? 'bookatom' : 'book')} Sammlung</button>`}</div></div>` : '';
     if (REIHE === 'gesucht') h += (showGG ? `<div class="rw-sec rw-gg one">${gesH}</div>` : '') + foH + (showGG ? `<div class="rw-sec rw-gg one">${gegH}</div>` : '');
     else if (REIHE === 'formeln') h += foH + (showGG ? `<div class="rw-sec rw-gg">${gegH}${gesH}</div>` : '');
     else h += (showGG ? `<div class="rw-sec rw-gg">${gegH}${gesH}</div>` : '') + foH;
@@ -1296,7 +1304,7 @@ function openRechenweg(o = {}) {
       const shown = act && draft ? draft : act && calcShow && calcShow.id === L.id ? calcShow.eq : eq, eqh = shown ? K.eqHtml(shown, { dec: dec || undefined }) : '<i>?</i>', stIc = st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : '';
       if (act) { const zi = ZOOMS.indexOf(pref.zoom);
         h += `<div class="rw-line act${manip ? ' manip' : ''}${manip ? ' frei sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
-          <span class="rw-zm">${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
+          ${readonly ? '' : `<button class="rw-zb rw-ldel" data-ldel="${L.id}" title="Zeile löschen" aria-label="Zeile löschen">${ic('trash')}</button>`}<span class="rw-zm">${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
           ${manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}${manip ? '<div class="rw-ltools"></div>' : ''}</div>`; return; }
       h += `<div class="rw-line" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eqh}</div>
         <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
@@ -2426,13 +2434,16 @@ function openRechenweg(o = {}) {
   function openSammlung() {
     const L = K.formelnFuer(cfg.fach, cfg.jg), pins = Array.isArray(pref.pins) ? pref.pins : []; let h = '', grp = '';
     const row = i => { const f = L[i]; let eqh = ''; try { eqh = K.eqHtml(K.parseEq(f.f)); } catch (e) { return ''; } const on = pins.includes(f.f);
-      return `<div class="rw-flr"><button class="rw-fl" data-i="${i}"><span class="rw-eqn">${eqh}</span><span><b>${esc(f.name)}</b><small>${esc(f.gr)}</small></span></button>${readonly ? '' : `<button class="rw-pin" data-pin="${i}" aria-pressed="${on}" title="${on ? 'Nicht mehr anpinnen' : 'Anpinnen – steht dann oben'}" aria-label="${on ? 'Nicht mehr anpinnen' : 'Anpinnen'}">${ic('pin')}</button>`}</div>`; };
-    const P = L.map((f, i) => i).filter(i => pins.includes(L[i].f)); if (P.length) h += `<div class="rw-grp">Angepinnt</div>${P.map(row).join('')}`; // angepinnte Formeln oben
+      return `<div class="rw-flr"><button class="rw-fl" data-i="${i}"><span class="rw-eqn">${eqh}</span><span><b>${esc(f.name)}</b><small>${esc(f.gr)}</small></span></button>${readonly ? '' : `<button class="rw-pin" data-pin="${i}" aria-pressed="${on}" title="${on ? 'Nicht mehr merken' : 'Merken – steht dann oben in der Sammlung'}" aria-label="${on ? 'Nicht mehr merken' : 'Merken'}">${ic('stil')}</button>`}</div>`; };
+    const P = L.map((f, i) => i).filter(i => pins.includes(L[i].f)); h = `<div class="rw-shint">Tippe eine Formel an – sie wird neben die Sammlung gepinnt. Von dort holst du sie mit einem Tipp in den Rechenweg.</div>`;
+    if (P.length) h += `<div class="rw-grp">Gemerkt</div>${P.map(row).join('')}`; // gemerkte Formeln oben
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.fach !== grp) { grp = f.fach; h += `<div class="rw-grp">${esc(grp)}</div>`; } h += row(i); }
     h += `<div class="rw-grp">Konstanten</div><div class="rw-ugrid">${K.KONSTANTEN.map((c, i) => `<button class="rw-b" data-c="${i}">${esc(c[0])} = ${esc(c[1])} ${esc(c[2])}</button>`).join('')}</div>`;
     popup('Formelsammlung', h, e => { const pn = e.target.closest('[data-pin]'); if (pn) { const f = L[+pn.dataset.pin], P2 = new Set(pins); if (P2.has(f.f)) P2.delete(f.f); else P2.add(f.f); pref.pins = [...P2]; savePref(); const sc = popEl?.querySelector('.pb')?.scrollTop || 0; openSammlung(); const pb = popEl?.querySelector('.pb'); if (pb) pb.scrollTop = sc; return; }
       const b = e.target.closest('[data-i]'), c = e.target.closest('[data-c]');
-      if (b) { const f = L[+b.dataset.i]; closePop(); snap(); addLine(K.parseEq(f.f), f.name, 'formel'); ev('formel-gewaehlt'); }
+      if (b) { const f = L[+b.dataset.i]; closePop(); if (S.fpins.some(x => x.f === f.f) || taskFormeln().some(x => K.eqSrc(x.eq) === K.eqSrc(K.parseEq(f.f)))) { say('Diese Formel steht schon oben – tippe sie dort an.'); return; }
+        snap(); S.fpins.push({ f: f.f, name: f.name }); changed(); draw(); say('Angepinnt – tippe die Formel an, um sie als neue Zeile zu übernehmen.', 'ok'); ev('formel-angepinnt');
+        requestAnimationFrame(() => { const n = body.querySelectorAll('.rw-chip.fo.pinned'); n[n.length - 1]?.classList.add('rw-pinpop'); }); }
       else if (c) { const k = K.KONSTANTEN[+c.dataset.c]; closePop(); snap(); const i = S.geg.findIndex(g => g.s === k[0]); const q = { s: k[0], v: k[1], u: k[2] }; if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
   }
   function popup(title, html, onClick) { closePop(); popEl = document.createElement('div'); popEl.className = 'rw-pop'; popEl.innerHTML = `<div class="ph"><span>${esc(title)}</span><button class="rw-hb" data-pclose aria-label="Schließen">${ic('x')}</button></div><div class="pb">${html}</div>`; el.appendChild(popEl); popEl.addEventListener('click', e => { if (e.target.closest('[data-pclose]')) return closePop(); onClick(e); }); }
@@ -2711,7 +2722,9 @@ function openRechenweg(o = {}) {
       let U = []; try { const pu = g.u ? K.parseUnit(g.u) : null; U = pu ? K.unitsLike(pu.f).filter(x => x !== K.unitText(pu.f)) : []; } catch (er) { U = []; }
       const M = [...(canIns ? [{ k: 'ins', h: 'In die Gleichung einsetzen' }] : []), ...U.map(u => ({ k: 'u', u, h: `In ${u} umrechnen` })), { k: 'd', h: g.s.startsWith('Δ') ? 'Delta entfernen' : 'Delta setzen (Δ)' }];
       return dropdown(gg, g.s, M.map(x => esc(x.h)), j => { const x = M[j]; if (!x) return; closePop(); if (x.k === 'ins') ins(); else if (x.k === 'u') convPill(gi, x.u); else { snap(); S.geg[gi] = { ...g, s: g.s.startsWith('Δ') ? g.s.slice(1) : 'Δ' + g.s }; changed(); draw(); } }); }
-    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && kb.tokens.every(x => x.k === 'o' && x.v === '=')) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
+    const fpd = t.closest('[data-fpdel]'); if (fpd && !readonly) { snap(); S.fpins = S.fpins.filter(x => x.f !== fpd.dataset.fpdel); changed(); draw(); return; }
+    const ldel = t.closest('[data-ldel]'); if (ldel && !readonly && !kb) { const i = S.lines.findIndex(x => x.id === ldel.dataset.ldel); if (i < 0) return; snap(); S.lines.splice(i, 1); const nb = S.lines[Math.min(i, S.lines.length - 1)] || null; S.act = nb ? nb.id : null; sel = []; fReset(); loadG(); changed(); draw(); say('Zeile gelöscht – mit ↶ holst du sie zurück.'); ev('zeile-geloescht'); return; }
+    const tf = t.closest('[data-tf]'); if (tf) { const f = allFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && kb.tokens.every(x => x.k === 'o' && x.v === '=')) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
     const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); loadG(); changed(); draw(); return; }
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
