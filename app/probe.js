@@ -717,6 +717,7 @@ async function saveRoster(e, L) {
 const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
 const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
 async function saveDraft(e, d, fertig = false, EA = []) {
+  if (fertig) (await import('./operatoren.js')).pfadiOperatoren(d, e); // Jgst. 5–7: „Pfadi sagt“ mit den Operatoren der Aufgaben oben in der Prüfung
   const data = { id: e.id, draft_enc: await K.seal(S.keys.pub_key, d), titel: (d.title || '').replace(/<[^>]*>/g, '').trim(), ...countTasks(d) };
   if (fertig) {
     const { splitExam } = await import('../vendor/pathfinder/core/pfsplit.js');
