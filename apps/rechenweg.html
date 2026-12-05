@@ -2074,12 +2074,54 @@ function openRechenweg(o = {}) {
   }
   /** (−20)·x → −20x */
   const normNeg = v => { if (v && v.t === '*' && !v.q && v.a[0].t === 'neg' && v.a[0].x.t === 'n') return { t: 'neg', x: K.mul([v.a[0].x, ...v.a.slice(1)]) }; if (v && v.t === '*' && !v.q && v.a[0].t === 'n' && v.a[0].r.p < 0n) return { t: 'neg', x: K.mul([K.N(Number(-v.a[0].r.p) / Number(v.a[0].r.q)), ...v.a.slice(1)]) }; if (v && v.t === 'n' && v.r.p < 0n) return { t: 'neg', x: K.N(Number(-v.r.p) / Number(v.r.q)) }; return v; };
+  /* Gleiche Faktoren zu Potenzen: m·m·m → m³, t·3a·2t → 3·2·a·t² (dann 6at²). Zahlen nach vorn, Variablen alphabetisch.
+     marks: Pfade der zusammengefassten Faktoren (vorher), outs: Pfade der neuen Potenzen (nachher) */
+  const powBase = y => (y.t === 'v' ? { b: y.n, e: 1 } : y.t === '^' && y.b.t === 'v' && y.e.t === 'n' && y.e.r.q === 1n && y.e.r.p > 0n ? { b: y.b.n, e: Number(y.e.r.p) } : null);
+  function powC(x, p, marks, outs) {
+    const sub = (y, i) => powC(y, [...p, i], marks, outs);
+    if (x.t === '*' && !x.q) {
+      const a = x.a.map(sub); if (a.some(y => y.t === 'U' || (y.t === '*' && y.q))) return a.some((y, i) => y !== x.a[i]) ? K.mul(a) : x; // mit Einheiten nicht
+      const G = new Map(); a.forEach((y, i) => { const B = powBase(y); if (!B) return; if (!G.has(B.b)) G.set(B.b, []); G.get(B.b).push(i); });
+      const multi = [...G].filter(([, ix]) => ix.length > 1); if (!multi.length) return a.some((y, i) => y !== x.a[i]) ? K.mul(a) : x;
+      multi.forEach(([, ix]) => ix.forEach(i => marks.push([...p, i])));
+      const nums = a.filter(y => isC(y)), vars = [], rest = [], seen = new Set();
+      a.forEach(y => { if (isC(y)) return; const B = powBase(y); if (!B) { rest.push(y); return; } if (seen.has(B.b)) return; seen.add(B.b); const ix = G.get(B.b), e = ix.reduce((s2, j) => s2 + powBase(a[j]).e, 0); vars.push({ b: B.b, n: e === 1 ? K.V(B.b) : K.pow(K.V(B.b), K.N(e)), hit: ix.length > 1 }); });
+      vars.sort((u, v) => u.b.localeCompare(v.b, 'de'));
+      const L = [...nums, ...vars.map(v => v.n), ...rest];
+      if (L.length === 1) outs.push(p); else vars.forEach((v, i) => { if (v.hit) outs.push([...p, nums.length + i]); });
+      return K.mul(L);
+    }
+    if (x.t === '+') { const a = x.a.map(sub); return a.some((y, i) => y !== x.a[i]) ? K.add(a) : x; }
+    if (x.t === 'neg') { const y = powC(x.x, [...p, 0], marks, outs); return y === x.x ? x : { t: 'neg', x: y }; }
+    if (x.t === '/') { const n = powC(x.n, [...p, 0], marks, outs), d = powC(x.d, [...p, 1], marks, outs); return n === x.n && d === x.d ? x : K.frac(n, d, x.inl); }
+    return x;
+  }
+  function powEq(eq) { const m = [], o = []; const l = powC(eq.l, ['l'], m, o), r = powC(eq.r, ['r'], m, o); return m.length ? { eq: K.EQ(l, r), from: m.map(q => q.join('.')), to: o.map(q => q.join('.')) } : null; }
+  /** Schritt für Schritt: gleiche Faktoren lavendel umrahmt → ziehen sich zur Potenz zusammen (lavendel) → Zahlen ausrechnen (gelb); gespeichert wird nur das Ergebnis */
+  function powFlow(eq0, P, note, k, baseId, st) {
+    const f = foldEq(P.eq), fin = f ? f.eq : P.eq;
+    noFold = true; let L; try { L = addLine(fin, note, k, baseId, st); } finally { noFold = false; } if (!L) return;
+    if (facAnim) facAnim.finish(); ev('potenz-zusammengefasst');
+    const T = [], show = (eq, after) => { calcShow = { id: L.id, eq, paths: [] }; wegOn = true; draw(); after && after(); };
+    const boxes = (keys, z) => { const st0 = body.querySelector('.rw-line.act .rw-stage'), eqn = st0 && st0.querySelector('.rw-eqn'); if (!eqn) return; eqn.classList.add('rw-wegb'); const bb = eqn.getBoundingClientRect();
+      keys.forEach(kk => { const n = nodeEl(st0, kk); if (!n) return; n.classList.add('rw-hlt'); const r = n.getBoundingClientRect(), fb = document.createElement('span'); fb.className = 'rw-pair' + (z ? ' z' : ''); fb.style.cssText = `left:${r.left - bb.left - 5}px;top:${r.top - bb.top - 3}px;width:${r.width + 10}px;height:${r.height + 6}px`; eqn.appendChild(fb); }); };
+    const end = () => { T.forEach(clearTimeout); wegOn = false; calcShow = null; facAnim = null; draw(); };
+    let tm = 0; const at = (ms, fn) => { tm += ms; T.push(setTimeout(() => { if (facAnim && facAnim.weg === L.id) fn(); }, dur(tm))); };
+    facAnim = { timers: T, finish: end, t0: Date.now(), weg: L.id };
+    show(eq0, () => boxes(P.from));
+    at(900, () => show(eq0, () => boxes(P.from, true)));
+    at(650, () => show(P.eq, () => boxes(P.to)));
+    if (f) at(1000, () => show(P.eq, () => { const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); }));
+    at(f ? 1300 : 900, end);
+    return L;
+  }
   function foldEq(eq) { const m = [], like = !FREI; const l = foldC(eq.l, ['l'], m, like), r = foldC(eq.r, ['r'], m, like); return m.length ? { eq: K.EQ(l, r), paths: m.map(q => q.join('.')) } : null; }
   let trace = null; // Umwandlung verfolgen: { steps, i, eq, p, n, u, to } – die Herleitung läuft in der aktiven Zeile
   let calcShow = null, calcT = 0, noFold = false; // { id, eq (vorher), paths }
   function calcEnd() { if (!calcShow) return; clearTimeout(calcT); const id = calcShow.id; calcShow = null; draw();
     body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
   function addLine(eq, note, k, baseId, st) {
+    if ((k === 'frei' || k === 'op') && manip && !noFold && !FREI) { const P = powEq(eq); if (P) return powFlow(eq, P, note, k, baseId, st); }
     if ((k === 'frei' || k === 'op') && manip && !noFold) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; noFold = true; try { addLine(f.eq, note, k, baseId, st); } finally { noFold = false; } const L1 = S.lines[S.lines.length - 1];
       if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, dur(1300)); } return; } }
     const A0 = actLine(), e0 = A0 && eqOf(A0), mv = lastMove; lastMove = null; let g1 = []; try { g1 = remapG(e0, groups, eq, mv); } catch (er) { g1 = []; }
