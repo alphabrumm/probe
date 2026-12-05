@@ -419,8 +419,10 @@ function relate(A, B, o = {}) {
 const EQ = (l, r) => ({ l, r });
 const other = s => (s === 'l' ? 'r' : 'l');
 /** Operation auf beiden Seiten (noch nicht vereinfacht). op: '+', '-', '*', ':', 'sq', 'sqrt' */
+/** x : t – steht x schon als Bruch da, kommt t in den Nenner (a/b : t = a/(b·t)); so sieht man gleich, was sich weghebt */
+const divInto = (x, t) => (x.t === '/' && !x.inl ? frac(clone(x.n), mul([clone(x.d), clone(t)])) : x.t === 'neg' && x.x.t === '/' && !x.x.inl ? neg(frac(clone(x.x.n), mul([clone(x.x.d), clone(t)]))) : frac(x, clone(t)));
 function applyOp(eq, op, t, vorne) { // vorne: Faktor davor schreiben (2·a statt a·2)
-  const f = x => (op === '+' ? add([x, clone(t)]) : op === '-' ? add([x, neg(clone(t))]) : op === '*' ? (vorne ? mul([clone(t), x]) : mul([x, clone(t)])) : op === ':' ? frac(x, clone(t)) : op === 'sq' ? pow(x, N(2)) : sqrt(x));
+  const f = x => (op === '+' ? add([x, clone(t)]) : op === '-' ? add([x, neg(clone(t))]) : op === '*' ? (vorne ? mul([clone(t), x]) : mul([x, clone(t)])) : op === ':' ? divInto(x, t) : op === 'sq' ? pow(x, N(2)) : sqrt(x));
   return EQ(f(eq.l), f(eq.r));
 }
 const opNote = (op, t) => (op === 'sq' ? '| ²' : op === 'sqrt' ? '| √' : '| ' + ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + toText(t, true));
