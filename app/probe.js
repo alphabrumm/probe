@@ -717,7 +717,7 @@ async function saveRoster(e, L) {
 const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
 const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
 async function saveDraft(e, d, fertig = false, EA = []) {
-  if (fertig) (await import('./operatoren.js')).pfadiOperatoren(d, e); // Jgst. 5–7: „Pfadi sagt“ mit den Operatoren der Aufgaben oben in der Prüfung
+  if (fertig) (await import('./operatoren.js')).pfadiOperatoren(d, e); // Jgst. 5–10: „Pfadi sagt“ mit den Operatoren der Aufgaben oben in der Prüfung
   const data = { id: e.id, draft_enc: await K.seal(S.keys.pub_key, d), titel: (d.title || '').replace(/<[^>]*>/g, '').trim(), ...countTasks(d) };
   if (fertig) {
     const { splitExam } = await import('../vendor/pathfinder/core/pfsplit.js');
@@ -749,9 +749,10 @@ async function openEditor(e, doc, ro = false) {
       doc, readOnly: true, examApps: EA, readOnlyLabel: 'Nur ansehen – die Prüfung ist gestartet',
       host: { done: () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); }, doneLabel: 'Schließen', doneTitle: 'Zurück zur Prüfung' },
     });
+    let opsPfadi = null; try { if ((await import('./operatoren.js')).braucht(e)) opsPfadi = { fach: e.fach || '' }; } catch (er) { } // Jgst. 5–10: „Pfadi sagt“ gleich beim Öffnen/Generieren
     fr.contentWindow.probeEdit({
       // Startdialog auch, wenn bisher nur eine leere Prüfung gespeichert ist (z. B. Dialog abgebrochen)
-      doc: doc || undefined, startDialog: !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA,
+      doc: doc || undefined, opsPfadi, startDialog: !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA,
       host: {
         saved: d => { pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); },
         done: async d => {

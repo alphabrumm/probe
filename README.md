@@ -448,15 +448,16 @@ liefert er die Antworten gar nicht aus. Auswertung je Frage (Mittelwert, Verteil
 Reihenfolge), Druck. Teilnehmende: `u.html?u=<Code>` (Player von PathFinder); auf dem Gerät bleibt nach dem Abschicken nur der
 Vermerk „schon teilgenommen“ (IndexedDB, ohne Inhalt) bei anonymen Umfragen.
 
-## Operatoren in Prüfungen der Jahrgangsstufen 5–7 („Pfadi sagt“)
+## Operatoren in Prüfungen der Jahrgangsstufen 5–10 („Pfadi sagt“)
 
-Beim **Fertigstellen** einer Prüfung für einen Kurs der Jgst. 5, 6 oder 7 (Zahl am Anfang des Kursnamens) setzt probe oben in den
+Schon **beim Öffnen und direkt nach dem Generieren** einer Prüfung für einen Kurs der Jgst. 5–10 (Zahl am Anfang des Kursnamens,
+nicht Oberstufe) setzt PathFinder (probe gibt `opsPfadi` mit) oben in den
 ersten Teil einen Baustein „Figur sagt“ mit Pfadi: „So sind die Arbeitsaufträge gemeint“ und je ein kurzer Satz zu jedem Operator,
 der in den Aufgaben vorkommt (Nenne, Beschreibe, Begründe, Berechne, Ordne zu, Gib an …), in der Reihenfolge des ersten Auftretens.
 Katalog, Erkennung und Fach-Varianten (z. B. „Berechne“ in Mathematik ohne Einheit) stehen in PathFinder `core/pfops.js` –
 derselbe Katalog, mit dem PathFinder Operatoren in Aufgabentexten für Schüler fett hervorhebt; den Baustein baut `app/operatoren.js`.
 - Erkannt werden die Du-Form und „… Sie“ (groß), trennbare Verben nur mit ihrem Teil im selben Satz („Ordne … zu“, „Gib … an“).
-- Beim erneuten Fertigstellen passt probe den Baustein an die Aufgaben an. Hat die Lehrkraft den Text geändert, bleibt er stehen;
+- Beim Fertigstellen gleicht probe den Baustein noch einmal mit den Aufgaben ab (`pfadiOps` aus PathFinder `core/pfops.js`). Hat die Lehrkraft den Text geändert, bleibt er stehen;
   hat sie den Baustein gelöscht, kommt er nicht wieder (`doc.pfadiOps = 'aus'`).
 - Der Baustein ist ein normaler Info-Baustein: er geht unverändert in die Schülerfassung und zählt nicht in die Bewertung.
 
