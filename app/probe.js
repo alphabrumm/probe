@@ -703,17 +703,20 @@ async function saveDraft(e, d, fertig = false, EA = []) {
 }
 /** PathFinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
 async function openEditor(e, doc, ro = false) {
-  let EA = []; try { EA = await (await import('./papps.js')).examApps(helpers()); } catch (er) { } // Apps mit Prüfungsmodus für App-Aufgaben
+  if (document.querySelector('.editor')) return; // schon offen – ein zweiter Tipp (z. B. während PathFinder lädt) öffnet keinen zweiten Editor
+  // Apps mit Prüfungsmodus für App-Aufgaben: parallel zum Laden von PathFinder holen, nicht vorher (sonst wirkt der erste Tipp wie tot)
+  const eaP = import('./papps.js').then(m => m.examApps(helpers())).catch(() => []);
   const wrap = document.createElement('div'); wrap.className = 'editor';
   // Vorgaben für den KI-Dialog in PathFinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
   const q = new URLSearchParams({ fach: e.fach, klasse: e.klasse, kopf: `${e.fach} · ${e.klasse} · ${e.art}` }); if (e.dauer) q.set('min', e.dauer);
-  wrap.innerHTML = `<iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`;
+  wrap.innerHTML = `<div class="editor-wait">PathFinder wird geladen …</div><iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`; // Hinweis scheint durch, bis PathFinder gezeichnet hat
   document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
   const fr = $('iframe', wrap);
   let timer = null, pending = null, saving = Promise.resolve();
   const flush = () => { clearTimeout(timer); timer = null; if (!pending) return saving; const d = pending; pending = null; saving = saving.then(() => saveDraft(e, d)).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   const close = () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); viewExam(e.id); };
-  const start = () => {
+  const start = async () => {
+    const EA = await eaP;
     if (ro) return fr.contentWindow.probeEdit({
       doc, readOnly: true, examApps: EA, readOnlyLabel: 'Nur ansehen – die Prüfung ist gestartet',
       host: { done: () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); }, doneLabel: 'Schließen', doneTitle: 'Zurück zur Prüfung' },

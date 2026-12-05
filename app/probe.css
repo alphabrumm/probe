@@ -119,7 +119,8 @@ table.t td.act { text-align: right; white-space: nowrap; }
 
 /* PathFinder im Vollbild */
 .editor { position: fixed; inset: 0; z-index: 70; background: var(--bg); }
-.editor iframe { width: 100%; height: 100%; border: 0; display: block; }
+.editor iframe { width: 100%; height: 100%; border: 0; display: block; position: relative; }
+.editor-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); font-weight: 700; }
 .busy { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(10, 14, 30, .25); font-weight: 700; }
 .busy span { background: var(--surface); padding: 14px 20px; border-radius: 12px; box-shadow: var(--shadow); }
 
