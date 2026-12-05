@@ -1,5 +1,5 @@
 /* Operatoren für Prüfungen der Jahrgangsstufen 5–7: „Pfadi sagt“-Baustein oben in der Prüfung.
-   Beim Fertigstellen sucht probe, welche Operatoren („Berechne“, „Begründe“ …) in den Aufgaben vorkommen,
+   Beim Fertigstellen sucht probe, welche Operatoren („Berechne“, „Begründe“ …) in den Aufgaben vorkommen (Katalog: PathFinder core/pfops.js),
    und erklärt genau diese in je einem kurzen Satz. Die Lehrkraft kann den Baustein in PathFinder ändern oder löschen:
    gelöscht bleibt gelöscht (doc.pfadiOps = 'aus'), von Hand geänderter Text bleibt stehen; sonst passt probe ihn beim
    nächsten Fertigstellen an die Aufgaben an. */
@@ -7,44 +7,7 @@
 // Pfadi „Aha!“ – dieselbe Figur wie in PathFinder (core/pathfinder.js, FIGURES.pfadiAha)
 const PFADI = PFADI_SRC();
 
-/** [Anzeige, Erkennung (klein geschrieben, ohne HTML), Erklärung, { Fach-Stichwort: eigene Erklärung }] */
-const OPS = [
-  ['Nenne', /\bnenne\b/, 'Zähle auf, ohne zu erklären – Stichworte reichen.'],
-  ['Gib an', /\bgib\b[^.!?]*\ban\b/, 'Schreib das Gesuchte kurz hin, ohne Begründung.'],
-  ['Beschreibe', /\bbeschreibe\b/, 'Sag genau und geordnet in eigenen Worten, was du siehst oder was passiert – noch ohne zu erklären, warum.',
-    { physik: 'Sag genau in eigenen Worten, was du siehst oder beobachtest – noch ohne zu erklären, warum.', chemie: 'Sag genau in eigenen Worten, was du siehst oder beobachtest – noch ohne zu erklären, warum.' }],
-  ['Erkläre', /\berkläre\b/, 'Mach verständlich, wie oder warum etwas so ist – mit Regeln, Gesetzen oder Ursachen.'],
-  ['Erläutere', /\berläutere\b/, 'Erkläre ausführlich und mit einem Beispiel.'],
-  ['Begründe', /\bbegründe\b/, 'Schreib, warum etwas so ist oder stimmt – mit „weil …“.'],
-  ['Vergleiche', /\bvergleiche\b/, 'Stell Gemeinsamkeiten und Unterschiede gegenüber.'],
-  ['Berechne', /\bberechne\b/, 'Rechne mit einem Rechenweg, den man nachvollziehen kann, und schreib das Ergebnis mit Einheit.',
-    { mathe: 'Rechne mit einem Rechenweg, den man nachvollziehen kann, und schreib das Ergebnis deutlich hin.' }],
-  ['Bestimme', /\bbestimme\b/, 'Finde das Ergebnis auf einem Weg deiner Wahl (rechnen, ablesen, zeichnen) und schreib den Weg auf.'],
-  ['Ermittle', /\bermittle\b/, 'Finde das Ergebnis auf einem Weg deiner Wahl und schreib den Weg auf.'],
-  ['Löse', /\blöse\b/, 'Finde die Lösung und schreib den Lösungsweg auf.'],
-  ['Schätze', /\bschätze\b/, 'Gib einen ungefähren Wert an, ohne genau zu rechnen.'],
-  ['Überprüfe', /\b(über)?prüfe\b/, 'Schau nach, ob etwas stimmt, und schreib auf, wie du das herausgefunden hast.'],
-  ['Zeichne', /\bzeichne\b/, 'Zeichne sauber und genau, gerade Linien mit Lineal oder Geodreieck.'],
-  ['Skizziere', /\bskizziere\b/, 'Zeichne nur das Wichtigste, vereinfacht und übersichtlich.'],
-  ['Konstruiere', /\bkonstruiere\b/, 'Zeichne ganz genau mit Zirkel und Geodreieck, Schritt für Schritt.'],
-  ['Beschrifte', /\bbeschrifte\b/, 'Schreib die passenden Fachbegriffe an die Teile der Abbildung.'],
-  ['Ordne zu', /\bordne\b[^.!?]*\bzu\b/, 'Bring zusammen, was zusammengehört.'],
-  ['Ergänze', /\bergänze\b|\bvervollständige\b/, 'Füll die Lücken oder fehlenden Teile passend aus.'],
-  ['Stelle dar', /\bstelle?\b[^.!?]*\bdar\b/, 'Zeig einen Zusammenhang geordnet, z. B. als Text, Tabelle, Skizze oder Diagramm.'],
-  ['Werte aus', /\bwerte\b[^.!?]*\baus\b/, 'Lies aus Messwerten, Tabelle oder Diagramm heraus, was sie zeigen, und fasse es zusammen.'],
-  ['Fasse zusammen', /\bfasse?\b[^.!?]*\bzusammen\b/, 'Gib das Wichtigste kurz und in eigenen Worten wieder.'],
-  ['Arbeite heraus', /\barbeite\b[^.!?]*\bheraus\b/, 'Such im Material die passenden Aussagen und gib sie in eigenen Worten wieder.'],
-  ['Ordne ein', /\bordne\b[^.!?]*\bein\b/, 'Zeig, wohin etwas gehört, z. B. in eine Zeit oder einen größeren Zusammenhang.'],
-  ['Belege', /\bbelege\b/, 'Zeig mit einer Textstelle (Zeile) oder einem Beispiel, dass deine Aussage stimmt.'],
-  ['Untersuche', /\buntersuche\b/, 'Schau genau nach, worauf die Aufgabe dich hinweist, und schreib auf, was du findest.'],
-  ['Deute', /\bdeute\b|\binterpretiere\b/, 'Erkläre, was etwas bedeutet.'],
-  ['Beurteile', /\bbeurteile\b/, 'Prüfe eine Aussage und sag mit Gründen, ob sie stimmt.'],
-  ['Bewerte', /\bbewerte\b/, 'Sag deine eigene Meinung und begründe sie.'],
-  ['Nimm Stellung', /\bnimm\b[^.!?]*\bstellung\b/, 'Sag deine Meinung und begründe sie.'],
-  ['Formuliere', /\bformuliere\b/, 'Schreib es in eigenen Worten als ganzen Satz.'],
-  ['Übersetze', /\bübersetze\b/, 'Gib den Text genau und in gutem Deutsch wieder.'],
-  ['Markiere', /\bmarkiere\b|\bunterstreiche\b/, 'Heb die passenden Stellen deutlich hervor.'],
-];
+import { findOps } from '../vendor/pathfinder/core/pfops.js'; // ein Katalog mit PathFinder (dort: Operatoren in Aufgaben fett)
 
 /** Jahrgangsstufe aus dem Kursnamen („6b“ → 6), sonst 0 */
 export const jgstOf = klasse => +(String(klasse || '').match(/^\s*(\d{1,2})/)?.[1] || 0);
@@ -53,29 +16,15 @@ export const braucht = e => !e?.oberstufe && [5, 6, 7].includes(jgstOf(e?.klasse
 const plain = h => String(h || '').replace(/data:[^"'\s)]+/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, ' ');
 const istOps = b => b?.auto === 'operatoren';
 
-/** Text der Aufgaben (ohne den Pfadi-Baustein selbst, ohne ausgeblendete Bausteine) */
+/** Text der Aufgaben (ohne den Pfadi-Baustein selbst, ohne ausgeblendete Bausteine) – jedes Textfeld als eigene Zeile */
 function aufgabenText(doc) {
-  const out = [];
-  for (const s of doc.stations || []) for (const b of s.blocks || []) {
-    if (b.hide || istOps(b) || (b.type === 'info' && b.kind === 'figur')) continue;
-    out.push(plain(JSON.stringify({ ...b, img: undefined, src: undefined })).replace(/\\n|\\"/g, ' '));
-  }
-  return out.join(' \n ').toLowerCase();
+  const out = [], walk = v => { if (typeof v === 'string') { if (!/^(data:|https?:|blob:)/.test(v)) out.push(plain(v)); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!/^(id|img|src|type|kind|k|ka|kb|app)$/.test(k)) walk(x); };
+  for (const s of doc.stations || []) for (const b of s.blocks || []) if (!b.hide && !istOps(b) && !(b.type === 'info' && b.kind === 'figur')) walk(b);
+  return out.join('\n');
 }
 
-// \b kennt in JavaScript keine Umlaute („übersetze“) – Wortgrenzen deshalb über Buchstaben-Klassen (Imperativ Singular: Aufgaben duzen in 5–7)
-const B = '(?:(?<=[\\p{L}\\d])(?![\\p{L}\\d])|(?<![\\p{L}\\d])(?=[\\p{L}\\d]))';
-const RX = OPS.map(o => new RegExp(o[1].source.replaceAll('\\b', B), 'u'));
-
-/** Operatoren in der Reihenfolge ihres ersten Auftretens */
-export function gefunden(doc, fach = '') {
-  const t = aufgabenText(doc), f = String(fach).toLowerCase();
-  return OPS.map(([name, , txt, fx], i) => {
-    const m = RX[i].exec(t); if (!m) return null;
-    const eigen = fx && Object.entries(fx).find(([k]) => f.includes(k) || (k === 'mathe' && f.includes('mathematik')));
-    return { name, txt: eigen ? eigen[1] : txt, at: m.index };
-  }).filter(Boolean).sort((a, b) => a.at - b.at);
-}
+/** Operatoren in der Reihenfolge ihres ersten Auftretens (Erkennung und Erklärungen: vendor/pathfinder/core/pfops.js) */
+export const gefunden = (doc, fach = '') => findOps(aufgabenText(doc), fach);
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const html = L => `<p><b>So sind die Arbeitsaufträge gemeint:</b></p><ul>${L.map(o => `<li><b>${esc(o.name)}:</b> ${esc(o.txt)}</li>`).join('')}</ul>`;

@@ -453,8 +453,9 @@ Vermerk „schon teilgenommen“ (IndexedDB, ohne Inhalt) bei anonymen Umfragen.
 Beim **Fertigstellen** einer Prüfung für einen Kurs der Jgst. 5, 6 oder 7 (Zahl am Anfang des Kursnamens) setzt probe oben in den
 ersten Teil einen Baustein „Figur sagt“ mit Pfadi: „So sind die Arbeitsaufträge gemeint“ und je ein kurzer Satz zu jedem Operator,
 der in den Aufgaben vorkommt (Nenne, Beschreibe, Begründe, Berechne, Ordne zu, Gib an …), in der Reihenfolge des ersten Auftretens.
-Katalog, Erkennung und Fach-Varianten (z. B. „Berechne“ in Mathematik ohne Einheit) stehen in `app/operatoren.js`.
-- Erkannt werden die Imperative im Singular (Aufgaben duzen), trennbare Verben auch getrennt („Ordne … zu“, „Gib … an“).
+Katalog, Erkennung und Fach-Varianten (z. B. „Berechne“ in Mathematik ohne Einheit) stehen in PathFinder `core/pfops.js` –
+derselbe Katalog, mit dem PathFinder Operatoren in Aufgabentexten für Schüler fett hervorhebt; den Baustein baut `app/operatoren.js`.
+- Erkannt werden die Du-Form und „… Sie“ (groß), trennbare Verben nur mit ihrem Teil im selben Satz („Ordne … zu“, „Gib … an“).
 - Beim erneuten Fertigstellen passt probe den Baustein an die Aufgaben an. Hat die Lehrkraft den Text geändert, bleibt er stehen;
   hat sie den Baustein gelöscht, kommt er nicht wieder (`doc.pfadiOps = 'aus'`).
 - Der Baustein ist ein normaler Info-Baustein: er geht unverändert in die Schülerfassung und zählt nicht in die Bewertung.
