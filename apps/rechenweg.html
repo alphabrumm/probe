@@ -793,6 +793,7 @@ const P = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
   split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  waage: '<path d="M12 3.5v16.5M8 20h8M4.5 7h15"/><circle cx="12" cy="3.5" r="1.1" fill="currentColor" stroke="none"/><path d="M4.5 7 2 13m2.5-6L7 13M19.5 7 17 13m2.5-6L22 13"/><path d="M1.8 13h5.4a2.7 2.2 0 0 1-5.4 0zM16.8 13h5.4a2.7 2.2 0 0 1-5.4 0z"/>',
   bookatom: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><circle cx="12.3" cy="8.6" r="1" fill="currentColor" stroke="none"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(60 12.3 8.6)"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(-60 12.3 8.6)"/>',
   stil: '<path d="M12 3l2.2 5.3L20 9l-4.3 3.8L17 19l-5-3-5 3 1.3-6.2L4 9l5.8-.7z"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
@@ -831,6 +832,8 @@ const RW_CSS = `
 .rw-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 8px 0 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-gg.one { grid-template-columns: 1fr; }
+.rw .rw-b.cancel { position: relative; margin-left: 12px; background: color-mix(in srgb, #f43f5e 13%, var(--rcard)); border-color: color-mix(in srgb, #f43f5e 38%, var(--rline)); color: color-mix(in srgb, #be123c 70%, var(--rink)); }
+.rw .rw-b.cancel::before { content: ''; position: absolute; left: -9px; top: 18%; bottom: 18%; width: 1.5px; border-radius: 1px; background: var(--rline); pointer-events: none; }
 .rw-chip.fo.pinned { position: relative; padding-left: 8px; background: color-mix(in srgb, #fde68a 40%, var(--rcard)); }
 .rw-pinn { position: absolute; left: 50%; top: -11px; transform: translateX(-50%) rotate(18deg); color: #dc2626; display: inline-flex; pointer-events: none; } .rw-pinn .rw-ic { width: 17px; height: 17px; fill: #ef4444; stroke: #7f1d1d; stroke-width: 1.6; }
 .rw-pinpop { animation: rwpinpop calc(.45s * var(--rwsp, 1)) ease-out; } @keyframes rwpinpop { 0% { transform: translateY(-14px) scale(1.12) rotate(-4deg); opacity: .3; } 70% { transform: translateY(2px) rotate(1deg); } 100% { transform: none; opacity: 1; } }
@@ -1645,19 +1648,19 @@ function openRechenweg(o = {}) {
     const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
     if (trace) { // Umwandlung verfolgen: Schritt für Schritt bis zur Zieleinheit
       const T = trace, last = T.i >= T.steps.length - 1, note = T.steps[T.i].note;
-      h = `<button class="rw-b pri" data-a="trnext">${last ? `${ic('check')} Fertig – in ${esc(T.to)}` : 'Nächster Schritt'}</button><button class="rw-b" data-a="trx">${ic('x')} Abbrechen</button>`
+      h = `<button class="rw-b pri" data-a="trnext">${last ? `${ic('check')} Fertig – in ${esc(T.to)}` : 'Nächster Schritt'}</button><button class="rw-b cancel" data-a="trx">Abbrechen</button>`
         + `<span class="rw-hint"><span class="rw-trstep">Schritt ${T.i} von ${T.steps.length - 1}</span>${note ? ` · ${esc(note)}` : ''}</span>`;
     } else if (manip && eq && factorM) { // Ausklammern: Faktor koppeln, dann OK
       h += `<span class="rw-hint">Kopple die Teile, die du ausklammern willst (Kugel auf Kugel) – eine einzelne Kugel tippst du an.</span>`;
-      h += `<button class="rw-b good" data-a="factok"${factorM.picked.size ? '' : ' disabled'}>${ic('check')} OK</button><button class="rw-b" data-a="factx">${ic('x')} Abbrechen</button>`;
+      h += `<button class="rw-b good" data-a="factok"${factorM.picked.size ? '' : ' disabled'}>${ic('check')} OK</button><button class="rw-b cancel" data-a="factx">Abbrechen</button>`;
     } else if (manip && eq) {
       const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
       h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
-        if (!draft && !chip && !usel.length) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':', sq: 'x²', sqrt: '√' }[fop]}</b>${fop === 'sq' || fop === 'sqrt' ? '' : ' …'}</button>`;
+        if (!draft && !chip && !usel.length) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">${ic('waage')} Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':', sq: 'x²', sqrt: '√' }[fop]}</b>${fop === 'sq' || fop === 'sqrt' ? '' : ' …'}</button>`;
         if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
-        h += `<button class="rw-b" data-a="fx">${ic('x')} Abbrechen</button>`;
+        h += `<button class="rw-b cancel" data-a="fx">Abbrechen</button>`;
         h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh eine Kugel an die Stelle, wo sie hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
       } else if (sel.length) {
         const T = selTarget(eq), x = T && T.target, many = sel.length > 1 || openG >= 0;
