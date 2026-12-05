@@ -653,7 +653,7 @@ async function openLp(o) {
     ...(data.prog ? { progress: data.prog } : {}), host });
   liveCheck(o);
 }
-/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard links, doc.appSide = 'rechts'), bis „Erledigt“ */
+/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard links, doc.appSide = 'rechts'; ⇄ tauscht für dieses Gerät), bis „Erledigt“ */
 function sideApps(PP, d, D, push, mode) {
   const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
   const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } if (D.appOpen) { delete D.appOpen; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */ x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
@@ -670,12 +670,12 @@ function sideApps(PP, d, D, push, mode) {
       onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, // erst nach „load“ (sonst überschreibt der Stand die Vorlage)
       onState: (state, summary) => { D.apps = { ...(D.apps || {}), [x.id]: { state, summary } }; push(); },
       onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
-    const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right });
+    const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right, swapKey: 'probe-app-seite' });
     panel.querySelector('.u-sidedone').onclick = close;
   };
   return Object.assign(ah, { task: open, lpApps: null });
 }
-/** Lernpfad + App: links die App, rechts der Lernpfad; Ereignisse der App lösen App-Aufgaben */
+/** Lernpfad + App: App links (bzw. rechts, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
   const { u, mode } = o, PP = await import('../vendor/pathfinder/core/pfpapp.js'), html = (o.u?.form || o.p?.form) === 'html';
   const data = clone(mode === 'copy' ? o.p.data || {} : o.data) || {};
@@ -690,7 +690,7 @@ async function openPapp(o) {
       push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
   if (html && mode === 'live' && !data.t0) { data.t0 = Date.now(); push(clone(data)); } // Lehrkraft sieht „geöffnet“, auch wenn die Seite nichts meldet
   if (doc.lernpfad) {
-    const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App' });
+    const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App', appRight: doc.lernpfad.appSide === 'rechts', swapKey: 'probe-app-seite' });
     ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };

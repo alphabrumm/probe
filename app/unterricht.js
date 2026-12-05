@@ -432,7 +432,7 @@ function authorApp(H, id, mat, ki = false) {
 async function fixApp(H, appId, d) {
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId && x.html) || (d.apps?.[appId]?.html ? { id: appId, name: d.apps[appId].name, m: d.apps[appId].m, html: d.apps[appId].html } : null);
   if (!a) { H.toast('Die App zu diesem Lernpfad gibt es nicht mehr.', 5000); return null; }
-  const lp = JSON.parse(JSON.stringify(d)); delete lp.apps; delete lp.appSide;
+  const lp = JSON.parse(JSON.stringify(d)); delete lp.apps; // appSide bleibt: die Seite der dauerhaft eingeblendeten App
   lp.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; }));
   return PA.material(a, lp);
 }
@@ -1013,14 +1013,14 @@ async function viewUnit(H, P, uid) {
   const papp = u.form === 'papp', lp = papp ? d.lernpfad : d;
   if (!lp) { if (papp) return FR.preview(H, { title: u.title, app: d.app }); return; }
   const label = `Vorlage der Klasse ${P.c?.name || ''}`.trim(), w = document.createElement('div'); w.className = papp ? 'papp-author' : 'editor';
-  w.innerHTML = papp ? `<div class="pa-bar"><b>${ic('eye')} ${esc(u.title || 'Vorlage')}</b><span class="help">links die App, rechts der Lernpfad mit allen Lösungen – nur ansehen</span><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
+  w.innerHTML = papp ? `<div class="pa-bar"><b>${ic('eye')} ${esc(u.title || 'Vorlage')}</b><span class="help">App und Lernpfad mit allen Lösungen – nur ansehen</span><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
       <div class="pa-split"><div class="pa-app" id="paApp"></div><div class="pa-lp"><iframe src="editor.html" title="Vorlage ansehen"></iframe></div></div>`
     : '<iframe src="editor.html" title="Vorlage ansehen"></iframe>';
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let app = null, sp = null;
   if (papp) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'), SP = await import('./split.js');
     app = PP.mountApp($('#paApp', w), { html: d.app?.html || '', onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } }, onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } } });
-    sp = SP.makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: d.app?.m?.name || 'App' }); window.pappTask = t => { sp.show('app'); app.task(t); }; }
+    sp = SP.makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: d.app?.m?.name || 'App', appRight: lp.appSide === 'rechts' }); window.pappTask = t => { sp.show('app'); app.task(t); }; }
   const prevHtml = window.probeAppHtml; window.probeAppHtml = async id => d.apps?.[id]?.html || (prevHtml ? await prevHtml(id) : ''); // App-Aufgaben: die mitgelieferte App der Einheit
   const close = () => { removeEventListener('hashchange', close); removeEventListener('message', onMsg); app?.destroy(); sp?.destroy(); if (papp) window.pappTask = null; window.probeAppHtml = prevHtml; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); };
   addEventListener('hashchange', close); w.addEventListener('click', ev => { if (ev.target.closest('[data-x]')) close(); });
