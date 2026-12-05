@@ -89,6 +89,18 @@ export async function viewLive(e, helpers) {
     setHtml('#fokAlert', A.length ? `<div class="fok-banner" role="alert"><h2>⚠ ${A.length === 1 ? 'Jemand hat' : A.length + ' Personen haben'} die Prüfung verlassen</h2>${A.map(p => `<div class="fok-row"><b>${esc(p.v)} ${esc(p.n)}</b><span class="chip bad">${+p.fokus}× verlassen</span><button class="btn sm" data-fack="${p.id}">gesehen</button></div>`).join('')}</div>` : '');
     return new Set(A.map(p => p.id));
   };
+  // Nachteilsausgleich aus der Namensliste des Kurses: Zuschlag automatisch (aufgerundet, anteilig bei Verlängerung für alle)
+  const KM = await import('./klassen.js'), NA = await KM.ntaOf(X, e.class_id), naAuto = new Map(), naNk = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
+  const naOf = (p, M) => { if (!NA.n) return null; const r = M && p.m ? e.roster[p.m.idx] : null; return NA.find(r || p) || (r ? null : NA.L.find(x => naNk(x) === naNk(p))?.nta || null); };
+  const naSync = (P, M) => {
+    if (!NA.n || !e.dauer || e.status !== 'offen') return;
+    for (const p of P) {
+      const nta = naOf({ ...p, m: M?.byPerson.get(p.id) }, M); if (!nta?.z || p.status === 'abgegeben') continue;
+      const soll = KM.ntaMin(e.dauer, nta.z) + KM.ntaMin(e.verlaengert || 0, nta.z), ist = +p.zuschlag || 0;
+      // nie unter den Nachteilsausgleich; nach unten nur, wenn probe den Wert selbst gesetzt hat (Verlängerung zurückgenommen)
+      if (ist < soll || (ist > soll && naAuto.get(p.id) === ist)) { naAuto.set(p.id, soll); p.zuschlag = soll; X.api('exam_zuschlag', { id: e.id, pid: p.id, minutes: soll }).catch(() => naAuto.delete(p.id)); }
+    }
+  };
   let lastP = null; // Knöpfe nur neu zeichnen, wenn sie sich ändern – sonst verschwindet der Knopf alle 4 s unter dem Finger
   const setHtml = (sel, h) => { const n = $(sel); if (n && n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } };
   const draw = async () => {
@@ -97,6 +109,7 @@ export async function viewLive(e, helpers) {
     if (!['offen', 'geschlossen'].includes(e.status)) { stopLive(); X.viewExam(e.id); return; }
     const P = await Promise.all(r.participants.map(decrypt)); lastP = P;
     const M = e.roster?.length ? matchRoster(e.roster, P, tokenFixed(e.roster, P)) : null; // persönlicher QR-Code: sichere Zuordnung
+    naSync(P, M);
     const abg = P.filter(p => p.status === 'abgegeben').length, soll = e.erwartet || e.roster?.length || 0;
     $('#state').innerHTML = e.status === 'offen' ? '🟢 Prüfung läuft' : '⏸ Geschlossen – keine Abgaben';
     skew = now - Date.now() / 1000; clock();
@@ -111,12 +124,12 @@ export async function viewLive(e, helpers) {
     const since = p => { const j = +p.joined; if (!j || +p.imported) return '–'; const bis = p.status === 'abgegeben' ? (+p.saved || +p.last_seen || now) : now, m = Math.max(0, Math.floor((bis - j) / 60)), spaet = e.opened && j - e.opened >= 120 ? Math.round((j - e.opened) / 60) : 0; // Nachzügler: wie viel später beigetreten
       return (p.status === 'abgegeben' ? `${m} min` : `seit ${m} min`) + (spaet ? ` <span class="chip warn" title="${spaet} min nach dem Start beigetreten">+${spaet} min später</span>` : ''); };
     if (!document.activeElement?.closest?.('#tab select')) setHtml('#tab', `<tr><th>Name</th><th>Status</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
-      + rows.map(p => `<tr${FA.has(p.id) ? ' class="fok-alarm"' : ''}><td><b>${esc(p.n)}</b>, ${esc(p.v)}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
+      + rows.map(p => `<tr${FA.has(p.id) ? ' class="fok-alarm"' : ''}><td><b>${esc(p.n)}</b>, ${esc(p.v)}${KM.ntaChips(esc, naOf(p, M))}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
         <td>${p.status === 'abgegeben' ? `<span class="chip good">✓ abgegeben${+p.imported ? ' (Datei)' : ''}</span>` : now - p.last_seen > 75 ? `<span class="chip bad">offline ${ago(p.last_seen)}</span>` : '<span class="chip">arbeitet</span>'}</td>
         <td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
-        <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[0, 5, 10, 15, 20, 30, 45].map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
+        <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[...new Set([0, 5, 10, 15, 20, 30, 45, +p.zuschlag || 0])].sort((a, b) => a - b).map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
         <td class="act"><button class="btn sm ghost" data-del="${p.id}" title="Anmeldung entfernen (z. B. doppelt)">✕</button></td></tr>`).join('')
-      + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}</td><td><span class="chip">fehlt</span></td><td colspan="5"></td></tr>`).join('') : '')
+      + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}${KM.ntaChips(esc, NA.find(r))}</td><td><span class="chip">fehlt</span></td><td colspan="5"></td></tr>`).join('') : '')
       + (!rows.length && !M ? '<tr><td colspan="7" class="help">Noch niemand angemeldet.</td></tr>' : ''));
     const bm = $('#bm'); if (bm) bm.querySelector('.cnt').textContent = `${P.length}${soll ? ' / ' + soll : ''} angemeldet · ${abg} abgegeben`;
   };
@@ -171,7 +184,7 @@ export async function viewLive(e, helpers) {
       try { setExam(await X.api('exam_auto', { id: e.id, on })); X.toast(on ? 'Automatische Abgabe ist an' : 'Automatische Abgabe ist aus'); } catch (er) { ev.target.checked = !on; X.toast('⚠ ' + esc(er.message)); }
       return;
     }
-    const s = ev.target.closest('[data-zu]'); if (s) { await X.api('exam_zuschlag', { id: e.id, pid: +s.dataset.zu, minutes: +s.value }); X.toast('Zuschlag gespeichert'); } };
+    const s = ev.target.closest('[data-zu]'); if (s) { naAuto.delete(+s.dataset.zu); await X.api('exam_zuschlag', { id: e.id, pid: +s.dataset.zu, minutes: +s.value }); X.toast('Zuschlag gespeichert'); } };
   liveRedraw = draw;
   await draw();
   liveTimer = setInterval(draw, 4000);

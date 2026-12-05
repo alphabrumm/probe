@@ -68,8 +68,32 @@ export async function saveMarks(H, D, op) {
 
 /** Namensliste übernehmen: gleiche Namen behalten ihre Kennung */
 export function keepSids(old = [], L = []) {
-  const m = new Map(old.map(r => [nkey(r), r.sid]));
-  return L.map(r => ({ n: r.n, v: r.v, sid: m.get(nkey(r)) || r.sid || newSid() }));
+  const m = new Map(old.map(r => [nkey(r), r]));
+  return L.map(r => { const o = m.get(nkey(r)), nta = ntaClean(r.nta || o?.nta); return { n: r.n, v: r.v, sid: o?.sid || r.sid || newSid(), ...(nta ? { nta } : {}) }; });
+}
+
+/* ---------- Nachteilsausgleich (je Kind in der Namensliste des Kurses, mit ihr verschlüsselt) ----------
+   nta = { z: Zeitzuschlag in % (5er-Schritte), seh: Sehbehinderung, notiz: Maßnahmen (keine Diagnosen) } – fehlt, wenn nichts eingetragen ist */
+export const NTA_Z = Array.from({ length: 11 }, (_, i) => i * 5); // 0 … 50 %
+export function ntaClean(x) {
+  if (!x) return null; const z = Math.max(0, Math.min(100, Math.round((+x.z || 0) / 5) * 5)), seh = !!x.seh, notiz = String(x.notiz || '').trim().slice(0, 500);
+  return z || seh || notiz ? { z, ...(seh ? { seh } : {}), ...(notiz ? { notiz } : {}) } : null;
+}
+/** Zuschlag in Minuten, immer auf volle Minuten aufgerundet (45 min + 25 % = 57 min) */
+export const ntaMin = (min, z) => min > 0 && z > 0 ? Math.ceil(min * z / 100 - 1e-9) : 0;
+/** Kurzanzeige als Chips (Titel: Notiz) */
+export function ntaChips(esc, nta, min = 0) {
+  if (!nta) return ''; const t = esc(['Nachteilsausgleich', nta.notiz].filter(Boolean).join(': '));
+  return (nta.z ? ` <span class="chip nta" title="${t}">NA +${nta.z} %${min ? ` = +${ntaMin(min, nta.z)} min` : ''}</span>` : '')
+    + (nta.seh ? ` <span class="chip nta" title="${t}">Sehbehinderung</span>` : '')
+    + (!nta.z && !nta.seh ? ` <span class="chip nta" title="${t}">NA</span>` : '');
+}
+/** Nachteilsausgleich der Kinder eines Kurses: find({ sid, n, v }) → nta | null */
+export async function ntaOf(H, classId) {
+  if (!classId) return { find: () => null, n: 0, L: [] };
+  let R = []; try { R = (await loadClass(H, classId)).roster || []; } catch (er) { }
+  const L = R.filter(r => r.nta), bySid = new Map(L.map(r => [r.sid, r.nta])), byKey = new Map(L.map(r => [nkey(r), r.nta]));
+  return { n: L.length, L, find: r => (r?.sid && bySid.get(r.sid)) || (r && byKey.get(nkey(r))) || null };
 }
 export async function loadClass(H, id) {
   const { S, api, K } = H, r = await api('cl_get', { id });
@@ -130,7 +154,7 @@ function drawClass(H, D) {
     <section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
       ${!roster.length ? '<p class="help">Noch keine Namen – über „Klasse bearbeiten“ eintragen oder die Klassenliste einlesen.</p>'
         : `<div class="scroll-x"><table class="k-tab"><tr><th>Name</th>${G.order.map(o => o.e ? head(o.e) : ihead(o.c)).join('')}${arts.map(a => `<th class="k-man" title="${esc(a)} (eigene Noten)">${esc(MKURZ[a])}</th>`).join('')}<th class="k-avg">Ø groß</th><th class="k-avg">Ø klein</th><th class="k-avg">Gesamt</th></tr>
-        ${roster.map((r, i) => `<tr><td class="k-who" data-i="${i}" title="Noten von ${esc(r.v)} ${esc(r.n)} ansehen und eintragen"><b>${esc(r.n)}</b>, ${esc(r.v)}</td>${G.order.map(o => o.e ? `<td>${val(o.e, cell[i][o.e.id])}</td>` : `<td>${ival(o.c, G.icell[i][o.c.id])}</td>`).join('')}${arts.map(a => `<td class="k-man" data-i="${i}">${man[i].filter(m => m.art === a && !m.c).map(mk).join(' ') || '<span class="help">·</span>'}</td>`).join('')}<td class="k-avg">${fmt(G.avgG(i))}</td><td class="k-avg">${fmt(G.avgK(i))}</td><td class="k-avg"><b>${fmt(G.total(i))}</b></td></tr>`).join('')}
+        ${roster.map((r, i) => `<tr><td class="k-who" data-i="${i}" title="Noten von ${esc(r.v)} ${esc(r.n)} ansehen und eintragen"><b>${esc(r.n)}</b>, ${esc(r.v)}${ntaChips(esc, r.nta)}</td>${G.order.map(o => o.e ? `<td>${val(o.e, cell[i][o.e.id])}</td>` : `<td>${ival(o.c, G.icell[i][o.c.id])}</td>`).join('')}${arts.map(a => `<td class="k-man" data-i="${i}">${man[i].filter(m => m.art === a && !m.c).map(mk).join(' ') || '<span class="help">·</span>'}</td>`).join('')}<td class="k-avg">${fmt(G.avgG(i))}</td><td class="k-avg">${fmt(G.avgK(i))}</td><td class="k-avg"><b>${fmt(G.total(i))}</b></td></tr>`).join('')}
         <tr class="k-foot"><td>Klassen-Ø</td>${G.order.map(o => o.e ? `<td>${o.e.notes ? paren(o.e, fmt(mean(o.e.notes.rows.map(x => x.note).filter(x => x != null)), 1)) : ''}</td>` : `<td>${fmt(mean(G.icell.map(r => markVal(r[o.c.id]?.n, pkt)).filter(x => x != null)), 1)}</td>`).join('')}${arts.map(a => `<td>${fmt(mean(man.flatMap(L => L.filter(m => m.art === a && m.w !== '0').map(m => markVal(m.n, pkt))).filter(x => x != null)), 1)}</td>`).join('')}<td class="k-avg"></td><td class="k-avg"></td><td class="k-avg">${fmt(mean(roster.map((_, i) => G.total(i)).filter(x => x != null)))}</td></tr></table></div>
         <p class="help">Auf einen Namen tippen: alle Noten dieser Person, eigene Noten eintragen oder ändern. ${pkt ? 'Notenpunkte 0–15. ' : skalen.size > 1 ? '⚠ Noten und Notenpunkte gemischt – Durchschnitte nur bedingt sinnvoll. ' : 'Tendenzen zählen ±0,25 (2- = 2,25). '}„–“ nicht teilgenommen · „·“ noch nicht ausgewertet · „?“ ausgewertet, aber die Noten fehlen noch: Auswertung einmal öffnen${pend.length ? ` (${pend.map(e => `<a href="#/p/${e.id}">${esc(KURZ[e.art] || e.art)} ${esc(short(e.datum))}</a>`).join(', ')})` : ''} · * noch nicht alles bewertet · (Note) Übungsprüfung, zählt nicht für den Durchschnitt · <span class="k-mk g">fett</span> groß, <span class="k-mk o">grau</span> zählt nicht${D.drop ? ', <span class="k-mk pp">blau</span> aus PlanPad' : ''}.</p>
         ${extra.length ? `<p class="help">⚠ Nicht in der Namensliste: ${extra.map(x => `${esc(x.row.v)} ${esc(x.row.n)} (${esc(KURZ[x.e.art] || x.e.art)} ${esc(short(x.e.datum))}: ${x.row.note})`).join(', ')} – Name in der Auswertung zuordnen oder in der Klasse ergänzen.</p>` : ''}

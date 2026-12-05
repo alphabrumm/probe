@@ -598,6 +598,11 @@ async function viewExam(id) {
   if (['offen', 'geschlossen'].includes(e.status)) return viewLive(e, H);
   if (['beendet', 'veroeffentlicht'].includes(e.status)) return viewEval(e, H);
   const R = e.roster || [], RCL = (await (await import('./kmodul.js')).otherClasses(helpers(), 0)).filter(c => c.id !== e.class_id);
+  const KM = await import('./klassen.js'), NA = await KM.ntaOf(helpers(), e.class_id);
+  const NAL = (R.length ? R.map(r => ({ ...r, nta: NA.find(r) })).filter(r => r.nta) : NA.L).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  const naCard = NAL.length ? `<section class="card nta-card"><h2>Nachteilsausgleich</h2><table class="t"><tr><th>Name</th><th>Zeitzuschlag</th><th>Sehbehinderung</th><th>Notiz</th></tr>${NAL.map(r => `<tr><td><b>${esc(r.n)}</b>, ${esc(r.v)}</td>
+      <td>${r.nta.z ? `+${r.nta.z} %${e.dauer ? ` = <b>+${KM.ntaMin(e.dauer, r.nta.z)} min</b>` : ''}` : '–'}</td><td>${r.nta.seh ? 'ja' : '–'}</td><td>${esc(r.nta.notiz || '–')}</td></tr>`).join('')}</table>
+      <p class="help">Aus der Namensliste des Kurses (ändern unter <a href="#/k/${e.class_id}">Kurse</a> › Kurs bearbeiten). Den Zeitzuschlag trägt probe beim Start automatisch ein, sobald sich das Kind anmeldet; verlängerst du für alle, bekommt es anteilig mehr (immer auf volle Minuten aufgerundet). Dafür muss die Live-Ansicht der Prüfung geöffnet sein.</p></section>` : '';
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
     <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(fmtDate(e.datum))} · Schuljahr ${esc(e.schuljahr)}</p>
     <div class="grid2"><div class="cards">
@@ -607,9 +612,10 @@ async function viewExam(id) {
         ${e.draft ? `<p class="help">${e.fertig ? 'Übernommen' : 'Zwischengespeichert'} am ${new Date(e.updated * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}.${e.fertig ? '' : ' Im Editor oben rechts auf „✓ Fertig – zurück zu probe“ tippen, dann ist die Prüfung bereit.'}</p>` : ''}
         <div class="btns"><button class="btn pri${e.draft ? '' : ' pulse'}" id="edit">✎ ${e.draft ? 'Prüfung bearbeiten' : 'Prüfungsinhalte bauen'}</button></div></section>
       <section class="card"><h2>Klassenliste${e.class_id ? ` <a class="help" href="#/k/${e.class_id}">aus der Klasse ›</a>` : ''}</h2>
-        ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s => `<li>${esc(s.n)}, ${esc(s.v)}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
+        ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s => `<li>${esc(s.n)}, ${esc(s.v)}${KM.ntaChips(esc, NA.find(s))}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
         <div class="btns" style="margin-top:10px"><button class="btn" id="csv">⤒ Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${RCL.length ? `<select id="rfrom" style="width:auto" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${RCL.map(c => `<option value="${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''} · ${esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}${e.class_id ? '<button class="btn" id="fromcl">⟳ aus der Klasse übernehmen</button>' : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
         <button class="linkbtn" data-tip="klasse">Woher bekomme ich die?</button></section>
+      ${naCard}
     </div><div class="cards">
       <section class="card"><h2>Rahmenbedingungen</h2>
         <table class="t"><tr><td>Klasse</td><td><b>${esc(e.klasse)}</b></td></tr><tr><td>Fach</td><td><b>${esc(e.fach)}</b></td></tr><tr><td>Datum</td><td><b>${esc(fmtDate(e.datum))}</b></td></tr><tr><td>Art</td><td><b>${esc(ARTEN[e.art] || e.art)}</b></td></tr>

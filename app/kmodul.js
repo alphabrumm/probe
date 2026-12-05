@@ -1,7 +1,7 @@
 // probe – Modul „Kurse“ (früher „Klassen“): Kurse der Lehrkraft (Name + Fach + Namensliste), gruppiert nach Namen (8a Physik und 8a Mathe in einer Zeile),
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
-import { keepSids, loadClass } from './klassen.js';
+import { keepSids, loadClass, ntaClean, NTA_Z } from './klassen.js';
 import { ic } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -99,12 +99,13 @@ export async function otherClasses(H, exclude = 0) {
 export const namesToolsHtml = (H, CL) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen übernehmen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button></div>
   <p class="help nm-help">CSV oder Text aus der Schulverwaltung (z. B. ASV) oder aus Moodle. Mehrere Listen nacheinander (Mischklassen): neue Namen kommen dazu – alle oder ausgewählte.</p>`;
 /** Werkzeuge an einen Dialog binden: Namen kommen zu denen im Textfeld (ta) dazu bzw. gehen an add(L) */
-export function namesTools(H, root, { ta, add, have }) {
+export function namesTools(H, root, { ta, add, have, onNta }) {
   const cur = () => ta ? H.parseNames(ta.value) : (have?.() || []);
   const put = L => { if (!L?.length) return; if (ta) { ta.value = [...cur(), ...L].map(r => `${r.n}, ${r.v}`).join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); H.toast(`✓ ${plural(L.length, 'Name', 'Namen')} ergänzt`); } else add(L); };
   const sel = $('.nm-from', root);
   if (sel) sel.onchange = async () => { const id = +sel.value; sel.value = ''; if (!id) return;
-    try { const D = await loadClass(H, id); put(await pickNames(H, D.roster.map(r => ({ n: r.n, v: r.v })), cur(), classLabel(D.c))); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } };
+    try { const D = await loadClass(H, id), L = await pickNames(H, D.roster.map(r => ({ n: r.n, v: r.v })), cur(), classLabel(D.c)); put(L);
+      if (L?.length && onNta) { const m = new Map(D.roster.filter(r => r.nta).map(r => [nkey(r), r.nta])); L.forEach(r => m.has(nkey(r)) && onNta(r, m.get(nkey(r)))); } } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } };
   $('.nm-csv', root).onclick = () => H.pickFile('.csv,.txt,text/csv,text/plain', async f => put(await pickNames(H, H.parseNames(await f.text()), cur(), f.name)));
 }
 
@@ -122,10 +123,30 @@ export async function classForm(H, D, preset = {}) {
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
     ${field('Schüler:innen', `<textarea id="cl" rows="8" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.')}
     ${namesToolsHtml(H, CL)}
+    <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
+      <p class="help">Nur Maßnahmen, keine Diagnosen. Wird mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p></div>
     ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
-  namesTools(H, d.el, { ta: $('#cl', d.el) });
+  // Nachteilsausgleich: nur die betroffenen Kinder als Zeilen (Name aus der Liste im Textfeld)
+  const NT = (D?.roster || preset.roster || []).filter(r => r.nta).map(r => ({ k: nkey(r), ...r.nta }));
+  const ntaNames = () => parseNames($('#cl', d.el).value);
+  const ntaDraw = () => {
+    const L = ntaNames(), lab = new Map(L.map(r => [nkey(r), `${r.n}, ${r.v}`]));
+    $('#nta', d.el).innerHTML = NT.length ? `<table class="t nta-t"><tr><th>Name</th><th>Zeitzuschlag</th><th>Sehbehinderung</th><th>Notiz</th><th></th></tr>${NT.map((x, i) => `<tr data-r="${i}">
+      <td><select data-f="k" aria-label="Kind"><option value="">– Kind wählen –</option>${L.filter(r => nkey(r) === x.k || !NT.some(y => y.k === nkey(r))).map(r => `<option value="${esc(nkey(r))}"${nkey(r) === x.k ? ' selected' : ''}>${esc(r.n)}, ${esc(r.v)}</option>`).join('')}${x.k && !lab.has(x.k) ? `<option value="${esc(x.k)}" selected>(nicht mehr in der Liste)</option>` : ''}</select></td>
+      <td><select data-f="z" aria-label="Zeitzuschlag">${NTA_Z.map(z => `<option value="${z}"${+x.z === z ? ' selected' : ''}>${z ? '+' + z + ' %' : '–'}</option>`).join('')}</select></td>
+      <td><label class="ck"><input type="checkbox" data-f="seh"${x.seh ? ' checked' : ''}>ja</label></td>
+      <td><input type="text" data-f="notiz" value="${esc(x.notiz || '')}" maxlength="500" placeholder="Keine Diagnosen – nur Maßnahmen, z. B. größere Schrift, Einzelplatz"></td>
+      <td class="act"><button class="btn sm ghost" type="button" data-x title="Zeile entfernen">✕</button></td></tr>`).join('')}</table>` : '<p class="help">Kein Kind mit Nachteilsausgleich.</p>';
+  };
+  $('#nta', d.el).addEventListener('change', ev => { const t = ev.target, x = NT[+t.closest('[data-r]')?.dataset.r]; if (!x) return; const f = t.dataset.f; x[f] = f === 'seh' ? t.checked : f === 'z' ? +t.value : t.value; if (f === 'k') ntaDraw(); });
+  $('#nta', d.el).addEventListener('input', ev => { const t = ev.target; if (t.dataset.f === 'notiz') NT[+t.closest('[data-r]').dataset.r].notiz = t.value; });
+  $('#nta', d.el).addEventListener('click', ev => { const b = ev.target.closest('[data-x]'); if (b) { NT.splice(+b.closest('[data-r]').dataset.r, 1); ntaDraw(); } });
+  $('#ntaAdd', d.el).onclick = () => { if (!ntaNames().length) { H.toast('Trage zuerst die Namen ein.'); return; } NT.push({ k: '', z: 0 }); ntaDraw(); };
+  $('#cl', d.el).addEventListener('input', () => { clearTimeout(ntaDraw.t); ntaDraw.t = setTimeout(ntaDraw, 400); });
+  ntaDraw();
+  namesTools(H, d.el, { ta: $('#cl', d.el), onNta: (r, nta) => { if (!NT.some(y => y.k === nkey(r))) { NT.push({ k: nkey(r), ...nta }); ntaDraw(); } } });
   $('#ob', d.el).onchange = e => { $('#obh', d.el).hidden = !e.target.checked; };
   if (preset.from && !names) { const s = $('.nm-from', d.el); if (s && [...s.options].some(o => +o.value === +preset.from)) setTimeout(() => { s.value = String(preset.from); s.dispatchEvent(new Event('change')); }, 150); } // „＋ Fach“: Namen der Klasse anbieten
   if (c?.link_enc) courseLink(H, c).then(u => { if (u && !$('#lk', d.el).value) $('#lk', d.el).value = u; }).catch(() => { });
@@ -135,7 +156,8 @@ export async function classForm(H, D, preset = {}) {
     if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)) { $('#err', d.el).textContent = 'Bitte für die Lernplattform eine Adresse mit https:// eintragen.'; return; }
     try { if (url) { let ukey_enc = c?.ukey_enc || null, k; if (ukey_enc) k = (await K.open(S.priv, ukey_enc)).k; else { k = K.newExamKey(); ukey_enc = await K.seal(S.keys.pub_key, { k }); }
         lx = { link_enc: await K.sealExamDoc(k, { url }), ...(c?.ukey_enc ? {} : { ukey_enc }) }; } else if (c?.link_enc) lx = { link_enc: '' }; } catch (er) { $('#err', d.el).textContent = 'Der Link ließ sich nicht verschlüsseln: ' + er.message; return; }
-    const R = keepSids(D?.roster || [], parseNames($('#cl', d.el).value));
+    const R = keepSids(D?.roster || [], parseNames($('#cl', d.el).value)), NM = new Map(NT.filter(x => x.k).map(x => [x.k, ntaClean(x)]));
+    R.forEach(r => { const nta = NM.get(nkey(r)); if (nta) r.nta = nta; else delete r.nta; });
     try {
       const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length , ...lx}));
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
