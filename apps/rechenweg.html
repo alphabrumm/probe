@@ -833,6 +833,7 @@ const RW_CSS = `
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-gg.one { grid-template-columns: 1fr; }
 .rw .rw-b.cancel { position: relative; margin-left: 12px; background: color-mix(in srgb, #f43f5e 13%, var(--rcard)); border-color: color-mix(in srgb, #f43f5e 38%, var(--rline)); color: color-mix(in srgb, #be123c 70%, var(--rink)); }
+.rw .rw-b.both { background: color-mix(in srgb, #22c55e 13%, var(--rcard)); border-color: color-mix(in srgb, #16a34a 38%, var(--rline)); color: color-mix(in srgb, #15803d 70%, var(--rink)); }
 .rw .rw-b.cancel::before { content: ''; position: absolute; left: -9px; top: 18%; bottom: 18%; width: 1.5px; border-radius: 1px; background: var(--rline); pointer-events: none; }
 .rw-chip.fo.pinned { position: relative; padding-left: 8px; background: color-mix(in srgb, #fde68a 40%, var(--rcard)); }
 .rw-pinn { position: absolute; left: 50%; top: -11px; transform: translateX(-50%) rotate(18deg); color: #dc2626; display: inline-flex; pointer-events: none; } .rw-pinn .rw-ic { width: 17px; height: 17px; fill: #ef4444; stroke: #7f1d1d; stroke-width: 1.6; }
@@ -1657,7 +1658,7 @@ function openRechenweg(o = {}) {
       const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
       h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
-        if (!draft && !chip && !usel.length) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">${ic('waage')} Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':', sq: 'x²', sqrt: '√' }[fop]}</b>${fop === 'sq' || fop === 'sqrt' ? '' : ' …'}</button>`;
+        if (!draft && !chip && !usel.length) h += `<button class="rw-b both" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">${ic('waage')} ${{ '+': 'Beide Seiten addieren …', '-': 'Beide Seiten subtrahieren …', '*': 'Beide Seiten multiplizieren mit …', ':': 'Beide Seiten dividieren durch …', sq: 'Beide Seiten quadrieren', sqrt: 'Auf beiden Seiten die Wurzel ziehen' }[fop] || 'Beide Seiten …'}</button>`;
         if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b cancel" data-a="fx">Abbrechen</button>`;
