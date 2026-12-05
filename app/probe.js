@@ -52,8 +52,29 @@ function dialog(title, body, { wide = false, onClose = null } = {}) {
   document.body.appendChild(bd);
   const close = () => { if (!bd.isConnected) return; bd.remove(); onClose?.(); };
   bd.addEventListener('click', e => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
+  tapDurchTastatur(bd);
   setTimeout(() => $('input:not([type=checkbox]), select, textarea', bd)?.focus(), 50);
   return { el: $('.dlg', bd), close };
+}
+/** iPad: Steht der Cursor in einem Textfeld, schließt der erste Tipp auf einen Knopf nur die Tastatur – der Dialog rutscht,
+ *  Safari verwirft den Tipp und man muss zweimal tippen. Kommt nach einem solchen Tipp kein „click“, löst ihn probe selbst aus
+ *  (genau einmal; ein verspäteter echter Klick auf denselben Knopf wird dann verschluckt). */
+function tapDurchTastatur(root) {
+  root.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    const b = e.target.closest('button, .btn'), a = document.activeElement;
+    if (!b || b.disabled || !a || a === b || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || /^(checkbox|radio|button|submit|file)$/.test(a.type)) return;
+    let klick = false, hoch = false;
+    const onClick = () => { klick = true; }, onUp = () => { hoch = true; };
+    b.addEventListener('click', onClick, { capture: true, once: true });
+    addEventListener('pointerup', onUp, { once: true });
+    setTimeout(() => {
+      b.removeEventListener('click', onClick, { capture: true }); removeEventListener('pointerup', onUp);
+      if (klick || !hoch || !b.isConnected || b.disabled) return;
+      const schlucken = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+      b.click(); b.addEventListener('click', schlucken, { capture: true }); setTimeout(() => b.removeEventListener('click', schlucken, { capture: true }), 1000);
+    }, 650);
+  });
 }
 const field = (label, input, help = '') => `<label class="f">${label}${input}${help ? `<span class="h">${help}</span>` : ''}</label>`;
 async function withBusy(text, fn) { const done = busy(text); try { return await fn(); } finally { done(); } }
