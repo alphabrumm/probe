@@ -100,7 +100,7 @@ export async function protokollPdf(S2, RS, X) {
       F.y += 5;
       if (it.answer) F.para('Antwort: ' + it.answer, { size: 9.5, x: 6, col: INK, after: 2 });
       for (const p of it.parts || []) {
-        const line = `${p.label}: ${p.given || '–'}${p.ok || !p.expected ? '' : `   (richtig: ${p.expected})`}`;
+        const line = `${p.label}: ${p.given || '–'}${p.ok || !p.expected ? '' : `   (richtig: ${p.expected})`}${p.w != null ? `   ${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.` : ''}`;
         F.need(14); pdf.text(p.ok ? 'richtig' : 'falsch', F.M + 6, F.y + 11, 8.5, { bold: true, col: p.ok ? GOOD : BAD });
         F.para(line, { size: 9.5, x: 52, after: 0, col: INK });
       }
