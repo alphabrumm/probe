@@ -491,7 +491,7 @@ async function viewDashboard() {
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
   for (const e of L) if (e.class_id && inC.has(e.class_id)) inC.get(e.class_id).push(e); else (loose[gk(e)] = loose[gk(e)] || []).push(e);
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
-  const tile = e => `<a class="tile" href="#/p/${e.id}"><button class="tdel" data-tdel="${e.id}" title="Prüfung löschen" aria-label="Prüfung löschen">🗑</button><span class="k">${esc(e.fach)} · ${esc(e.art)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${dotHtml(e)}${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}</span></a>`;
+  const tile = e => `<a class="tile" href="#/p/${e.id}"><button class="tdel" data-tdel="${e.id}" title="Prüfung löschen" aria-label="Prüfung löschen">🗑</button>${e.has_draft ? `<button class="tdup" data-tdup="${e.id}" title="Prüfung duplizieren (ohne Abgaben und Bewertungen)" aria-label="Prüfung duplizieren">${ic('copy')}</button>` : ''}<span class="k">${esc(e.fach)} · ${esc(e.art)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${dotHtml(e)}${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}</span></a>`;
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
   const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm" href="#/k/${c.id}">📊 Noten</a><button class="btn sm" data-cx="${c.id}">＋ Prüfung</button></div>
     ${inC.get(c.id).length ? `<div class="tiles">${inC.get(c.id).map(tile).join('')}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
@@ -516,10 +516,42 @@ async function viewDashboard() {
       const fids = [...new Set(G.map(e => e.fach_id))];
       classForm(helpers(), null, { name: G[0]?.klasse || '', fach_id: fids.length === 1 ? fids[0] : '', fach: fids.length === 1 ? G[0].fach : '', roster, onSaved: () => viewDashboard() }); return;
     }
+    const du = ev.target.closest('[data-tdup]');
+    if (du) { ev.preventDefault(); ev.stopPropagation(); const e = L.find(x => x.id === +du.dataset.tdup); if (e) duplicateExam(e, CL); return; }
     const b = ev.target.closest('[data-tdel]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
     const e = L.find(x => x.id === +b.dataset.tdel);
     if (e && await deleteExam(e)) viewDashboard();
+  };
+}
+/** Prüfung duplizieren: neue Prüfung mit demselben Inhalt (Aufgaben, Lösungen, Punkte), Art, Dauer, Bewertung und Einlass-PIN –
+    ohne Termin im Prüfungsplan, Codes, Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll. War das Original fertig, ist die Kopie gleich bereit. */
+async function duplicateExam(e, CL) {
+  if (!CL) { try { CL = (await api('cl_list', { schuljahr: S.sj })).classes; } catch (er) { CL = []; } }
+  const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true }), C = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach || '', b.fach || ''));
+  const pre = C.some(c => c.id === e.class_id) ? e.class_id : C[0]?.id;
+  const d = dialog('Prüfung duplizieren', `<p class="help">${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}<br>Die Kopie übernimmt Aufgaben, Lösungen und Punkte, Art, Bearbeitungszeit, Bewertung und Einlass-PIN. Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll kommen nicht mit.</p>
+    ${C.length ? field('Für den Kurs', `<select id="dk">${C.map(c => `<option value="${c.id}"${c.id === pre ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''} (${c.roster_n})</option>`).join('')}</select>`, 'Die Namensliste kommt aus dem Kurs (z. B. Parallelklasse oder Nachschreibtermin).') : ''}
+    ${field('Datum', `<input type="date" id="dd" value="${esc(e.datum)}">`)}
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${ic('copy')} Kopie anlegen</button></div>`);
+  $('#go', d.el).onclick = async () => {
+    const datum = $('#dd', d.el).value, c = C.find(x => x.id === +($('#dk', d.el)?.value || 0));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) { $('#err', d.el).textContent = 'Bitte ein Datum wählen.'; return; }
+    $('#go', d.el).disabled = true;
+    try {
+      const id = await withBusy('Kopie wird angelegt und verschlüsselt …', async () => {
+        const src = await loadExam(e.id);
+        const r = await api('exam_save', { class_id: c?.id || 0, klasse: c ? c.name : src.klasse, fach_id: c?.fach_id || src.fach_id, datum, art: src.art, erwartet: 0, dauer: src.dauer, pin_on: src.pin_on, pp_on: false, skala: src.skala });
+        if (src.draft) {
+          const doc = JSON.parse(JSON.stringify(src.draft)); doc.id = 'pf' + Math.random().toString(36).slice(2, 10); // eigener Fortschritt auf den Schüler-Geräten
+          let fertig = !!src.fertig, EA = [];
+          if (fertig) try { EA = await (await import('./papps.js')).examApps(helpers()); } catch (er) { }
+          try { await saveDraft(r.exam, doc, fertig, EA); } catch (er) { if (!fertig) throw er; await saveDraft(r.exam, doc, false); toast('Die Kopie ist als Entwurf gespeichert – bitte im Editor einmal „Fertig“ tippen.', 6000); }
+        }
+        return r.exam.id;
+      });
+      d.close(); S.catalog = null; toast('✓ Kopie angelegt'); location.hash = '#/p/' + id;
+    } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
 /** Prüfung endgültig löschen – mit doppelter Nachfrage. Laufende Prüfungen erst beenden. */
@@ -626,6 +658,7 @@ async function viewExam(id) {
         ${!R.length ? `<p class="help">${e.pqr ? '⚠ ' : ''}Dafür zuerst die Klassenliste einlesen.</p>` : ''}
         ${e.pqr && R.length ? `<div class="btns" style="margin:4px 0 8px"><button class="btn" id="qrgen">▦ QR-Codes generieren</button><span class="help">${R.filter(r => r.t).length ? `für ${R.filter(r => r.t).length} von ${R.length} Schüler:innen erzeugt` : ''}</span></div>` : ''}
         <p class="help">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'}</p><button class="linkbtn chk-link" id="chk">☑ Checkliste für die Durchführung</button><button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>▶ Prüfung starten</button></section>
+      ${e.draft ? `<section class="card"><h2>Duplizieren</h2><p class="help">Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin.</p><button class="btn" id="dup">${ic('copy')} Prüfung duplizieren</button></section>` : ''}
       <section class="card"><h2>Löschen</h2><p class="help">Löscht die Prüfung mit Inhalt und Klassenliste endgültig.</p><button class="btn danger" id="del">Prüfung löschen</button></section>
     </div></div>`;
   $('#edit').onclick = () => openEditor(e, e.draft);
@@ -652,6 +685,7 @@ async function viewExam(id) {
   $('#fromcl') && ($('#fromcl').onclick = async () => { try { const D = await loadClass(helpers(), e.class_id); saveRoster(e, D.roster.map(x => ({ n: x.n, v: x.v, sid: x.sid }))); } catch (er) { toast('⚠ ' + esc(er.message)); } });
   $('#rdel') && ($('#rdel').onclick = async () => { if (!confirm('Klassenliste entfernen?')) return; await api('exam_roster', { id: e.id, roster_enc: null, roster_n: 0 }); viewExam(e.id); });
   $('#del').onclick = async () => { if (await deleteExam(e)) location.hash = '#/'; };
+  $('#dup') && ($('#dup').onclick = () => duplicateExam(e));
 }
 function pickFile(accept, fn) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && fn(i.files[0]); i.click(); }
 

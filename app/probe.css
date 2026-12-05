@@ -650,3 +650,7 @@ button.chip.fr-info:hover, button.chip.fr-info:focus-visible { border-color: var
 .nta-t { width: 100%; margin-bottom: 6px; } .nta-t td { vertical-align: middle; } .nta-t select, .nta-t input[type=text] { min-height: 36px; width: 100%; }
 .nta-t td:nth-child(2) select { width: auto; } .nta-t td:nth-child(4) { min-width: 180px; }
 .nta-card table { width: 100%; } .nta-card td { vertical-align: top; }
+.tile .tdup { position: absolute; top: 8px; right: 48px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; opacity: .45; }
+.tile .tdup:hover, .tile .tdup:focus-visible { opacity: 1; border-color: var(--line); background: var(--surface-2); }
+.tile .tdup svg { width: 18px; height: 18px; }
+.tile:has(.tdup) .k { padding-right: 80px; }
