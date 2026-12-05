@@ -53,8 +53,14 @@ function dialog(title, body, { wide = false, onClose = null } = {}) {
   const close = () => { if (!bd.isConnected) return; bd.remove(); onClose?.(); };
   bd.addEventListener('click', e => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
   tapDurchTastatur(bd);
-  setTimeout(() => $('input:not([type=checkbox]), select, textarea', bd)?.focus(), 50);
-  return { el: $('.dlg', bd), close };
+  // iPad/iPhone: kein automatischer Cursor ins erste Feld – Safari verschiebt dabei die Seite unsichtbar, und die Tippflächen
+  // im festen Dialog stimmen nicht mehr mit der Anzeige (Knöpfe reagieren erst nach einem Scrollen). Mit Maus/Tastatur wie bisher.
+  if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('input:not([type=checkbox]), select, textarea', bd)?.focus({ preventScroll: true }), 50);
+  // nach dem Schließen der Tastatur Tippflächen neu berechnen lassen (das, was sonst erst ein Scrollen bewirkt)
+  const dl = $('.dlg', bd), vv = window.visualViewport;
+  const neu = () => setTimeout(() => { if (!bd.isConnected) return vv?.removeEventListener('resize', neu); const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); const t = dl.scrollTop; dl.scrollTop = t + 1; dl.scrollTop = t; }, 60);
+  bd.addEventListener('focusout', neu); vv?.addEventListener('resize', neu);
+  return { el: dl, close };
 }
 /** iPad: Steht der Cursor in einem Textfeld, schließt der erste Tipp auf einen Knopf nur die Tastatur – der Dialog rutscht,
  *  Safari verwirft den Tipp und man muss zweimal tippen. Kommt nach einem solchen Tipp kein „click“, löst ihn probe selbst aus
