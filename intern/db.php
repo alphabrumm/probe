@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 50;
+const DB_VERSION = 51;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -700,6 +700,17 @@ function migrate_steps(PDO $pdo, int $v): void {
         CREATE TABLE ufokus (unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE, sid TEXT NOT NULL, t INTEGER NOT NULL);
         CREATE INDEX ufokus_us ON ufokus(unit_id, sid, t);
         PRAGMA user_version = 50;
+        SQL);
+    }
+    if ($v < 51) { // Datensparsamkeit: keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung – Anzeige live aus users),
+                   // Titel geteilter Schülerprojekte nur noch verschlüsselt (steht im Paket für die Lehrkraft)
+        $pdo->exec('PRAGMA secure_delete = ON'); // alte Werte auch in freien Seiten der Datei überschreiben
+        $pdo->exec(<<<SQL
+        UPDATE respizienz SET lehrkraft = '', signer = '';
+        UPDATE respizienz_notes SET author = '';
+        UPDATE coaching_reports SET lehrkraft = '';
+        UPDATE ushare SET title = NULL;
+        PRAGMA user_version = 51;
         SQL);
     }
 }

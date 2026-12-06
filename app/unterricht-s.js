@@ -742,7 +742,7 @@ async function sendProject(p) {
   if (copy && p.form === 'jpad') d.sum = { files: (d.files || []).length, lines: (d.files || []).reduce((a, f) => a + (f.text ? f.text.split('\n').length : 0), 0) };
   try {
     const data_enc = await K.seal(I.pub_key, copy ? { ...d, at: Date.now() } : { app: p.app, title: p.title, ...d, at: Date.now() });
-    await api('ut_share', { token: k.token, kind: copy ? 'copy' : 'share', unit: p.unit || 0, title: p.title, app: p.app || p.form || '', local_id: p.id, hash: p.hash || '', data_enc });
+    await api('ut_share', { token: k.token, kind: copy ? 'copy' : 'share', unit: p.unit || 0, title: '', app: p.app || p.form || '', local_id: p.id, hash: p.hash || '', data_enc });
     p.sent = Date.now(); await putP(p);
     alert(copy ? '📤 Geschickt. Deine Lehrkraft entscheidet, ob sie die Kopie übernimmt.' : '📤 Geteilt.');
     await pollAll(); if (!home.hidden) drawHome();

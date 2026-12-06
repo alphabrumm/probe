@@ -476,13 +476,14 @@ function survey_by_code(string $code): array {
 }
 /** Respizienz-Eintrag, auf den diese Fachleitung Zugriff hat (mit ihrem verschlüsselten Paket) */
 function resp_for(array $u, int $rid): array {
-    $st = db()->prepare('SELECT r.*, k.data_enc, s.name AS fachschaft, o.pub_key AS owner_pub FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ?
-        LEFT JOIN fachschaften s ON s.id = r.fachschaft_id LEFT JOIN users o ON o.id = r.owner_id WHERE r.id = ?');
+    $st = db()->prepare('SELECT r.*, ' . who_sql('o') . ' AS lehrkraft, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, o.id IS NULL AS owner_gone,
+        k.data_enc, s.name AS fachschaft, o.pub_key AS owner_pub FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ?
+        LEFT JOIN fachschaften s ON s.id = r.fachschaft_id LEFT JOIN users o ON o.id = r.owner_id LEFT JOIN users sg ON sg.id = r.signer_id WHERE r.id = ?');
     $st->execute([$u['id'], $rid]); $r = $st->fetch(); if (!$r) fail('Nicht gefunden', 404); return $r;
 }
 /** Notizen zu einem Respizienz-Eintrag, je mit dem für $uid verschlüsselten Text (Lehrkraft: nur die für sie bestimmten) */
 function resp_notes(int $rid, int $uid, bool $teacher): array {
-    $st = db()->prepare('SELECT id, author_id, author, created, for_teacher, kind, enc FROM respizienz_notes WHERE resp_id = ? ORDER BY created, id'); $st->execute([$rid]); $out = [];
+    $st = db()->prepare('SELECT n.id, n.author_id, ' . who_sql('a') . ' AS author, n.created, n.for_teacher, n.kind, n.enc FROM respizienz_notes n LEFT JOIN users a ON a.id = n.author_id WHERE n.resp_id = ? ORDER BY n.created, n.id'); $st->execute([$rid]); $out = [];
     foreach ($st->fetchAll() as $n) {
         if ($teacher && !(int)$n['for_teacher']) continue;
         $enc = json_decode($n['enc'], true); if (!isset($enc[(string)$uid])) continue;
@@ -490,6 +491,8 @@ function resp_notes(int $rid, int $uid, bool $teacher): array {
     }
     return $out;
 }
+/** Anzeigename einer Lehrkraft live aus `users` (Name (Kürzel)) – Namen werden nicht mehr als Kopie in anderen Tabellen gespeichert */
+function who_sql(string $a): string { return "CASE WHEN $a.id IS NULL THEN 'ehemaliges Konto' WHEN $a.name <> '' THEN $a.name || ' (' || $a.kuerzel || ')' ELSE '(' || $a.kuerzel || ')' END"; }
 function owner_pub(array $e): string { $st = db()->prepare('SELECT pub_key FROM users WHERE id = ?'); $st->execute([$e['owner_id']]); return (string)$st->fetchColumn(); }
 function throttle(string $k, int $max, int $win = 600): void {
     $pdo = db(); $pdo->prepare('DELETE FROM join_fails WHERE t < ?')->execute([time() - $win]);
@@ -862,7 +865,8 @@ case 'resp_targets': { // Lehrkraft: Fachschaft, Fachleitung(en) und Stand der R
     $to = [];
     if ($fs) { $st = $pdo->prepare('SELECT u.id, u.kuerzel, u.name, u.pub_key FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND u.id <> ? AND u.pub_key IS NOT NULL AND u.must_setup = 0 AND u.is_demo = 0 ORDER BY u.kuerzel');
         $st->execute([$fs['id'], $u['id']]); $to = $st->fetchAll(); }
-    $r = $pdo->prepare('SELECT id, created, updated, status, seen, signed, signer, rueck, note_enc FROM respizienz WHERE exam_id = ? ORDER BY id DESC LIMIT 1'); $r->execute([$e['id']]);
+    $r = $pdo->prepare('SELECT r.id, r.created, r.updated, r.status, r.seen, r.signed, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, r.rueck, r.note_enc
+        FROM respizienz r LEFT JOIN users sg ON sg.id = r.signer_id WHERE r.exam_id = ? ORDER BY r.id DESC LIMIT 1'); $r->execute([$e['id']]);
     $last = $r->fetch() ?: null;
     out(['fachschaft' => $fs ?: null, 'to' => $to, 'last' => $last, 'notes' => $last ? resp_notes((int)$last['id'], (int)$u['id'], true) : []]);
 }
@@ -873,7 +877,7 @@ case 'resp_submit': { // einreichen; erneutes Einreichen ersetzt die Fassung, be
     $fsid = (int)($in['fachschaft_id'] ?? 0); $items = $in['items'] ?? null; if (!is_array($items) || !$items) fail('Keine Fachleitung als Empfänger');
     $ok = $pdo->prepare('SELECT 1 FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND l.user_id = ? AND u.pub_key IS NOT NULL');
     foreach ($items as $it) { $ok->execute([$fsid, (int)($it['user_id'] ?? 0)]); if (!$ok->fetchColumn()) fail('Empfänger ist keine Fachleitung dieser Fachschaft'); }
-    $who = trim(($u['name'] ? $u['name'] . ' ' : '') . '(' . $u['kuerzel'] . ')'); $n = max(0, (int)($in['teilnehmer'] ?? 0)); $now = time();
+    $who = ''; $n = max(0, (int)($in['teilnehmer'] ?? 0)); $now = time(); // Name der Lehrkraft: live aus users (owner_id), keine Kopie
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT id FROM respizienz WHERE exam_id = ? ORDER BY id DESC LIMIT 1'); $st->execute([$e['id']]); $rid = (int)$st->fetchColumn();
     if ($rid) {
@@ -892,9 +896,10 @@ case 'resp_submit': { // einreichen; erneutes Einreichen ersetzt die Fassung, be
 }
 case 'resp_list': { // Fachleitung: alle eingereichten Prüfungen ihrer Fachschaften
     $u = teacher();
-    $st = db()->prepare('SELECT r.id, r.lehrkraft, r.schuljahr, r.klasse, r.fach, r.art, r.datum, r.titel, r.teilnehmer, r.created, r.updated, r.status, r.seen, r.signed, r.signer, r.rueck, s.name AS fachschaft,
+    $st = db()->prepare('SELECT r.id, ' . who_sql('o') . ' AS lehrkraft, r.schuljahr, r.klasse, r.fach, r.art, r.datum, r.titel, r.teilnehmer, r.created, r.updated, r.status, r.seen, r.signed, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, r.rueck, s.name AS fachschaft,
         (SELECT COUNT(*) FROM respizienz_notes n WHERE n.resp_id = r.id) AS notes
-        FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? LEFT JOIN fachschaften s ON s.id = r.fachschaft_id ORDER BY COALESCE(r.updated, r.created) DESC');
+        FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? LEFT JOIN fachschaften s ON s.id = r.fachschaft_id
+        LEFT JOIN users o ON o.id = r.owner_id LEFT JOIN users sg ON sg.id = r.signer_id ORDER BY COALESCE(r.updated, r.created) DESC');
     $st->execute([$u['id']]); out(['items' => $st->fetchAll()]);
 }
 case 'resp_get': { // Fachleitung: Paket, Notizen, Empfänger für neue Notizen; peek = ohne „gesehen“ zu setzen (Archiv-Export)
@@ -916,7 +921,7 @@ case 'resp_note': { // Fachleitung: Notiz (intern oder für die Lehrkraft), opti
         foreach ($enc as $uid => $v) { if (!in_array((int)$uid, $allowed, true) || !is_string($v) || strlen($v) > 200_000) fail('Ungültiger Empfänger'); }
         if (!isset($enc[(string)$u['id']]) && !isset($enc[(int)$u['id']])) fail('Die Notiz muss auch für dich verschlüsselt sein');
     } elseif ($kind === 'rueckfrage') fail('Bitte schreib der Lehrkraft, was zu ändern ist.');
-    $who = trim(($u['name'] ? $u['name'] . ' ' : '') . '(' . $u['kuerzel'] . ')'); $now = time();
+    $who = ''; $now = time(); // Verfasser/Abzeichnende: live aus users (author_id, signer_id), keine Kopie
     $pdo->beginTransaction();
     if ($enc !== null) $pdo->prepare('INSERT INTO respizienz_notes (resp_id, author_id, author, created, for_teacher, kind, enc) VALUES (?,?,?,?,?,?,?)')
         ->execute([$r['id'], $u['id'], $who, $now, $forT, $kind, json_encode($enc)]);
@@ -1269,14 +1274,15 @@ case 'c_report': { // anonymisierte Auswertung (nur Zahlen) an die Schulberatung
     preg_match('~\d+~', $c['klasse'], $m); $jg = (int)($m[0] ?? 0);
     db()->prepare('INSERT INTO coaching_reports (coaching_id, owner_id, lehrkraft, schuljahr, klasse, jgst, vorlage, enc, created) VALUES (?,?,?,?,?,?,?,?,?)
         ON CONFLICT(coaching_id) DO UPDATE SET enc = excluded.enc, created = excluded.created, klasse = excluded.klasse, jgst = excluded.jgst, vorlage = excluded.vorlage')
-        ->execute([$c['id'], $u['id'], $u['name'] ?: $u['kuerzel'], $c['schuljahr'], $c['klasse'], $jg, $c['vorlage'], json_encode($ok), time()]);
+        ->execute([$c['id'], $u['id'], '', $c['schuljahr'], $c['klasse'], $jg, $c['vorlage'], json_encode($ok), time()]);
     db()->prepare('UPDATE coachings SET reported = ? WHERE id = ?')->execute([time(), $c['id']]);
     out([]);
 }
 case 'c_reports': { // Schulberatung: alle eingereichten Auswertungen, je mit dem für sie verschlüsselten Teil
     $u = teacher(); if (!$u['is_berater'] && !$u['is_demo']) fail('Nur für die Schulberatung', 403);
     $out = [];
-    foreach (db()->query('SELECT id, lehrkraft, schuljahr, klasse, jgst, vorlage, enc, created FROM coaching_reports ORDER BY schuljahr DESC, jgst, klasse')->fetchAll() as $r) {
+    foreach (db()->query("SELECT r.id, CASE WHEN o.id IS NULL THEN 'ehemaliges Konto' ELSE COALESCE(NULLIF(o.name, ''), o.kuerzel) END AS lehrkraft, r.schuljahr, r.klasse, r.jgst, r.vorlage, r.enc, r.created
+        FROM coaching_reports r LEFT JOIN users o ON o.id = r.owner_id ORDER BY r.schuljahr DESC, r.jgst, r.klasse")->fetchAll() as $r) {
         $e = json_decode($r['enc'], true); if (!isset($e[(string)$u['id']])) continue;
         $r['enc'] = $e[(string)$u['id']]; $out[] = $r;
     }
@@ -2197,7 +2203,7 @@ case 'ut_share': { // Schüler: private Kopie „an die Lehrkraft schicken“ (k
     $lid = str($in, 'local_id', 40);
     $pdo->prepare("UPDATE ushare SET status = 'ersetzt' WHERE class_id = ? AND sid = ? AND local_id = ? AND status = 'offen'")->execute([$k['class_id'], $k['sid'], $lid]); // ältere offene Anfrage desselben Projekts
     $pdo->prepare('INSERT INTO ushare (class_id, sid, unit_id, kind, title, app, local_id, hash, data_enc, created) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$k['class_id'], $k['sid'], $unit, $kind, str($in, 'title', 120), str($in, 'app', 60), $lid, str($in, 'hash', 80), str($in, 'data_enc', 600_000, true), time()]);
+        ->execute([$k['class_id'], $k['sid'], $unit, $kind, '', str($in, 'app', 60), $lid, str($in, 'hash', 80), str($in, 'data_enc', 600_000, true), time()]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_stats': { // Lehrkraft (Dashboard): Kennzahlen der Klasse für die Fortschrittsleiste der Schüler – Ø, Bester, Anzahl

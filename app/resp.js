@@ -118,6 +118,7 @@ export async function viewResp(id, H) {
     const res = await X.api('resp_get', { rid: id }); r = res.item; fl = res.fl; X.S.respOpen = res.open; X.drawWho?.();
     P = await X.K.open(X.S.priv, r.data_enc); M = await loadPfsplit(); notes = await openNotes(res.notes);
   } catch (er) { main.innerHTML = `<a class="back" href="#/resp">‹ Respizienz</a><p class="err">${esc(er.message || 'Konnte nicht entschlüsselt werden.')}</p>`; return; }
+  if (+r.owner_gone && P.exam?.lehrkraft) r.lehrkraft = P.exam.lehrkraft; // Konto gelöscht: Name aus dem verschlüsselten Paket
   if (r.note_enc && !notes.length && r.signer) notes.unshift({ id: 0, author: r.signer, created: r.signed, kind: 'abgezeichnet', for_teacher: true, t: '(Bemerkung für die Lehrkraft – nur sie kann sie lesen)' });
   render({ P, M, meta: r, notes, live: { id, fl, owner_id: r.owner_id, owner_pub: r.owner_pub }, back: '#/resp', backLabel: 'Respizienz' });
 }
