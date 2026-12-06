@@ -38,7 +38,8 @@
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
-import { pappPlugin, createAppHost, mountApp } from './vendor/pathfinder/core/pfpapp.js'; // „App-Aufgabe“ für Lernpfade neben einer probe-App
+import { pappPlugin, createAppHost, mountApp } from './vendor/pathfinder/core/pfpapp.js';
+import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in Play) // „App-Aufgabe“ für Lernpfade neben einer probe-App
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
 if (SV) document.title = 'probe · Fragebogen gestalten';
@@ -66,7 +67,7 @@ function withApps(opts) {
   }
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
-/** Vorschau: App einer App-Aufgabe als Fenster neben dem Lernpfad (Seite wie im Lernpfad eingestellt), bis „Erledigt“ */
+/** Vorschau: App einer App-Aufgabe neben dem Lernpfad – geteilte Ansicht wie in Play (Seite wie im Lernpfad eingestellt, Griff zum Verschieben), bis „Erledigt“ */
 let SIDE = null;
 async function sideApp(b, api, ah) {
   const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
@@ -74,12 +75,14 @@ async function sideApp(b, api, ah) {
   SIDE?.close();
   let html = ''; try { html = await parent.probeAppHtml?.(b.app); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
   const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide === 'rechts', el = document.createElement('div');
-  el.style.cssText = `position:fixed;top:0;bottom:0;${right ? 'right' : 'left'}:0;width:min(50vw,760px);z-index:9000;background:#fff;display:flex;flex-direction:column;box-shadow:0 0 24px rgba(0,0,0,.25)`;
+  el.style.cssText = 'background:#fff;display:flex;flex-direction:column;height:100%';
   el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">Vorschau</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
-  document.body.appendChild(el);
+  const wrap = document.getElementById('app'), lpw = wrap.querySelector('.lpwrap');
+  wrap.prepend(el); wrap.style.display = 'flex'; // .app ist sonst ein Raster
+  const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: a.name || 'App', appRight: right });
   const x = SIDE = { id: b.app, pend: t };
   x.app = mountApp(el.lastElementChild, { html, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
-  x.close = () => { x.app.destroy(); el.remove(); if (SIDE === x) SIDE = null; };
+  x.close = () => { x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; if (SIDE === x) SIDE = null; };
   el.querySelector('button').onclick = x.close;
 }
 window.dispatchEvent(new Event('probe-editor-ready'));
