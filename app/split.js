@@ -2,7 +2,7 @@
 // Genutzt im Schüler-Player, beim Bauen eines App-Lernpfads, in der Demo und in der Live-Ansicht.
 // Aussehen: App randlos links, schmaler Spalt mit Griff, Lernpfad rechts als Karte mit abgerundeten Ecken – für alle Apps gleich.
 // Die Breite wird pro Gerät gemerkt (localStorage, nur eine Zahl). Ein Lernpfad kann die App je Station aus- bzw. einblenden (station()).
-// Seite: Standard App links; appRight = App rechts (Lernpfad-Einstellung „App-Seite“). Mit swapKey zeigt der Griff „⇄“ – die Person tauscht
+// Seite: Standard App links; appRight = App rechts (Lernpfad-Einstellung „App-Seite“). Mit swapKey zeigt der Griff „⇄“ – die Person tauscht (swap: true = ⇄ ohne Merken, z. B. Lehrer-Vorschau)
 // die Seiten selbst, die Wahl gilt auf diesem Gerät für alle Lernpfade. Die Reihenfolge entsteht per CSS-order, iFrames werden nie umgehängt.
 // Der Lernpfad-Bereich bekommt data-pf-stops="links|rechts": seitliche Stationsleisten der PathFinder-Themes stehen gegenüber der App.
 
@@ -44,12 +44,12 @@ const get = k => { try { return localStorage.getItem(k); } catch (e) { return nu
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
 /** wrap: Flex-Container, left: App-Bereich, right: Lernpfad-Bereich → { show(side), hide(side), station(info), destroy() } */
-export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'App', appRight = false, swapKey = null, onSide = null } = {}) { // appRight: App rechts vom Lernpfad (left bleibt der App-Bereich)
+export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'App', appRight = false, swapKey = null, swap = false, onSide = null } = {}) { // appRight: App rechts vom Lernpfad (left bleibt der App-Bereich)
   if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
   const div = document.createElement('div'); div.className = 'pr-div';
   div.innerHTML = `<button type="button" class="pr-tab pr-tab-app" data-sp="app" title="App wieder einblenden" aria-label="App einblenden">🧩 <span>${appName.replace(/[<&>"]/g, '')}</span> <b class="pr-ar">›</b></button>
     <div class="pr-grip" role="separator" aria-orientation="vertical" aria-label="Breite von App und Lernpfad – ziehen oder mit den Pfeiltasten" tabindex="0"><i></i></div>
-    <div class="pr-btns"><button type="button" data-sp="-app" title="App ausblenden – Lernpfad in voller Breite" aria-label="App ausblenden">‹</button><button type="button" data-sp="-lp" title="Lernpfad ausblenden – App in voller Breite" aria-label="Lernpfad ausblenden">›</button>${swapKey ? '<button type="button" class="pr-sw" data-sw title="App und Lernpfad tauschen (gilt auf diesem Gerät für alle Lernpfade)" aria-label="App und Lernpfad tauschen">⇄</button>' : ''}</div>
+    <div class="pr-btns"><button type="button" data-sp="-app" title="App ausblenden – Lernpfad in voller Breite" aria-label="App ausblenden">‹</button><button type="button" data-sp="-lp" title="Lernpfad ausblenden – App in voller Breite" aria-label="Lernpfad ausblenden">›</button>${swapKey || swap ? '<button type="button" class="pr-sw" data-sw title="' + (swapKey ? 'App und Lernpfad tauschen (gilt auf diesem Gerät für alle Lernpfade)' : 'App und Lernpfad tauschen – so wie Schüler es mit ⇄ können') + '" aria-label="App und Lernpfad tauschen">⇄</button>' : ''}</div>
     <button type="button" class="pr-tab pr-tab-lp" data-sp="lp" title="Lernpfad wieder einblenden" aria-label="Lernpfad einblenden"><b class="pr-ar">‹</b> <span>Lernpfad</span> 📘</button>`;
   left.after(div);
   let onRight = !!appRight; { const s = swapKey ? get(swapKey) : null; if (s === 'links' || s === 'rechts') onRight = s === 'rechts'; } // eigene Wahl der Person geht vor

@@ -1043,7 +1043,7 @@ async function viewUnit(H, P, uid) {
   const fr = $('iframe', w); let app = null, sp = null;
   if (papp) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'), SP = await import('./split.js');
     app = PP.mountApp($('#paApp', w), { html: d.app?.html || '', onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } }, onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } } });
-    sp = SP.makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: d.app?.m?.name || 'App', appRight: lp.appSide === 'rechts' }); window.pappTask = t => { sp.show('app'); app.task(t); }; }
+    sp = SP.makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: d.app?.m?.name || 'App', appRight: lp.appSide === 'rechts', swap: true }); window.pappTask = t => { sp.show('app'); app.task(t); }; }
   const prevHtml = window.probeAppHtml; window.probeAppHtml = async id => d.apps?.[id]?.html || (prevHtml ? await prevHtml(id) : ''); // App-Aufgaben: die mitgelieferte App der Einheit
   const close = () => { removeEventListener('hashchange', close); removeEventListener('message', onMsg); app?.destroy(); sp?.destroy(); if (papp) window.pappTask = null; window.probeAppHtml = prevHtml; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); };
   addEventListener('hashchange', close); w.addEventListener('click', ev => { if (ev.target.closest('[data-x]')) close(); });
