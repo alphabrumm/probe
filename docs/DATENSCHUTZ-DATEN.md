@@ -1,0 +1,83 @@
+# probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
+
+Stand: 6. Dezember 2026 · Datenbank v51 · Commit 9355c18
+Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
+Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
+
+## Pflegeregel (für jede Sitzung, Chat oder Code)
+
+Bei jedem neuen oder umgebauten Feature in probe/PathFinder prüfen:
+1. Kommt eine neue Tabelle/Spalte, ein neues API-Feld, eine Logdatei oder ein Export dazu? (`intern/db.php` migrate_steps, `api.php`, `lti.php`, Dateien unter `data/`)
+2. Steht darin etwas über Personen (Schüler, Lehrkräfte) im Klartext, pseudonym oder verschlüsselt? Mit welchem Schlüssel, wer kann lesen?
+3. Ändert sich etwas → den Nutzer **ausdrücklich darauf hinweisen** (vor dem Bau, wenn Klartext-Personenbezug neu entsteht), dann diese Datei, die Projekt-Doku und das Artifact (Array `D`, `LOG`, `STAND` im Script) aktualisieren und neu veröffentlichen.
+4. Ändert sich nichts → kurz „Datenschutz-Landkarte: keine Änderung“ in der Antwort nennen.
+
+Grundsätze (Entscheidungen des Nutzers als Datenschutzbeauftragter): keine Schülernamen oder sonstigen Schülerdaten im Klartext auf dem Server; keine Namenskopien von Lehrkräften in anderen Tabellen (Anzeige live aus `users`); keine Prüfungsinhalte im Klartext; Coaching nie im Klartext, nie an eine KI.
+
+Kürzel: K = Klartext, P = pseudonym (nur Kennung), V = verschlüsselt, H = nur Hash.
+Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkräfte, FL = Fachleitung, SB = Schulberatung, Adm = Admin, Kind = Play-Gerät, Tres = Schul-Passphrase.
+
+## Schlüssel
+- **persönlich** (Lk/FL/SB): ECDH P-256; privat nur verschlüsselt mit Passwort-Schlüssel (PBKDF2 600 000) und Wiederherstellungscode (200 000).
+- **Kursschlüssel**: je Kurs/SOL-Klasse; Kinder per QR; Lk über persönlichen Schlüssel; Server nie.
+- **Lehrkräfte-Schlüssel**: schulweit (`sol_tkey`); öffnet SOL-Namenslisten/-Kursschlüssel, später Stammdaten.
+- **Prüfungsschlüssel**: je Prüfung, nur Schülerfassung (nach Ende gelöscht).
+- **Berichtsschlüssel**: im Ergebniscode, nur eigener Bericht.
+- **Coaching-Schlüssel**: je Coaching, für jedes Team-Mitglied verschlüsselt.
+- **Schul-Wiederherstellungsschlüssel**: Passphrase im Tresor; nur Archive.
+- **Freigabe-Schlüssel**: je geteiltem Lernpfad/App.
+
+## Daten
+
+| Gruppe | Datenart | Tabellen | Srv | Lesbar für | Schlüssel |
+|---|---|---|---|---|---|
+| Lk | Kürzel, Name (optional) | users | K | Lk, Koll, FL, SB, Adm (K); auch Kinder sehen den Namen (Coaching, Umfragen) | – |
+| Lk | Rollen, Fächer, Fachschaft, prefs | users, user_faecher, fachleitungen | K | Lk, Adm | – |
+| Lk | Anlegen, letzter Login, via_lti, pw_lti | users | K | Adm | – |
+| Lk | Besitz von Kursen/Prüfungen/Coachings/Umfragen, SOL-Mitglieder | classes, exams, coachings, surveys, sol_members | K | Lk, Koll, Adm | – |
+| Lk | Fehlanmeldungen IP + Kürzel (15 min) | login_fails | K | – | – |
+| Lk | Login-Wert; ByCS-Kennung | users.login_hash, lti_uid | H | – | HMAC/Hash |
+| Lk | privater Schlüssel | users.priv_pw, priv_rec | V | Lk | Passwort / Wiederherstellungscode |
+| Lk | Name in Respizienz/Coaching-Auswertung | respizienz, respizienz_notes, coaching_reports | – (seit v51 leer) | FL, SB live aus users | – |
+| S | Kurs-Namensliste inkl. Nachteilsausgleich | classes.roster_enc | V | Lk | persönlich |
+| S | SOL-Namensliste | classes.sol_roster_tk | V | Koll | Lehrkräfte-Schlüssel |
+| S | Name beim Tafel-Code | ucouplings.name_enc | V | Lk | persönlich |
+| S | Prüfung: Identität, Antworten, Bewertung, Notenübersicht | participants.identity_enc, answers_enc, exams.grading_enc, notes_enc | V | Lk | persönlich |
+| S | Ergebnisbericht, Kommentare | reports, report_comments | V | Lk, Kind (eigener) | Berichtsschlüssel |
+| S | Archiv | exams.archive_enc | V | Lk, Tres | persönlich / Schulschlüssel |
+| S | Respizienz-Paket, Notizen | respizienz_keys, respizienz_notes.enc | V | FL, Lk | persönlich (je Empfänger) |
+| S | Kursnoten; PlanPad-Noten | classes.marks_enc; drops | V | Lk | persönlich |
+| S | Lernstand/Abgaben | uprogress.data_enc / mine_enc | V | Lk / Kind | persönlich / Kursschlüssel |
+| S | JPad-Code, Kommentare | uedit | V | Lk, Kind | persönlich / Kursschlüssel |
+| S | geteilte Projekte inkl. Titel (seit v51) | ushare.data_enc, reply_enc | V | Lk, Kind | persönlich / Kursschlüssel |
+| S | Ansagen, Kurs-Links, Apps je Kurs, Prüfungslink in Sperre | uannounce, classes.link_enc, capps, exam_locks.enc | V | Lk, Kind | Kursschlüssel |
+| S | SOL-Aufträge, Prüfungsplan | sol_tasks.data_enc, pdates | V | Lk, Koll, Kind | SOL-Kursschlüssel |
+| S | Coaching: Liste, Fragebögen | coachings.roster_enc, coaching_subs | V | Coaching-Team | Coaching-Schlüssel |
+| S | Coaching-Notizen | coaching_notes | V | Coach | persönlich |
+| S | Coaching-Auswertung (Zahlen) | coaching_reports.enc | V | SB | persönlich |
+| S | Gesprächsnotizen | talks | V | Lk | persönlich |
+| S | Umfragen: Teilnehmende, Antworten | surveys.roster_enc, survey_answers | V | Lk | persönlich |
+| S-pseud | Kennung, Kopplungszeiten, Gerätegruppe | ucouplings | P | Lk | – |
+| S-pseud | ByCS-Kennung | lti_sessions, lti_links | H | – | HMAC (pepper.bin) |
+| S-pseud | Prüfung: Status, Zeiten, Fokus-Verluste, Zuschlag (Minuten) | participants | P | Lk | – |
+| S-pseud | Fokus-Zeitpunkte Unterricht | ufokus | P | Lk | – |
+| S-pseud | SOL: Empfänger, Fälligkeit, Minuten, Status | sol_tasks, sol_status | P | Lk, Koll | – |
+| S-pseud | Ansage gesehen, Sonderrollen, Prüfungssperren | uannounce_seen, uroles, exam_locks | P | Lk | – |
+| S-pseud | Coach ↔ Kind | coaching_assign | P | Lk | – |
+| S-pseud | geteiltes Projekt: Art, App | ushare.kind, app | P | Lk | – |
+| ohne | Kursname, Schuljahr, Fach | classes | K | alle | – |
+| ohne | Prüfungs-Rahmendaten | exams | K | Lk, FL | – |
+| ohne | Prüfungsentwurf, Lösungen | exams.draft_enc, key_enc | V | Lk | persönlich |
+| ohne | Schülerfassung (nach Ende gelöscht) | exams.student_enc | V | Lk, Kind | Prüfungsschlüssel |
+| ohne | Lernpfad-Inhalt | lpaths.doc_enc, units.doc_enc | V | Lk, Kind | persönlich / Freigabe / Kursschlüssel |
+| ohne | Lernpfad-Titel, Einordnung, Kennzahlen | lpaths.meta, units.title, stats | K | Lk | – |
+| ohne | Coaching-Vorlagen, Umfragebögen | ctemplates, surveys.pub_doc | K | Lk | – |
+
+Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotierend), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
+
+## Risiken (Kurzbewertung)
+Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
+
+## Änderungsprotokoll
+- v51 (6.12.2026): keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.
+- v50 (5.12.2026): Bestandsaufnahme, keine Schülernamen im Klartext.

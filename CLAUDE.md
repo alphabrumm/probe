@@ -20,3 +20,7 @@
   JPad-Aufgabe in dieser Fassung ausführen und mit `gradeExam` bewerten (Musterlösung = volle Punkte, Startcode = 0).
 - **Coaching** (`app/coaching.js`, `app/cvorlagen.js`, `c.html`): Gesprächsnotizen und Fragebögen sind besonders schützenswert – nie im Klartext an den Server, nie an eine KI, nie automatisch löschen (nur Hinweis ab 15. Juli). Übergabe nur mit Einwilligung und nur Felder mit `w: true`.
 - probe-App „Rechenweg“ (`apps/rechenweg.html`) wird erzeugt: nach Änderungen an `vendor/pathfinder/core/pfrwcore.js`/`pfrechenweg.js` (also auch nach dem Aktualisieren des Untermoduls) `node tools/build-rechenweg.mjs` ausführen und mitcommitten; Demo, Steckbrief und App-Rahmen stehen in `tools/build-rechenweg.mjs`.
+- **Datenschutz-Landkarte** (`docs/DATENSCHUTZ-DATEN.md`, gleiche Fassung als Projekt-Doku `claude/probe-datenschutz-daten.md`, Ansicht als Artifact
+  „probe · Datenschutz-Landkarte“): Bei jedem neuen oder umgebauten Feature prüfen, ob sich ändert, welche Personendaten im Klartext,
+  pseudonym oder verschlüsselt (mit welchem Schlüssel, für wen) liegen. Den Nutzer **immer darauf hinweisen**, neuer Klartext-Personenbezug
+  vorher absprechen; dann Datei, Projekt-Doku und Artifact aktualisieren. Keine Namenskopien von Lehrkräften in anderen Tabellen speichern.
