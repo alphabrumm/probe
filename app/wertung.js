@@ -14,6 +14,8 @@ export function applyWert(RS, g, skala) {
   }
   return RS;
 }
+/** Reihenfolge der Listen: erst alle gewerteten, darunter die nicht gewerteten (je in der bisherigen Reihenfolge) */
+export const byWert = RS => [...RS.filter(x => x.counts !== false), ...RS.filter(x => x.counts === false)];
 /** nur, was in Verteilung, Durchschnitt und Teilnehmerzahl zählt */
 export const counted = RS => RS.filter(x => x.counts !== false);
 

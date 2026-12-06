@@ -657,3 +657,8 @@ button.chip.fr-info:hover, button.chip.fr-info:focus-visible { border-color: var
 .tile .tdup:hover, .tile .tdup:focus-visible { opacity: 1; border-color: var(--line); background: var(--surface-2); }
 .tile .tdup svg { width: 18px; height: 18px; }
 .tile:has(.tdup) .k { padding-right: 80px; }
+
+/* Auswertung: nicht gewertete Schüler (Trennzeile, Auswahlmodus „Diese Schüler nicht werten“) – Farben über Variablen, also auch im Darkmode */
+tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 10px; }
+.pick-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--a1s); color: var(--ink); }
+.pick-ck { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }

@@ -7,7 +7,7 @@ import { protokollPdf } from './protokoll.js';
 import { dotHtml, glassesHtml, archiveExams } from './archiv.js';
 import { showPdf } from './pdf.js';
 import { matchRoster } from './names.js';
-import { applyWert, counted, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
+import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
 import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
@@ -410,7 +410,7 @@ function drawEval() {
     ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp)}</section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
     <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
-    <section class="card" style="margin-top:16px"><h2>Ergebnisse</h2><div class="scroll-x"><table class="t" id="res"></table></div><p class="help">Zeile antippen: Aufgaben einzeln ansehen, Punkte ändern, Rückmeldung schreiben – dort auch Namen der Klassenliste zuordnen oder doppelte Anmeldungen zusammenführen.</p><div id="miss"></div></section>
+    <section class="card" style="margin-top:16px"><div class="bar" style="margin:0 0 8px"><h2 style="margin:0">Ergebnisse</h2><span class="sp"></span><button class="btn sm" data-pickon title="In der Liste ankreuzen, wer in dieser Prüfung nicht gewertet wird">Diese Schüler nicht werten</button></div><div class="scroll-x"><table class="t" id="res"></table></div><div id="pickbar"></div><p class="help">Zeile antippen: Aufgaben einzeln ansehen, Punkte ändern, Rückmeldung schreiben – dort auch Namen der Klassenliste zuordnen oder doppelte Anmeldungen zusammenführen.</p><div id="miss"></div></section>
     <section class="card" style="margin-top:16px"><h2>Aufgaben</h2><div class="scroll-x"><table class="t" id="tasks"></table></div></section>
     ${comments.length ? `<section class="card" style="margin-top:16px"><h2>Kommentare der Schüler</h2>${comments.slice().reverse().map(c => `<div class="cmt${+c.gelesen ? '' : ' new'}"><b>${esc(c.who ? c.who.n + ', ' + c.who.v : c.name)}</b> · ${esc(c.title)} · <span class="help">${new Date(c.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span><p>${esc(c.text)}</p>${+c.gelesen ? '' : `<button class="btn sm" data-read="${c.id}">✓ gelesen</button>`} ${c.who ? `<button class="btn sm" data-person="${c.who.id}">Bewertung öffnen</button>` : ''}</div>`).join('')}</section>` : ''}`;
   drawKey(); drawTables();
@@ -434,7 +434,7 @@ function drawEval() {
   $('#kiGo').onclick = () => kiWizard();
   $('#unpub') && ($('#unpub').onclick = async () => { if (!confirm('Ergebnisseiten der Schüler sofort sperren?')) return; await X.api('exam_state', { id: e.id, to: 'beendet' }); S2.e.status = 'beendet'; drawEval(); });
   $('#prot').onclick = async () => { // Übersicht, die Prüfung mit Musterlösung, je Prüfling eine Seite; entsteht hier im Browser
-    try { showPdf(await X.withBusy('Protokoll wird erstellt …', () => protokollPdf(S2, results(), X)), `Pruefungsprotokoll_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_')); }
+    try { showPdf(await X.withBusy('Protokoll wird erstellt …', () => protokollPdf(S2, byWert(results()), X)), `Pruefungsprotokoll_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_')); }
     catch (er) { console.error(er); X.toast('⚠ Protokoll konnte nicht erstellt werden: ' + X.esc(er.message), 5000); }
   };
   $('#csv').onclick = () => {
@@ -443,6 +443,15 @@ function drawEval() {
     a.download = `Noten_${e.klasse}_${e.fach}_${e.datum}.csv`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click();
   };
   main.onclick = async ev => {
+    if (ev.target.closest('[data-pickon]')) { S2.pick = new Set(results().filter(x => x.w?.s === 'nicht').map(x => x.p.id)); S2.pickGrund = GRUENDE[0]; drawTables(); return; } // Auswahlmodus „nicht werten“
+    if (ev.target.closest('[data-pickx]')) { S2.pick = null; drawTables(); return; }
+    if (ev.target.closest('[data-pickgo]')) {
+      const gr = ($('#pickGrund')?.value || '').trim(), W = S2.g.wert = S2.g.wert || {};
+      for (const x of results()) { if (x.w?.s === 'taeusch') continue; if (S2.pick.has(x.p.id)) W[x.p.id] = { s: 'nicht', ...(gr ? { grund: gr } : {}) }; else if (W[x.p.id]?.s === 'nicht') delete W[x.p.id]; }
+      S2.pick = null; saveGrading(); drawEval(); return;
+    }
+    const pk = ev.target.closest('[data-pick]');
+    if (pk) { const id = +pk.dataset.pick, ck = $('.pick-ck', pk); if (ck.disabled) return; if (ev.target !== ck) ck.checked = !ck.checked; if (ck.checked) S2.pick.add(id); else S2.pick.delete(id); S2.pickGrund = $('#pickGrund')?.value; drawTables(); return; }
     const t = ev.target.closest('[data-person],[data-task],[data-acc],[data-drop],[data-read],[data-assign]'); if (!t) return;
     if (t.dataset.assign != null) { assignDialog(t.dataset.assign); return; }
     if (t.dataset.person) personDialog(+t.dataset.person);
@@ -469,7 +478,7 @@ function drawKey() {
   $('#abi').onclick = () => { g.gkey = (pts ? M.POINTS_KEY : M.GRADE_KEY).slice(); drawKey(); drawTables(); saveGrading(); };
 }
 function drawTables() {
-  const { esc, fmtPts } = X, { e, key, g } = S2, ALL = results(), RS = counted(ALL), pts = e.skala === 'punkte', nNicht = ALL.length - RS.length; // Statistik nur über gewertete
+  const { esc, fmtPts } = X, { e, key, g } = S2, ALL = byWert(results()), RS = counted(ALL), pts = e.skala === 'punkte', nNicht = ALL.length - RS.length, pick = S2.pick; // Statistik nur über gewertete; pick: Auswahlmodus „nicht werten“
   // Verteilung
   const grades = pts ? Array.from({ length: 16 }, (_, i) => 15 - i) : [1, 2, 3, 4, 5, 6];
   const cnt = Object.fromEntries(grades.map(n => [n, RS.filter(x => x.note === n).length])), top = Math.max(1, ...Object.values(cnt));
@@ -479,8 +488,12 @@ function drawTables() {
     <p><b>Durchschnitt: ${RS.length ? avg.toFixed(2).replace('.', ',') : '–'}</b>${pts ? ' Punkte' : ''} · ${RS.length} Teilnehmer${pts ? '' : ` · Note 5 und 6: ${(cnt[5] || 0) + (cnt[6] || 0)}`}${nNicht ? ` · ${nNicht} nicht gewertet` : ''}</p>`;
   // Ergebnisse je Schüler
   const unread = new Set(S2.comments.filter(c => !+c.gelesen && c.who).map(c => c.who.id));
-  $('#res').innerHTML = `<tr><th>Name</th><th>Punkte</th><th>%</th><th>${pts ? 'Punkte (0–15)' : 'Note'}</th><th></th></tr>` + ALL.map(x => { const k = kiStats(x); return `<tr data-person="${x.p.id}" style="cursor:pointer${x.counts ? '' : ';opacity:.7'}"${k.diff ? ' class="ki-diff"' : ''}><td><b>${esc(x.p.n)}</b>, ${esc(x.p.v)}${nameChips(x.p)}${wertChip(x, esc)}${k.html}${x.p.imported ? ' <span class="chip">Datei</span>' : ''}${x.p.fokus ? ` <span class="chip warn" title="hat den Browser verlassen">${x.p.fokus}× Fokus</span>` : ''}</td>
+  $('#res').innerHTML = `<tr><th>Name</th><th>Punkte</th><th>%</th><th>${pts ? 'Punkte (0–15)' : 'Note'}</th><th></th></tr>` + ALL.map((x, j) => { const k = kiStats(x); return `${!pick && !x.counts && (j === 0 || ALL[j - 1].counts) ? `<tr class="wert-sep"><td colspan="5"><b>Nicht gewertet (${nNicht})</b> <span class="help">– zählen in keiner Statistik</span></td></tr>` : ''}<tr ${pick ? `data-pick="${x.p.id}"` : `data-person="${x.p.id}"`} style="cursor:pointer${x.counts || pick ? '' : ';opacity:.7'}"${k.diff ? ' class="ki-diff"' : ''}><td>${pick ? `<input type="checkbox" class="pick-ck"${pick.has(x.p.id) ? ' checked' : ''}${x.w?.s === 'taeusch' ? ' disabled title="Täuschungsversuch – im Schüler-Dialog ändern"' : ''}> ` : ''}<b>${esc(x.p.n)}</b>, ${esc(x.p.v)}${nameChips(x.p)}${wertChip(x, esc)}${k.html}${x.p.imported ? ' <span class="chip">Datei</span>' : ''}${x.p.fokus ? ` <span class="chip warn" title="hat den Browser verlassen">${x.p.fokus}× Fokus</span>` : ''}</td>
     <td>${fmtPts(x.R.total)} / ${fmtPts(x.R.max)}</td><td>${Math.round(x.R.pct)}</td><td class="note-c">${noteCell(x)}${x.w?.s === 'taeusch' ? '' : noteTrend(x)}</td><td>${x.R.pending ? `<span class="chip warn">${x.R.pending} offen</span>` : ''}${unread.has(x.p.id) ? ' <span class="chip bad">💬</span>' : ''}</td></tr>`; }).join('');
+  const pb = $('#pickbar'), po = $('[data-pickon]');
+  if (po) po.hidden = !!pick;
+  if (pb) pb.innerHTML = pick ? `<div class="pick-bar"><b>${pick.size} ausgewählt</b> – werden nicht gewertet, alle anderen zählen.<input id="pickGrund" list="pickGr" value="${esc(S2.pickGrund ?? GRUENDE[0])}" placeholder="Grund" style="flex:1;min-width:12em"><datalist id="pickGr">${GRUENDE.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+    <button class="btn" data-pickx>Abbrechen</button><button class="btn pri" data-pickgo>Übernehmen</button></div>` : '';
   $('#miss').innerHTML = S2.missing?.length ? `<div class="pt"><b>Laut Klassenliste ohne Abgabe (${S2.missing.length}):</b> ${S2.missing.map(r => `<button class="btn sm ghost" data-assign="${esc(rkey(r))}" title="Anmeldung zuordnen">${esc(r.n)}, ${esc(r.v)} ↔</button>`).join(' ')}<div class="help">Hat sich jemand mit einem stark abweichenden Namen angemeldet, tippe seinen Namen an und wähle die Anmeldung.</div></div>` : '';
   // Aufgaben
   $('#tasks').innerHTML = `<tr><th>Aufgabe</th><th>Ø Punkte</th><th></th></tr>` + key.tasks.map((t, i) => {
@@ -532,7 +545,7 @@ function personDialog(pid) {
     save(); d.close(); drawEval();
   };
   // Vorheriger / nächster Schüler (Reihenfolge wie in der Ergebnisliste); beim Wechseln wird gespeichert
-  const order = results().map(y => y.p), pos = order.findIndex(p => p.id === pid), prev = order[pos - 1], next = order[pos + 1];
+  const order = byWert(results()).map(y => y.p), pos = order.findIndex(p => p.id === pid), prev = order[pos - 1], next = order[pos + 1];
   const navEl = document.createElement('span'); navEl.className = 'pnav';
   navEl.innerHTML = `<button class="btn sm" data-pnav="${prev?.id ?? ''}"${prev ? ` title="${esc(prev.v)} ${esc(prev.n)}"` : ' disabled'}>‹ Vorheriger</button><span class="help">${pos + 1}/${order.length}</span><button class="btn sm" data-pnav="${next?.id ?? ''}"${next ? ` title="${esc(next.v)} ${esc(next.n)}"` : ' disabled'}>Nächster ›</button>`;
   const hdr = $('header', d.el); hdr.insertBefore(navEl, $('[data-close]', hdr));

@@ -7,7 +7,7 @@ import { annViewHtml, solutionHtml, ensureCss as hkCss } from './handview.js';
 import { protokollPdf } from './protokoll.js';
 import { statsHtml } from './archiv.js';
 import { showPdf } from './pdf.js';
-import { applyWert, counted, wertChip, noteCell } from './wertung.js';
+import { applyWert, counted, byWert, wertChip, noteCell } from './wertung.js';
 
 let X; // Hilfen aus probe.js: S, api, K, dialog, toast, withBusy, esc, fmtDate, fmtPts, main, view, pickFile
 const $ = (s, r = document) => r.querySelector(s);
@@ -108,7 +108,7 @@ function evaluate(P, M) {
   const RS = P.people.map(p => { const R = M.gradeExam(key, p.ans, { manual: g.manual?.[p.id], override: g.override?.[p.id], accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[p.id] }); return { p, R, note: pts ? M.pointsFor(R.pct, gkey) : M.gradeFor(R.pct, gkey) }; })
     .sort((a, b) => a.p.n.localeCompare(b.p.n, 'de') || a.p.v.localeCompare(b.p.v, 'de'));
   applyWert(RS, g, E.skala);
-  return { g, gkey, RS, pts };
+  return { g, gkey, RS: byWert(RS), pts }; // gewertete zuerst
 }
 
 export async function viewResp(id, H) {
