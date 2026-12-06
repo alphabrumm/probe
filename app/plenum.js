@@ -24,7 +24,7 @@ async function tafelFonts() {
   return (FONTS = F);
 }
 /** Design der Tafel aus dem Theme des Lernpfads */
-export const tafelDesign = doc => { const t = doc?.design?.theme; return t === 'zeitung' ? 'zeitung' : t === 'album' ? 'album' : 'standard'; };
+export const tafelDesign = doc => doc?.design?.theme === 'zeitung' ? 'zeitung' : 'album'; // Standard ist das Stickeralbum, Zeitung bleibt Zeitung
 
 /* ---------- Speichern ---------- */
 export async function loadPlenum(H, lpId) {
@@ -60,7 +60,7 @@ export function draftVorlage(doc, { min = 45, challenge = '' } = {}) {
   const st = (doc?.stations || []).map(s => plain(s.title)).filter(Boolean), ch = doc?.form === 'challenge';
   const pl = ch ? 5 : min >= 60 ? 10 : min >= 40 ? 7 : 5, rest = min - pl - (ch ? 0 : 3), per = st.length ? Math.max(5, Math.round(rest / st.length)) : rest;
   return ['art: tafel', `titel: ${plain(doc?.title) || 'Unsere Stunde'}`, '---',
-    '## Wo sind wir stehen geblieben?', '- …', '## Das erwartet dich heute', ...(st.length ? st.slice(0, 5).map(t => `- ${t}`) : ['- …']),
+    '## Wo sind wir stehen geblieben?', '- …', '## Das erwartet dich heute', '- Du lernst …', '- Du kannst danach …',
     '## Ablauf', `- ${pl} | Plenum`, ...st.map((t, i) => `- ${per} | Station ${i + 1}: ${t}`), ...(ch ? [] : ['- 3 | Hefteintrag sichern']),
     ...(challenge ? ['## Schneller fertig?', `- ${challenge}`] : [])].join('\n');
 }

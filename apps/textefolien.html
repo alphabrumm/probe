@@ -646,7 +646,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
      gerundet) – in drei Designs passend zu PathFinder (standard, zeitung, album). Kurs, Fach und Schriften bringt die Aufgabe mit (T.tafel).
      Im Vortrag erscheinen die drei Bausteine nacheinander; die laufende Phase ist markiert und wandert mit der Uhr weiter. */
   const isTafel = d => !!d && d.k === 'f' && d.sl.length > 0 && d.sl[0].lay === 'tafel';
-  const TF_DESIGNS = [['standard', 'Standard'], ['zeitung', 'Zeitung'], ['album', 'Stickeralbum']];
+  const TF_DESIGNS = [['album', 'Stickeralbum'], ['zeitung', 'Zeitung'], ['standard', 'Pastell (Pixel)']];
   function tafelSlide(p) {
     const tf = { titel: p.name || 'Unsere Stunde', war: [], heute: [], ablauf: [], ch: '', design: TF_DESIGNS.some(x => x[0] === norm(p.design)) ? norm(p.design) : '' };
     let cur = null;
@@ -670,7 +670,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   }
   function tafelEl(d, s, mode) {
     tafelFonts();
-    const tf = s.tf || {}, ds = tf.design || (T && T.tafel && T.tafel.design) || 'standard', kurs = (T && T.tafel && T.tafel.kurs) || '', fach = (T && T.tafel && T.tafel.fach) || '';
+    const tf = s.tf || {}, ds = tf.design || (T && T.tafel && T.tafel.design) || 'album', kurs = (T && T.tafel && T.tafel.kurs) || '', fach = (T && T.tafel && T.tafel.fach) || '';
     const now = new Date(), datum = now.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
     const meta = [fach, kurs].filter(Boolean).join(' · '), li = a => (a || []).map(x => `<li>${tfInl(x)}</li>`).join('');
     const H = { standard: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Unser Ablauf'], zeitung: ['Was bisher geschah', 'Heute im Blatt', 'Fahrplan der Stunde'], album: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Dein Weg heute'] }[ds] || [];
@@ -714,9 +714,9 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
       <div class="tfprev"><div class="stage" id="stage"></div></div>
       <div class="tfform">
         <div class="tfrow"><label class="tff">Thema der Stunde<input id="tfT" value="${esc(tf.titel || '')}"${ro}></label>
-          <label class="tff">Design<select id="tfD"${ro}>${TF_DESIGNS.map(([k, n]) => `<option value="${k}"${(tf.design || (T && T.tafel && T.tafel.design) || 'standard') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+          <label class="tff">Design<select id="tfD"${ro}>${TF_DESIGNS.map(([k, n]) => `<option value="${k}"${(tf.design || (T && T.tafel && T.tafel.design) || 'album') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
         <label class="tff">Wo sind wir stehen geblieben? <small>2–3 Stichpunkte, je Zeile einer</small><textarea id="tfW" rows="3"${ro}>${esc((tf.war || []).join('\n'))}</textarea></label>
-        <label class="tff">Das erwartet dich heute <small>2–5 Stichpunkte</small><textarea id="tfH" rows="4"${ro}>${esc((tf.heute || []).join('\n'))}</textarea></label>
+        <label class="tff">Das erwartet dich heute <small>2–4 Stichpunkte in Worten: was die Kinder heute lernen – nicht die Stationen, möglichst ohne Formeln</small><textarea id="tfH" rows="4"${ro}>${esc((tf.heute || []).join('\n'))}</textarea></label>
         <label class="tff">Ablauf <small>je Zeile „Minuten | Phase“ – die Uhrzeiten rechnet die Tafel beim Öffnen aus (auf 5 Minuten gerundet)</small><textarea id="tfA" rows="5"${ro}>${esc((tf.ablauf || []).map(a => a.m + ' | ' + a.t).join('\n'))}</textarea></label>
         <label class="tff">Schneller fertig? <small>Challenge für alle, die früher fertig sind (optional)</small><input id="tfC" value="${esc(tf.ch || '')}"${ro}></label>
         <span class="tfsum" id="tfSum"></span>
@@ -1108,6 +1108,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   document.addEventListener('pointerdown', e => { if (!SHOW || e.target.closest('.sbar')) return; SW = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   document.addEventListener('pointerup', e => {
     if (!SHOW || !SW || e.target.closest('.sbar')) { SW = null; return; } const dx = e.clientX - SW.x, dy = e.clientY - SW.y; SW = null;
+    if (Date.now() - (SHOW.tap || 0) < 400) return; SHOW.tap = Date.now(); // ein Tippen = ein Schritt (iPad meldet manchmal doppelt)
     if (SHOW.i >= D().sl.length && Math.abs(dx) < 30) { showClose(); return; }
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showGo(dx < 0 ? 1 : -1); else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) showGo(e.clientX < innerWidth / 3 ? -1 : 1);
   });
