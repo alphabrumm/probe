@@ -244,10 +244,10 @@
   .tafel .tf-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; }
   .tafel .tf-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.08fr; grid-template-rows: auto 1fr; gap: 16px; padding: 4px 30px 28px; }
   .tafel .tf-war { grid-column: 1; grid-row: 1; } .tafel .tf-heute { grid-column: 1; grid-row: 2; } .tafel .tf-ablauf { grid-column: 2; grid-row: 1 / span 2; }
-  .tafel .tf-card { padding: 14px 20px; min-height: 0; } .tafel h2 { margin: 0 0 8px; font-size: 25px; line-height: 1.1; }
-  .tafel ul { margin: 0; padding-left: 24px; font-size: 24px; line-height: 1.3; } .tafel ul li { margin: 4px 0; }
-  .tafel .tf-tl { list-style: none; margin: 0; padding: 0; font-size: 22px; }
-  .tafel .tf-tl li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; transition: background .4s; }
+  .tafel .tf-card { padding: calc(14px * var(--tfz, 1)) 20px; min-height: 0; overflow: hidden; } .tafel h2 { margin: 0 0 calc(8px * var(--tfz, 1)); font-size: calc(25px * var(--tfz, 1)); line-height: 1.1; }
+  .tafel ul { margin: 0; padding-left: 1em; font-size: calc(24px * var(--tfz, 1)); line-height: 1.28; } .tafel ul li { margin: .15em 0; }
+  .tafel .tf-tl { list-style: none; margin: 0; padding: 0; font-size: calc(22px * var(--tfz, 1)); }
+  .tafel .tf-tl li { display: grid; grid-template-columns: 3.9em 1fr; gap: .45em; align-items: baseline; padding: .3em .45em; border-radius: 10px; transition: background .4s; line-height: 1.25; }
   .tafel .tf-tl li.past { opacity: .55; } .tafel .tf-t { font-variant-numeric: tabular-nums; }
   .tafel .tf-step { transition: opacity .6s ease, transform .6s cubic-bezier(.2,.75,.25,1); } .sstage .tafel .tf-step.hid { opacity: 0; transform: translateY(22px); }
   /* Standard */
@@ -255,30 +255,30 @@
   .tf-standard .tf-stripe { display: grid; grid-template-columns: 1fr 1fr 1fr; height: 16px; } .tf-standard .tf-stripe i:nth-child(1) { background: #b9cdf5; } .tf-standard .tf-stripe i:nth-child(2) { background: #f6c3d8; } .tf-standard .tf-stripe i:nth-child(3) { background: #fbd98a; }
   .tf-standard .tf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 30px 12px; }
   .tf-standard h1, .tf-standard h2, .tf-standard .tf-t { font-family: "TfPixel", "Pixelify Sans", "Courier New", monospace; }
-  .tf-standard h1 { margin: 0; font-size: 50px; line-height: 1; } .tf-standard .tf-meta { font: 600 20px "TfPixel", "Pixelify Sans", monospace; color: #5b6fc2; white-space: nowrap; }
+  .tf-standard h1 { margin: 0; font-size: calc(50px * var(--tft, 1)); line-height: 1.02; } .tf-standard .tf-meta { font: 600 20px "TfPixel", "Pixelify Sans", monospace; color: #5b6fc2; white-space: nowrap; }
   .tf-standard .tf-card { border-radius: 16px; } .tf-standard .tf-war { background: #b9cdf5; } .tf-standard .tf-heute { background: #f6c3d8; }
   .tf-standard .tf-ablauf { background: #fff; border: 4px solid #2a2340; box-shadow: 6px 6px 0 #2a2340; }
   .tf-standard .tf-tl li.cur { background: #f6bf3a; } .tf-standard .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 700; } .tf-standard .tf-ch { color: #c75a8c; font-weight: 700; }
   /* Zeitung */
   .tafel.tf-zeitung { background: #f3efe4; color: #1b1a17; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   .tf-zeitung .tf-head { text-align: center; margin: 18px 30px 10px; padding-bottom: 8px; border-bottom: 5px double #1b1a17; }
-  .tf-zeitung .tf-kick { font-size: 15px; letter-spacing: .24em; font-weight: 700; } .tf-zeitung h1 { margin: 4px 0 0; font-size: 60px; line-height: 1; font-weight: 900; letter-spacing: -.01em; }
-  .tf-zeitung .tf-card { padding: 4px 6px; } .tf-zeitung h2 { font-size: 24px; border-bottom: 1.5px solid #1b1a17; padding-bottom: 4px; font-variant: small-caps; letter-spacing: .03em; }
+  .tf-zeitung .tf-kick { font-size: 15px; letter-spacing: .24em; font-weight: 700; } .tf-zeitung h1 { margin: 4px 0 0; font-size: calc(60px * var(--tft, 1)); line-height: 1.02; font-weight: 900; letter-spacing: -.01em; }
+  .tf-zeitung .tf-card { padding: 4px 6px; } .tf-zeitung h2 { font-size: calc(24px * var(--tfz, 1)); border-bottom: 1.5px solid #1b1a17; padding-bottom: 4px; font-variant: small-caps; letter-spacing: .03em; }
   .tf-zeitung .tf-ablauf { border-left: 1.5px solid #1b1a17; padding-left: 18px; } .tf-zeitung .tf-t { color: #9b1c1c; font-weight: 700; }
   .tf-zeitung .tf-tl li { border-radius: 0; border-bottom: 1px dotted #1b1a17; } .tf-zeitung .tf-tl li.cur { background: #1b1a17; color: #f3efe4; } .tf-zeitung .tf-tl li.cur .tf-t { color: #f1d9d4; }
   .tf-zeitung .tf-ch { font-style: italic; border-bottom: 0 !important; } .tf-zeitung ul li::marker { content: "■  "; font-size: .6em; color: #9b1c1c; }
   /* Stickeralbum */
   .tafel.tf-album { background: #fdf3e3; color: #2a2340; }
   .tf-album .tf-head { display: flex; align-items: center; gap: 18px; background: #6a3fd1; color: #fff; padding: 14px 30px; margin-bottom: 14px; }
-  .tf-album h1, .tf-album h2 { font-family: "TfHand", "Caveat", "Bradley Hand", cursive; } .tf-album h1 { margin: 0; font-size: 58px; line-height: .95; flex: 1; } .tf-album h2 { font-size: 34px; }
+  .tf-album h1, .tf-album h2 { font-family: "TfHand", "Caveat", "Bradley Hand", cursive; } .tf-album h1 { margin: 0; font-size: calc(58px * var(--tft, 1)); line-height: 1; flex: 1; } .tf-album h2 { font-size: calc(34px * var(--tfz, 1)); }
   .tf-album .tf-badge { background: #ffcf3f; color: #2a2340; font-weight: 800; font-size: 20px; padding: 4px 16px; border-radius: 99px; border: 3px solid #fff; transform: rotate(-5deg); }
   .tf-album .tf-date { font-size: 18px; opacity: .9; }
   .tf-album .tf-card { border-radius: 22px; } .tf-album .tf-war { background: #e7ddff; transform: rotate(-1.2deg); } .tf-album .tf-heute { background: #ffdce8; transform: rotate(1.2deg); }
   .tf-album .tf-ablauf { background: #fff; border: 3px dashed #e6d6bd; }
-  .tf-album .tf-tl li { grid-template-columns: 96px 1fr; align-items: center; } .tf-album .tf-t { display: inline-flex; align-items: center; justify-content: center; height: 46px; border-radius: 23px; transform: rotate(-3deg); border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.18); font-weight: 800; font-size: 18px; background: #ffcf3f; }
+  .tf-album .tf-tl li { grid-template-columns: 4.3em 1fr; align-items: center; } .tf-album .tf-t { display: inline-flex; align-items: center; justify-content: center; height: 2.1em; border-radius: 1.05em; transform: rotate(-3deg); border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.18); font-weight: 800; font-size: .82em; background: #ffcf3f; }
   .tf-album .tf-tl li:nth-child(even) .tf-t { transform: rotate(3deg); } .tf-album .tf-tl li:nth-child(5n+2) .tf-t { background: #4cc9f0; } .tf-album .tf-tl li:nth-child(5n+3) .tf-t { background: #06d6a0; } .tf-album .tf-tl li:nth-child(5n+4) .tf-t { background: #f15bb5; color: #fff; } .tf-album .tf-tl li:nth-child(5n) .tf-t { background: #9b5de5; color: #fff; }
   .tf-album .tf-tl li.cur { background: #fff4cc; } .tf-album .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; color: #6a3fd1; }
-  .tf-album .tf-ch .tf-t { background: #fff !important; color: #6a3fd1 !important; border: 3px dashed #9b5de5; box-shadow: none; font-size: 26px; } .tf-album .tf-ch { color: #6a3fd1; font-weight: 700; }
+  .tf-album .tf-ch .tf-t { background: #fff !important; color: #6a3fd1 !important; border: 3px dashed #9b5de5; box-shadow: none; font-size: 1.15em; } .tf-album .tf-ch { color: #6a3fd1; font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .tafel .tf-step { transition: none; } }
   /* Bearbeiten der Tafel: Vorschau oben, Formular darunter */
   .tfed { display: flex; flex-direction: column; gap: 14px; padding: 12px; max-width: 1100px; margin: 0 auto; }
@@ -689,6 +689,17 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     tafelTimes(el, s, SHOW && SHOW.t0 ? SHOW.t0 : round5(Date.now()));
     return el;
   }
+  /** Alles muss auf die Tafel passen: Titel höchstens zwei Zeilen, dann die Schrift der Bausteine verkleinern, bis nichts mehr übersteht */
+  function tafelFit(el) {
+    if (!el || !el.isConnected) return;
+    const h1 = el.querySelector('.tf-head h1'), wrap = el.querySelector('.tf-wrap'), cards = [...el.querySelectorAll('.tf-card')];
+    let t = 1; el.style.setProperty('--tft', t);
+    if (h1) { const lh = () => parseFloat(getComputedStyle(h1).fontSize) * 1.02; while (t > .5 && h1.offsetHeight > lh() * 2.2) { t -= .05; el.style.setProperty('--tft', t.toFixed(2)); } }
+    let z = 1; el.style.setProperty('--tfz', z);
+    const over = () => cards.some(c => c.scrollHeight > c.clientHeight + 1) || (wrap && wrap.scrollHeight > wrap.clientHeight + 1);
+    while (z > .5 && over()) { z -= .04; el.style.setProperty('--tfz', z.toFixed(2)); }
+  }
+  const tafelFitLater = el => { tafelFit(el); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => tafelFit(el)); };
   /** Uhrzeiten ab t0 (auf 5 Minuten gerundet) eintragen und die laufende Phase markieren */
   function tafelTimes(el, s, t0) {
     const A = (s.tf && s.tf.ablauf) || [], now = Date.now(); let t = t0;
@@ -915,7 +926,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   function fitStage() { const st = $('#stage'); if (!st) return; const sl = st.firstElementChild; const w = st.clientWidth; if (!sl) return; const sc = w / 960; sl.style.transform = `scale(${sc})`; sl.style.setProperty('--inv', (1 / sc).toFixed(3)); st.style.height = Math.round(540 * sc) + 'px'; st.dataset.sc = sc; }
   function drawStage() {
     const d = D(), s = curSlide(), st = $('#stage'); if (!st || !s) return;
-    st.innerHTML = ''; const el = slideEl(d, s, 'edit'); st.appendChild(el); fitStage();
+    st.innerHTML = ''; const el = slideEl(d, s, 'edit'); st.appendChild(el); fitStage(); if (s.lay === 'tafel') tafelFitLater(el);
     if (UIS.sel && !s.it.some(x => x.id === UIS.sel)) { UIS.sel = null; UIS.edit = false; }
     markSel(); const nts = $('#notes'); if (nts) nts.value = s.n || ''; // die Plenumstafel hat kein Notizfeld
   }
@@ -1077,7 +1088,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const s = d.sl[SHOW.i], el = slideEl(d, s, 'pres'); el.classList.add(step < 0 ? 'in-back' : step > 0 ? 'in-next' : 'in-first');
     if (s.lay === 'titel') el.classList.add('t-slide');
     const old = st.querySelector('.slide'); if (old && step) { old.classList.add(step < 0 ? 'out-back' : 'out-next'); setTimeout(() => old.remove(), 420); } else st.innerHTML = '';
-    st.appendChild(el); fitShow(); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
+    st.appendChild(el); fitShow(); if (s.lay === 'tafel') tafelFitLater(el); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
     // Punkte nacheinander: vorwärts verborgen, rückwärts gleich alle sichtbar
     if (s.lay === 'tafel') { // Plenumstafel: die drei Bausteine nacheinander – erst was war, dann was heute kommt, dann der Ablauf
       SHOW.li = Array.from(el.querySelectorAll('.tf-step')); SHOW.rev = step < 0 ? SHOW.li.length : 1; SHOW.li.forEach((x, i) => { if (i >= SHOW.rev) x.classList.add('hid'); });
