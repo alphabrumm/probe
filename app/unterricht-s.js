@@ -131,16 +131,19 @@ const b64e = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stri
 const b64d = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 let MOVE = '';
 const here = () => location.pathname + MOVE;
+let MOVEN = -1; // für wie viele Kopplungen MOVE zuletzt vorbereitet wurde
 async function prepMove() {
-  if (standalone || DEMO) return; const L = [];
-  for (const k of await allK()) try { const r = await api('ut_move', { token: k.token }); L.push({ c: k.c, s: r.secret, k: k.k, v: k.v, n: k.n }); } catch (er) { }
-  MOVE = L.length ? '#m=' + b64e(L) : ''; history.replaceState(history.state, '', here());
+  if (standalone || DEMO) return; const L = [], K = await allK(), tok = await ltiTok(); MOVEN = K.length;
+  for (const k of K) try { const r = await api('ut_move', { token: k.token }); L.push({ c: k.c, s: r.secret, k: k.k, v: k.v, n: k.n }); } catch (er) { }
+  // ByCS-Sitzung zieht mit ins Symbol: mit Kopplungen im Übergabe-Paket, ohne Kopplung direkt als #lti= (dann koppelt das Kind gleich im Symbol)
+  MOVE = L.length ? '#m=' + b64e(tok ? [...L, { lti: tok }] : L) : tok ? '#lti=' + tok : ''; history.replaceState(history.state, '', here());
 }
 async function takeMove() {
   const m = location.hash.match(/^#m=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname); if (!m || !standalone) return '';
   let L; try { L = b64d(m[1]); } catch (e) { return ''; }
   const have = await allK(); let ok = 0, err = '';
   for (const x of Array.isArray(L) ? L : []) {
+    if (x && typeof x.lti === 'string') { if (/^[A-Za-z0-9_-]{30,60}$/.test(x.lti)) await putS({ id: 'lti', t: x.lti, at: Date.now() }).catch(() => { }); continue; }
     if (!/^\d+$/.test(String(x.c)) || !/^[A-Za-z0-9_-]{22}$/.test(x.s || '') || !/^[A-Za-z0-9_-]{22}$/.test(x.k || '') || have.some(h => h.c === +x.c)) continue;
     try { const r = await api('ut_take', { class: +x.c, secret: x.s }); await putK({ c: +x.c, token: r.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now() }); ok++; }
     catch (er) { err = er.message; }
@@ -419,11 +422,11 @@ function tileLinks(c, big = false) {
 }
 async function drawHome(msg = '') {
   KL = await allK(); PL = await allP().catch(() => []);
+  if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
-  home.innerHTML = `${TITLE}${msg}
+  home.innerHTML = `${TITLE}${msg}${INSTALL()}
     ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
-    ${MOVE ? INSTALL : ''}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
       return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
@@ -433,11 +436,22 @@ async function drawHome(msg = '') {
     <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
   zoomLabel();
 }
-const INSTALL = '<div class="u-hint u-inst">📲 <b>Wichtig:</b> Tippe jetzt in Safari auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b> und öffne den Player danach nur noch über das Symbol <b>Play</b>. Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).</div>';
+/* In Safari (nicht als Symbol): großer Hinweis „Jetzt auf den Home-Bildschirm“ – das Symbol hat eigenen Speicher, Kopplung und ByCS-Sitzung ziehen über MOVE mit */
+const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const INSTALL_ON = () => !standalone && !DEMO;
+const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
+  <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege Play auf deinen Home-Bildschirm.</b></div>
+  <ol class="u-inst-s">
+    <li><span class="u-inst-i">${SHARE_I}</span><span>Tippe in Safari auf <b>Teilen</b><small>oben neben der Adresszeile – je nach Ansicht hinter „…“</small></span></li>
+    <li><span class="u-inst-i">${ADD_I}</span><span>Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>Hinzufügen</b></span></li>
+    <li><span class="u-inst-i">${PLAY_I}</span><span>Öffne Play ab jetzt nur noch über das neue Symbol <b>Play</b><small>${KL.length ? 'Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).' : 'Dort scannst du dann den QR-Code deiner Lehrkraft.'}</small></span></li>
+  </ol></section>`;
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
   const apps = [...APPD.entries()].filter(([key]) => key.startsWith(k.c + ':')).map(([, a]) => a);
-  home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${msg}${MOVE ? INSTALL : ''}
+  home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${msg}${INSTALL()}
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
@@ -938,7 +952,7 @@ addEventListener('visibilitychange', async () => {
   if (location.hash.startsWith('#demo=')) msg = await demoStart();
   else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
   if (DEMO) demoBand();
-  if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>';
+  if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = standalone ? '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>' : '';
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();

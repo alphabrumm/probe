@@ -28,6 +28,15 @@
   .u-un { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid #d6dbe8; background: #f6f8fd; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font: inherit; font-size: 16px; cursor: pointer; color: inherit; }
   .u-un b { flex: 1; } .u-un .ok { color: #2f9e5b; font-size: 14px; }
   .u-hint { background: #fff7d6; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+  /* Safari: großer Hinweis „auf den Home-Bildschirm legen“ (probe-Gelb, dunkle Schrift, auch im Dunkelmodus gut lesbar) */
+  .u-inst { max-width: 760px; margin: 14px 0 18px; padding: 18px 20px; background: #ffc94d; color: #141c44; border-radius: 18px; box-shadow: 0 6px 22px rgba(0,0,0,.18); }
+  .u-inst-h { font-size: 19px; line-height: 1.35; } .u-inst-h b { display: block; font-size: 22px; }
+  .u-inst-s { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: inst; }
+  .u-inst-s li { display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.35; counter-increment: inst; }
+  .u-inst-s li::before { content: counter(inst); font-weight: 800; font-size: 15px; width: 26px; height: 26px; border-radius: 50%; background: #141c44; color: #ffc94d; display: grid; place-items: center; flex: none; }
+  .u-inst-i { width: 42px; height: 42px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex: none; color: #0a5cff; }
+  .u-inst-i svg { width: 26px; height: 26px; }
+  .u-inst-s small { display: block; font-size: 13.5px; opacity: .8; margin-top: 2px; }
   .u-err { color: #b3261e; }
   .u-join label { display: block; font-size: 14px; color: #556; margin-top: 12px; }
   .u-join input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 1px solid #cfd5e3; border-radius: 10px; margin-top: 4px; background: #fff; color: #111; }
