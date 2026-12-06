@@ -84,7 +84,12 @@ function db_snapshot(PDO $pdo, string $why): ?string {
 function migrate(PDO $pdo): void {
     $v = (int)$pdo->query('PRAGMA user_version')->fetchColumn();
     if ($v >= DB_VERSION) return;
-    if ($v > 0) db_snapshot($pdo, "vor-v$v-auf-v" . DB_VERSION);
+    if ($v > 0 && db_snapshot($pdo, "vor-v$v-auf-v" . DB_VERSION) === null) { // ohne Sicherung kein Umbau: Datenbank bleibt unverändert, nächster Aufruf versucht es erneut
+        backup_log("Umbau v$v → v" . DB_VERSION . ' abgebrochen: Sicherung fehlgeschlagen');
+        if (!headers_sent()) { http_response_code(503); header('Content-Type: application/json; charset=utf-8'); header('Retry-After: 60'); }
+        echo json_encode(['error' => "probe wird gerade aktualisiert, aber die Sicherung der Datenbank vor dem Umbau ist fehlgeschlagen (z. B. Speicherplatz voll). Die Daten sind unverändert (Stand v$v). Bitte den Admin informieren: Protokoll in data/sicherungen/protokoll.log."], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $pdo->exec('BEGIN IMMEDIATE'); // ein zweiter gleichzeitiger Aufruf wartet und findet dann den neuen Stand vor
     try {
         $v = (int)$pdo->query('PRAGMA user_version')->fetchColumn();
