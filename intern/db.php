@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 51;
+const DB_VERSION = 52;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -711,6 +711,27 @@ function migrate_steps(PDO $pdo, int $v): void {
         UPDATE coaching_reports SET lehrkraft = '';
         UPDATE ushare SET title = NULL;
         PRAGMA user_version = 51;
+        SQL);
+    }
+    if ($v < 52) { // Stammklassen (Etappe 2a): gemeinsame Klassenliste je Klasse bzw. Jahrgang, verschlüsselt mit dem Lehrkräfte-Schlüssel der Schule.
+                   // Lesbar nur: Klassenname, Schuljahr, Art, Klassleitung (Konto-ID, keine Namenskopie), Zeitstempel und zufällige Schüler-IDs.
+                   // Namen/Stammdaten (data_enc) und Nachteilsausgleich samt „eingetragen von/am“ (nta_enc) liegen nur verschlüsselt vor.
+        $pdo->exec(<<<SQL
+        CREATE TABLE st_klassen (
+            id INTEGER PRIMARY KEY, scope INTEGER NOT NULL DEFAULT 0,                 -- 0 = Schule, sonst Demo-Konto
+            schuljahr TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE, art TEXT NOT NULL DEFAULT 'klasse', -- klasse | jahrgang (Oberstufe)
+            kl_user INTEGER REFERENCES users(id) ON DELETE SET NULL, kl_since INTEGER,  -- Klassleitung bzw. Oberstufenkoordination (optional)
+            created INTEGER NOT NULL, created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated INTEGER NOT NULL,
+            UNIQUE (scope, schuljahr, name)
+        );
+        CREATE TABLE st_schueler (
+            id TEXT PRIMARY KEY,                                                       -- Schüler-ID (zufällig)
+            klasse_id INTEGER NOT NULL REFERENCES st_klassen(id) ON DELETE CASCADE,
+            data_enc TEXT NOT NULL, nta_enc TEXT, kid TEXT NOT NULL,                   -- verschlüsselt mit dem Lehrkräfte-Schlüssel (kid = Schlüssel-Kennung)
+            created INTEGER NOT NULL, updated INTEGER NOT NULL
+        );
+        CREATE INDEX st_schueler_k ON st_schueler(klasse_id);
+        PRAGMA user_version = 52;
         SQL);
     }
 }

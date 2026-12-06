@@ -2483,6 +2483,7 @@ case 'comment_read': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     db()->prepare('UPDATE report_comments SET gelesen = 1 WHERE id = ? AND exam_id = ?')->execute([(int)($in['cid'] ?? 0), $e['id']]); out([]);
 }
+case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
 case 'lt_setup': case 'lt_login': case 'lt_clean': require_once __DIR__ . '/intern/lasttest.php'; lasttest($a, $in); // Lasttest, nur Testinstanz (Schlüssel in config.deploy.php)
 default: fail('Unbekannte Aktion', 404);
 }

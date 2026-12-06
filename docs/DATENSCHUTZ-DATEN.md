@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 6. Dezember 2026 · Datenbank v51 · Commit 9355c18
+Stand: 6. Dezember 2026 · Datenbank v52 (Stammklassen, Etappe 2a Schritt 1)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -20,7 +20,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 ## Schlüssel
 - **persönlich** (Lk/FL/SB): ECDH P-256; privat nur verschlüsselt mit Passwort-Schlüssel (PBKDF2 600 000) und Wiederherstellungscode (200 000).
 - **Kursschlüssel**: je Kurs/SOL-Klasse; Kinder per QR; Lk über persönlichen Schlüssel; Server nie.
-- **Lehrkräfte-Schlüssel**: schulweit (`sol_tkey`); öffnet SOL-Namenslisten/-Kursschlüssel, später Stammdaten.
+- **Lehrkräfte-Schlüssel**: schulweit (`sol_tkey`); öffnet SOL-Namenslisten/-Kursschlüssel und seit v52 die Stammdaten der Stammklassen.
 - **Prüfungsschlüssel**: je Prüfung, nur Schülerfassung (nach Ende gelöscht).
 - **Berichtsschlüssel**: im Ergebniscode, nur eigener Bericht.
 - **Coaching-Schlüssel**: je Coaching, für jedes Team-Mitglied verschlüsselt.
@@ -36,10 +36,13 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | Lk | Anlegen, letzter Login, via_lti, pw_lti | users | K | Adm | – |
 | Lk | Besitz von Kursen/Prüfungen/Coachings/Umfragen, SOL-Mitglieder | classes, exams, coachings, surveys, sol_members | K | Lk, Koll, Adm | – |
 | Lk | Fehlanmeldungen IP + Kürzel (15 min) | login_fails | K | – | – |
+| Lk | Klassleitung einer Stammklasse (Konto-ID), angelegt von | st_klassen.kl_user, created_by | K | Koll, Adm | – |
 | Lk | Login-Wert; ByCS-Kennung | users.login_hash, lti_uid | H | – | HMAC/Hash |
 | Lk | privater Schlüssel | users.priv_pw, priv_rec | V | Lk | Passwort / Wiederherstellungscode |
 | Lk | Name in Respizienz/Coaching-Auswertung | respizienz, respizienz_notes, coaching_reports | – (seit v51 leer) | FL, SB live aus users | – |
 | S | Kurs-Namensliste inkl. Nachteilsausgleich | classes.roster_enc | V | Lk | persönlich |
+| S | Stammdaten: Name, Geschlecht, Ausbildungsrichtung, Sprachenfolge, weitere Merkmale | st_schueler.data_enc | V | Koll | Lehrkräfte-Schlüssel |
+| S | Nachteilsausgleich der Stammklasse inkl. „eingetragen von/am“, Bestätigung der Klassleitung | st_schueler.nta_enc (für jedes Kind vorhanden, auch leer) | V | Koll | Lehrkräfte-Schlüssel |
 | S | SOL-Namensliste | classes.sol_roster_tk | V | Koll | Lehrkräfte-Schlüssel |
 | S | Name beim Tafel-Code | ucouplings.name_enc | V | Lk | persönlich |
 | S | Prüfung: Identität, Antworten, Bewertung, Notenübersicht | participants.identity_enc, answers_enc, exams.grading_enc, notes_enc | V | Lk | persönlich |
@@ -58,6 +61,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | S | Gesprächsnotizen | talks | V | Lk | persönlich |
 | S | Umfragen: Teilnehmende, Antworten | surveys.roster_enc, survey_answers | V | Lk | persönlich |
 | S-pseud | Kennung, Kopplungszeiten, Gerätegruppe | ucouplings | P | Lk | – |
+| S-pseud | Schüler-ID je Stammklasse, Anlage-/Änderungszeit | st_schueler | P | Koll | – |
 | S-pseud | ByCS-Kennung | lti_sessions, lti_links | H | – | HMAC (pepper.bin) |
 | S-pseud | Prüfung: Status, Zeiten, Fokus-Verluste, Zuschlag (Minuten) | participants | P | Lk | – |
 | S-pseud | Fokus-Zeitpunkte Unterricht | ufokus | P | Lk | – |
@@ -66,6 +70,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | S-pseud | Coach ↔ Kind | coaching_assign | P | Lk | – |
 | S-pseud | geteiltes Projekt: Art, App | ushare.kind, app | P | Lk | – |
 | ohne | Kursname, Schuljahr, Fach | classes | K | alle | – |
+| ohne | Stammklasse: Name, Schuljahr, Art (Klasse/Jahrgang), Anzahl Kinder | st_klassen | K | Koll | – |
 | ohne | Prüfungs-Rahmendaten | exams | K | Lk, FL | – |
 | ohne | Prüfungsentwurf, Lösungen | exams.draft_enc, key_enc | V | Lk | persönlich |
 | ohne | Schülerfassung (nach Ende gelöscht) | exams.student_enc | V | Lk, Kind | Prüfungsschlüssel |
@@ -76,8 +81,9 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotierend), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
 
 ## Risiken (Kurzbewertung)
-Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: Weitergabe des Lehrkräfte-Schlüssels vertraut der Kontenliste des Servers (wer ein Konto direkt in die DB schreibt, bekommt ihn automatisch; geplant: Admin signiert Konten, Weitergabe nur an signierte), schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
+Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: Weitergabe des Lehrkräfte-Schlüssels vertraut der Kontenliste des Servers (wer ein Konto direkt in die DB schreibt, bekommt ihn automatisch; geplant: Admin signiert Konten, Weitergabe nur an signierte), schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v52 (6.12.2026): Stammklassen (st_klassen, st_schueler): Namen/Stammdaten und Nachteilsausgleich nur verschlüsselt mit dem Lehrkräfte-Schlüssel (DSB-Freigabe 3.12.2026: alle Lehrkräfte dürfen Stammdaten sehen); neu im Klartext nur Klassenname/Schuljahr und die Klassleitung als Konto-ID (für die Rechteprüfung). nta_enc wird für jedes Kind geschrieben, damit nicht sichtbar ist, wer einen Nachteilsausgleich hat.
 - v51 (6.12.2026): Risiko Schlüsselweitergabe erfasst. keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.
 - v50 (5.12.2026): Bestandsaufnahme, keine Schülernamen im Klartext.
