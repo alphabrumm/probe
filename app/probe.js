@@ -580,7 +580,7 @@ async function duplicateExam(e, CL) {
   const pre = C.some(c => c.id === e.class_id) ? e.class_id : C[0]?.id;
   const d = dialog('Prüfung duplizieren', `<p class="help">${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}<br>Die Kopie übernimmt Aufgaben, Lösungen und Punkte, Art, Bearbeitungszeit, Bewertung und Einlass-PIN. Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll kommen nicht mit.</p>
     ${C.length ? field('Für den Kurs', `<select id="dk">${C.map(c => `<option value="${c.id}"${c.id === pre ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''} (${c.roster_n})</option>`).join('')}</select>`, 'Die Namensliste kommt aus dem Kurs (z. B. Parallelklasse oder Nachschreibtermin).') : ''}
-    ${field('Datum', `<input type="date" id="dd" value="${esc(e.datum)}">`)}
+    ${field('Tag der Prüfung', `<input type="date" id="dd" value="${esc(e.datum)}">`)}
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${ic('copy')} Kopie anlegen</button></div>`);
   $('#go', d.el).onclick = async () => {
     const datum = $('#dd', d.el).value, c = C.find(x => x.id === +($('#dk', d.el)?.value || 0));
@@ -625,7 +625,7 @@ async function examForm(e, cls = null) {
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
     <div class="row">${field('Kurs', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
     <span id="faW">${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</span></div>
-    <div class="row">${field('Datum', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
+    <div class="row">${field('Tag der Prüfung', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
     <div class="row">${field('Bearbeitungszeit (Minuten)', `<input type="number" id="du" min="0" max="600" inputmode="numeric" value="${v.dauer || ''}" placeholder="20">`, 'Leer = ohne Countdown.')}
     ${field('Erwartete Teilnehmer', `<input type="number" id="er" min="0" max="200" inputmode="numeric" value="${v.erwartet || ''}" placeholder="z. B. 28">`, 'Mit Klassenliste automatisch.')}</div>
     ${field('Bewertung', `<select id="sk"><option value="noten"${v.skala !== 'punkte' ? ' selected' : ''}>Noten 1–6</option><option value="punkte"${v.skala === 'punkte' ? ' selected' : ''}>Punkte 0–15 (Oberstufe)</option></select>`)}
