@@ -657,9 +657,9 @@ async function openLp(o) {
 function sideApps(PP, d, D, push, mode) {
   const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
   const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } if (D.appOpen) { delete D.appOpen; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */ x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
-  const open = async b => {
+  const open = async (b, how) => { // how.view: gelöste Aufgabe ansehen – App mit dem Stand des Kindes, Vorlage nicht neu laden
     const a = d.apps?.[b.app]; if (!a?.html) { alert('Diese App ist im Lernpfad nicht enthalten – bitte deiner Lehrkraft Bescheid geben.'); return; }
-    const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
+    const t = !how?.view && (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
     if (S && S.id === b.app) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); S.sp?.show('app'); return; }
     await close();
     const A = $('#app'), right = d.appSide === 'rechts', panel = document.createElement('div'); panel.className = 'u-papp u-side';
@@ -673,7 +673,7 @@ function sideApps(PP, d, D, push, mode) {
     const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right, swapKey: 'probe-app-seite' });
     panel.querySelector('.u-sidedone').onclick = close;
   };
-  return Object.assign(ah, { task: open, lpApps: null });
+  return Object.assign(ah, { task: open, lpApps: null, appSide: () => S?.sp && S.sp.hidden !== 'app' ? (S.sp.right ? 'rechts' : 'links') : null }); // Rechenweg: neben einer offenen App über dem Lernpfad
 }
 /** Lernpfad + App: App links (bzw. rechts, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
@@ -696,7 +696,7 @@ async function openPapp(o) {
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     demoNote('pathfinder.fortschritt.' + lp.id);
     PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', ...(data.prog ? { progress: data.prog } : {}),
-      host: Object.assign(ah, { onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
+      host: Object.assign(ah, { appSide: () => sp.hidden === 'app' ? null : (sp.right ? 'rechts' : 'links'), onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
 }

@@ -39,8 +39,8 @@
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
 import { pappPlugin, createAppHost, mountApp } from './vendor/pathfinder/core/pfpapp.js';
-import { makeSplit } from './app/split.js';
-let EDSIDE = null; // in der Vorschau mit ⇄ gewählte Seite (Schülersicht ausprobieren) // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in Play) // „App-Aufgabe“ für Lernpfade neben einer probe-App
+import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in Play)
+let EDSIDE = null; // in der Vorschau mit ⇄ gewählte Seite (Schülersicht ausprobieren)
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
 if (SV) document.title = 'probe · Fragebogen gestalten';
@@ -65,6 +65,7 @@ function withApps(opts) {
     ah.lpApps = opts.kiApps.filter(a => a.id !== 'jpad' && a.ready !== false);
     let api = null; const att = ah.attach; ah.attach = a => { api = a; att(a); };
     ah.task = b => b.app ? sideApp(b, api, ah) : api?.toast('Diese App-Aufgabe hat noch keine App (⚙ → App).');
+    ah.appSide = () => SIDE?.sp && SIDE.sp.hidden !== 'app' ? (SIDE.sp.right ? 'rechts' : 'links') : null; // Rechenweg legt sich dann über den Lernpfad
   }
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
@@ -81,9 +82,9 @@ async function sideApp(b, api, ah) {
   const wrap = document.getElementById('app'), lpw = wrap.querySelector('.lpwrap');
   wrap.prepend(el); wrap.style.display = 'flex'; // .app ist sonst ein Raster
   const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: a.name || 'App', appRight: EDSIDE ?? right, swap: true, onSide: r => { EDSIDE = r; } }); // ⇄ wie bei Schülern; gilt bis zum Neuladen
-  const x = SIDE = { id: b.app, pend: t };
+  const x = SIDE = { id: b.app, pend: t, sp };
   x.app = mountApp(el.lastElementChild, { html, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
-  x.close = () => { x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; if (SIDE === x) SIDE = null; };
+  x.close = () => { if (SIDE === x) SIDE = null; x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; window.dispatchEvent(new Event('resize')); };
   el.querySelector('button').onclick = x.close;
 }
 window.dispatchEvent(new Event('probe-editor-ready'));

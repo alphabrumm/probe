@@ -809,7 +809,8 @@ const RW = (() => {
    Jede Zeile entsteht aus einer früheren: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
    koppeln (Kugel auf Kugel), antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
    Zwei Darstellungen: schwebendes Fenster und geteilte Ansicht neben dem Lernpfad.
-   Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose }) */
+   Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose, where })
+   where(): { cover: true } = geteilte Ansicht legt sich über den ganzen dock-Bereich (daneben ist eine App offen); sonst { side: 'links'|'rechts' } (Standard rechts) */
 const K = RWK;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -842,6 +843,7 @@ const RW_CSS = `
 .rw-fenster { border-radius: 16px; border: 1.5px solid var(--rline); box-shadow: 0 14px 50px rgba(15, 18, 50, .32); }
 .rw-geteilt { border-left: 2px solid var(--rline); }
 .rw-voll { position: absolute; inset: 0; z-index: auto; }
+.rw-geteilt.rw-links { border-left: 0; border-right: 2px solid var(--rline); } .rw-geteilt.rw-cover { border-left: 0; }
 .rw-geteilt.rw-unten { border-left: 0; border-top: 2px solid var(--rline); box-shadow: 0 -6px 24px rgba(15, 18, 50, .14); }
 .rw-ic { width: 22px; height: 22px; flex: none; }
 .rw-hd { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; background: var(--racc); color: #fff; flex: none; touch-action: none; }
@@ -1048,6 +1050,7 @@ const RW_CSS = `
 .rw-trstep { font-size: 13px; color: var(--rink2); }
 .rw-rs { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; color: var(--rink2); touch-action: none; cursor: nwse-resize; z-index: 4; }
 .rw-div { position: absolute; left: -9px; top: 0; bottom: 0; width: 18px; cursor: col-resize; touch-action: none; z-index: 4; }
+.rw-links .rw-div { left: auto; right: -9px; } .rw-cover .rw-div { display: none; }
 .rw-unten .rw-div { left: 0; right: 0; top: -9px; bottom: auto; width: auto; height: 18px; cursor: row-resize; }
 .rw-pill { position: fixed; z-index: 900; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 16px; border-radius: 999px; border: 0; background: #4f46e5; color: #fff; font: 700 15px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 26px rgba(15, 18, 50, .35); cursor: pointer; }
 .rw-body { container-type: inline-size; }
@@ -1184,7 +1187,8 @@ function openRechenweg(o = {}) {
   /* ----- Lage: Fenster und geteilte Ansicht ----- */
   let geo = { x: null, y: null, w: 440, h: 660, split: .46, splitB: .5 }, pill = null, dockPrev = null;
   const dockEl = o.dock || null;
-  function undock() { if (dockEl && dockPrev) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockPrev = null; } }
+  function undock() { if (dockEl && dockPrev) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingLeft = dockPrev.l; dockPrev = null; } }
+  const where = () => { try { return (typeof o.where === 'function' && o.where()) || {}; } catch (e) { return {}; } };
   function place() {
     if (view === 'voll') { el.classList.add('rw-voll'); $('.rw-hd').hidden = true; $('[data-rs]').hidden = true; $('[data-div]').hidden = true; return; }
     const vw = innerWidth, vh = innerHeight; $('[data-a="view"]').innerHTML = ic(view === 'geteilt' ? 'win' : 'split');
@@ -1195,16 +1199,19 @@ function openRechenweg(o = {}) {
       Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', right: '', bottom: '' });
     } else {
       const r = dockEl ? (() => { const b = dockEl.getBoundingClientRect(); return { left: b.left, top: b.top, right: Math.min(b.right, vw), bottom: Math.min(b.bottom, vh) }; })() : { left: 0, top: 0, right: vw, bottom: vh };
-      const W = r.right - r.left, H = r.bottom - r.top, unten = W < 700; el.classList.toggle('rw-unten', unten);
-      if (dockEl && !dockPrev) dockPrev = { r: dockEl.style.paddingRight, b: dockEl.style.paddingBottom };
-      if (unten) { const h = Math.round(clamp(geo.splitB, .3, .75) * H); Object.assign(el.style, { left: r.left + 'px', width: W + 'px', top: (r.bottom - h) + 'px', height: h + 'px' }); if (dockEl) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = h + 'px'; } }
-      else { const w = Math.round(clamp(geo.split, .3, .65) * W); Object.assign(el.style, { left: (r.right - w) + 'px', width: w + 'px', top: r.top + 'px', height: H + 'px' }); if (dockEl) { dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingRight = w + 'px'; } }
+      const wh = where(), cover = !!wh.cover, links = !cover && wh.side === 'links';
+      const W = r.right - r.left, H = r.bottom - r.top, unten = !cover && W < 700; el.classList.toggle('rw-unten', unten); el.classList.toggle('rw-cover', cover); el.classList.toggle('rw-links', links && !unten);
+      if (dockEl && !dockPrev) dockPrev = { r: dockEl.style.paddingRight, b: dockEl.style.paddingBottom, l: dockEl.style.paddingLeft };
+      if (cover) { Object.assign(el.style, { left: r.left + 'px', width: W + 'px', top: r.top + 'px', height: H + 'px' }); if (dockEl) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingLeft = dockPrev.l; } } // neben einer App: über dem Lernpfad
+      else if (unten) { const h = Math.round(clamp(geo.splitB, .3, .75) * H); Object.assign(el.style, { left: r.left + 'px', width: W + 'px', top: (r.bottom - h) + 'px', height: h + 'px' }); if (dockEl) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingLeft = dockPrev.l; dockEl.style.paddingBottom = h + 'px'; } }
+      else { const w = Math.round(clamp(geo.split, .3, .65) * W); Object.assign(el.style, { left: (links ? r.left : r.right - w) + 'px', width: w + 'px', top: r.top + 'px', height: H + 'px' }); if (dockEl) { dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingRight = links ? dockPrev.r : w + 'px'; dockEl.style.paddingLeft = links ? w + 'px' : dockPrev.l; } }
     }
   }
   const saveGeo = () => UI.set('geo', geo);
   UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
   if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); applyStil(); if (el.isConnected) draw(); } });
   const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); placeKb(); } }; addEventListener('resize', onResize);
+  let dockW = 0; const dockRO = dockEl && typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const w = Math.round(dockEl.getBoundingClientRect().width); if (w !== dockW) { dockW = w; onResize(); } }) : null; dockRO?.observe(dockEl); // App daneben geöffnet/geschlossen, Griff verschoben
   body.addEventListener('scroll', () => { if (kb) placeKb(); }, { passive: true });
   // schwebendes Pad am Griff (Kopfzeile) verschieben
   kbEl.addEventListener('pointerdown', e => {
@@ -1220,7 +1227,7 @@ function openRechenweg(o = {}) {
     if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
     else if (!on && pill) { pill.remove(); pill = null; el.style.display = ''; place(); }
   }
-  function close() { if (kb) kbClose(); if (tPad) tpClose(); removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true); undock(); pill?.remove(); el.remove(); try { o.onClose?.(); } catch (e) { } }
+  function close() { if (kb) kbClose(); if (tPad) tpClose(); removeEventListener('resize', onResize); dockRO?.disconnect(); document.removeEventListener('keydown', onKey, true); undock(); pill?.remove(); el.remove(); try { o.onClose?.(); } catch (e) { } }
   // Fenster ziehen, Größe ändern, Teiler verschieben
   let dragW = null;
   el.addEventListener('pointerdown', e => {
@@ -1234,7 +1241,7 @@ function openRechenweg(o = {}) {
     if (!dragW) return; e.preventDefault();
     if (dragW.k === 'mv') { geo.x = dragW.x + e.clientX - dragW.sx; geo.y = dragW.y + e.clientY - dragW.sy; }
     else if (dragW.k === 'rs') { geo.w = dragW.w + e.clientX - dragW.sx; geo.h = dragW.h + e.clientY - dragW.sy; geo.x = dragW.x; geo.y = dragW.y; }
-    else { const b = dockEl ? dockEl.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; if (el.classList.contains('rw-unten')) geo.splitB = (Math.min(b.bottom, innerHeight) - e.clientY) / (Math.min(b.bottom, innerHeight) - b.top); else geo.split = (Math.min(b.right, innerWidth) - e.clientX) / (Math.min(b.right, innerWidth) - b.left); }
+    else { const b = dockEl ? dockEl.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; if (el.classList.contains('rw-unten')) geo.splitB = (Math.min(b.bottom, innerHeight) - e.clientY) / (Math.min(b.bottom, innerHeight) - b.top); else if (el.classList.contains('rw-links')) geo.split = (e.clientX - b.left) / (Math.min(b.right, innerWidth) - b.left); else geo.split = (Math.min(b.right, innerWidth) - e.clientX) / (Math.min(b.right, innerWidth) - b.left); }
     place();
   });
   const endW = () => { if (dragW) { dragW = null; saveGeo(); } }; el.addEventListener('pointerup', endW); el.addEventListener('pointercancel', endW);
