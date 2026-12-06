@@ -97,7 +97,7 @@ export async function otherClasses(H, exclude = 0) {
   try { return (await H.api('cl_list')).classes.filter(c => c.id !== exclude && c.roster_n).sort((a, b) => sortK(b.schuljahr, a.schuljahr) || sortK(a.name, b.name) || sortK(a.fach, b.fach)); } catch (e) { return []; }
 }
 export const namesToolsHtml = (H, CL) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button></div>
-  <p class="help nm-help">CSV oder Text aus der Schulverwaltung (z. B. ASV) oder aus Moodle. Mehrere Listen nacheinander (Mischklassen): neue Namen kommen dazu – alle oder ausgewählte.</p>`;
+  <p class="help nm-help">CSV-Liste der Schulverwaltung (z. B. Infoportal). Mehrere Listen nacheinander (Mischklassen) einlesen ist möglich.</p>`;
 /** Werkzeuge an einen Dialog binden: Namen kommen zu denen im Textfeld (ta) dazu bzw. gehen an add(L) */
 export function namesTools(H, root, { ta, add, have, onNta }) {
   const cur = () => ta ? H.parseNames(ta.value) : (have?.() || []);
