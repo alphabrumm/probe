@@ -38,12 +38,16 @@
    "text": "die Präsentation im Vortragsmodus bis zum Ende durchgeblättert"
   },
   {
+   "name": "letzte-folie",
+   "text": "im Vortragsmodus die letzte Folie ganz gezeigt"
+  },
+  {
    "name": "exportiert",
    "text": "ein Dokument oder eine Präsentation als Datei (Word, PowerPoint oder PDF) weitergegeben"
   }
  ],
  "regeln": "Ein kleines Office: Dokumente (A4) und Präsentationen (16:9). Jede App-Aufgabe öffnet ihr EIGENES Dokument bzw. ihre eigene Präsentation (aus der Vorlage); ohne Vorlage legen Schüler unter „Dateien“ selbst welche an. Dokument: Absatzformate Text/Überschrift 1–3, fett, kursiv, unterstrichen, durchgestrichen, Schriftfarbe, Textmarker, Aufzählung/Nummerierung, Ausrichtung, Tabellen (Zeilen/Spalten einfügen und löschen, Kopfzeile), Bilder (25–100 % Breite), Seitenumbruch, Rückgängig. Präsentation: Layouts Titelfolie, Titel und Text, Zwei Spalten, Bild und Text, Großes Bild, Leer; Designs Klar, Nacht, Papier, Frisch, Kontrast; Textfelder und Bilder mit dem Finger verschieben und skalieren, Schriftgröße, Farbe, Aufzählung; Folien duplizieren, löschen, per Ziehen umsortieren; Notizen je Folie; Präsentieren im Vollbild der App (Wischen/Tippen). Export über den Player: .docx, .pptx (ohne Notizen), PDF. Bilder werden stark verkleinert und im Stand gespeichert (zusammen höchstens etwa 180 kB, also wenige Fotos) – Aufgaben deshalb mit höchstens 2–3 Bildern planen. Keine Rechtschreibprüfung durch die App (das iPad markiert Fehler), keine Formeln, keine Kopf-/Fußzeilen, keine Diagramme, kein Import von Word-Dateien. In Prüfungen: kein Export, keine Rückmeldung; bewertet wird über die Prüfung (Wörter, Bilder, Folien …), der Inhalt wird von der Lehrkraft gelesen.",
- "vorlagen": "Kopfzeilen „Schlüssel: Wert“, dann eine Zeile „---“ und der Inhalt. Schlüssel: „art: dokument“ oder „art: präsentation“ (Pflicht), „titel: Name der Datei“, bei Präsentationen „design: klar | nacht | papier | frisch | kontrast“. Inhalt eines Dokuments (wie Markdown): „# “, „## “, „### “ Überschriften; „- “ Aufzählung (zwei Leerzeichen davor = Unterpunkt), „1. “ Nummerierung; Tabellen als Zeilen „| a | b |“ (zweite Zeile „|---|---|“ macht die erste zur Kopfzeile); „[Seitenumbruch]“; jede andere Zeile wird ein Absatz; im Text **fett**, *kursiv*, __unterstrichen__, ==markiert==. Inhalt einer Präsentation: „# Titel“ beginnt eine Titelfolie (die Zeilen darunter werden Untertitel), „## Titel“ eine Folie mit Titel und Text; Layout in eckigen Klammern dahinter: [titel], [text], [zwei], [bildtext], [bild], [leer]. Zeilen darunter („- “ Aufzählung oder Text) füllen das Textfeld; bei [zwei] trennt eine Zeile „||“ linke und rechte Spalte; bei [bild] wird der Text zur Bildunterschrift; „Notiz: …“ wird Notiz der Folie. Bilder kann die Vorlage nicht mitbringen – [bildtext] und [bild] enthalten einen Bild-Platzhalter, den die Schüler antippen.",
+ "vorlagen": "Kopfzeilen „Schlüssel: Wert“, dann eine Zeile „---“ und der Inhalt. Schlüssel: „art: dokument“ oder „art: präsentation“ (Pflicht), „titel: Name der Datei“, bei Präsentationen „design: klar | nacht | papier | frisch | kontrast“. Inhalt eines Dokuments (wie Markdown): „# “, „## “, „### “ Überschriften; „- “ Aufzählung (zwei Leerzeichen davor = Unterpunkt), „1. “ Nummerierung; Tabellen als Zeilen „| a | b |“ (zweite Zeile „|---|---|“ macht die erste zur Kopfzeile); „[Seitenumbruch]“; jede andere Zeile wird ein Absatz; im Text **fett**, *kursiv*, __unterstrichen__, ==markiert==. Inhalt einer Präsentation: „# Titel“ beginnt eine Titelfolie (die Zeilen darunter werden Untertitel), „## Titel“ eine Folie mit Titel und Text; Layout in eckigen Klammern dahinter: [titel], [text], [zwei], [bildtext], [bild], [leer]. Zeilen darunter („- “ Aufzählung oder Text) füllen das Textfeld; bei [zwei] trennt eine Zeile „||“ linke und rechte Spalte; bei [bild] wird der Text zur Bildunterschrift; „Notiz: …“ wird Notiz der Folie. Bilder kann die Vorlage nicht mitbringen – [bildtext] und [bild] enthalten einen Bild-Platzhalter, den die Schüler antippen; eine Zeile „Bild: <Bildidee>“ beschriftet ihn. Kopfzeile „animation: ja“ lässt im Vortrag die Aufzählungspunkte nacheinander erscheinen.",
  "vorlageBeispiel": "art: präsentation\ntitel: Referat Vulkane\ndesign: nacht\n---\n# Vulkane\nFeuer aus der Tiefe\n## Aufbau [bildtext]\n- Magmakammer\n- Schlot\n- Krater\nNotiz: Bild vom Querschnitt zeigen\n## Ausbruch\n- Druck steigt\n- Magma steigt auf",
  "pruefung": "Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil): „wörter: 150“ (mindestens so viele Wörter), „folien: 5“, „bilder: 1“, „überschriften: 2“, „tabelle“ bzw. „tabellen: 2“, „liste“, „notizen: 3“ (Folien mit Notizen), „enthält: Magma, Krater“ (diese Begriffe kommen im Text vor). Die Bedingungen sehen die Schüler als Ziele über der Aufgabe (nicht in Prüfungen).",
  "pruefungBeispiel": "folien: 4; bilder: 1; notizen: 2; enthält: Magma, Krater",
@@ -222,6 +226,24 @@
   .show { position: fixed; inset: 0; z-index: 50; background: #000; outline: none; touch-action: none; }
   .sstage { position: absolute; inset: 0; overflow: hidden; }
   .sstage .slide { transform-origin: 0 0; }
+  /* Übergänge im Vortrag: weich gleiten und aufblenden; Titel und Punkte kommen nach */
+  .sstage .slide.in-next { animation: sInN .55s cubic-bezier(.2, .75, .25, 1) both; } .sstage .slide.in-back { animation: sInB .55s cubic-bezier(.2, .75, .25, 1) both; }
+  .sstage .slide.in-first { animation: sFade .6s ease both; }
+  .sstage .slide.out-next { animation: sOutN .42s ease both; pointer-events: none; } .sstage .slide.out-back { animation: sOutB .42s ease both; pointer-events: none; }
+  .sstage .slide.pres .r-title .tx { animation: tUp .7s .12s cubic-bezier(.2, .75, .25, 1) both; } .sstage .slide.pres .r-sub .tx { animation: tUp .7s .3s cubic-bezier(.2, .75, .25, 1) both; }
+  .sstage .slide.pres.t-slide .r-title .tx { animation: tZoom .9s .1s cubic-bezier(.2, .75, .25, 1) both; }
+  .sstage .slide.pres .ki img { animation: sFade .8s .2s ease both; } .sstage .slide.pres .deco { animation: dGrow .8s .05s cubic-bezier(.2, .75, .25, 1) both; transform-origin: left center; }
+  .sstage .slide.pres li { transition: opacity .45s ease, transform .45s cubic-bezier(.2, .75, .25, 1); } .sstage .slide.pres li.hid { opacity: 0; transform: translateX(-18px); }
+  @keyframes sInN { from { opacity: 0; translate: 6% 0; } to { opacity: 1; translate: 0 0; } } @keyframes sInB { from { opacity: 0; translate: -6% 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes sOutN { to { opacity: 0; translate: -4% 0; } } @keyframes sOutB { to { opacity: 0; translate: 4% 0; } }
+  @keyframes sFade { from { opacity: 0; } to { opacity: 1; } } @keyframes tUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes tZoom { from { opacity: 0; transform: scale(.94); letter-spacing: .04em; } to { opacity: 1; transform: none; } } @keyframes dGrow { from { transform: scaleX(0); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .sstage .slide, .sstage .slide * { animation: none !important; transition: none !important; } }
+  .phh { display: block; max-width: 80%; font-size: 15px; font-weight: 500; text-align: center; opacity: .85; }
+  .imgpick { width: min(520px, 86vw); } .ipown { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: 6px 10px; cursor: pointer; }
+  .iphead { margin: 10px 2px 6px; font-size: 13px; font-weight: 700; opacity: .7; } .ipgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 50vh; overflow: auto; }
+  .ipgrid button { display: flex; flex-direction: column; gap: 4px; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px; cursor: pointer; color: #333; font: 12px var(--sans); }
+  .ipgrid img { width: 100%; height: 80px; object-fit: contain; } .ipgrid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sbar { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; align-items: center; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 4px 8px; opacity: .55; }
   .sbar:hover { opacity: 1; }
   .sb { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -273,7 +295,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 'v' + (h >>> 0).toString(36); };
-  const MAXSTATE = 190000;   // der Player nimmt höchstens 200 kB – etwas Luft lassen
+  let MAXSTATE = 190000;   // der Player nimmt höchstens 200 kB – etwas Luft lassen (Werkzeuge der Lehrkraft dürfen mehr, siehe „load“)
   const WAIT = {};
   function call(action, data, ms = 120000) { const req = 'r' + uid(); return new Promise(ok => { WAIT[req] = ok; post(Object.assign({ action, req }, data)); setTimeout(() => { if (WAIT[req]) { delete WAIT[req]; ok({ event: 'timeout' }); } }, ms); }); }
 
@@ -465,11 +487,25 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const f = await pickFile('image/*'); if (!f) return null;
     say('Bild wird vorbereitet …');
     let bmp; try { bmp = await decode(f); } catch (e) { say(e.message, 'bad'); return null; }
-    const target = Math.min(48000, free), W0 = bmp.width, H0 = bmp.height; let side = 1000, q = .72, url = '';
+    return toJpeg(doc, bmp, free);
+  }
+  /** Bild aus einer Adresse (data:, z. B. ein SVG aus dem Lernpfad) als JPEG ins Dokument */
+  async function imgFromUrl(doc, url) {
+    const free = MAXSTATE - stateSize() - 4000;
+    if (free < 9000) { say('Kein Platz mehr für Bilder.', 'bad'); return null; }
+    const im = await new Promise(ok => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = url; });
+    if (!im) { say('Das Bild lässt sich nicht lesen.', 'bad'); return null; }
+    if (!im.naturalWidth) { im.width = 1200; im.height = 800; } // SVG ohne Größe
+    const bmp = { width: im.naturalWidth || 1200, height: im.naturalHeight || 800, src: im };
+    return toJpeg(doc, bmp, free);
+  }
+  async function toJpeg(doc, bmp0, free) {
+    const bmp = bmp0.src || bmp0, big = MAXSTATE > 1e6;
+    const target = Math.min(big ? 220000 : 48000, free), W0 = bmp0.width, H0 = bmp0.height; let side = big ? 1600 : 1000, q = big ? .82 : .72, url = '';
     for (let k = 0; k < 14; k++) {
       const s = Math.min(1, side / Math.max(W0, H0)), w = Math.max(1, Math.round(W0 * s)), h = Math.max(1, Math.round(H0 * s));
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
-      url = c.toDataURL('image/jpeg', q);
+      try { url = c.toDataURL('image/jpeg', q); } catch (e) { say('Das Bild lässt sich nicht übernehmen.', 'bad'); return null; }
       if (url.length <= target) { if (bmp.close) bmp.close(); const id = uid(); doc.im[id] = url; return { id, url, w, h }; }
       if (q > .5) q -= .1; else side = Math.round(side * .78);
       if (side < 140) break;
@@ -717,7 +753,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
       x.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
       if (it.k === 't') { const t = document.createElement('div'); t.className = 'tx'; t.style.fontSize = (it.fs || 22) + 'px'; t.style.textAlign = ALIGNCSS[it.al || 'l']; t.appendChild(sanitize(it.html || '', null, false)); if (isEmpty(it.html)) { t.dataset.ph = PH[it.r || ''] || 'Text'; x.classList.add('empty'); } x.appendChild(t); }
       else if (it.k === 'i') { const im = document.createElement('img'); im.src = d.im[it.i] || ''; im.alt = ''; im.draggable = false; x.appendChild(im); }
-      else if (mode === 'edit') x.innerHTML = `<span class="phb">${ic('image')}<span>Bild einfügen</span></span>`;
+      else if (mode === 'edit') x.innerHTML = `<span class="phb">${ic('image')}<span>Bild einfügen</span>${it.hint ? `<small class="phh">Idee: ${esc(it.hint)}</small>` : ''}</span>`;
       el.appendChild(x);
     });
     return el;
@@ -809,7 +845,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
       return;
     }
     if (c === 'sText') { syncText(true); snapS(); const n = { id: uid(), k: 't', r: '', x: 280, y: s.lay === 'titel' ? 400 : 220, w: 400, h: 100, fs: 24, al: 'l', html: '<p><br></p>' }; s.it.push(n); changedS(true); selectIt(n.id, true); return; }
-    if (c === 'sImg') { syncText(true); const ph = it && it.k === 'p' ? it : s.it.find(x => x.k === 'p'); await placeImage(ph); return; }
+    if (c === 'sImg') { syncText(true); const ph = it && it.k === 'p' ? it : s.it.find(x => x.k === 'p'); await chooseImage(ph, $('[data-c="sImg"]') || document.body); return; }
     if (c === 'sItDel') { if (!it) return; snapS(); s.it.splice(s.it.indexOf(it), 1); UIS.sel = null; pruneImages(d); changedS(true); return; }
     if (c === 'sFront') { if (!it) return; snapS(); s.it.splice(s.it.indexOf(it), 1); s.it.push(it); changedS(true); return; }
     if (!it || it.k !== 't') return;
@@ -837,8 +873,16 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     if (whole) { const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
     syncText(true);
   }
-  async function placeImage(ph) {
-    const d = D(), s = curSlide(); const r = await addImage(d); if (!r) return;
+  /** Bild für einen Platzhalter: eigenes Bild oder – bringt die Aufgabe Bilder mit (z. B. aus dem Lernpfad) – eins davon */
+  function chooseImage(ph, anchor) {
+    const B = (T && Array.isArray(T.bilder) ? T.bilder : []).filter(b => b && typeof b.src === 'string' && /^data:image\//.test(b.src)).slice(0, 40);
+    if (!B.length) return placeImage(ph);
+    const p = pop(anchor, `<div class="imgpick"><button class="ipown" data-ip="own">${ic('image')}<span>Eigenes Bild wählen …</span></button><div class="iphead">Aus dem Lernpfad</div>
+      <div class="ipgrid">${B.map((b, i) => `<button data-ip="${i}" title="${esc(b.label || b.name || '')}"><img src="${esc(b.src)}" alt=""><span>${esc(b.label || b.name || '')}</span></button>`).join('')}</div></div>`, 'wide');
+    p.addEventListener('click', async e => { const b = e.target.closest('[data-ip]'); if (!b) return; closePop(); if (b.dataset.ip === 'own') return placeImage(ph); const x = B[+b.dataset.ip]; if (x) await placeImage(ph, x.src); });
+  }
+  async function placeImage(ph, url) {
+    const d = D(), s = curSlide(); const r = url ? await imgFromUrl(d, url) : await addImage(d); if (!r) return;
     snapS(); const it = { id: uid(), k: 'i', i: r.id, ar: r.w / r.h, x: 0, y: 0, w: 0, h: 0 };
     if (ph) { fitImg(it, ph); s.it.splice(s.it.indexOf(ph), 1, it); } else fitImg(it, { x: 230, y: 120, w: 500, h: 320 });
     if (!ph) s.it.push(it); UIS.sel = it.id; UIS.edit = false; EV('bild-eingefuegt'); changedS(true); say('Bild eingefügt – ziehe am Kreuz zum Verschieben, an der Ecke für die Größe.', 'ok');
@@ -853,7 +897,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     if (hd) { const it = selItem(); if (!it) return; e.preventDefault(); syncText(true); DRAG = { k: hd.dataset.hd, it, sx: e.clientX, sy: e.clientY, o: { x: it.x, y: it.y, w: it.w, h: it.h }, sc, moved: false, el: st.querySelector(`.it[data-id="${it.id}"]`) }; return; }
     if (!x) { if (UIS.sel) { syncText(true); UIS.sel = null; UIS.edit = false; markSel(); } return; }
     const it = s.it.find(i => i.id === x.dataset.id); if (!it) return;
-    if (it.k === 'p') { e.preventDefault(); placeImage(it); return; }
+    if (it.k === 'p') { e.preventDefault(); chooseImage(it, x); return; }
     if (it.k === 'i') { e.preventDefault(); if (UIS.sel !== it.id) selectIt(it.id, false); DRAG = { k: 'mv', it, sx: e.clientX, sy: e.clientY, o: { x: it.x, y: it.y, w: it.w, h: it.h }, sc, moved: false, el: x }; return; }
     if (it.k === 't') { if (UIS.sel === it.id && UIS.edit) return; e.preventDefault(); selectIt(it.id, true); }
   }
@@ -892,16 +936,28 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     syncText(true); const d = D(); if (!d || d.k !== 'f') return;
     const w = document.createElement('div'); w.className = 'show'; w.tabIndex = -1;
     w.innerHTML = `<div class="sstage" id="sstage"></div><div class="snotes" id="snotes" hidden></div><div class="sbar"><button class="sb" data-sh="prev" aria-label="Zurück">${ic('left')}</button><span id="scount"></span><button class="sb" data-sh="next" aria-label="Weiter">${ic('right')}</button><button class="sb" data-sh="notes" aria-label="Notizen">${ic('notes')}</button><button class="sb" data-sh="x" aria-label="Beenden">${ic('x')}</button></div>`;
-    document.body.appendChild(w); SHOW = { i: from || 0, el: w, end: false, notes: false }; showGo(0); w.focus();
+    document.body.appendChild(w); SHOW = { i: from || 0, el: w, end: false, notes: false, rev: 0, li: [], last: false }; showGo(0); w.focus();
   }
+  /** Vortrag: Folien gleiten weich herein; bei animierten Präsentationen (d.anim) erscheinen Aufzählungspunkte nacheinander */
   function showGo(step) {
-    const d = D(); if (!SHOW || !d) return; const n = d.sl.length; SHOW.i = clamp(SHOW.i + step, 0, n); const st = $('#sstage'); st.innerHTML = '';
-    if (SHOW.i >= n) { st.innerHTML = '<div class="send">Ende der Präsentation<small>Tippen zum Schließen</small></div>'; $('#scount').textContent = ''; $('#snotes').hidden = true; if (!SHOW.end) { SHOW.end = true; EV('praesentiert'); } return; }
-    const s = d.sl[SHOW.i], el = slideEl(d, s, 'pres'); st.appendChild(el); fitShow(); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
+    const d = D(); if (!SHOW || !d) return; const n = d.sl.length;
+    if (step > 0 && SHOW.rev < SHOW.li.length) { SHOW.li[SHOW.rev++].classList.remove('hid'); lastCheck(d); return; } // nächster Punkt statt nächste Folie
+    const was = SHOW.i; SHOW.i = clamp(SHOW.i + step, 0, n); const st = $('#sstage');
+    if (SHOW.i >= n) { st.innerHTML = '<div class="send">Ende der Präsentation<small>Tippen zum Schließen</small></div>'; $('#scount').textContent = ''; $('#snotes').hidden = true; SHOW.li = []; SHOW.rev = 0; if (!SHOW.end) { SHOW.end = true; EV('praesentiert'); } lastCheck(d, true); return; }
+    const s = d.sl[SHOW.i], el = slideEl(d, s, 'pres'); el.classList.add(step < 0 ? 'in-back' : step > 0 ? 'in-next' : 'in-first');
+    if (s.lay === 'titel') el.classList.add('t-slide');
+    const old = st.querySelector('.slide'); if (old && step) { old.classList.add(step < 0 ? 'out-back' : 'out-next'); setTimeout(() => old.remove(), 420); } else st.innerHTML = '';
+    st.appendChild(el); fitShow(); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
+    // Punkte nacheinander: vorwärts verborgen, rückwärts gleich alle sichtbar
+    SHOW.li = d.anim ? Array.from(el.querySelectorAll('.r-body li')) : []; SHOW.rev = 0;
+    if (SHOW.li.length < 2 || step < 0) { SHOW.rev = SHOW.li.length; } else SHOW.li.forEach(li => li.classList.add('hid'));
     const nt = $('#snotes'); nt.textContent = s.n || ''; nt.hidden = !SHOW.notes || !(s.n || '').trim();
+    lastCheck(d); if (was === SHOW.i && step) return;
   }
-  function fitShow() { const st = $('#sstage'); if (!st) return; const sl = st.querySelector('.slide'); if (!sl) return; const sc = Math.min(st.clientWidth / 960, st.clientHeight / 540); sl.style.transform = `translate(${(st.clientWidth - 960 * sc) / 2}px, ${(st.clientHeight - 540 * sc) / 2}px) scale(${sc})`; }
-  function showClose() { if (SHOW) { SHOW.el.remove(); SHOW = null; } }
+  /** letzte Folie ganz gezeigt: dem Player Bescheid geben (probe: „Lernpfad freigeben“ einblenden) */
+  function lastCheck(d, end) { if (!SHOW) return; const last = !!end || (SHOW.i === d.sl.length - 1 && SHOW.rev >= SHOW.li.length); if (last && !SHOW.last) EV('letzte-folie'); SHOW.last = last; }
+  function fitShow() { const st = $('#sstage'); if (!st) return; const L = st.querySelectorAll('.slide'); if (!L.length) return; const sc = Math.min(st.clientWidth / 960, st.clientHeight / 540); L.forEach(sl => { sl.style.transform = `translate(${(st.clientWidth - 960 * sc) / 2}px, ${(st.clientHeight - 540 * sc) / 2}px) scale(${sc})`; }); }
+  function showClose() { if (SHOW) { SHOW.el.remove(); SHOW = null; if (T && T.praesentieren) EV('praesentation-zu'); } }
   let SW = null;
   document.addEventListener('pointerdown', e => { if (!SHOW || e.target.closest('.sbar')) return; SW = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   document.addEventListener('pointerup', e => {
@@ -1248,7 +1304,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const s = String(v || '').replace(/\r/g, ''), at = s.search(/^---\s*$/m), head = at >= 0 ? s.slice(0, at) : s, body = at >= 0 ? s.slice(at).replace(/^---[^\n]*\n?/, '') : '';
     const meta = {}; head.split('\n').forEach(l => { const m = l.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*:\s*(.*)$/); if (m) meta[norm(m[1])] = m[2].trim(); });
     const k = /pr(ae|ä)s|folie/i.test(meta.art || '') ? 'f' : 't';
-    return { k, name: meta.titel || meta.name || '', design: meta.design || '', body: body.split('\n') };
+    return { k, name: meta.titel || meta.name || '', design: meta.design || '', anim: meta.animation || meta.animiert || '', body: body.split('\n') };
   }
   function docFromVorlage(v) {
     const p = parseVorlage(v), d = newDoc(p.k, p.name || undefined);
@@ -1256,7 +1312,9 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const ti = THEMES.findIndex(t => norm(t.id) === norm(p.design) || norm(t.name) === norm(p.design)); d.th = ti >= 0 ? ti : 0;
     const sl = []; let cur = null;
     const flushSlide = () => {
-      if (!cur) return; const s = mkSlide(cur.lay), texts = s.it.filter(x => x.k === 't');
+      if (!cur) return; if (cur.img && !['bildtext', 'bild', 'titel'].includes(cur.lay)) cur.lay = 'bildtext';
+      const s = mkSlide(cur.lay), texts = s.it.filter(x => x.k === 't');
+      const ph = s.it.find(x => x.k === 'p'); if (cur.img && ph) { const a = cur.img.match(/^anhang:\s*(\S+)/i); if (a) ph.src = a[1].toLowerCase(); else ph.hint = cur.img.slice(0, 160); }
       const title = texts.find(x => x.r === 'title'), sub = texts.find(x => x.r === 'sub'), bodies = texts.filter(x => x.r === 'body');
       if (title) title.html = `<p>${inl(cur.title)}</p>`;
       const html = L => { const ls = L.filter(x => x.trim()); if (!ls.length) return null; return clean(mdToHtml(ls), null); };
@@ -1273,10 +1331,11 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
       }
       if (!cur) { if (!l.trim()) continue; cur = { title: '', lay: 'text', cols: [[]], notes: [] }; }
       if ((m = l.match(/^\s*(notiz|notizen)\s*:\s*(.*)$/i))) { cur.notes.push(m[2]); continue; }
+      if ((m = l.match(/^\s*bild\s*:\s*(.+)$/i))) { cur.img = m[1].trim(); continue; } // Bild aus dem Lernpfad (anhang:name) oder Bildidee als Platzhalter
       if (/^\s*\|\|\s*$/.test(l)) { cur.cols.push([]); continue; }
       cur.cols[cur.cols.length - 1].push(l);
     }
-    flushSlide(); if (sl.length) d.sl = sl; return d;
+    flushSlide(); if (sl.length) d.sl = sl; if (/^(ja|an|1|true)$/i.test(p.anim || '')) d.anim = 1; return d;
   }
 
   /* ================= Prüfung ================= */
@@ -1314,8 +1373,21 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   }
   function openTask(task) {
     T = task; let id = S.aufg[T.id];
-    if (!id || !S.docs[id]) { if (readonly) { draw(); return; } const d = docFromVorlage(T.vorlage || ''); if (T.title && !parseVorlage(T.vorlage).name) d.name = T.title; d.task = T.id; d.vh = hash(String(T.vorlage || '')); S.aufg[T.id] = d.id; id = d.id; }
+    if (!id || !S.docs[id]) { if (readonly) { draw(); return; } const d = docFromVorlage(T.vorlage || ''); if (T.title && !parseVorlage(T.vorlage).name) d.name = T.title; d.task = T.id; d.vh = hash(String(T.vorlage || '')); if (T.animiert) d.anim = 1; S.aufg[T.id] = d.id; id = d.id; }
     open(id); if (!readonly) save(true);
+    const d = S.docs[id]; if (d && d.k === 'f' && !readonly) resolveBilder(d).then(() => { if (T && T.praesentieren && T.id === task.id) present(0); });
+    else if (T.praesentieren) present(0);
+  }
+  /** Platzhalter „Bild: anhang:name“ aus der Vorlage mit den Bildern der Aufgabe füllen (z. B. aus dem Lernpfad) */
+  async function resolveBilder(d) {
+    const B = T && Array.isArray(T.bilder) ? T.bilder : []; let n = 0;
+    for (const s of d.sl) for (const ph of s.it.filter(x => x.k === 'p' && x.src)) {
+      const b = B.find(x => String(x.name || '').toLowerCase() === ph.src); delete ph.src;
+      if (!b) { ph.hint = ph.hint || 'Bild aus dem Lernpfad'; continue; }
+      const r = await imgFromUrl(d, b.src); if (!r) continue;
+      const it = { id: uid(), k: 'i', i: r.id, ar: r.w / r.h, x: 0, y: 0, w: 0, h: 0 }; fitImg(it, ph); s.it.splice(s.it.indexOf(ph), 1, it); n++;
+    }
+    if (n) { draw(); save(true); }
   }
 
   /* ================= Export-Menü ================= */
@@ -1391,7 +1463,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const m = e.data; if (!m || m.type !== 'probe-app') return;
     if (m.req && WAIT[m.req] && (m.action === 'file' || m.action === 'link')) { const w = WAIT[m.req]; delete WAIT[m.req]; w(m); return; }
     if (m.action === 'load') {
-      loaded = true; readonly = !!m.readonly; exam = !!m.exam; CAPS = m.caps || {};
+      loaded = true; readonly = !!m.readonly; exam = !!m.exam; CAPS = m.caps || {}; if (+m.maxState > 2e5) MAXSTATE = Math.min(+m.maxState, 2e7) - 10000;
       S = valid(m.state) ? repair(m.state) : fresh(); closePop(); showClose();
       const d = D(); VIEW = d ? (d.k === 't' ? 'text' : 'slides') : 'home'; UIT.undo = []; UIT.redo = []; UIS.undo = []; UIS.redo = []; UIS.sel = null;
       if (T && S.aufg[T.id] && S.docs[S.aufg[T.id]]) { S.cur = S.aufg[T.id]; VIEW = S.docs[S.cur].k === 't' ? 'text' : 'slides'; }

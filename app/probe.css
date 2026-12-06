@@ -667,3 +667,15 @@ button.chip.fr-info:hover, button.chip.fr-info:focus-visible { border-color: var
 tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 10px; }
 .pick-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--a1s); color: var(--ink); }
 .pick-ck { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
+/* Plenum: Präsentation zum Lernpfad in „Texte & Folien“ (nur Lehrkraft) */
+.plenum-w { position: fixed; inset: 0; z-index: 75; background: var(--bg, #f4f6fb); display: flex; flex-direction: column; }
+.plenum-w .pl-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.plenum-w .pl-bar b { display: inline-flex; align-items: center; gap: 6px; } .plenum-w .pl-bar b svg { width: 18px; height: 18px; }
+.plenum-w .pl-bar .help { margin: 0; } .plenum-w .pl-bar .sp { flex: 1; }
+.plenum-w .pl-app { flex: 1; min-height: 0; position: relative; }
+.plenum-w.pl-pres { background: #000; } .plenum-w.pl-pres .pl-bar { display: none; }
+.plenum-w .pl-rel { position: absolute; right: 18px; top: 18px; z-index: 3; font-size: 18px; padding: 12px 20px; box-shadow: 0 6px 24px rgba(0,0,0,.35); animation: plRel .5s cubic-bezier(.2,.75,.25,1) both; }
+.plenum-w .pl-rel svg { width: 20px; height: 20px; }
+@keyframes plRel { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
+.btn.pl-has { border-color: var(--a1); }
+.ki-pl { margin: 4px 0 8px; }

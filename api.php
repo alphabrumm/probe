@@ -112,7 +112,7 @@ function apps_cfg(): ?array {
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
 /** eingebaute Apps, die ein Admin für alle ändern kann: Datei-Apps (ganz) bzw. Apps mit eigener Adresse (Steckbrief) – Dateien siehe appfile.php */
-const PAPP_BUILTIN = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'chemietoolbox' => 'file', 'textefolien' => 'file', 'rechenweg' => 'file', 'inspectormusic' => 'file', 'farbenlehre' => 'file',
+const PAPP_KIND = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'chemietoolbox' => 'file', 'textefolien' => 'file', 'rechenweg' => 'file', 'inspectormusic' => 'file', 'farbenlehre' => 'file',
     'qpad' => 'url', 'flowpad' => 'url', 'hyperpad' => 'url', 'weos' => 'url'];
 const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {
@@ -1706,6 +1706,10 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
     $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
+    if ($id) { // Plenum (Präsentation vorhanden, verknüpfte Challenge für Schnellere) bleibt beim Speichern des Lernpfads erhalten
+        $om = db()->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $om->execute([$id, $u['id']]); $om = json_decode((string)$om->fetchColumn(), true) ?: [];
+        foreach (['pl', 'ch'] as $k) if (isset($om[$k])) $meta[$k] = (int)$om[$k];
+    }
     $meta = $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null;
     if ($id) { $st = $pdo->prepare('UPDATE lpaths SET title = ?, form = ?, meta = ?, doc_enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$title, $form, $meta, $doc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Lernpfad nicht gefunden', 404); }
     else { $pdo->prepare('INSERT INTO lpaths (owner_id, title, form, meta, doc_enc, created, updated) VALUES (?,?,?,?,?,?,?)')->execute([$u['id'], $title, $form, $meta, $doc, time(), time()]); $id = (int)$pdo->lastInsertId(); }
@@ -1816,6 +1820,19 @@ case 'lps_get': { // Inhalt und mein Schlüssel
 case 'lps_state': { // übernommen bzw. ausgeblendet
     $u = teacher(); $s = in_array($in['state'] ?? '', ['uebernommen', 'ausgeblendet', 'neu'], true) ? $in['state'] : fail('state');
     db()->prepare('UPDATE lpshare_keys SET state = ? WHERE share_id = ? AND user_id = ?')->execute([$s, (int)($in['id'] ?? 0), $u['id']]); out([]);
+}
+case 'lp_plenum': { // Präsentation fürs Plenum zum Lernpfad (Stand der App „Texte & Folien“, mit dem Schlüssel der Lehrkraft verschlüsselt) und Challenge für Schnellere
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT id, meta, plenum_enc FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]);
+    $x = $st->fetch() ?: fail('Lernpfad nicht gefunden', 404); $m = json_decode((string)$x['meta'], true) ?: []; $op = (string)($in['op'] ?? 'get');
+    if ($op === 'get') out(['plenum_enc' => $x['plenum_enc'], 'ch' => isset($m['ch']) ? (int)$m['ch'] : null]);
+    if ($op === 'save') { $m['pl'] = 1; $pdo->prepare('UPDATE lpaths SET plenum_enc = ?, meta = ? WHERE id = ?')->execute([str($in, 'plenum_enc', 30_000_000, true), json_encode($m, JSON_UNESCAPED_UNICODE), $x['id']]); out(['ok' => true]); }
+    if ($op === 'del') { unset($m['pl']); $pdo->prepare('UPDATE lpaths SET plenum_enc = NULL, meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]); }
+    if ($op === 'ch') { // Challenge für Schnellere verknüpfen (eigene Challenge) oder lösen (0)
+        $c = (int)($in['ch'] ?? 0);
+        if ($c) { $q = $pdo->prepare("SELECT 1 FROM lpaths WHERE id = ? AND owner_id = ? AND form = 'challenge'"); $q->execute([$c, $u['id']]); if (!$q->fetchColumn()) fail('Challenge nicht gefunden', 404); $m['ch'] = $c; } else unset($m['ch']);
+        $pdo->prepare('UPDATE lpaths SET meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]);
+    }
+    fail('Unbekannt');
 }
 case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
 /* ---------- SOL: Lernplan einer Klasse (classes.kind = 'sol'), Lehrkräfte-Schlüssel, Lehrkräfte der Klasse ---------- */
@@ -2121,7 +2138,7 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
-    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
+    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
     $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
     $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
     $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
@@ -2203,7 +2220,7 @@ case 'papp_rules': { // Freigaben der Apps (Admin): je App { alle, faecher: [Nam
 }
 /* ---------- eingebaute Apps für alle ändern (Admin): Datei-Apps ganz (Code, Steckbrief, Demo), Apps mit eigener Adresse nur den Steckbrief ---------- */
 case 'adm_papp_override': {
-    $a = admin(); $id = str($in, 'app', 60, true); $kind = PAPP_BUILTIN[$id] ?? fail('Diese App lässt sich hier nicht ändern.');
+    $a = admin(); $id = str($in, 'app', 60, true); $kind = PAPP_KIND[$id] ?? fail('Diese App lässt sich hier nicht ändern.');
     $pdo = db(); $pdo->beginTransaction();
     $cur = $pdo->prepare('SELECT * FROM papp_override WHERE app_id = ?'); $cur->execute([$id]); $c = $cur->fetch();
     $keep = function () use ($pdo, $c, $id) { // bisherige Fassung aufheben (die letzten 5)
@@ -2328,7 +2345,9 @@ case 'ut_start': { // Unterrichtseinheit starten: Lernpfad, mit dem Klassenschl�
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null;
     $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
-    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started) VALUES (?,?,?,?,?,'laeuft',?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, time()]);
+    $after = (int)($in['after_id'] ?? 0); // Challenge für Schnellere: erst nach Abgabe dieser Einheit sichtbar
+    if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
+    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id) VALUES (?,?,?,?,?,'laeuft',?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, time(), $after ?: null]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen
@@ -2423,11 +2442,13 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
-    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
+    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
+        n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st, (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
         FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY n.started DESC");
-    $n->execute([$k['sid'], $k['sid'], $k['class_id']]); $L = [];
+    $n->execute([$k['sid'], $k['sid'], $k['sid'], $k['class_id']]); $L = [];
     foreach ($n->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
+        if ($x['after_id'] && !$x['after_sub'] && $x['after_st'] === 'laeuft') continue; // Challenge für Schnellere: erst nach Abgabe des Lernpfads
         $sx = $x['stats'] ? json_decode($x['stats'], true) : null; // Ø und Bester erst ab 3 Personen (sonst ließe sich zurückrechnen)
         $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v']]
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
