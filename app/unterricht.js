@@ -468,13 +468,21 @@ async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
   window.probeAppHtml = appHtmlFor(H);
   let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
-  if (doc?.draft === 'ki') { isDraft = true; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: 4 } }; doc = null; }
+  let kiPrompt = '', kiNow = null, kiT = null; // KI-Dialog: letzter Stand der Eingaben (auch ohne Prompt) → Kachel „In Bearbeitung“
+  if (doc?.draft === 'ki') { isDraft = true; kiPrompt = doc.prompt || ''; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: doc.prompt ? 4 : Math.min(3, Math.max(1, +doc.kiStep || 1)) } }; doc = null; }
   const keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); // angemeldet bleiben, solange der Editor offen ist (z. B. beim Warten auf die KI)
   const { esc, toast } = H, w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
   const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = pending; pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d); }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
-  const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+  /** Eingaben des KI-Dialogs als Entwurf sichern (nur neuer Unterricht bzw. Entwurf; ein echter Lernpfad wird nie überschrieben) */
+  const kiDraft = () => { clearTimeout(kiT); const x = kiNow; if (!x) return saving; kiNow = null;
+    saving = saving.then(async () => { if (id && !isDraft) return; const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, kiStep: x.step || 1, ...(kiPrompt ? { prompt: kiPrompt } : {}), at: Date.now(),
+      meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1, ...(kiPrompt ? {} : { kiNeu: 1 }) } };
+      id = await saveLp(H, id, d); isDraft = true; }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000));
+    return saving; };
+  const kiStop = () => { clearTimeout(kiT); kiNow = null; }; // weiter in JPad bzw. als App-Lernpfad: kein Entwurf mehr
+  const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); if (!pending) await kiDraft(); else kiStop(); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
   addEventListener('hashchange', close); // Ansicht gewechselt (z. B. Zurück-Geste): Editor speichern und schließen, statt die Seite zu überdecken
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
@@ -483,23 +491,26 @@ async function editLp(H, id, doc, start = {}) {
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
       kiApps: KIAPPS,
       // ⚙ „App dauerhaft einblenden“: denselben Lernpfad (gleiche Kachel) als Lernpfad mit fester App weiterbauen
-      appFix: { on: async (appId, d) => { pending = null; clearTimeout(timer); await saving; const mat = await fixApp(H, appId, d); if (!mat) return;
+      appFix: { on: async (appId, d) => { pending = null; clearTimeout(timer); kiStop(); await saving; const mat = await fixApp(H, appId, d); if (!mat) return;
         removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const nid = await saveLp(H, id, mat); authorApp(H, nid, mat); } },
-      appCreate: async (appId, d) => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+      appCreate: async (appId, d) => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const mat = await fixApp(H, appId, d); if (mat) authorApp(H, null, mat); },
-      jpad: { create: d => { pending = null; clearTimeout(timer); if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
+      jpad: { create: async d => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
       host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) return; isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
         done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; close(); }, // leer und nie gespeichert (z. B. Import abgebrochen): nichts anlegen
         // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
         kiStarted: async x => { if (x.info?.proj === 'jpad' || !['lernpfad', 'challenge'].includes(x.art) || (id && !isDraft)) return; // auch mit gewählter probe-App: die Wahl steckt in kiInfo und gilt beim Einfügen der Antwort
           const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, prompt: x.prompt, at: Date.now(), meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1 } };
-          await flush(); try { id = await saveLp(H, id, d); isDraft = true; } catch (er) { toast('⚠ ' + esc(er.message)); } },
+          kiStop(); kiPrompt = x.prompt || ''; await flush(); await saving; try { id = await saveLp(H, id, d); isDraft = true; } catch (er) { toast('⚠ ' + esc(er.message)); } },
+        // Eingaben im KI-Dialog (Jahrgangsstufe, Fach, Thema, Aufgabenstile …): laufend als Entwurf sichern, spätestens beim Schließen – auch ohne Prompt
+        kiInput: x => { if ((id && !isDraft) || x.info?.proj === 'jpad' || !['lernpfad', 'challenge'].includes(x.art)) return;
+          kiNow = x; clearTimeout(kiT); if (x.changed) kiT = setTimeout(kiDraft, 2000); },
         // „Konvertieren“ einer HTML-Einheit: Prompt erstellt → offene Umwandlung an der Kachel merken; Antwort übernommen → erledigt
         ...(start.imp ? { importStarted: x => start.imp.started(x), importDone: x => start.imp.done(x) } : {}), doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Lernpfad speichern und zurück' } });
   };
-  addEventListener('message', onMsg); addEventListener('pagehide', flush, { once: true });
+  addEventListener('message', onMsg); addEventListener('pagehide', () => { kiDraft(); flush(); }, { once: true });
 }
 
 /* ---------- Ansagen an die Klasse (springen auf den Geräten von selbst auf) ---------- */
@@ -589,12 +600,13 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
 }
-/** Kachel eines KI-Entwurfs: Prompt ist erstellt, die Antwort der KI fehlt noch */
+/** Kachel eines KI-Entwurfs: Angaben gemerkt (meta.kiNeu, noch kein Prompt) bzw. Prompt erstellt, die Antwort der KI fehlt noch */
 function kiDraftTile(H, x) {
   const { esc } = H;
   return `<div class="tile lp-t lp-kidraft"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-    <span class="m"><span class="chip warn">⏳ wartet auf die KI-Antwort</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}</span>
-    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog bei „Antwort einfügen“ fortsetzen – mit allen Angaben von vorher">✎ Antwort einfügen</button><button class="btn sm" data-kiprompt="${x.id}">📋 Prompt kopieren</button><button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
+    ${x.meta?.kiNeu ? `<span class="m"><span class="chip warn">🚧 In Bearbeitung</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')} – Angaben gemerkt, noch kein Lernpfad</span>
+    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog mit allen Angaben von vorher wieder öffnen">✎ Weiter bearbeiten</button>` : `<span class="m"><span class="chip warn">⏳ wartet auf die KI-Antwort</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}</span>
+    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog bei „Antwort einfügen“ fortsetzen – mit allen Angaben von vorher">✎ Antwort einfügen</button><button class="btn sm" data-kiprompt="${x.id}">📋 Prompt kopieren</button>`}<button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
 }
 /** den gemerkten Prompt nochmal kopieren (eigener Knopf: Kopieren braucht ein Antippen) */
 async function kiPromptDialog(H, id) {
