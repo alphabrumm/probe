@@ -1,5 +1,5 @@
 // probe – fremde HTML-Lernpfade (Lehrkraft): eine HTML-Seite, die z. B. eine andere KI gebaut hat, als Unterrichtseinheit nutzen.
-// Material „html“ (unter „Lernpfade“, Label „HTML · fremd“): { form: 'html', title, meta, app: { html, m }, lernpfad: null, fremd: { name, size, at, scan }, conv?, prev? }
+// Material „html“ (unter „Lerneinheiten“, Label „HTML · fremd“): { form: 'html', title, meta, app: { html, m }, lernpfad: null, fremd: { name, size, at, scan }, conv?, prev? }
 //  - läuft in Play wie eine probe-App ohne Lernpfad, abgeschottet und ohne Netz (fremdrt.js)
 //  - „Konvertieren“: Prompt für eine fremde KI → (a) Lernpfad im PathFinder-Format (Import-Dialog von PathFinder) oder
 //    (b) dieselbe Seite mit probe-Anbindung (Fortschritt, Stand). Eine offene Umwandlung bleibt an der Kachel („Umwandlung offen“, doc.conv),
@@ -135,13 +135,13 @@ export function uploadDialog(H, fname, html, { save, onSaved, convert }) {
   const store = async conv => {
     const m = material(fname, cur); m.title = E('#frT').value.trim() || m.title; m.app.m.name = m.title;
     E('#go').disabled = E('#frConv').disabled = true;
-    try { const id = await save(m); d.close(); toast(`${ic('check')} „${esc(m.title)}“ liegt jetzt bei deinen Lernpfaden`); await onSaved?.(id); if (conv) convert(id); }
+    try { const id = await save(m); d.close(); toast(`${ic('check')} „${esc(m.title)}“ liegt jetzt bei deinen Lerneinheiten`); await onSaved?.(id); if (conv) convert(id); }
     catch (er) { E('#err').textContent = er.message; E('#go').disabled = E('#frConv').disabled = false; }
   };
   E('#go').onclick = () => store(false); E('#frConv').onclick = () => store(true);
 }
 
-/** Kachel unter „Lernpfade“ */
+/** Kachel unter „Lerneinheiten“ */
 export function tile(H, x, { pulse = false } = {}) {
   const { esc, fmtDate } = H, conv = x.meta?.conv;
   const meta = [x.meta?.fach, x.meta?.jg ? `${x.meta.jg}. Jgst.` : ''].filter(Boolean).join(' · ');
