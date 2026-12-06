@@ -96,7 +96,7 @@ export function pickNames(H, L, have = [], from = '') {
 export async function otherClasses(H, exclude = 0) {
   try { return (await H.api('cl_list')).classes.filter(c => c.id !== exclude && c.roster_n).sort((a, b) => sortK(b.schuljahr, a.schuljahr) || sortK(a.name, b.name) || sortK(a.fach, b.fach)); } catch (e) { return []; }
 }
-export const namesToolsHtml = (H, CL) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen übernehmen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button></div>
+export const namesToolsHtml = (H, CL) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button></div>
   <p class="help nm-help">CSV oder Text aus der Schulverwaltung (z. B. ASV) oder aus Moodle. Mehrere Listen nacheinander (Mischklassen): neue Namen kommen dazu – alle oder ausgewählte.</p>`;
 /** Werkzeuge an einen Dialog binden: Namen kommen zu denen im Textfeld (ta) dazu bzw. gehen an add(L) */
 export function namesTools(H, root, { ta, add, have, onNta }) {
@@ -121,8 +121,8 @@ export async function classForm(H, D, preset = {}) {
     <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<label class="ck kl-ob"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label></div>
     <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege zwei Kurse an.')}
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
-    ${field('Schüler:innen', `<textarea id="cl" rows="8" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.')}
-    ${namesToolsHtml(H, CL)}
+    <div class="kl-names">${field('Schüler:innen', `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`, 'Wird verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.')}
+      <div class="kl-nt">${namesToolsHtml(H, CL)}</div></div>
     <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
       <p class="help">Nur Maßnahmen, keine Diagnosen. Wird mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p></div>
     ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}

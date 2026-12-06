@@ -510,6 +510,11 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .wk-dots { display: flex; gap: 6px; justify-content: center; } .wk-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .wk-dots i.on { background: var(--a1); }
 .row.kl-name { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } .kl-ob { white-space: nowrap; margin: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .nm-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 4px; } .nm-tools select { width: auto; max-width: 100%; }
+/* Kurs-Dialog: Namensliste links, daneben die Werkzeuge (nebeneinander) und darunter ihre Beschreibung */
+.kl-names { display: grid; grid-template-columns: minmax(200px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
+.kl-nt { padding-top: 26px; } .kl-nt .nm-tools { margin: 0 0 8px; flex-wrap: nowrap; } .kl-nt .nm-tools select { flex: 1 1 0; min-width: 0; width: auto; min-height: 36px; padding: 6px 10px; font-size: 14.5px; } .kl-nt .nm-tools .btn { flex: none; white-space: nowrap; }
+.kl-nt .nm-help { margin: 0; }
+@media (max-width: 620px) { .kl-names { grid-template-columns: 1fr; gap: 8px; } .kl-nt { padding-top: 0; } .kl-nt .nm-tools { flex-wrap: wrap; } }
 .nm-help { margin: 0 0 12px; }
 /* Wartehinweis beim Einlesen großer App-Dateien */
 .pa-busy { display: flex; align-items: center; gap: 6px; font-weight: 600; }
