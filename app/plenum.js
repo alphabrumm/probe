@@ -170,7 +170,7 @@ export async function kiDialog(H, item, doc, { onDone } = {}) {
   };
 }
 
-/* ---------- Knopf „Plenum“ an der Kachel unter „Lernpfade“ ---------- */
+/* ---------- Knopf „Fahrplan“ an der Kachel unter „Lernpfade“ ---------- */
 export async function tileMenu(H, x, { onChange } = {}) {
   const { api, esc, toast, dialog, S, K } = H;
   let doc, R; try { const { item } = await api('lp_get', { id: x.id }); doc = await K.open(S.priv, item.doc_enc); R = await loadPlenum(H, x.id); } catch (er) { return toast('⚠ ' + esc(er.message)); }
@@ -178,7 +178,7 @@ export async function tileMenu(H, x, { onChange } = {}) {
   if (!R.P && ch) { const P = { v: 1, vorlage: draftVorlage(doc), state: null, min: 30 }; await savePlenum(H, x.id, P); onChange?.(); return openPlenum(H, x.id, { P, doc }); }
   let L = []; try { L = (await api('lp_list')).items.filter(y => y.form === 'challenge' && !y.meta?.ki && !y.meta?.leer && y.id !== x.id); } catch (e) { }
   const chT = L.find(y => y.id === R.ch);
-  const d = dialog(`${ic('board')} Plenumstafel · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde – nur für dich. Im Kurs öffnest du sie an der laufenden Einheit mit „Plenum“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus.</p>
+  const d = dialog(`${ic('board')} Plenumstafel · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde – nur für dich. Im Kurs öffnest du sie an der laufenden Einheit mit „Fahrplan“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus.</p>
       <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-m="show">${ic('play')} Vorschau</button><button class="btn" data-m="edit">${ic('edit')} Bearbeiten</button>${ch ? '' : `<button class="btn" data-m="ki">${ic('refresh')} Neu mit KI …</button>`}</div>
       ${ch ? '' : `<label class="f">Challenge für Schnellere<select id="mC"><option value="">– keine –</option>${L.map(y => `<option value="${y.id}"${y.id === R.ch ? ' selected' : ''}>${esc(plain(y.title) || 'ohne Titel')}</option>`).join('')}</select><span class="help">Sie erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label>`}
       <div class="btns"><button class="btn ghost danger" data-m="del">Tafel entfernen</button><span class="sp"></span><button class="btn" data-close>Schließen</button></div>`
