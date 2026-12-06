@@ -1,5 +1,5 @@
 // probe – Modul Unterricht (Variante Lernpfad/Challenge), Seite der Lehrkraft.
-// Ebenen: Lernpfad (Material, „Lerneinheiten“) → Klasse (dieselbe wie bei Prüfungen; trägt die QR-Kopplung) → Unterrichtseinheit
+// Ebenen: Lernpfad (Material, „Meine Lernpfade“) → Klasse (dieselbe wie bei Prüfungen; trägt die QR-Kopplung) → Unterrichtseinheit
 // (ein Lernpfad, in der Klasse gestartet; läuft über mehrere Stunden, bis die Lehrkraft sie beendet).
 // Verschlüsselung: Lernpfade für die Lehrkraft; gestartete Einheiten mit dem Klassenschlüssel, den die Schüler-Geräte nur aus dem
 // QR-Code kennen; Bearbeitungsstände der Schüler für die Lehrkraft. Der Server kennt keine Namen, nur feste Kennungen (sid).
@@ -25,7 +25,7 @@ const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
 const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]; return n >= 5 && n <= 13 ? n : 0; };
-let LPF = { fach: '', jg: '' }; // Filter in „Lerneinheiten“
+let LPF = { fach: '', jg: '' }; // Filter in „Meine Lernpfade“
 let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_list
 /** Name in den Tabellen; über den Tafel-QR-Code selbst eingetragene sind markiert */
 const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.self ? ' <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span>' : ''}`;
@@ -55,8 +55,8 @@ export async function viewUnterricht(H) {
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span>${L.items.length ? '<button class="btn" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">⤓ Alle sichern</button>' : ''}<button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
     ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.meta?.leer ? leerTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button>${x.form === 'lernpfad' || x.form === 'challenge' ? `<button class="btn sm${x.meta?.pl ? ' pl-has' : ''}" data-plenum="${x.id}" title="${x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen'}">${ic('board')} Fahrplan${x.meta?.pl ? ' ✓' : ''}</button>` : ''}<button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost" data-dl="${x.id}" title="Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar">⤓</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
-      : '<p class="help">Noch keine Lerneinheiten. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
-    <p class="help">Lerneinheiten liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
+      : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
+    <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
     <p class="help" style="margin-top:0">probe-Apps sind interaktive Werkzeuge für Lernpfade und Challenges: Entweder ist eine App dauerhaft neben dem Lernpfad eingeblendet, oder einzelne App-Aufgaben öffnen eine App, bis „Erledigt“ getippt wird. App-Aufgaben prüfen, was die Schüler in der App tun. Du wählst Apps beim Erstellen mit KI (Schritt „Aufgaben“) oder über „Demo ansehen“.</p>
     <div class="bar lp-filter"><span class="sp"></span><span class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
@@ -103,7 +103,7 @@ async function shareLp(H, id, { app = false } = {}) {
   const appShares = app ? mine.filter(x => x.form === 'app').sort((p, q) => p.created - q.created || p.id - q.id) : [];
   let ADM = []; if (app) try { ADM = (await api('lps_admins', { lp_id: id })).admins; } catch (e) { }
   const dl = dialog(`📤 „${esc(item.title || 'ohne Titel')}“ teilen`, (app ? `<p class="help">Die anderen können die App <b>nutzen</b> – Lernpfade und Challenges damit bauen, die Demo ansehen –, aber <b>nicht bearbeiten</b> (außer App-Admins, siehe unten).
-      Speicherst du eine neue Fassung, bekommen sie sie automatisch. Verschlüsselt – nur die Empfänger können die App öffnen.</p>` : `<p class="help">Geteilt wird eine <b>Kopie</b>: Die anderen übernehmen sie in ihre Lerneinheiten und können sie dort ändern, ohne dass sich deiner ändert.
+      Speicherst du eine neue Fassung, bekommen sie sie automatisch. Verschlüsselt – nur die Empfänger können die App öffnen.</p>` : `<p class="help">Geteilt wird eine <b>Kopie</b>: Die anderen übernehmen sie in ihre Lernpfade und können sie dort ändern, ohne dass sich deiner ändert.
       Verschlüsselt – nur die Empfänger können den Lernpfad öffnen. Änderst du ihn später, teilst du ihn einfach noch einmal (die Kopie wird ersetzt).</p>`) + `
     <div class="sh-opts">
       <label class="sh-o"><input type="radio" name="sc" value="lk"${U.length ? ' checked' : ' disabled'}><span><b>👤 Mit Lehrkraft teilen</b>
@@ -171,14 +171,14 @@ async function drawInbox(H) {
   el.innerHTML = `<div class="card sh-in"><h3 style="margin:0 0 6px">📥 Mit dir geteilt</h3>${L.items.map(x => `<div class="sh-row"><span><span class="chip">${esc(FORM[x.form] || 'Lernpfad')}</span> <b>${esc(x.title || 'ohne Titel')}</b>
       <span class="help">von ${esc(x.kuerzel)}${x.name ? ` (${esc(x.name)})` : ''}${x.scope === 'fs' ? ` · an die Fachschaft ${esc(x.fs_name || '')}` : x.scope === 'alle' ? ' · an alle' : ''} · ${esc(new Date(x.updated * 1000).toLocaleDateString('de-DE'))}</span>${x.state === 'neu' ? ' <span class="chip good">neu</span>' : ' <span class="chip">übernommen</span>'}</span>
       <span><button class="btn sm${x.state === 'neu' ? ' pri' : ''}" data-take="${x.id}">⤓ ${x.state === 'neu' ? 'Übernehmen' : 'Noch einmal übernehmen'}</button><button class="btn sm ghost" data-hide="${x.id}" title="Ausblenden">✕</button></span></div>`).join('')}
-    <p class="help" style="margin:6px 0 0">„Übernehmen“ legt eine eigene Kopie unter deinen Lerneinheiten an.</p></div>`;
+    <p class="help" style="margin:6px 0 0">„Übernehmen“ legt eine eigene Kopie unter deinen Lernpfaden an.</p></div>`;
 }
 async function takeShare(H, sid) {
   const { api, esc, toast, S, K } = H;
   try {
     const { item } = await api('lps_get', { id: sid }), { k } = await K.open(S.priv, item.key_enc), d = await K.openExamDoc(k, item.doc_enc);
     await saveLp(H, null, d); await api('lps_state', { id: sid, state: 'uebernommen' });
-    toast(`✓ „${esc(item.title || 'Lernpfad')}“ liegt jetzt unter deinen Lerneinheiten`); viewUnterricht(H);
+    toast(`✓ „${esc(item.title || 'Lernpfad')}“ liegt jetzt unter deinen Lernpfaden`); viewUnterricht(H);
   } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
 }
 /** eigene App neu gespeichert: Freigaben bekommen die neue Fassung (Apps werden nur zum Nutzen geteilt, nicht als Kopie) */
@@ -440,7 +440,7 @@ function appBuildDialog(H, a, C) {
   const fach = L.find(f => C.meine.some(m => m.toLowerCase() === f.toLowerCase())) || L[0] || '';
   const demoOk = !!(a.m?.lernpfad || a.m?.lernpfadText);
   const d = H.dialog(`Lernpfad oder Challenge mit „${esc(a.name)}“`, `<div class="stack" style="gap:10px">
-      ${demoOk ? `<button class="btn pri" data-st="demo">Diese Demo als Lernpfad anlegen</button><p class="help" style="margin:-4px 0 6px">Damit lernen die Schüler die App kennen. Die App ist dabei dauerhaft eingeblendet; Bausteine kannst du entfernen oder ergänzen. Der Lernpfad erscheint unter deinen Lerneinheiten als „Demo ${esc(a.name)}“.</p>` : ''}
+      ${demoOk ? `<button class="btn pri" data-st="demo">Diese Demo als Lernpfad anlegen</button><p class="help" style="margin:-4px 0 6px">Damit lernen die Schüler die App kennen. Die App ist dabei dauerhaft eingeblendet; Bausteine kannst du entfernen oder ergänzen. Der Lernpfad erscheint unter deinen Lernpfaden als „Demo ${esc(a.name)}“.</p>` : ''}
       <button class="btn${demoOk ? '' : ' pri'}" data-st="lernpfad">Neuer Lernpfad mit dieser App</button><p class="help" style="margin:-4px 0 6px">Der KI-Dialog öffnet sich mit „${esc(a.name)}“ schon gewählt${fach ? ` und Fach „${esc(fach)}“` : ''}. Dort entscheidest du, ob die App dauerhaft eingeblendet ist oder sich nur bei einzelnen Aufgaben öffnet.</p>
       <button class="btn" data-st="challenge">Neue Challenge mit dieser App</button><p class="help" style="margin:-4px 0 0">Übungsaufgaben mit der App – ebenfalls über den KI-Dialog, die App ist schon gewählt.</p>
     </div>`);
@@ -454,7 +454,7 @@ function appBuildDialog(H, a, C) {
     const mat = PA.material(a, doc); mat.title = 'Demo ' + a.name;
     try { const id = await saveLp(H, null, mat); PULSE.add(id); await viewUnterricht(H);
       document.querySelector(`[data-lp="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      toast(`„Demo ${esc(a.name)}“ liegt jetzt bei deinen Lerneinheiten.`); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
+      toast(`„Demo ${esc(a.name)}“ liegt jetzt bei deinen Lernpfaden.`); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
   };
 }
 /** Gerüst eines Lernpfads zu einer App: eine Station mit einer App-Aufgabe je Ereignis (höchstens 3) */
@@ -623,13 +623,13 @@ function editUnitDoc(H, doc, onDone) {
   addEventListener('message', onMsg);
 }
 const blocksOf = d => new Map((d?.stations || []).flatMap(s => (s.blocks || []).map(b => [b.id, JSON.stringify(b)])));
-/** Zusammenfassung, dann für die Klasse übernehmen (und auf Wunsch auch unter „Lerneinheiten“) */
+/** Zusammenfassung, dann für die Klasse übernehmen (und auf Wunsch auch unter „Meine Lernpfade“) */
 async function confirmFix(H, P, u, ck, old, d, edit) {
   const { api, esc, toast, dialog, K, S } = H, A = blocksOf(old), B = blocksOf(d);
   const ch = [...B].filter(([id, j]) => A.has(id) && A.get(id) !== j).length, neu = [...B.keys()].filter(id => !A.has(id)).length, weg = [...A.keys()].filter(id => !B.has(id));
   const other = JSON.stringify({ ...old, stations: [] }) !== JSON.stringify({ ...d, stations: [] }) || JSON.stringify(old.stations.map(s => [s.id, s.title])) !== JSON.stringify(d.stations.map(s => [s.id, s.title]));
   const M = P.prog.get(u.id) || new Map(), hit = weg.length ? [...M.values()].filter(x => weg.some(id => x.prog?.solved?.[id])).length : 0;
-  // gleicher Lernpfad unter „Lerneinheiten“ (gleiche Kennung des Dokuments)
+  // gleicher Lernpfad unter „Meine Lernpfade“ (gleiche Kennung des Dokuments)
   let lp = null; try { // Herkunft (srcLp), bei älteren Einheiten derselbe Titel
     const L = (await api('lp_list')).items.filter(x => x.form === u.form && !x.meta?.ki && !x.meta?.leer), x = L.find(y => y.id === old.srcLp) || (!old.srcLp ? L.find(y => plain(y.title) === plain(old.title)) : null);
     if (x) { const { item } = await api('lp_get', { id: x.id }); lp = { id: x.id, doc: await K.open(S.priv, item.doc_enc) }; } } catch (er) { }
@@ -637,7 +637,7 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
   const dl = dialog(`✎ „${esc(plain(d.title) || u.title)}“ für die Klasse übernehmen?`, `<ul class="help" style="margin:0 0 8px 18px">
       ${ch ? `<li><b>${ch}</b> Baustein${ch === 1 ? '' : 'e'} geändert</li>` : ''}${neu ? `<li><b>${neu}</b> neu</li>` : ''}${weg.length ? `<li><b>${weg.length}</b> gelöscht${hit ? ` – <b>${hit}</b> Kind${hit === 1 ? ' hatte ihn' : 'er hatten sie'} schon gelöst (zählt nicht mehr)` : ''}</li>` : ''}${other ? '<li>Titel, Stationen oder Gestaltung geändert</li>' : ''}</ul>
     <p class="help">Die Kinder bekommen die neue Fassung beim nächsten Abgleich (wenige Sekunden) – ihr Stand bleibt: Gelöstes bleibt gelöst, auch wenn sich eine Lösung geändert hat. Die vorige Fassung lässt sich mit „↶ Vorige Fassung“ wiederherstellen.</p>
-    ${lp ? '<label class="pref"><input type="checkbox" id="fxLp" checked><span>Auch unter „Lerneinheiten“ übernehmen (beim nächsten Start schon korrigiert)</span></label>' : ''}
+    ${lp ? '<label class="pref"><input type="checkbox" id="fxLp" checked><span>Auch unter „Meine Lernpfade“ übernehmen (beim nächsten Start schon korrigiert)</span></label>' : ''}
     <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="fxNo">Verwerfen</button><button class="btn" id="fxMore">Weiter bearbeiten</button><button class="btn pri" id="go">Für die Klasse übernehmen</button></div>`);
   const E = s => dl.el.querySelector(s);
   E('#fxNo').onclick = () => { if (confirm('Deine Änderungen verwerfen? Die Klasse behält ihre Fassung.')) dl.close(); };
@@ -1280,8 +1280,8 @@ async function unitPlenum(H, P, uid) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
   const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true, kurs: P.c.name || '', fach: P.c.fach || '' });
   try {
-    const d = await unitDoc(H, P, u); if (!d?.srcLp) throw new Error('Zu dieser Einheit ist kein Lernpfad unter „Lerneinheiten“ bekannt.');
-    const R = await PL.loadPlenum(H, d.srcLp); if (!R.P) throw new Error('Zu diesem Lernpfad gibt es noch keine Plenumstafel (Unterricht › Lerneinheiten › Fahrplan).');
+    const d = await unitDoc(H, P, u); if (!d?.srcLp) throw new Error('Zu dieser Einheit ist kein Lernpfad unter „Lernpfade“ bekannt.');
+    const R = await PL.loadPlenum(H, d.srcLp); if (!R.P) throw new Error('Zu diesem Lernpfad gibt es noch keine Plenumstafel (Unterricht › Lernpfade › Fahrplan).');
     h.load(R.P, d, d.srcLp);
   } catch (er) { h.close(); toast('⚠ ' + esc(er.message), 6000); }
 }
@@ -1290,7 +1290,7 @@ async function unitPlenum(H, P, uid) {
 async function startDialog(H, P) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;
   let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
-  if (!L.length) { toast('Noch keine Lerneinheiten – lege unter „Unterricht“ → „Lerneinheiten“ einen Lernpfad an.', 6000); return; }
+  if (!L.length) { toast('Noch keine Lernpfade – lege unter „Unterricht“ → „Meine Lernpfade“ einen an.', 6000); return; }
   // passende zuerst: gleiches Fach und gleiche Jahrgangsstufe wie die Klasse
   const jg = jgOf(P.c.name), fit2 = x => (x.meta?.fach && P.c.fach && x.meta.fach.toLowerCase() === P.c.fach.toLowerCase() ? 2 : 0) + (jg && +x.meta?.jg === jg ? 1 : 0);
   const best = L.filter(x => fit2(x) === 3), rest = L.filter(x => fit2(x) !== 3).sort((a, b) => fit2(b) - fit2(a));
@@ -1305,7 +1305,7 @@ async function startDialog(H, P) {
   // Plenum: Challenge für Schnellere mitstarten (erscheint nach der Abgabe); die Plenumstafel öffnest du danach an der laufenden Einheit
   const CH = L.filter(x => x.form === 'challenge');
   const plOpt = () => { const x = L.find(y => y.id === +$('#lp', d.el).value), box = $('#plOpt', d.el); if (!x || x.form !== 'lernpfad') { box.innerHTML = ''; return; }
-    box.innerHTML = `<fieldset class="prefs"><legend>Plenum</legend><p class="help" style="margin:0 0 6px">${x.meta?.pl ? 'Die Plenumstafel öffnest du nach dem Start an der laufenden Einheit mit „Fahrplan“.' : 'Dieser Lernpfad hat noch keine Plenumstafel (Unterricht › Lerneinheiten › Fahrplan).'}</p>
+    box.innerHTML = `<fieldset class="prefs"><legend>Plenum</legend><p class="help" style="margin:0 0 6px">${x.meta?.pl ? 'Die Plenumstafel öffnest du nach dem Start an der laufenden Einheit mit „Fahrplan“.' : 'Dieser Lernpfad hat noch keine Plenumstafel (Unterricht › Lernpfade › Fahrplan).'}</p>
       <label class="f">Challenge für Schnellere<select id="plCh"><option value="">– keine –</option>${CH.map(c => `<option value="${c.id}"${c.id === x.meta?.ch ? ' selected' : ''}>${esc(c.title || 'ohne Titel')}</option>`).join('')}</select><span class="help">Erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label></fieldset>`; };
   plOpt(); $('#lp', d.el).addEventListener('change', plOpt);
   d.el.onchange = () => { $('#tgl', d.el).hidden = $('[name=tg]:checked', d.el).value !== 'sel'; };
@@ -1323,7 +1323,7 @@ async function startLp(H, P, lpId, { sel = null, after = 0 } = {}) {
   const { api, esc, toast, S, K } = H;
   const { item } = await api('lp_get', { id: lpId }), doc = await K.open(S.priv, item.doc_enc);
   doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
-  doc.srcLp = item.id; // Herkunft unter „Lerneinheiten“ (Korrektur für die Klasse auch dort übernehmen)
+  doc.srcLp = item.id; // Herkunft unter „Meine Lernpfade“ (Korrektur für die Klasse auch dort übernehmen)
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
   if (doc.form !== 'papp' && doc.form !== 'jpad' && doc.form !== 'html') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
   return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}) })).id;
