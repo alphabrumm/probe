@@ -52,7 +52,7 @@ export async function viewUnterricht(H) {
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
-    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.meta?.leer ? leerTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
       <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
@@ -474,7 +474,9 @@ async function editLp(H, id, doc, start = {}) {
   const { esc, toast } = H, w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
-  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = pending; pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d); }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
+  let blankD = null; // leerer neuer Lernpfad („Leerer Lernpfad“ bzw. Startdialog): bei „Fertig“ trotzdem als Kachel „In Bearbeitung“ anlegen
+  const leerMark = d => { const { leer, ...m } = d.meta || {}; return { ...d, meta: blankDoc(d) ? { ...m, leer: 1 } : m }; };
+  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d); }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   /** Eingaben des KI-Dialogs als Entwurf sichern (nur neuer Unterricht bzw. Entwurf; ein echter Lernpfad wird nie überschrieben) */
   const kiDraft = () => { clearTimeout(kiT); const x = kiNow; if (!x) return saving; kiNow = null;
     saving = saving.then(async () => { if (id && !isDraft) return; const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, kiStep: x.step || 1, ...(kiPrompt ? { prompt: kiPrompt } : {}), at: Date.now(),
@@ -482,7 +484,9 @@ async function editLp(H, id, doc, start = {}) {
       id = await saveLp(H, id, d); isDraft = true; }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000));
     return saving; };
   const kiStop = () => { clearTimeout(kiT); kiNow = null; }; // weiter in JPad bzw. als App-Lernpfad: kein Entwurf mehr
-  const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); if (!pending) await kiDraft(); else kiStop(); await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+  const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); if (!pending) await kiDraft(); else kiStop(); await saving;
+    if (!id && !pending && !start.imp) pending = blankD || { form: start.art === 'challenge' ? 'challenge' : 'lernpfad', title: '', stations: [] }; // nichts gespeichert: trotzdem Kachel „In Bearbeitung“
+    await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
   addEventListener('hashchange', close); // Ansicht gewechselt (z. B. Zurück-Geste): Editor speichern und schließen, statt die Seite zu überdecken
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
@@ -498,8 +502,8 @@ async function editLp(H, id, doc, start = {}) {
         const mat = await fixApp(H, appId, d); if (mat) authorApp(H, null, mat); },
       jpad: { create: async d => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
-      host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) return; isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
-        done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; close(); }, // leer und nie gespeichert (z. B. Import abgebrochen): nichts anlegen
+      host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) { if (!id) blankD = d; return; } isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
+        done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; else if (!id) blankD = d; close(); }, // leer und nie gespeichert: Kachel „In Bearbeitung“ (außer beim Konvertieren einer HTML-Einheit)
         // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
         kiStarted: async x => { if (x.info?.proj === 'jpad' || !['lernpfad', 'challenge'].includes(x.art) || (id && !isDraft)) return; // auch mit gewählter probe-App: die Wahl steckt in kiInfo und gilt beim Einfügen der Antwort
           const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, prompt: x.prompt, at: Date.now(), meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1 } };
@@ -580,7 +584,7 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
   const M = P.prog.get(u.id) || new Map(), hit = weg.length ? [...M.values()].filter(x => weg.some(id => x.prog?.solved?.[id])).length : 0;
   // gleicher Lernpfad unter „Meine Lernpfade“ (gleiche Kennung des Dokuments)
   let lp = null; try { // Herkunft (srcLp), bei älteren Einheiten derselbe Titel
-    const L = (await api('lp_list')).items.filter(x => x.form === u.form && !x.meta?.ki), x = L.find(y => y.id === old.srcLp) || (!old.srcLp ? L.find(y => plain(y.title) === plain(old.title)) : null);
+    const L = (await api('lp_list')).items.filter(x => x.form === u.form && !x.meta?.ki && !x.meta?.leer), x = L.find(y => y.id === old.srcLp) || (!old.srcLp ? L.find(y => plain(y.title) === plain(old.title)) : null);
     if (x) { const { item } = await api('lp_get', { id: x.id }); lp = { id: x.id, doc: await K.open(S.priv, item.doc_enc) }; } } catch (er) { }
   if (!ch && !neu && !weg.length && !other) { toast('Keine Änderungen – die Klasse behält ihre Fassung.'); return; }
   const dl = dialog(`✎ „${esc(plain(d.title) || u.title)}“ für die Klasse übernehmen?`, `<ul class="help" style="margin:0 0 8px 18px">
@@ -599,6 +603,13 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
       DOCC.delete(u.id); dl.close(); toast('✓ Für die Klasse übernommen – die Kinder bekommen die neue Fassung gleich'); reload(H, P);
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
+}
+/** Kachel eines neuen, noch leeren Lernpfads („Leerer Lernpfad“, dann „Fertig – zurück zu probe“) */
+function leerTile(H, x) {
+  const { esc } = H, ch = x.form === 'challenge';
+  return `<div class="tile lp-t lp-kidraft"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || (ch ? 'Neue Challenge' : 'Neuer Lernpfad'))}</span>
+    <span class="m"><span class="chip warn">🚧 In Bearbeitung</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')} – noch ohne Inhalt</span>
+    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="Im Editor weiterbauen">✎ Weiter bearbeiten</button><button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
 }
 /** Kachel eines KI-Entwurfs: Angaben gemerkt (meta.kiNeu, noch kein Prompt) bzw. Prompt erstellt, die Antwort der KI fehlt noch */
 function kiDraftTile(H, x) {
@@ -1219,7 +1230,7 @@ async function classKey(H, P) {
 /* ---------- Lernpfad starten ---------- */
 async function startDialog(H, P) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;
-  let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   if (!L.length) { toast('Noch keine Lernpfade – lege unter „Unterricht“ → „Meine Lernpfade“ einen an.', 6000); return; }
   // passende zuerst: gleiches Fach und gleiche Jahrgangsstufe wie die Klasse
   const jg = jgOf(P.c.name), fit2 = x => (x.meta?.fach && P.c.fach && x.meta.fach.toLowerCase() === P.c.fach.toLowerCase() ? 2 : 0) + (jg && +x.meta?.jg === jg ? 1 : 0);

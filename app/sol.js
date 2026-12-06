@@ -254,7 +254,7 @@ async function taskDialog(H, P, TK, link = null, task = null, done = null) {
   if (!link && !task && myLinks.length === 1) link = myLinks[0];
   if (!myLinks.length && !kl) throw new Error('Bitte trag dich zuerst ein („Ich unterrichte hier“).');
   const [C, LP] = await Promise.all([api('catalog'), task ? null : api('lp_list').catch(() => ({ items: [] }))]), d0 = task?.d || {},
-    LPS = (LP?.items || []).filter(x => (x.form === 'lernpfad' || x.form === 'challenge') && !x.meta?.ki), FN = { lernpfad: 'Lernpfad', challenge: 'Challenge' }, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
+    LPS = (LP?.items || []).filter(x => (x.form === 'lernpfad' || x.form === 'challenge') && !x.meta?.ki && !x.meta?.leer), FN = { lernpfad: 'Lernpfad', challenge: 'Challenge' }, due0 = task ? new Date(task.due * 1000) : (() => { const x = new Date(); x.setDate(x.getDate() + 7); if (x.getDay() === 6) x.setDate(x.getDate() + 2); if (x.getDay() === 0) x.setDate(x.getDate() + 1); return x; })();
   const L = TK.load, kids = [...P.roster].sort(byName);
   const dlg = dialog(task ? 'SOL-Auftrag ändern' : `SOL-Auftrag · Lernplan ${esc(P.plan.name)}`, `
     ${!task && myLinks.length > 1 ? field('Für', `<select id="tl"><option value=""${link ? '' : ' selected'}>– bitte wählen –</option>${myLinks.map(l => `<option value="${l.id}"${link?.id === l.id ? ' selected' : ''}>${esc(l.fach || '–')}${l.kurs ? ' · Kurs ' + esc(l.kurs) : ''} · ${l.n == null ? 'alle Kinder' : plural(l.n, 'Kind', 'Kinder')}</option>`).join('')}${kl ? '<option value="0">Klassleitung · ganze Klasse</option>' : ''}</select>`) : ''}
