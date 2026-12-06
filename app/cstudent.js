@@ -34,14 +34,14 @@ async function boot() {
   if (!code || !me) { card('<h2>Persönlicher QR-Code nötig</h2><p>Scanne den QR-Code auf deinem Blatt. Er gehört nur dir – gib ihn nicht weiter.</p>'); return; }
   let info;
   try { info = await api('c_info'); } catch (e) { card(`<h2>Das hat nicht geklappt</h2><p class="err">${esc(e.message)}</p>`); return; }
-  if (!info.open) { card(`<h2>Der Fragebogen ist geschlossen</h2><p>Sprich mit ${esc(info.lehrkraft)}, wenn du ihn noch ausfüllen möchtest.</p>`); return; }
+  if (!info.open) { card(`<h2>Der Fragebogen ist geschlossen</h2><p>Sprich mit deiner Coaching-Lehrkraft, wenn du ihn noch ausfüllen möchtest.</p>`); return; }
   const tpl = info.spec || VORLAGEN[info.vorlage]; if (!tpl || !info.pub_key) { card('<h2>Dieser Fragebogen ist nicht eingerichtet.</h2>'); return; }
   let draft = {}; try { draft = JSON.parse(sessionStorage.getItem(DK) || '{}'); } catch (e) { }
   $('#lock').hidden = false;
   main.innerHTML = `<h1 style="margin:4px 0 4px">Hallo ${esc(me.v || me.n)}!</h1>
-    <p class="sub">${esc(info.titel || 'Lerncoaching')} · Klasse ${esc(info.klasse)} · bei ${esc(info.lehrkraft)}</p>
+    <p class="sub">${esc(info.titel || 'Lerncoaching')} · Klasse ${esc(info.klasse)}</p>
     <div class="card" style="margin-bottom:14px"><b>${esc(tpl.head.replace('LERNCOACHING | ', ''))}</b> – ${esc(tpl.sub)}<br>
-    <span class="help">🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt. Nur ${esc(info.lehrkraft)} kann sie lesen. Du musst nicht alles beantworten.</span></div>
+    <span class="help">🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt. Nur deine Coaching-Lehrkraft kann sie lesen. Du musst nicht alles beantworten.</span></div>
     <form class="cform" id="f" autocomplete="off">${formHtml(tpl, draft)}</form>
     <div class="err" id="err" style="margin-top:12px"></div>
     <div class="btns" style="margin-top:14px"><button class="btn pri" id="send">Abschicken</button><span class="help" id="cnt"></span></div>`;
@@ -57,7 +57,7 @@ async function boot() {
       const tid = await tidOf(me.t);
       await api('c_submit', { tid, identity_enc: await K.seal(info.pub_key, { v: me.v, n: me.n, t: me.t }), answers_enc: await K.seal(info.pub_key, { vorlage: tpl.id, answers: v, at: Date.now() }) });
       try { sessionStorage.removeItem(DK); sessionStorage.removeItem(PK); } catch (e) { }
-      card(`<h2>Danke, ${esc(me.v || me.n)}! ✓</h2><p>Deine Antworten sind verschlüsselt bei ${esc(info.lehrkraft)} angekommen. Ihr sprecht im Coachinggespräch darüber.</p>
+      card(`<h2>Danke, ${esc(me.v || me.n)}! ✓</h2><p>Deine Antworten sind verschlüsselt bei deiner Coaching-Lehrkraft angekommen. Ihr sprecht im Coachinggespräch darüber.</p>
         <p class="help">Willst du noch etwas ändern? Scanne deinen QR-Code noch einmal und schicke den Bogen neu ab – der neue ersetzt den alten.</p><p class="help">Du kannst diese Seite jetzt schließen.</p>`);
       me = null;
     } catch (e) { $('#err').textContent = e.message; b.disabled = false; b.textContent = 'Noch einmal abschicken'; }

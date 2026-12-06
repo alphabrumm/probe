@@ -47,14 +47,14 @@ async function boot() {
   let info;
   try { info = await api('u_info'); } catch (e) { card(`<h2>Das hat nicht geklappt</h2><p class="err">${esc(e.message)}</p>`); return; }
   if (info.mode !== 'tafel' && !me) { card('<h2>Persönlicher QR-Code nötig</h2><p>Für diese Umfrage hat jede:r einen eigenen QR-Code bekommen. Scanne deinen Code auf dem Zettel.</p>'); return; }
-  if (!info.open || !info.doc) { card(info.ended ? `<h2>Die Umfrage ist beendet</h2><p>Danke an alle, die mitgemacht haben!</p>` : `<h2>Die Umfrage ist gerade nicht geöffnet</h2><p>Warte, bis ${esc(info.lehrkraft)} sie startet, und scanne den QR-Code dann noch einmal.</p>`); return; }
+  if (!info.open || !info.doc) { card(info.ended ? `<h2>Die Umfrage ist beendet</h2><p>Danke an alle, die mitgemacht haben!</p>` : `<h2>Die Umfrage ist gerade nicht geöffnet</h2><p>Warte, bis deine Lehrkraft sie startet, und scanne den QR-Code dann noch einmal.</p>`); return; }
   if (!info.pub_key) { card('<h2>Diese Umfrage ist nicht eingerichtet.</h2>'); return; }
   const intro = () => {
-    const who = info.mode === 'name' ? `<p>Hallo <b>${esc(me.v || me.n)}</b>! ${esc(info.lehrkraft)} sieht deinen Namen bei deinen Antworten.</p>`
+    const who = info.mode === 'name' ? `<p>Hallo <b>${esc(me.v || me.n)}</b>! Deine Lehrkraft sieht deinen Namen bei deinen Antworten.</p>`
       : info.mode === 'einmal' ? '<p>Die Umfrage ist <b>anonym</b>: Deine Antworten werden ohne deinen Code gespeichert. Dein Code gilt nur einmal.</p>'
       : '<p>Die Umfrage ist <b>anonym</b>: Niemand sieht, wer was geantwortet hat.</p>';
-    card(`<h1>${esc(info.titel || 'Umfrage')}</h1><p class="help">${esc([info.gruppe, info.lehrkraft].filter(Boolean).join(' · '))}</p>${who}
-      <p class="lock">🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt – lesen kann sie nur ${esc(info.lehrkraft)}.</p><p class="help">Du musst nicht alles beantworten.</p>
+    card(`<h1>${esc(info.titel || 'Umfrage')}</h1><p class="help">${esc(info.gruppe || '')}</p>${who}
+      <p class="lock">🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt – lesen kann sie nur deine Lehrkraft.</p><p class="help">Du musst nicht alles beantworten.</p>
       <button class="btn" id="go">Los geht's</button>`);
     $('#go').onclick = run;
   };
@@ -72,7 +72,7 @@ async function boot() {
       player: true, doc, storage: 'probe-u', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, answers: draft,
       host: {
         onAnswer: (id, v, all) => { try { sessionStorage.setItem(DK, JSON.stringify(all)); } catch (e) { } },
-        submitNote: info.mode === 'name' ? `Verschlüsselt an ${info.lehrkraft} – mit deinem Namen.` : `Verschlüsselt und anonym an ${info.lehrkraft}.`,
+        submitNote: info.mode === 'name' ? 'Verschlüsselt an deine Lehrkraft – mit deinem Namen.' : 'Verschlüsselt und anonym an deine Lehrkraft.',
         submit: async ({ answers }) => {
           const a = answersFromSvy(doc, answers);
           const payload = info.mode === 'name' ? { v: 1, answers: a, who: { v: me.v, n: me.n }, at: Date.now() } : { v: 1, answers: a }; // anonym: kein Name, keine Uhrzeit
@@ -84,7 +84,7 @@ async function boot() {
           }
           cleanup();
           if (info.mode !== 'name') { try { await idbPut({ k: doneKey, t: 0 }); } catch (e) { } }
-          card(`<h2>Danke! ✓</h2><p>Deine Antworten sind verschlüsselt bei ${esc(info.lehrkraft)} angekommen.</p>`
+          card(`<h2>Danke! ✓</h2><p>Deine Antworten sind verschlüsselt bei deiner Lehrkraft angekommen.</p>`
             + (info.mode === 'name' ? '<p class="help">Willst du noch etwas ändern? Scanne deinen QR-Code noch einmal und schicke den Bogen neu ab – der neue ersetzt den alten.</p>' : info.mode === 'einmal' ? '<p class="help">Dein Code ist jetzt verbraucht.</p>' : '')
             + '<p class="help">Du kannst diese Seite jetzt schließen.</p>');
           me = null;

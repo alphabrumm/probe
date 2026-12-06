@@ -28,14 +28,36 @@ export async function teacherKey(H, create = false) {
   }
   if (!r.key_enc) return null;
   let o; try { o = await K.open(S.priv, r.key_enc); } catch (e) { await api('sol_key_drop').catch(() => { }); return null; } // für alte Schlüssel verschlüsselt
-  S.solTk = o.k;
-  if (r.pending?.length) give(H, r.pending, o.k, o.kid || r.kid).catch(() => { });
+  S.solTk = o.k; S.solMeta = { kid: o.kid || r.kid, trust_tk: r.trust_tk || null, npub: r.npub || null, npriv_tk: r.npriv_tk || null };
+  S.solGive = r.pending?.length ? give(H, r.pending, o.k, o.kid || r.kid).catch(() => { }) : null;
   return S.solTk;
 }
+/* ---------- Bestätigte Konten: Den Lehrkräfte-Schlüssel bekommt nur ein Konto, das ein Admin unterschrieben hat ----------
+   Die Prüfschlüssel der Admins stehen mit dem Lehrkräfte-Schlüssel verschlüsselt auf dem Server (trust_tk) – der Server kann sie
+   weder lesen noch fälschen. Ein Konto, das jemand direkt in die Datenbank schreibt, hat keine gültige Unterschrift. */
+export const accMsg = (kid, u) => `probe-konto|1|${kid}|${+u.id}|${String(u.kuerzel || '').toLowerCase()}|${u.pub_key}`;
+export async function trustDoc(H, tk = H.S.solTk, meta = H.S.solMeta) {
+  if (!tk || !meta?.trust_tk) return null;
+  try { const T = await H.K.openExamDoc(tk, meta.trust_tk); return T?.kid === meta.kid && Array.isArray(T.keys) ? T : null; } catch (e) { return null; }
+}
+export async function accOk(H, T, kid, u) {
+  if (!T || !u?.acc_sig || !u.pub_key) return false;
+  for (const x of T.keys) if (await H.K.verifyMsg(x.pub, accMsg(kid, u), u.acc_sig)) return true;
+  return false;
+}
 async function give(H, pend, k, kid) {
-  const items = []; for (const p of pend) try { items.push({ user_id: p.id, key_enc: await H.K.seal(p.pub_key, { k, kid }) }); } catch (e) { }
+  const lsk = 'probe-trust-' + kid, T = await trustDoc(H, k);
+  if (T) { try { localStorage.setItem(lsk, '1'); } catch (e) { } }
+  else { // noch keine Liste: wie bisher an alle – außer sie war schon einmal da (gelöscht?) oder lässt sich nicht öffnen
+    let seen = false; try { seen = localStorage.getItem(lsk) === '1'; } catch (e) { }
+    if (seen || H.S.solMeta?.trust_tk) return;
+  }
+  const items = [];
+  for (const p of pend) { try { if (T && !(await accOk(H, T, kid, p))) continue; items.push({ user_id: p.id, key_enc: await H.K.seal(p.pub_key, { k, kid }) }); } catch (e) { } }
   if (items.length) await H.api('sol_key_give', { items });
 }
+/** nach einer Bestätigung: Schlüssel gleich weitergeben */
+export async function giveNow(H) { H.S.solTk = null; const k = await teacherKey(H); await H.S.solGive; return k; }
 /** im Hintergrund nach der Anmeldung: Schlüssel an neue Kolleg:innen weitergeben (erzeugt keinen neuen) */
 export function keyTick(H) { if (H.S.keys?.pub_key && H.S.priv) teacherKey(H, false).catch(() => { }); }
 const openTk = async (H, enc) => enc ? H.K.openExamDoc(await teacherKey(H), enc) : null;

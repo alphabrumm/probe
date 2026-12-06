@@ -40,7 +40,18 @@ async function api(a, data = {}, again = false) {
       if (st?.ok && st.user && st.csrf && st.user.kuerzel === S.user.kuerzel) { S.csrf = st.csrf; return api(a, data, true); } } catch (e) { }
   }
   if (!j.ok) throw new Error(j.error || 'Fehler');
+  if (S.names?.size) fillNames(j);
   return j;
+}
+/** Namen der Lehrkräfte aus der verschlüsselten Liste einsetzen (der Server kennt nur Kürzel; lknamen.js) */
+function fillNames(o, d = 0) {
+  if (!o || typeof o !== 'object' || d > 12) return; const M = S.names, g = k => typeof k === 'string' ? M.get(k.toLowerCase()) : null;
+  if (Array.isArray(o)) { for (const x of o) fillNames(x, d + 1); return; }
+  let n;
+  if ('name' in o && (n = g(o.kuerzel)) && o.name !== n) { if (!('name_srv' in o)) o.name_srv = o.name; o.name = n; }
+  if ('to_name' in o && (n = g(o.to_kuerzel))) o.to_name = n;
+  for (const f of ['lehrkraft', 'signer', 'author', 'owner', 'von']) { const k = o[f + '_k']; if ((n = g(k))) o[f] = String(o[f] || '').endsWith(`(${k})`) ? `${n} (${k})` : n; }
+  for (const v of Object.values(o)) if (v && typeof v === 'object') fillNames(v, d + 1);
 }
 
 /* ---------- kleine Bausteine ---------- */
@@ -188,6 +199,11 @@ function drawWho() {
 }
 addEventListener('hashchange', () => { if (S.user && S.priv) { drawNav(); route(); } });
 function route() {
+  if (S.user && S.priv && !S.user.is_demo && S.namesFor !== S.user.id) { // nach dem Anmelden: verschlüsselte Namen der Kolleg:innen einmal öffnen, dann anzeigen
+    S.namesFor = S.user.id; S.names = null;
+    import('./lknamen.js').then(M => Promise.race([M.load(helpers()), new Promise(r => setTimeout(r, 5000))])).catch(e => console.warn('Namen', e)).finally(() => route());
+    return;
+  }
   drawWho();
   const h = location.hash.replace(/^#/, '') || '/';
   let m;
@@ -247,7 +263,7 @@ function viewSetup() {
 }
 /** Selbstregistrierung einer Lehrkraft (Link aus dem ByCS-Kurs „probe Kollegium“, 30 Minuten gültig) */
 async function viewRegister(reg) {
-  try { await api('lti_reg_info', { reg }); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow stack"><h2>Link abgelaufen</h2><p class="err">${esc(e.message)}</p><button class="btn" id="li">Zur Anmeldung</button></div></div>`; $('#li').onclick = () => viewLogin(); return; }
+  let RI; try { RI = await api('lti_reg_info', { reg }); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow stack"><h2>Link abgelaufen</h2><p class="err">${esc(e.message)}</p><button class="btn" id="li">Zur Anmeldung</button></div></div>`; $('#li').onclick = () => viewLogin(); return; }
   main.innerHTML = `<div class="center"><div class="card narrow stack"><img class="hero-ic" src="${themeIcon(curTheme())}" alt=""><h1 class="tc">Willkommen bei probe</h1>
     <p class="help tc">Du kommst aus dem ByCS-Kurs „probe Kollegium“. Hier legst du dein eigenes probe-Konto an.</p>
     ${field('Kürzel', '<input type="text" id="k" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">', 'Damit meldest du dich an – am besten dein Lehrerkürzel.')}
@@ -266,8 +282,9 @@ async function viewRegister(reg) {
       await withBusy('Dein Konto und deine Schlüssel werden angelegt …', async () => {
         const salt = K.randomSalt(), { auth, key } = await K.fromPassword(p1, salt), kp = await K.newKeyPair();
         const code = K.newRecoveryCode(), rec_salt = K.randomSalt();
-        const r = await api('lti_register', { reg, kuerzel: k, name: $('#n').value.trim(), salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key), rec_salt, priv_rec: await K.wrapPriv(kp.priv, await K.fromRecovery(code, rec_salt)) });
-        S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; drawWho();
+        const nm = $('#n').value.trim(), name_enc = nm && RI?.npub ? await K.seal(RI.npub, { k, n: nm }) : null; // Name nur verschlüsselt (lesen können ihn Kolleg:innen mit dem Lehrkräfte-Schlüssel)
+        const r = await api('lti_register', { reg, kuerzel: k, name: RI?.names_enc ? '' : nm, name_enc, salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key), rec_salt, priv_rec: await K.wrapPriv(kp.priv, await K.fromRecovery(code, rec_salt)) });
+        S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; if (nm && !S.user.name) S.user.name = nm; drawWho();
         showRecovery(code, () => { location.hash = ''; route(); });
       });
     } catch (er) { $('#err').textContent = er.message; }
@@ -870,7 +887,8 @@ async function viewAdmin() {
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut. Die letzten Sicherungen bleiben, ältere werden gelöscht.
     Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>`;
-  main.innerHTML = h + '</section>'; drawPruefbetrieb(); if (adminTab === 'ln') adminLinks(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
+  main.innerHTML = h + '</section>' + (adminTab === 'lk' ? '<section class="card" id="accCard"><p class="help">Konten und Namen werden geprüft …</p></section>' : ''); drawPruefbetrieb();
+  if (adminTab === 'lk') import('./lknamen.js').then(M => M.adminCard(helpers(), D, $('#accCard'), viewAdmin)).catch(e => { const c = $('#accCard'); if (c) c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); if (adminTab === 'ln') adminLinks(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
   main.onclick = async ev => {
     const t = ev.target.closest('button'); if (!t) return;
     const d = t.dataset;
@@ -1044,6 +1062,11 @@ function userForm(D, u) {
     try {
       let pw = null;
       if (!u) { pw = K.startPassword(); const salt = K.randomSalt(), { auth } = await withBusy('Startpasswort …', () => K.fromPassword(pw, salt)); Object.assign(data, { salt, auth }); }
+      if (data.name) { // Name verschlüsselt ablegen (Namens-Schlüssel); im Klartext nur, solange die Schule noch nicht umgestellt hat
+        try { await (await import('./sol.js')).teacherKey(helpers()); } catch (e) { }
+        if (S.solMeta?.npub) data.name_enc = await K.seal(S.solMeta.npub, { k: data.kuerzel, n: data.name });
+        else if (D.names_enc) throw new Error('Den Namen kannst du erst eintragen, wenn du den Lehrkräfte-Schlüssel hast. Speichere vorerst ohne Namen.');
+      }
       await api('user_save', data); d.close(); if (pw) showStartPw(data.kuerzel, pw); else toast('✓ gespeichert'); viewAdmin();
     } catch (er) { $('#err', d.el).textContent = er.message; }
   };

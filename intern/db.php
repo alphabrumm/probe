@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 52;
+const DB_VERSION = 53;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -732,6 +732,20 @@ function migrate_steps(PDO $pdo, int $v): void {
         );
         CREATE INDEX st_schueler_k ON st_schueler(klasse_id);
         PRAGMA user_version = 52;
+        SQL);
+    }
+    if ($v < 53) { // Lehrkräfte: Admin bestätigt Konten mit einer Unterschrift (Weitergabe des Lehrkräfte-Schlüssels nur an bestätigte Konten);
+                   // Namen der Lehrkräfte verschlüsselt (Namens-Schlüssel, privat nur mit dem Lehrkräfte-Schlüssel lesbar)
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN acc_sig TEXT;          -- Unterschrift eines Admins über Schlüssel-ID, Konto, Kürzel und öffentlichen Schlüssel
+        ALTER TABLE users ADD COLUMN acc_sig_by INTEGER;    -- welcher Admin (Konto-ID)
+        ALTER TABLE users ADD COLUMN sign_pub TEXT;         -- Admin: öffentlicher Prüfschlüssel (ECDSA P-256)
+        ALTER TABLE users ADD COLUMN sign_priv TEXT;        -- Admin: privater Prüfschlüssel, für den eigenen Schlüssel verschlüsselt
+        ALTER TABLE sol_tkid ADD COLUMN trust_tk TEXT;      -- Prüfschlüssel der Admins, mit dem Lehrkräfte-Schlüssel verschlüsselt (der Server kann sie nicht fälschen)
+        ALTER TABLE sol_tkid ADD COLUMN npub TEXT;          -- Namens-Schlüssel: öffentlicher Teil (neue Lehrkräfte verschlüsseln damit ihren Namen)
+        ALTER TABLE sol_tkid ADD COLUMN npriv_tk TEXT;      -- Namens-Schlüssel: privater Teil, mit dem Lehrkräfte-Schlüssel verschlüsselt
+        CREATE TABLE tnames (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, enc TEXT NOT NULL, updated INTEGER NOT NULL); -- { k: Kürzel, n: Name }, verschlüsselt
+        PRAGMA user_version = 53;
         SQL);
     }
 }

@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 6. Dezember 2026 · Datenbank v52 (Stammklassen, Etappe 2a Schritt 1)
+Stand: 6. Dezember 2026 · Datenbank v53 (Kontenbestätigung, verschlüsselte Namen der Lehrkräfte; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -26,13 +26,17 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 - **Coaching-Schlüssel**: je Coaching, für jedes Team-Mitglied verschlüsselt.
 - **Schul-Wiederherstellungsschlüssel**: Passphrase im Tresor; nur Archive.
 - **Freigabe-Schlüssel**: je geteiltem Lernpfad/App.
+- **Namens-Schlüssel** (seit v53): ECDH-Paar; öffentlicher Teil `sol_tkid.npub` im Klartext (neue Lehrkräfte versiegeln damit ihren Namen), privater Teil `npriv_tk` mit dem Lehrkräfte-Schlüssel verschlüsselt.
+- **Prüfschlüssel der Admins** (seit v53): ECDSA P-256; privat `users.sign_priv` für den persönlichen Schlüssel versiegelt; die Liste der gültigen Prüfschlüssel `sol_tkid.trust_tk` mit dem Lehrkräfte-Schlüssel verschlüsselt (Server kann sie nicht fälschen). Der Lehrkräfte-Schlüssel wird nur an Konten weitergegeben, deren Kürzel und öffentlichen Schlüssel ein Admin unterschrieben hat.
 
 ## Daten
 
 | Gruppe | Datenart | Tabellen | Srv | Lesbar für | Schlüssel |
 |---|---|---|---|---|---|
-| Lk | Kürzel (Pflicht) | users.kuerzel | K | Lk, Koll, FL, SB, Adm; Kinder sehen es in Play („Lehrkraft …“) und anstelle des Namens, wenn keiner eingetragen ist | – |
-| Lk | Name (freiwillig, sonst leer) | users.name | K | Lk, Koll, FL, SB, Adm; Kinder sehen ihn in Coaching-Fragebögen und Umfragen | – |
+| Lk | Kürzel (Pflicht) | users.kuerzel | K | Lk, Koll, FL, SB, Adm; Kinder sehen es nur in Play („Lehrkraft …“) | – |
+| Lk | Name (freiwillig) | tnames.enc; users.name nur bis zur Umstellung durch den Admin („Klartext-Namen löschen“), danach leer | V | Koll (wer den Lehrkräfte-Schlüssel hat; neue Lehrkraft erst nach Bestätigung); Kinder nie (Coaching/Umfragen: „deine (Coaching-)Lehrkraft“) | Namens-Schlüssel |
+| Lk | Bestätigung des Kontos (Unterschrift, welcher Admin) | users.acc_sig, acc_sig_by | K | – (nicht geheim) | – |
+| Lk | Prüfschlüssel des Admins | users.sign_pub / sign_priv; sol_tkid.trust_tk | K / V | Adm / Koll | – / persönlich / Lehrkräfte-Schlüssel |
 | Lk | Rollen, Fächer, Fachschaft, prefs | users, user_faecher, fachleitungen | K | Lk, Adm | – |
 | Lk | Anlegen, letzter Login, via_lti, pw_lti | users | K | Adm | – |
 | Lk | Besitz von Kursen/Prüfungen/Coachings/Umfragen, SOL-Mitglieder | classes, exams, coachings, surveys, sol_members | K | Lk, Koll, Adm | – |
@@ -82,9 +86,10 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotierend), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
 
 ## Risiken (Kurzbewertung)
-Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: Weitergabe des Lehrkräfte-Schlüssels vertraut der Kontenliste des Servers (wer ein Konto direkt in die DB schreibt, bekommt ihn automatisch; geplant: Admin signiert Konten, Weitergabe nur an signierte), schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
+Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v53 (6.12.2026, Testinstanz): Admin bestätigt Konten per Unterschrift, Lehrkräfte-Schlüssel nur noch an bestätigte Konten (Risiko mittel → niedrig); Namen der Lehrkräfte verschlüsselt (tnames, Namens-Schlüssel), Klartext in users.name nach Schritt 2 gelöscht; Kinder sehen in Coaching-Fragebögen und Umfragen keinen Namen mehr.
 - 6.12.2026: Kürzel und Name der Lehrkraft getrennt aufgeführt (Kürzel Pflicht, Name freiwillig; unterschiedliche Sichtbarkeit für Kinder).
 - v52 (6.12.2026): Stammklassen (st_klassen, st_schueler): Namen/Stammdaten und Nachteilsausgleich nur verschlüsselt mit dem Lehrkräfte-Schlüssel (DSB-Freigabe 3.12.2026: alle Lehrkräfte dürfen Stammdaten sehen); neu im Klartext nur Klassenname/Schuljahr und die Klassleitung als Konto-ID (für die Rechteprüfung). nta_enc wird für jedes Kind geschrieben, damit nicht sichtbar ist, wer einen Nachteilsausgleich hat.
 - v51 (6.12.2026): Risiko Schlüsselweitergabe erfasst. keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.

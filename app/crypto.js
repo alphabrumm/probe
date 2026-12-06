@@ -51,6 +51,18 @@ export async function exportPrivB64(priv) { return b64(new Uint8Array(await C.ex
 export async function importPrivB64(s) { return C.importKey('pkcs8', unb64(s), { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); }
 const importPub = pubB64 => C.importKey('spki', unb64(pubB64), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
 
+/* ---------- Unterschriften (ECDSA P-256): Admin bestätigt Konten der Lehrkräfte ---------- */
+const SIG = { name: 'ECDSA', namedCurve: 'P-256' }, SIGH = { name: 'ECDSA', hash: 'SHA-256' };
+/** neuer Prüfschlüssel: { pub (Base64, SPKI), priv (Base64, PKCS#8 – nur versiegelt weitergeben) } */
+export async function newSignKey() {
+  const k = await C.generateKey(SIG, true, ['sign', 'verify']);
+  return { pub: b64(await C.exportKey('spki', k.publicKey)), priv: b64(new Uint8Array(await C.exportKey('pkcs8', k.privateKey))) };
+}
+export async function signMsg(privB64, msg) { const k = await C.importKey('pkcs8', unb64(privB64), SIG, false, ['sign']); return b64(new Uint8Array(await C.sign(SIGH, k, te.encode(msg)))); }
+export async function verifyMsg(pubB64, msg, sigB64) {
+  try { const k = await C.importKey('spki', unb64(pubB64), SIG, false, ['verify']); return await C.verify(SIGH, k, unb64(sigB64), te.encode(msg)); } catch (e) { return false; }
+}
+
 /** Daten für den Besitzer eines öffentlichen Schlüssels verschlüsseln (Einmal-Schlüssel + ECDH + AES-GCM) */
 export async function seal(pubB64, data) {
   const eph = await C.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
