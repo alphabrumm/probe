@@ -12,6 +12,10 @@
 .part .exp { color: var(--good); font-size: 14px; }
 .ans { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
 .fb { background: var(--a2s); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.fb.wert { border-left: 4px solid var(--ink-2); }
+.fb.wert.bad { border-left-color: #c0392b; }
+.fb.gfb b { display: block; margin-bottom: 4px; }
+.res-note.fikt b { font-size: 32px; }
 .cm textarea { min-height: 70px; }
 .cm .sent { color: var(--good); font-weight: 700; }
 @media print { .top, .no-print, .cm { display: none !important; } body { background: #fff; } .card { box-shadow: none; border: 0; } main { padding: 0; } }

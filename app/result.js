@@ -42,8 +42,11 @@ async function show() {
   const x = R.exam;
   main.innerHTML = `<div class="card stack">
     <div class="res-head"><div><div class="help">${esc(x.fach)} · ${esc(x.klasse)} · ${esc(x.art)} · ${esc(fmtDate(x.datum))}</div><h1>${esc(x.titel || 'Prüfung')}</h1><p><b>${esc(R.name)}</b></p></div>
-      <div class="res-note"><b>${esc(R.note)}</b><span>${R.skala === 'punkte' ? 'Notenpunkte' : 'Note'}</span></div></div>
+      <div class="res-note${R.wert === 'nicht' ? ' fikt' : ''}"><b>${R.wert === 'nicht' ? `(${esc(R.note)})` : esc(R.note)}</b><span>${R.wert === 'nicht' ? 'fiktive Leistung' : R.skala === 'punkte' ? 'Notenpunkte' : 'Note'}</span></div></div>
     <p><b>${fmt(R.punkte)} von ${fmt(R.max)} Punkten</b> (${Math.round(R.pct)} %)</p>
+    ${R.wert === 'nicht' ? `<div class="fb wert"><b>Nicht gewertet:</b> Diese Prüfung zählt für dich nicht. Deine fiktive Leistung wäre ${R.skala === 'punkte' ? `${esc(R.note)} Notenpunkte` : `die Note ${esc(R.note)}`}.</div>` : ''}
+    ${R.wert === 'taeusch' ? '<div class="fb wert bad"><b>Täuschungsversuch</b> – die Prüfung wird mit der schlechtesten Note bewertet.</div>' : ''}
+    ${R.gfb ? `<div class="fb gfb"><b>Gesamtfeedback</b><div>${esc(R.gfb).replace(/\n/g, '<br>')}</div></div>` : ''}
     <div class="btns no-print">${R.dk ? '<button class="btn pri" id="look">👁 Prüfung ansehen</button>' : ''}<button class="btn" id="pr">🖨 Als PDF sichern</button><span class="help">Diese Seite ist nur bis ${new Date(R.expires * 1000).toLocaleDateString('de-DE')} abrufbar.</span></div>
     ${R.items.map((t, i) => `<section class="task"><h3><span>Aufgabe ${i + 1}: ${esc(t.title)}</span><span>${t.dropped ? 'nicht gewertet' : `${fmt(t.pts)} / ${fmt(t.max)} P.`}</span></h3>
       ${t.answer ? `<div class="ans">Deine Antwort: ${esc(t.answer)}</div>` : ''}${t.parts.map(p => `<div class="part ${p.ok ? 'ok' : 'no'}">${esc(p.label)}${/[?:.!]$/.test(p.label) ? '' : ':'} <b>${esc(p.given || '–')}</b>${p.ok || !p.expected ? '' : ` <span class="exp">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}

@@ -12,11 +12,12 @@ const INK = '#1F2340', GREY = '#6B7085', GOOD = '#2F8A5B', BAD = '#C0392B', ACC 
  * @param RS  results(): [{ p, R, note }]
  * @param X   Hilfen (fmtPts, fmtDate, S)
  */
-export async function protokollPdf(S2, RS, X) {
+export async function protokollPdf(S2, ALL, X) {
+  const RS = ALL.filter(x => x.counts !== false); // Statistik nur über gewertete; je Prüfling eine Seite für alle
   const { e, key, g } = S2, { fmtPts, fmtDate } = X, pts = e.skala === 'punkte';
   const doc = S2.doc || e.draft || null, imgs = doc ? await examImages(doc) : new Map();
   const noteLabel = pts ? 'Punkte (0–15)' : 'Note', lk = S2.lehrkraft || [X.S.user?.name, X.S.user?.kuerzel && `(${X.S.user.kuerzel})`].filter(Boolean).join(' ');
-  const max = RS[0]?.R.max ?? key.tasks.reduce((s, t) => s + (g.drop.includes(t.id) ? 0 : t.pts), 0);
+  const max = ALL[0]?.R.max ?? key.tasks.reduce((s, t) => s + (g.drop.includes(t.id) ? 0 : t.pts), 0);
   const head = `${e.klasse} · ${e.fach} · ${e.art} · ${fmtDate(e.datum)}`;
   const pdf = new Pdf(`Prüfungsprotokoll ${head}`);
   const F = new Flow(pdf, {
@@ -32,8 +33,8 @@ export async function protokollPdf(S2, RS, X) {
   pdf.text('Prüfungsprotokoll', F.M, F.y + 16, 22, { bold: true, col: INK }); F.y += 30;
   pdf.text(`${e.klasse} · ${e.fach} · ${e.art}`, F.M, F.y + 12, 13, { bold: true, col: INK }); F.y += 18;
   if (e.titel) F.para(e.titel, { size: 11, col: INK, after: 2 });
-  const open = RS.reduce((s, x) => s + x.R.pending, 0), avg = RS.length ? RS.reduce((s, x) => s + x.note, 0) / RS.length : 0;
-  const meta = [['Datum', fmtDate(e.datum)], ['Schuljahr', e.schuljahr], ['Lehrkraft', lk || '–'], ['Teilnehmer', String(RS.length)],
+  const open = ALL.reduce((s, x) => s + x.R.pending, 0), avg = RS.length ? RS.reduce((s, x) => s + x.note, 0) / RS.length : 0;
+  const meta = [['Datum', fmtDate(e.datum)], ['Schuljahr', e.schuljahr], ['Lehrkraft', lk || '–'], ['Teilnehmer', `${RS.length}${ALL.length > RS.length ? ` (+${ALL.length - RS.length} nicht gewertet)` : ''}`],
     ['Höchstpunktzahl', `${fmtPts(max)} Punkte`], ['Durchschnitt', RS.length ? `${avg.toFixed(2).replace('.', ',')}${pts ? ' Punkte' : ''}` : '–'],
     ['Bewertung', open ? `${open} Freitext-Antwort${open === 1 ? '' : 'en'} noch offen` : 'vollständig'], ['Stand', new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })]];
   F.gap(4);
@@ -43,6 +44,7 @@ export async function protokollPdf(S2, RS, X) {
   }
   if (S2.respizienz) { F.y += 15; pdf.text('Respizienz', F.M, F.y, 9, { col: GREY }); pdf.text(fit(S2.respizienz, 10, true, F.W - 100), F.M + 92, F.y, 10, { bold: true, col: GOOD }); }
   F.gap(14);
+  if (g.lnotiz) { F.need(30); pdf.text('Notiz für Lehrkraft und Respizienz', F.M, F.y + 10, 9, { col: GREY }); F.y += 14; F.para(g.lnotiz, { size: 10, col: INK, after: 8 }); }
 
   // Notenschlüssel und Verteilung
   const grades = pts ? Array.from({ length: 16 }, (_, i) => 15 - i) : [1, 2, 3, 4, 5, 6];
@@ -65,8 +67,8 @@ export async function protokollPdf(S2, RS, X) {
   section('Ergebnisse');
   const W = F.W, cw = [26, 0, 70, 40, 64, 0]; cw[5] = 120; cw[1] = W - cw.reduce((s, x) => s + x, 0);
   F.table([{ t: 'Nr.', w: cw[0], align: 'right' }, { t: 'Name', w: cw[1] }, { t: 'Punkte', w: cw[2], align: 'right' }, { t: '%', w: cw[3], align: 'right' }, { t: noteLabel, w: cw[4], align: 'center', bold: true }, { t: 'Hinweise', w: cw[5] }],
-    RS.map((x, i) => [String(i + 1), `${x.p.n}, ${x.p.v}`, `${fmtPts(x.R.total)} / ${fmtPts(x.R.max)}`, String(Math.round(x.R.pct)), String(x.note),
-      [x.p.imported ? 'Abgabe per Datei' : '', x.p.fokus ? `${x.p.fokus}× Fokus verlassen` : '', x.R.pending ? `${x.R.pending} offen` : ''].filter(Boolean).join(', ')]));
+    ALL.map((x, i) => [String(i + 1), `${x.p.n}, ${x.p.v}`, `${fmtPts(x.R.total)} / ${fmtPts(x.R.max)}`, String(Math.round(x.R.pct)), x.w?.s === 'nicht' ? `(${x.note})` : String(x.note),
+      [x.w?.s === 'nicht' ? `nicht gewertet${x.w.grund ? ' – ' + x.w.grund : ''}` : x.w?.s === 'taeusch' ? 'Täuschungsversuch' : '', x.p.imported ? 'Abgabe per Datei' : '', x.p.fokus ? `${x.p.fokus}× Fokus verlassen` : '', x.R.pending ? `${x.R.pending} offen` : ''].filter(Boolean).join(', ')]));
 
   // Aufgaben
   section('Aufgaben');
@@ -86,10 +88,11 @@ export async function protokollPdf(S2, RS, X) {
   if (doc) { F.newPage(); F.y = 58; examSection(F, pdf, doc, imgs, fmtPts); }
 
   /* ---------- je Prüfling eine Seite ---------- */
-  for (const x of RS) {
+  for (const x of ALL) {
     F.newPage(); F.y = 58;
     pdf.text(fit(`${x.p.n}, ${x.p.v}`, 16, true, F.W - 150), F.M, F.y + 14, 16, { bold: true, col: INK });
-    pdf.text(`${pts ? '' : 'Note '}${x.note}${pts ? ' Punkte' : ''}`, PAGE_W - F.M, F.y + 14, 16, { bold: true, col: ACC, align: 'right' }); F.y += 24;
+    pdf.text(`${pts ? '' : 'Note '}${x.w?.s === 'nicht' ? `(${x.note})` : x.note}${pts ? ' Punkte' : ''}`, PAGE_W - F.M, F.y + 14, 16, { bold: true, col: x.w ? GREY : ACC, align: 'right' }); F.y += 24;
+    if (x.w) F.para(x.w.s === 'taeusch' ? 'Täuschungsversuch' : `Nicht gewertet${x.w.grund ? ' – ' + x.w.grund : ''} (fiktive Leistung, zählt in keiner Statistik)`, { size: 10, col: x.w.s === 'taeusch' ? BAD : INK, after: 4 });
     F.para(`${fmtPts(x.R.total)} von ${fmtPts(x.R.max)} Punkten (${Math.round(x.R.pct)} %)${x.p.imported ? ' · Abgabe per Datei' : ''}${x.p.fokus ? ` · ${x.p.fokus}× Fokus verlassen` : ''}${x.R.pending ? ` · ${x.R.pending} Antwort${x.R.pending === 1 ? '' : 'en'} noch nicht bewertet` : ''}`, { size: 10, col: GREY, after: 8 });
     const fb = g.feedback[x.p.id] || {};
     key.tasks.forEach((t, i) => {
@@ -112,6 +115,7 @@ export async function protokollPdf(S2, RS, X) {
       if (fb[t.id]) F.para('Rückmeldung: ' + fb[t.id], { size: 9.5, x: 6, col: ACC, after: 0 });
       F.gap(4);
     });
+    if (g.gfb?.[x.p.id]) { F.need(30); F.gap(6); pdf.line(F.M, F.y, PAGE_W - F.M, F.y, '#E1E4EC', 0.6); F.y += 15; pdf.text('Gesamtfeedback', F.M, F.y, 11, { bold: true, col: INK }); F.y += 5; F.para(g.gfb[x.p.id], { size: 10, col: ACC, after: 4 }); }
   }
 
   // Fußzeile „Seite i von n“ (die Prüfung selbst steht nach der Übersicht, vor den Prüflingen)
