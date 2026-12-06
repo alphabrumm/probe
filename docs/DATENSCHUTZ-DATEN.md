@@ -76,8 +76,8 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotierend), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
 
 ## Risiken (Kurzbewertung)
-Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
+Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: Weitergabe des Lehrkräfte-Schlüssels vertraut der Kontenliste des Servers (wer ein Konto direkt in die DB schreibt, bekommt ihn automatisch; geplant: Admin signiert Konten, Weitergabe nur an signierte), schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
-- v51 (6.12.2026): keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.
+- v51 (6.12.2026): Risiko Schlüsselweitergabe erfasst. keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.
 - v50 (5.12.2026): Bestandsaufnahme, keine Schülernamen im Klartext.
