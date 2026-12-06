@@ -165,7 +165,10 @@ async function admNotify() {
     ${A.tasks.length ? `<ul class="adm-tasks">${A.tasks.map(t => `<li>${esc((ADM_T[t.k]?.[0] || (() => t.k))(t.n))}${S.user.is_admin && ADM_T[t.k] ? ` <button class="btn sm" data-admgo="${ADM_T[t.k][1]}">Öffnen ›</button>` : ''}${S.user.is_admin && t.k === 'notfall' ? ' <button class="btn sm" data-admseen>Zur Kenntnis genommen</button>' : ''}</li>`).join('')}</ul>` : '<p>✓ Im Admin-Bereich ist gerade nichts zu tun.</p>'}
     <h3 style="margin:18px 0 6px">Nächste Prüfungen der Schule</h3>
     ${A.laeuft ? `<p><span class="chip warn">läuft gerade</span> ${A.laeuft} Prüfung${A.laeuft === 1 ? '' : 'en'}</p>` : ''}
-    ${by.size ? `<ul class="adm-tasks">${[...by].map(([dt, n]) => `<li><b>${esc(fmtDate(dt))}</b> · ${n} Prüfung${n === 1 ? '' : 'en'}</li>`).join('')}</ul>` : '<p class="help">Keine geplanten Prüfungen.</p>'}
+    ${by.size ? `<ul class="adm-tasks">${[...by].map(([dt, n]) => `<li><b>${esc(fmtDate(dt))}</b> · ${n} Prüfung${n === 1 ? '' : 'en'}</li>`).join('')}</ul>` : '<p class="help">In den nächsten 14 Tagen keine geplanten Prüfungen.</p>'}
+    <h3 style="margin:18px 0 6px">Vergangene Prüfungen (letzte 14 Tage)</h3>
+    ${(A.vergangen || []).length ? `<ul class="adm-tasks">${A.vergangen.map(x => `<li><b>${esc(fmtDate(x.datum))}</b> · ${x.n} Prüfung${x.n === 1 ? '' : 'en'}${x.nie ? ` · <span class="chip warn">${x.nie} nie gestartet</span>` : ''}</li>`).join('')}</ul>` : '<p class="help">Keine.</p>'}
+    ${(A.vergangen || []).some(x => x.nie) ? '<p class="help">„Nie gestartet“: Das Datum liegt in der Vergangenheit, die Prüfung wurde aber nicht geöffnet – oft ein falsch eingetragenes Datum.</p>' : ''}
     <p class="help">Nur Termine und Anzahlen – ohne Lehrkraft, Klasse und Fach. Wichtig für Wartung und Updates: an Prüfungstagen nichts umbauen.</p>
     ${S.user.is_admin ? '' : '<p class="help">Erledigen kannst du das nur mit deinem Admin-Konto – bitte dort anmelden.</p>'}`);
   d.el.onclick = async ev => {
@@ -868,6 +871,7 @@ async function drawPruefbetrieb() {
   el.innerHTML = `<div class="pb-row">${P.laeuft ? `<span class="chip warn pb-run">● ${P.laeuft === 1 ? 'Eine Prüfung läuft' : P.laeuft + ' Prüfungen laufen'} gerade${P.geraete ? ` · ${P.geraete} Schüler-Gerät${P.geraete === 1 ? '' : 'e'} verbunden` : ''}</span><span class="help">Bitte jetzt kein Update und keine Wartung.</span>`
       : '<span class="chip good">✓ Gerade läuft keine Prüfung</span>'}<span class="sp"></span><span class="help">Stand ${new Date(P.jetzt * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · aktualisiert sich jede Minute</span></div>
     <div class="pb-row"><b>Demnächst</b> ${P.demnaechst.length ? P.demnaechst.map(x => `<span class="chip${x.datum === heute ? ' warn' : ''}">${x.datum === heute ? 'heute' : tag(x.datum)}: ${x.n}</span>`).join('') : '<span class="help">in den nächsten 14 Tagen keine Prüfung geplant</span>'}</div>
+    <div class="pb-row"><b>Vergangen</b> ${(P.vergangen || []).length ? P.vergangen.slice().reverse().map(x => `<span class="chip${x.nie ? ' warn' : ''}" title="${x.nie ? `${x.nie} nie gestartet (Datum prüfen)` : 'durchgeführt'}">${tag(x.datum)}: ${x.n}${x.nie ? ` (${x.nie} nie gestartet)` : ''}</span>`).join('') : '<span class="help">in den letzten 14 Tagen keine</span>'}</div>
     <p class="help" style="margin:4px 0 0">Nur Anzahlen – ohne Lehrkraft, Klasse, Fach und Titel.</p>`;
 }
 /** Admin: Cloud-Speicher der Schule (allgemeine Adresse) und Name der Lernplattform */

@@ -170,9 +170,16 @@ function admin_tasks(): array {
         $q->execute([$sj, $sj, $sj]); $add('jahresende', (int)$q->fetchColumn()); }
     $tz = new DateTimeZone('Europe/Berlin'); $d0 = (new DateTime('now', $tz))->format('Y-m-d');
     $real = 'JOIN users o ON o.id = e.owner_id AND o.is_demo = 0';
-    $ex = $pdo->prepare("SELECT e.datum FROM exams e $real WHERE e.datum >= ? AND e.status = 'entwurf' ORDER BY e.datum LIMIT 5"); $ex->execute([$d0]);
+    $d1 = (new DateTime('+13 days', $tz))->format('Y-m-d');
+    $ex = $pdo->prepare("SELECT e.datum FROM exams e $real WHERE e.datum BETWEEN ? AND ? AND e.status = 'entwurf' ORDER BY e.datum"); $ex->execute([$d0, $d1]); // alle der nächsten 14 Tage
     $run = (int)$pdo->query("SELECT COUNT(*) FROM exams e $real WHERE e.status IN ('offen', 'geschlossen')")->fetchColumn();
-    return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run];
+    return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run, 'vergangen' => adm_past()];
+}
+/** Admin: Prüfungen der letzten 14 Tage (vor heute) je Tag – durchgeführt bzw. nie gestartet; nur Anzahlen, ohne Lehrkraft, Klasse, Fach */
+function adm_past(): array {
+    $tz = new DateTimeZone('Europe/Berlin'); $a = (new DateTime('-14 days', $tz))->format('Y-m-d'); $b = (new DateTime('-1 day', $tz))->format('Y-m-d');
+    $st = db()->prepare("SELECT e.datum, COUNT(*) AS n, SUM(e.status = 'entwurf') AS nie FROM exams e JOIN users o ON o.id = e.owner_id AND o.is_demo = 0 WHERE e.datum BETWEEN ? AND ? GROUP BY e.datum ORDER BY e.datum DESC");
+    $st->execute([$a, $b]); return array_map(fn($r) => ['datum' => $r['datum'], 'n' => (int)$r['n'], 'nie' => (int)$r['nie']], $st->fetchAll());
 }
 function ufields(array $u): array {
     $fl = db()->prepare('SELECT f.id, f.name FROM fachleitungen l JOIN fachschaften f ON f.id = l.fachschaft_id WHERE l.user_id = ? ORDER BY f.name');
@@ -722,7 +729,7 @@ case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tage
     $dev = $pdo->prepare("SELECT COUNT(*) FROM participants p JOIN exams e ON e.id = p.exam_id $real WHERE e.status IN ('offen', 'geschlossen') AND p.status = 'aktiv' AND p.last_seen > ?"); $dev->execute([time() - 120]);
     $tz = new DateTimeZone('Europe/Berlin'); $d0 = (new DateTime('now', $tz))->format('Y-m-d'); $d1 = (new DateTime('+13 days', $tz))->format('Y-m-d');
     $nx = $pdo->prepare("SELECT e.datum, COUNT(*) AS n FROM exams e $real WHERE e.status = 'entwurf' AND e.datum BETWEEN ? AND ? GROUP BY e.datum ORDER BY e.datum"); $nx->execute([$d0, $d1]);
-    out(['laeuft' => $run, 'geraete' => (int)$dev->fetchColumn(), 'demnaechst' => array_map(fn($r) => ['datum' => $r['datum'], 'n' => (int)$r['n']], $nx->fetchAll()), 'jetzt' => time()]);
+    out(['laeuft' => $run, 'geraete' => (int)$dev->fetchColumn(), 'demnaechst' => array_map(fn($r) => ['datum' => $r['datum'], 'n' => (int)$r['n']], $nx->fetchAll()), 'vergangen' => adm_past(), 'jetzt' => time()]);
 }
 case 'admin_list': {
     admin(); $pdo = db();
