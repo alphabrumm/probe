@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 6. Dezember 2026 · Datenbank v53 (Kontenbestätigung, verschlüsselte Namen der Lehrkräfte; Testinstanz)
+Stand: 6. Dezember 2026 · Datenbank v54 (Admin-Benachrichtigungen; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -38,7 +38,8 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | Lk | Bestätigung des Kontos (Unterschrift, welcher Admin) | users.acc_sig, acc_sig_by | K | – (nicht geheim) | – |
 | Lk | Prüfschlüssel des Admins | users.sign_pub / sign_priv; sol_tkid.trust_tk | K / V | Adm / Koll | – / persönlich / Lehrkräfte-Schlüssel |
 | Lk | Rollen, Fächer, Fachschaft, prefs | users, user_faecher, fachleitungen | K | Lk, Adm | – |
-| Lk | Anlegen, letzter Login, via_lti, pw_lti | users | K | Adm | – |
+| Lk | Anlegen, letzter Login, via_lti, pw_lti, seit wann ein Startpasswort gilt (start_at, v54), Abo der Admin-Benachrichtigungen (admin_notify, v54) | users | K | Adm | – |
+| Lk | Admin-Benachrichtigungen: Aufgaben als Anzahlen, nächste 5 Prüfungstermine (nur Datum), laufende Prüfungen (Anzahl) – keine Namen, Kürzel, Klassen oder Fächer | berechnet (users, exams, school_keys, sicherungen/protokoll.log, notfall.log; settings.notfall_seen) | K | Adm und Abonnent:innen ohne Admin-Rechte | – |
 | Lk | Besitz von Kursen/Prüfungen/Coachings/Umfragen, SOL-Mitglieder | classes, exams, coachings, surveys, sol_members | K | Lk, Koll, Adm | – |
 | Lk | Fehlanmeldungen IP + Kürzel (15 min) | login_fails | K | – | – |
 | Lk | Klassleitung einer Stammklasse (Konto-ID), angelegt von | st_klassen.kl_user, created_by | K | Koll, Adm | – |
@@ -89,6 +90,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotier
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v54 (6.12.2026, Testinstanz): Admin-Benachrichtigungen auch für Konten ohne Admin-Rechte (Abo); nur Anzahlen und Prüfungstermine, keine Personendaten; neu im Klartext nur die Merker admin_notify und start_at.
 - v53 (6.12.2026, Testinstanz): Admin bestätigt Konten per Unterschrift, Lehrkräfte-Schlüssel nur noch an bestätigte Konten (Risiko mittel → niedrig); Namen der Lehrkräfte verschlüsselt (tnames, Namens-Schlüssel), Klartext in users.name nach Schritt 2 gelöscht; Kinder sehen in Coaching-Fragebögen und Umfragen keinen Namen mehr.
 - 6.12.2026: Kürzel und Name der Lehrkraft getrennt aufgeführt (Kürzel Pflicht, Name freiwillig; unterschiedliche Sichtbarkeit für Kinder).
 - v52 (6.12.2026): Stammklassen (st_klassen, st_schueler): Namen/Stammdaten und Nachteilsausgleich nur verschlüsselt mit dem Lehrkräfte-Schlüssel (DSB-Freigabe 3.12.2026: alle Lehrkräfte dürfen Stammdaten sehen); neu im Klartext nur Klassenname/Schuljahr und die Klassleitung als Konto-ID (für die Rechteprüfung). nta_enc wird für jedes Kind geschrieben, damit nicht sichtbar ist, wer einen Nachteilsausgleich hat.

@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 53;
+const DB_VERSION = 54;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -746,6 +746,14 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE sol_tkid ADD COLUMN npriv_tk TEXT;      -- Namens-Schlüssel: privater Teil, mit dem Lehrkräfte-Schlüssel verschlüsselt
         CREATE TABLE tnames (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, enc TEXT NOT NULL, updated INTEGER NOT NULL); -- { k: Kürzel, n: Name }, verschlüsselt
         PRAGMA user_version = 53;
+        SQL);
+    }
+    if ($v < 54) { // Admin-Benachrichtigungen auch für Konten ohne Admin-Rechte (Abo); seit wann ein Startpasswort gilt
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN admin_notify INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE users ADD COLUMN start_at INTEGER;
+        UPDATE users SET start_at = created WHERE must_setup = 1;
+        PRAGMA user_version = 54;
         SQL);
     }
 }

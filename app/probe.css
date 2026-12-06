@@ -278,6 +278,9 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 #topnav a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 9px; color: var(--top-ink-2, var(--ink-2)); font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; }
 #topnav a:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
 #topnav a.on { background: var(--top-on, var(--a1s)); color: var(--top-on-ink, var(--a1)); }
+#topnav .adm-bell { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 0; border-radius: 9px; background: none; color: var(--top-ink-2, var(--ink-2)); font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
+#topnav .adm-bell:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
+.adm-tasks { margin: 6px 0; padding-left: 20px; display: grid; gap: 8px; }
 #topnav .nsep { width: 1px; height: 20px; background: var(--top-sep, var(--line)); margin: 0 6px; flex: none; }
 #topnav .nsp { flex: 1; min-width: 8px; }
 #topnav .lumi { width: 26px; height: 26px; image-rendering: pixelated; margin: -4px -2px -4px 2px; }

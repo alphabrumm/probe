@@ -142,8 +142,36 @@ function drawNav() {
   n.innerHTML = [
     [(P.pruefungen !== false || P.unterricht || P.coaching !== false || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
-    <span class="nsp"></span>${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
+    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen">Admin${S.user.adm.tasks.length ? ` <span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
+  const bell = $('[data-admbell]', n); if (bell) bell.onclick = admNotify;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
+}
+/** Admin-Benachrichtigungen (Admins und Abonnent:innen ohne Admin-Rechte): was im Admin-Bereich zu tun ist, nächste Prüfungstermine – nur Anzahlen */
+const ADM_T = {
+  acc_setup: [n => 'Die Bestätigung der Konten ist noch nicht eingerichtet – bis dahin bekommt jedes Konto den Lehrkräfte-Schlüssel.', 'lk'],
+  acc: [n => `${n} Konto${n === 1 ? ' wartet' : 'n warten'} auf Bestätigung.`, 'lk'],
+  startpw: [n => `${n} Lehrkr${n === 1 ? 'aft hat ihr' : 'äfte haben ihr'} Startpasswort seit über 14 Tagen nicht eingelöst.`, 'lk'],
+  backup_none: [n => 'Es gibt noch keine Datenbank-Sicherung.', 'bk'],
+  backup_old: [n => `Die letzte Datenbank-Sicherung ist ${n} Tage alt.`, 'bk'],
+  backup_err: [n => `${n} Sicherung${n === 1 ? ' ist' : 'en sind'} fehlgeschlagen (Protokoll im Reiter „Sicherungen“).`, 'bk'],
+  schoolkey: [n => 'Der Schul-Wiederherstellungsschlüssel fehlt – ohne ihn gibt es keinen Notfallweg für Prüfungsarchive.', 'sk'],
+  notfall: [n => 'Ein Notfall-Reset wurde ausgeführt (Datei notfall.log) – bitte prüfen, ob das gewollt war.', 'si'],
+  jahresende: [n => 'Schuljahresende: Jahresarchiv erstellen, dann Prüfungen und Coaching-Daten des abgelaufenen Schuljahres löschen.', 'je'],
+};
+async function admNotify() {
+  try { const r = await api('adm_tasks'); if (r.adm) S.user.adm = r.adm; drawNav(); } catch (e) { }
+  const A = S.user.adm || { tasks: [], exams: [] }, by = new Map(); for (const d of A.exams) by.set(d, (by.get(d) || 0) + 1);
+  const d = dialog('Admin-Benachrichtigungen', `
+    ${A.tasks.length ? `<ul class="adm-tasks">${A.tasks.map(t => `<li>${esc((ADM_T[t.k]?.[0] || (() => t.k))(t.n))}${S.user.is_admin && ADM_T[t.k] ? ` <button class="btn sm" data-admgo="${ADM_T[t.k][1]}">Öffnen ›</button>` : ''}${S.user.is_admin && t.k === 'notfall' ? ' <button class="btn sm" data-admseen>Zur Kenntnis genommen</button>' : ''}</li>`).join('')}</ul>` : '<p>✓ Im Admin-Bereich ist gerade nichts zu tun.</p>'}
+    <h3 style="margin:18px 0 6px">Nächste Prüfungen der Schule</h3>
+    ${A.laeuft ? `<p><span class="chip warn">läuft gerade</span> ${A.laeuft} Prüfung${A.laeuft === 1 ? '' : 'en'}</p>` : ''}
+    ${by.size ? `<ul class="adm-tasks">${[...by].map(([dt, n]) => `<li><b>${esc(fmtDate(dt))}</b> · ${n} Prüfung${n === 1 ? '' : 'en'}</li>`).join('')}</ul>` : '<p class="help">Keine geplanten Prüfungen.</p>'}
+    <p class="help">Nur Termine und Anzahlen – ohne Lehrkraft, Klasse und Fach. Wichtig für Wartung und Updates: an Prüfungstagen nichts umbauen.</p>
+    ${S.user.is_admin ? '' : '<p class="help">Erledigen kannst du das nur mit deinem Admin-Konto – bitte dort anmelden.</p>'}`);
+  d.el.onclick = async ev => {
+    const g = ev.target.closest('[data-admgo]'); if (g) { adminTab = g.dataset.admgo; d.close(); if (location.hash === '#/admin') viewAdmin(); else location.hash = '#/admin'; return; }
+    if (ev.target.closest('[data-admseen]')) { try { S.user.adm = (await api('adm_notfall_seen')).adm; d.close(); drawNav(); admNotify(); } catch (e) { toast('⚠ ' + esc(e.message)); } }
+  };
 }
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
@@ -1054,11 +1082,12 @@ function userForm(D, u) {
     <div><b>Unterrichtet</b><div class="row" style="gap:0 12px">${D.faecher.filter(f => +f.aktiv || u?.faecher.includes(+f.id)).map(f => `<label class="ck"><input type="checkbox" data-uf="${f.id}"${u?.faecher.includes(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('')}</div><span class="help">Nur diese Fächer stehen der Lehrkraft beim Anlegen einer Prüfung zur Wahl; weitere kann sie selbst ergänzen.</span></div>
     <label class="ck"><input type="checkbox" id="ad"${+u?.is_admin ? ' checked' : ''}>Admin (verwaltet Lehrkräfte, Fachschaften und Fächer)</label>
     <label class="ck"><input type="checkbox" id="be"${+u?.is_berater ? ' checked' : ''}>Schulberatung (erhält anonymisierte Coaching-Auswertungen der Klassleitungen)</label>
+    <label class="ck"><input type="checkbox" id="an"${+u?.admin_notify ? ' checked' : ''}>Admin-Benachrichtigungen (Hinweis in der Menüleiste, ohne Admin-Rechte – z. B. für das normale Konto eines Admins)</label>
     <div><b>Fachleitung für</b>${D.fachschaften.length ? D.fachschaften.map(f => `<label class="ck"><input type="checkbox" data-fl="${f.id}"${u?.fachleitung.includes(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('') : '<p class="help">Noch keine Fachschaften angelegt.</p>'}</div>
     ${u ? '' : '<p class="help">probe erzeugt ein Startpasswort, das du der Lehrkraft gibst.</p>'}
     <div class="err" id="err"></div><button class="btn pri" id="go">${u ? 'Speichern' : 'Anlegen'}</button>`);
   $('#go', d.el).onclick = async () => {
-    const data = { id: u?.id, kuerzel: $('#k', d.el).value.trim(), name: $('#n', d.el).value.trim(), is_admin: $('#ad', d.el).checked, is_berater: $('#be', d.el).checked, fachleitung: $$('[data-fl]', d.el).filter(x => x.checked).map(x => +x.dataset.fl), faecher: $$('[data-uf]', d.el).filter(x => x.checked).map(x => +x.dataset.uf) };
+    const data = { id: u?.id, kuerzel: $('#k', d.el).value.trim(), name: $('#n', d.el).value.trim(), is_admin: $('#ad', d.el).checked, is_berater: $('#be', d.el).checked, admin_notify: $('#an', d.el).checked, fachleitung: $$('[data-fl]', d.el).filter(x => x.checked).map(x => +x.dataset.fl), faecher: $$('[data-uf]', d.el).filter(x => x.checked).map(x => +x.dataset.uf) };
     try {
       let pw = null;
       if (!u) { pw = K.startPassword(); const salt = K.randomSalt(), { auth } = await withBusy('Startpasswort …', () => K.fromPassword(pw, salt)); Object.assign(data, { salt, auth }); }

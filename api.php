@@ -132,11 +132,38 @@ function plain_url(string $u): string {
     if (isset($p['query']) || isset($p['fragment']) || isset($p['user']) || preg_match('~/(s|f|share|shares|invite|public|index\.php/s)/~i', ($p['path'] ?? '') . '/')) fail('Bitte nur die allgemeine Adresse eintragen (z. B. die Startseite des Speichers) – keine Freigabelinks mit Zugangsschlüssel.');
     return $u;
 }
+/** Admin-Benachrichtigungen (Admins und Abonnent:innen ohne Admin-Rechte): nur Anzahlen und Termine, keine Namen, Klassen oder Fächer */
+function admin_tasks(): array {
+    $pdo = db(); $T = []; $now = time(); $add = function (string $k, int $n) use (&$T) { if ($n > 0) $T[] = ['k' => $k, 'n' => $n]; };
+    $real = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL')->fetchColumn();
+    $trust = $pdo->query('SELECT trust_tk FROM sol_tkid WHERE scope = 0')->fetchColumn();
+    if (!$trust) $add('acc_setup', $real > 1 ? 1 : 0); // Bestätigung der Konten noch nicht eingerichtet
+    else $add('acc', (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND acc_sig IS NULL')->fetchColumn());
+    $st = $pdo->prepare('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 1 AND COALESCE(start_at, created) < ?'); $st->execute([$now - 14 * 86400]); $add('startpw', (int)$st->fetchColumn());
+    $all = glob(backup_dir() . '/probe-*.sqlite') ?: []; $last = $all ? max(array_map('filemtime', $all)) : 0;
+    if (!$last) $add('backup_none', 1); else $add('backup_old', $last < $now - 7 * 86400 ? (int)floor(($now - $last) / 86400) : 0); // Tage seit der letzten Sicherung
+    $lf = backup_dir() . '/protokoll.log'; $err = 0;
+    if (is_file($lf)) foreach (array_slice(file($lf, FILE_IGNORE_NEW_LINES) ?: [], -50) as $l) if (str_contains($l, 'FEHLER') && ($t = strtotime(substr($l, 0, 19))) && $t > $last) $err++;
+    $add('backup_err', $err);
+    $add('schoolkey', (int)$pdo->query('SELECT COUNT(*) FROM school_keys WHERE active = 1')->fetchColumn() ? 0 : 1);
+    $nf = data_dir() . '/notfall.log'; $seen = (int)($pdo->query("SELECT v FROM settings WHERE k = 'notfall_seen'")->fetchColumn() ?: 0);
+    $add('notfall', is_file($nf) && filemtime($nf) > $seen ? 1 : 0);
+    $md = date('m-d', $now); // Schuljahresende: ab 15. Juli bis Ende September, solange Prüfungen oder Coaching-Daten des abgelaufenen Schuljahres da sind
+    if ($md >= '07-15' && $md <= '09-30') { $sj = schuljahr(date('Y-m-d', $now - ($md >= '08-01' ? 60 * 86400 : 0)));
+        $q = $pdo->prepare('SELECT (SELECT COUNT(*) FROM exams e JOIN users o ON o.id = e.owner_id AND o.is_demo = 0 WHERE e.schuljahr = ?) + (SELECT COUNT(*) FROM coachings c JOIN users o ON o.id = c.owner_id AND o.is_demo = 0 WHERE c.schuljahr = ?) + (SELECT COUNT(*) FROM talks t JOIN users o ON o.id = t.owner_id AND o.is_demo = 0 WHERE t.schuljahr = ?)');
+        $q->execute([$sj, $sj, $sj]); $add('jahresende', (int)$q->fetchColumn()); }
+    $tz = new DateTimeZone('Europe/Berlin'); $d0 = (new DateTime('now', $tz))->format('Y-m-d');
+    $real = 'JOIN users o ON o.id = e.owner_id AND o.is_demo = 0';
+    $ex = $pdo->prepare("SELECT e.datum FROM exams e $real WHERE e.datum >= ? AND e.status = 'entwurf' ORDER BY e.datum LIMIT 5"); $ex->execute([$d0]);
+    $run = (int)$pdo->query("SELECT COUNT(*) FROM exams e $real WHERE e.status IN ('offen', 'geschlossen')")->fetchColumn();
+    return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run];
+}
 function ufields(array $u): array {
     $fl = db()->prepare('SELECT f.id, f.name FROM fachleitungen l JOIN fachschaften f ON f.id = l.fachschaft_id WHERE l.user_id = ? ORDER BY f.name');
     $fl->execute([$u['id']]);
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
-        'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
+        'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'admin_notify' => (bool)($u['admin_notify'] ?? 0),
+        'adm' => !$u['is_demo'] && ($u['is_admin'] || !empty($u['admin_notify'])) && $u['pub_key'] ? admin_tasks() : null, 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus']; // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
@@ -682,7 +709,7 @@ case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tage
 }
 case 'admin_list': {
     admin(); $pdo = db();
-    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, must_setup, pub_key IS NOT NULL AS has_keys, pub_key, acc_sig, acc_sig_by, last_login, created, via_lti, pw_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
+    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, admin_notify, must_setup, pub_key IS NOT NULL AS has_keys, pub_key, acc_sig, acc_sig_by, last_login, created, via_lti, pw_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
     $fl = $pdo->query('SELECT user_id, fachschaft_id FROM fachleitungen')->fetchAll();
     $G = []; foreach ($pdo->query('SELECT user_id, app_id FROM papp_grants ORDER BY app_id') as $r) $G[(int)$r['user_id']][] = $r['app_id'];
     foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); $x['apps'] = $G[(int)$x['id']] ?? []; }
@@ -696,17 +723,17 @@ case 'user_save': {
     admin(); $pdo = db();
     $id = (int)($in['id'] ?? 0); $k = str($in, 'kuerzel', 20, true); $name = names_enc() ? '' : str($in, 'name', 80);
     if (!preg_match('~^[\p{L}0-9._-]{2,20}$~u', $k)) fail('Nutzername: 2–20 Buchstaben, Ziffern oder . _ -');
-    $isAdmin = !empty($in['is_admin']) ? 1 : 0; $isBer = !empty($in['is_berater']) ? 1 : 0;
+    $isAdmin = !empty($in['is_admin']) ? 1 : 0; $isBer = !empty($in['is_berater']) ? 1 : 0; $notify = !empty($in['admin_notify']) ? 1 : 0;
     $pdo->beginTransaction();
     try {
         if ($id) {
             if (!$isAdmin && (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_admin = 1 AND id <> ' . $id)->fetchColumn() === 0) fail('Mindestens ein Admin muss bleiben');
             $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL WHERE id = ? AND kuerzel <> ?')->execute([$id, $k]); // neues Kürzel: Bestätigung gilt nicht mehr
-            $pdo->prepare('UPDATE users SET kuerzel = ?, name = ?, is_admin = ?, is_berater = ? WHERE id = ?')->execute([$k, $name, $isAdmin, $isBer, $id]);
+            $pdo->prepare('UPDATE users SET kuerzel = ?, name = ?, is_admin = ?, is_berater = ?, admin_notify = ? WHERE id = ?')->execute([$k, $name, $isAdmin, $isBer, $notify, $id]);
         } else { // Startpasswort: Salz und Login-Wert rechnet der Browser des Admins aus
             $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true); if (!b64ok($salt) || !hexok($auth)) fail('Ungültiges Startpasswort');
-            $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, is_berater, salt, login_hash, must_setup, created) VALUES (?,?,?,?,?,?,1,?)')
-                ->execute([$k, $name, $isAdmin, $isBer, $salt, password_hash($auth, PASSWORD_DEFAULT), time()]);
+            $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, is_berater, admin_notify, salt, login_hash, must_setup, created, start_at) VALUES (?,?,?,?,?,?,?,1,?,?)')
+                ->execute([$k, $name, $isAdmin, $isBer, $notify, $salt, password_hash($auth, PASSWORD_DEFAULT), time(), time()]);
             $id = (int)$pdo->lastInsertId();
         }
         $pdo->prepare('DELETE FROM fachleitungen WHERE user_id = ?')->execute([$id]);
@@ -720,14 +747,14 @@ case 'user_save': {
 }
 case 'user_reset': { // Startpasswort neu setzen; die Lehrkraft braucht danach ihren Wiederherstellungscode
     admin(); $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true); if (!b64ok($salt) || !hexok($auth)) fail('Ungültiges Startpasswort');
-    db()->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1 WHERE id = ?')->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), (int)($in['id'] ?? 0)]);
+    db()->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1, start_at = ? WHERE id = ?')->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), time(), (int)($in['id'] ?? 0)]);
     out([]);
 }
 case 'user_reset_many': { // mehrere Startpasswörter auf einmal (der Browser hat sie erzeugt und umgerechnet); das eigene Konto bleibt
     $me = admin(); $items = $in['items'] ?? null;
     if (!is_array($items) || !$items || count($items) > 500) fail('Keine Lehrkräfte ausgewählt');
     $pdo = db(); $pdo->beginTransaction(); $n = 0;
-    $st = $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1 WHERE id = ? AND is_demo = 0');
+    $st = $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1, start_at = ' . time() . ' WHERE id = ? AND is_demo = 0');
     foreach ($items as $it) {
         $id = (int)($it['id'] ?? 0); $salt = (string)($it['salt'] ?? ''); $auth = (string)($it['auth'] ?? '');
         if ($id === (int)$me['id']) continue;
@@ -1811,6 +1838,8 @@ case 'sign_key_save': { // Admin: eigener Prüfschlüssel (privat für den eigen
     $u = admin(); if (!b64ok(str($in, 'sign_pub', 400, true))) fail('Schlüssel ungültig');
     db()->prepare('UPDATE users SET sign_pub = ?, sign_priv = ? WHERE id = ?')->execute([$in['sign_pub'], str($in, 'sign_priv', 4000, true), $u['id']]); out([]);
 }
+case 'adm_notfall_seen': { admin(); db()->prepare("INSERT INTO settings (k, v, updated) VALUES ('notfall_seen', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = excluded.updated")->execute([(string)time(), time()]); out(['adm' => admin_tasks()]); }
+case 'adm_tasks': { $u = teacher(); if (!$u['is_admin'] && empty($u['admin_notify'])) fail('Nicht abonniert', 403); out(['adm' => $u['is_demo'] ? null : admin_tasks()]); }
 case 'sign_key_get': { $u = admin(); out(['sign_pub' => $u['sign_pub'] ?? null, 'sign_priv' => $u['sign_priv'] ?? null]); }
 case 'acc_sign': { // Admin bestätigt Konten: Unterschrift aus seinem Browser
     $u = admin(); $items = $in['items'] ?? null; if (!is_array($items) || count($items) > 500) fail('Ungültige Liste');
