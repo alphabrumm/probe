@@ -54,7 +54,7 @@ export async function viewUnterricht(H) {
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span>${L.items.length ? '<button class="btn" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">⤓ Alle sichern</button>' : ''}<button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
     ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.meta?.leer ? leerTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button>${x.form === 'lernpfad' || x.form === 'challenge' ? `<button class="btn sm${x.meta?.pl ? ' pl-has' : ''}" data-plenum="${x.id}" title="${x.meta?.pl ? 'Präsentation fürs Plenum ansehen, bearbeiten oder präsentieren' : 'Präsentation fürs Plenum (Einstieg in die Stunde) anlegen'}">${ic('board')} Plenum${x.meta?.pl ? ' ✓' : ''}</button>` : ''}<button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost" data-dl="${x.id}" title="Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar">⤓</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
+      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button>${x.form === 'lernpfad' || x.form === 'challenge' ? `<button class="btn sm${x.meta?.pl ? ' pl-has' : ''}" data-plenum="${x.id}" title="${x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen'}">${ic('board')} Plenum${x.meta?.pl ? ' ✓' : ''}</button>` : ''}<button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost" data-dl="${x.id}" title="Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar">⤓</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
@@ -817,7 +817,7 @@ function unitCard(H, P, u) {
   const { esc } = H, live = u.status === 'laeuft', open = uIsOpen(u);
   const when = live ? `seit ${new Date(u.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
   const vw = `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
-  const btns = live ? `${vw}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Präsentation fürs Plenum zu diesem Lernpfad zeigen">${ic('board')} Plenum</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+  const btns = live ? `${vw}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Plenum</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     ${open && (u.form === 'lernpfad' || u.form === 'challenge') ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
     : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
@@ -1275,13 +1275,13 @@ async function classKey(H, P) {
   P.k = (await H.K.open(H.S.priv, enc)).k; return P.k;
 }
 
-/** laufende Einheit: Präsentation fürs Plenum ihres Lernpfads zeigen (ohne Freigabe – die Einheit läuft schon) */
+/** laufende Einheit: Plenumstafel ihres Lernpfads zeigen (Uhrzeiten ab jetzt, auf 5 Minuten gerundet) */
 async function unitPlenum(H, P, uid) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
-  const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true });
+  const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true, kurs: P.c.name || '', fach: P.c.fach || '' });
   try {
     const d = await unitDoc(H, P, u); if (!d?.srcLp) throw new Error('Zu dieser Einheit ist kein Lernpfad unter „Lernpfade“ bekannt.');
-    const R = await PL.loadPlenum(H, d.srcLp); if (!R.P) throw new Error('Zu diesem Lernpfad gibt es noch keine Präsentation (Unterricht › Lernpfade › Plenum).');
+    const R = await PL.loadPlenum(H, d.srcLp); if (!R.P) throw new Error('Zu diesem Lernpfad gibt es noch keine Plenumstafel (Unterricht › Lernpfade › Plenum).');
     h.load(R.P, d, d.srcLp);
   } catch (er) { h.close(); toast('⚠ ' + esc(er.message), 6000); }
 }
@@ -1302,24 +1302,18 @@ async function startDialog(H, P) {
     <div id="plOpt"></div>
     <p class="help">Der Lernpfad erscheint auf den gekoppelten iPads innerhalb weniger Sekunden. Er bleibt offen, bis du die Einheit beendest – auch über mehrere Stunden.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">▶ Starten</button></div>`);
-  // Plenum: hat der Lernpfad eine Präsentation, zuerst sie zeigen und auf der letzten Folie freigeben; Challenge für Schnellere mitstarten
+  // Plenum: Challenge für Schnellere mitstarten (erscheint nach der Abgabe); die Plenumstafel öffnest du danach an der laufenden Einheit
   const CH = L.filter(x => x.form === 'challenge');
   const plOpt = () => { const x = L.find(y => y.id === +$('#lp', d.el).value), box = $('#plOpt', d.el); if (!x || x.form !== 'lernpfad') { box.innerHTML = ''; return; }
-    box.innerHTML = `<fieldset class="prefs"><legend>Plenum</legend>${x.meta?.pl ? `<label class="pref"><input type="checkbox" id="plShow" checked><span><b>Mit der Präsentation fürs Plenum beginnen</b><small>Sie läuft im Vollbild; auf der letzten Folie gibst du den Lernpfad frei.</small></span></label>` : '<p class="help" style="margin:0 0 6px">Dieser Lernpfad hat noch keine Präsentation fürs Plenum (Unterricht › Lernpfade › Plenum).</p>'}
+    box.innerHTML = `<fieldset class="prefs"><legend>Plenum</legend><p class="help" style="margin:0 0 6px">${x.meta?.pl ? 'Die Plenumstafel öffnest du nach dem Start an der laufenden Einheit mit „Plenum“.' : 'Dieser Lernpfad hat noch keine Plenumstafel (Unterricht › Lernpfade › Plenum).'}</p>
       <label class="f">Challenge für Schnellere<select id="plCh"><option value="">– keine –</option>${CH.map(c => `<option value="${c.id}"${c.id === x.meta?.ch ? ' selected' : ''}>${esc(c.title || 'ohne Titel')}</option>`).join('')}</select><span class="help">Erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label></fieldset>`; };
   plOpt(); $('#lp', d.el).addEventListener('change', plOpt);
   d.el.onchange = () => { $('#tgl', d.el).hidden = $('[name=tg]:checked', d.el).value !== 'sel'; };
   $('#go', d.el).onclick = async () => {
     const sel = $('[name=tg]:checked', d.el).value === 'sel' ? $$('#tgl input:checked', d.el).map(x => x.value) : null;
     if (sel && !sel.length) { $('#err', d.el).textContent = 'Bitte mindestens eine Person auswählen.'; return; }
-    const lpId = +$('#lp', d.el).value, chId = +($('#plCh', d.el)?.value || 0), show = !!$('#plShow', d.el)?.checked;
+    const lpId = +$('#lp', d.el).value, chId = +($('#plCh', d.el)?.value || 0);
     const go = async () => { await withBusy('Lernpfad wird gestartet …', async () => { const uid = await startLp(H, P, lpId, { sel }); if (chId) await startLp(H, P, chId, { sel, after: uid }); }); toast(chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); reload(H, P); };
-    if (show) { // Präsentation zuerst: gleich nach dem Tippen öffnen (Vollbild ist nur dann erlaubt), Start erst auf der letzten Folie
-      d.close(); const h = PL.openPlenum(H, lpId, { P: null, doc: null, present: true, onRelease: go, onClose: ({ released }) => { if (!released) toast('Noch nicht freigegeben – „▶ Unterricht starten“ ohne Präsentation startet den Lernpfad direkt.', 6000); } });
-      try { const [{ item }, R] = await Promise.all([api('lp_get', { id: lpId }), PL.loadPlenum(H, lpId)]); if (!R.P) throw new Error('Keine Präsentation gefunden.'); h.load(R.P, await K.open(S.priv, item.doc_enc)); }
-      catch (er) { h.close(); toast('⚠ ' + esc(er.message), 6000); }
-      return;
-    }
     $('#go', d.el).disabled = true;
     try { await go(); d.close(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };

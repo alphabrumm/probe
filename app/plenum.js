@@ -1,5 +1,6 @@
-/* probe · Plenum: Präsentation für den Einstieg in die Stunde zum Lernpfad (Wiederholung, „Was erwartet dich heute?“,
-   Zeitplan, kurze Einführung) – bearbeitet und gezeigt in der probe-App „Texte & Folien“, nur für die Lehrkraft.
+/* probe · Plenum: Plenumstafel für den Einstieg in die Stunde zum Lernpfad – EINE Tafel mit „Wo sind wir stehen geblieben?“,
+   „Das erwartet dich heute“ und dem Ablauf (Uhrzeiten ab dem Öffnen, auf 5 Minuten gerundet), in den Designs Standard, Zeitung,
+   Stickeralbum passend zum Theme des Lernpfads – bearbeitet und gezeigt in der probe-App „Texte & Folien“, nur für die Lehrkraft.
    Gespeichert am Lernpfad (lpaths.plenum_enc), verschlüsselt mit dem Schlüssel der Lehrkraft: { v: 1, vorlage, state, min, bilder? }.
    vorlage = Text im Vorlagen-Format der App (von der KI oder als Entwurf aus den Stationen), state = Stand der App, bilder = Bilder aus
    dem Lernpfad, die die Vorlage nennt („Bild: anhang:name“) – die App übernimmt sie beim ersten Öffnen, danach fallen sie weg. */
@@ -13,6 +14,17 @@ const MINS = [20, 30, 45, 60, 90];
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').trim(); };
 let APP_HTML = null;
 const appHtml = async () => APP_HTML || (APP_HTML = await fetch('apps/textefolien.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Die App „Texte & Folien“ lässt sich nicht laden.'); return r.text(); }));
+
+/* Schriften der PathFinder-Themes für die Tafel (die App lädt nichts nach – sie bekommt sie als data:-Adressen) */
+let FONTS = null;
+const FONT_FILES = { pixel: 'PixelifySans.ttf', hand: 'Caveat.ttf', body: 'AtkinsonHyperlegible-Regular.ttf' };
+async function tafelFonts() {
+  if (FONTS) return FONTS; const F = {};
+  await Promise.all(Object.entries(FONT_FILES).map(async ([k, f]) => { try { const b = new Uint8Array(await (await fetch('vendor/pathfinder/fonts/' + f)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); F[k] = 'data:font/ttf;base64,' + btoa(s); } catch (e) { } }));
+  return (FONTS = F);
+}
+/** Design der Tafel aus dem Theme des Lernpfads */
+export const tafelDesign = doc => { const t = doc?.design?.theme; return t === 'zeitung' ? 'zeitung' : t === 'album' ? 'album' : 'standard'; };
 
 /* ---------- Speichern ---------- */
 export async function loadPlenum(H, lpId) {
@@ -43,18 +55,14 @@ export async function vorherOf(H, cid, notTitle = '') {
   } catch (e) { return ''; }
 }
 
-/** Entwurf ohne KI: Titel, „Was erwartet dich heute?“, Zeitplan und „Los geht's!“ aus den Stationen */
+/** Entwurf ohne KI: Tafel mit Ablauf aus den Stationen – Wiederholung und Ausblick ergänzt die Lehrkraft */
 export function draftVorlage(doc, { min = 45, challenge = '' } = {}) {
   const st = (doc?.stations || []).map(s => plain(s.title)).filter(Boolean), ch = doc?.form === 'challenge';
-  const pl = min >= 60 ? 8 : min >= 40 ? 6 : 4, per = st.length ? Math.max(5, Math.floor((min - pl - 3) / st.length)) : 0;
-  const L = ['art: präsentation', `titel: ${plain(doc?.title) || 'Unsere Stunde'}`, 'design: klar', 'animation: ja', '---',
-    `# ${plain(doc?.title) || 'Unsere Stunde'} [titel]`, plain(doc?.kicker) || '', 'Notiz: Begrüßung',
-    '## Das hatten wir letztes Mal [text]', '- …', 'Notiz: Kurz wiederholen, was die Klasse schon kann.',
-    '## Was erwartet dich heute? [text]', ...(st.length ? st.map(t => `- ${t}`) : ['- …']), 'Notiz: Ziele der Stunde nennen.',
-    '## Unser Zeitplan [text]', `- Plenum – ca. ${pl} min`, ...st.map((t, i) => `- Station ${i + 1}: ${t} – ${per} min`), ...(ch ? [] : ['- Hefteintrag sichern – 3 min']),
-    ...(challenge ? [`- Schneller fertig? Dann weiter mit der Challenge „${challenge}“.`] : []), 'Notiz: Zeitplan an die Tafel?',
-    "## Los geht's! [text]", `- Öffne ${ch ? 'die Challenge' : 'den Lernpfad'} auf deinem iPad`, '- Arbeite in deinem Tempo', 'Notiz: Fragen klären, dann freigeben.'];
-  return L.filter(x => x !== '').join('\n');
+  const pl = ch ? 5 : min >= 60 ? 10 : min >= 40 ? 7 : 5, rest = min - pl - (ch ? 0 : 3), per = st.length ? Math.max(5, Math.round(rest / st.length)) : rest;
+  return ['art: tafel', `titel: ${plain(doc?.title) || 'Unsere Stunde'}`, '---',
+    '## Wo sind wir stehen geblieben?', '- …', '## Das erwartet dich heute', ...(st.length ? st.slice(0, 5).map(t => `- ${t}`) : ['- …']),
+    '## Ablauf', `- ${pl} | Plenum`, ...st.map((t, i) => `- ${per} | Station ${i + 1}: ${t}`), ...(ch ? [] : ['- 3 | Hefteintrag sichern']),
+    ...(challenge ? ['## Schneller fertig?', `- ${challenge}`] : [])].join('\n');
 }
 /** Antwort der KI: nur der Inhalt des Codeblocks */
 function cleanAnswer(t) {
@@ -69,17 +77,17 @@ export async function applyKiExtras(H, lpId, x, saveLp) {
     let chTitle = '';
     if (x.challenge) { const chId = await saveLp(H, null, x.challenge); await linkChallenge(H, lpId, chId); chTitle = plain(x.challenge.title); }
     if (x.plenum) await savePlenum(H, lpId, { v: 1, vorlage: x.plenum, state: null, min: +x.min || 45, ...(x.bilder?.length ? { bilder: x.bilder } : {}) });
-    H.toast(`✓ ${x.plenum ? 'Präsentation fürs Plenum' : ''}${x.plenum && chTitle ? ' und ' : ''}${chTitle ? `Challenge für Schnellere „${H.esc(chTitle)}“` : ''} angelegt`, 5000);
+    H.toast(`✓ ${x.plenum ? 'Plenumstafel' : ''}${x.plenum && chTitle ? ' und ' : ''}${chTitle ? `Challenge für Schnellere „${H.esc(chTitle)}“` : ''} angelegt`, 5000);
   } catch (er) { H.toast('⚠ Plenum: ' + H.esc(er.message), 6000); }
 }
 
 /* ---------- Präsentation öffnen: bearbeiten oder gleich präsentieren ----------
    present: gleich im Vollbild zeigen; onRelease: auf der letzten Folie „Lernpfad freigeben“ (startet die Einheit) */
-export function openPlenum(H, lpId, { P, doc, present = false, onRelease = null, releaseLabel = 'Lernpfad freigeben', onClose = null } = {}) {
+export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach = '', onRelease = null, releaseLabel = 'Lernpfad freigeben', onClose = null } = {}) {
   const { esc, toast } = H;
   const w = document.createElement('div'); w.className = 'plenum-w' + (present ? ' pl-pres' : '');
-  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Plenum · ${esc(plain(doc?.title) || 'Präsentation')}</b><span class="help">Präsentation für den Einstieg – nur für dich, die Schüler bekommen sie nicht.</span><span class="sp"></span>
-      <button class="btn sm" data-pl="full" title="Vollbild (z. B. am Beamer)">${ic('full')} Vollbild</button><button class="btn sm pri" data-pl="show">${ic('play')} Präsentieren</button><button class="btn sm" data-pl="x">Schließen</button></div>
+  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Plenumstafel · ${esc(plain(doc?.title) || '')}</b><span class="help">Tafel für den Einstieg – nur für dich, die Schüler bekommen sie nicht.</span><span class="sp"></span>
+      <button class="btn sm" data-pl="full" title="Vollbild (z. B. am Beamer)">${ic('full')} Vollbild</button><button class="btn sm pri" data-pl="show">${ic('play')} Tafel zeigen</button><button class="btn sm" data-pl="x">Schließen</button></div>
     <div class="pl-app"><p class="help" style="padding:20px">„Texte & Folien“ wird geladen …</p></div>
     ${onRelease ? `<button class="btn pri pl-rel" data-pl="rel" hidden>${ic('play')} ${esc(releaseLabel)}</button>` : ''}`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
@@ -92,9 +100,10 @@ export function openPlenum(H, lpId, { P, doc, present = false, onRelease = null,
     w.remove(); document.body.style.overflow = ''; removeEventListener('hashchange', close); onClose?.({ released });
   };
   addEventListener('hashchange', close);
-  const task = async show => ({ id: 'plenum', title: plain(doc?.title) || 'Plenum', vorlage: P.vorlage || '', animiert: true, praesentieren: !!show, bilder: [...(P.bilder || []), ...(await bilderOf(doc))] });
+  const task = async show => ({ id: 'plenum', title: plain(doc?.title) || 'Plenum', vorlage: P.vorlage || '', animiert: true, praesentieren: !!show, bilder: [...(P.bilder || []), ...(await bilderOf(doc))],
+    tafel: { kurs, fach: fach || doc?.meta?.fach || '', design: tafelDesign(doc), fonts: await tafelFonts() } });
   const start = async () => {
-    $('.pl-bar b', w).innerHTML = `${ic('board')} Plenum · ${esc(plain(doc?.title) || 'Präsentation')}`;
+    $('.pl-bar b', w).innerHTML = `${ic('board')} Plenumstafel · ${esc(plain(doc?.title) || '')}`;
     let html; try { html = await appHtml(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); return close(); }
     const box = $('.pl-app', w); box.innerHTML = '';
     A = mountApp(box, { html, state: P.state || null, maxState: 8e6,
@@ -124,13 +133,13 @@ export async function kiDialog(H, item, doc, { onDone } = {}) {
   let C = []; try { C = (await api('ut_classes', { schuljahr: S.sj })).items || []; } catch (e) { }
   let L = []; try { L = (await api('lp_list')).items.filter(x => x.form === 'challenge' && !x.meta?.ki && !x.meta?.leer && x.id !== item.id); } catch (e) { }
   const ch0 = item.meta?.ch || '', min0 = 45, opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
-  const d = dialog(`${ic('board')} Präsentation fürs Plenum`, `<p class="help">Die KI schreibt zu „${esc(plain(doc.title))}“ eine kurze Präsentation für den Einstieg: Wiederholung, „Was erwartet dich heute?“, Zeitplan, kurze Einführung. Der Lernpfad bleibt, wie er ist.</p>
+  const d = dialog(`${ic('board')} Plenumstafel`, `<p class="help">Die KI schreibt zu „${esc(plain(doc.title))}“ die Tafel für den Einstieg: „Wo sind wir stehen geblieben?“, „Das erwartet dich heute“ und den Ablauf im Zeitfenster. Der Lernpfad bleibt, wie er ist.</p>
     <div class="row"><label class="f">Wiederholung aus dem Kurs<select id="plK">${opt('', '– kein Kurs: Vorwissen zum Thema –', '')}${C.map(c => opt(c.id, c.name + (c.fach ? ' ' + c.fach : ''), '')).join('')}</select></label>
       <label class="f">Zeitfenster<select id="plM">${MINS.map(m => opt(m, m + ' Minuten', min0)).join('')}</select></label></div>
     <label class="f">Challenge für Schnellere<select id="plC">${opt('', '– keine –', ch0)}${L.map(x => opt(x.id, plain(x.title) || 'ohne Titel', ch0)).join('')}</select></label>
     <span class="help" id="plVh"></span>
     <div class="btns"><button class="btn" id="plCopy">${ic('copy')} Prompt kopieren</button></div>
-    <label class="f">Antwort der KI hier einfügen<textarea id="plIn" rows="7" spellcheck="false" placeholder="art: präsentation&#10;titel: …&#10;---&#10;# …"></textarea></label>
+    <label class="f">Antwort der KI hier einfügen<textarea id="plIn" rows="7" spellcheck="false" placeholder="art: tafel&#10;titel: …&#10;---&#10;## Wo sind wir stehen geblieben?"></textarea></label>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go" disabled>Übernehmen und öffnen</button></div>`, { wide: true });
   let vorher = '';
   $('#plK', d.el).onchange = async e => { vorher = ''; $('#plVh', d.el).textContent = e.target.value ? 'Letzte Einheit wird gelesen …' : ''; if (!e.target.value) return; vorher = await vorherOf(H, e.target.value, doc.title); $('#plVh', d.el).textContent = vorher ? `Wiederholung aus: ${vorher.split('\n')[0].slice(0, 140)}` : 'In diesem Kurs gibt es noch keine frühere Einheit – die KI nimmt das Vorwissen zum Thema.'; };
@@ -162,21 +171,21 @@ export async function tileMenu(H, x, { onChange } = {}) {
   if (!R.P && ch) { const P = { v: 1, vorlage: draftVorlage(doc), state: null, min: 30 }; await savePlenum(H, x.id, P); onChange?.(); return openPlenum(H, x.id, { P, doc }); }
   let L = []; try { L = (await api('lp_list')).items.filter(y => y.form === 'challenge' && !y.meta?.ki && !y.meta?.leer && y.id !== x.id); } catch (e) { }
   const chT = L.find(y => y.id === R.ch);
-  const d = dialog(`${ic('board')} Plenum · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Präsentation für den Einstieg in die Stunde – nur für dich. In einem Kurs startest du sie mit „▶ Unterricht starten“ und gibst auf der letzten Folie den Lernpfad frei.</p>
-      <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-m="show">${ic('play')} Präsentieren</button><button class="btn" data-m="edit">${ic('edit')} Bearbeiten</button>${ch ? '' : `<button class="btn" data-m="ki">${ic('refresh')} Neu mit KI …</button>`}</div>
+  const d = dialog(`${ic('board')} Plenumstafel · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde – nur für dich. Im Kurs öffnest du sie an der laufenden Einheit mit „Plenum“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus.</p>
+      <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-m="show">${ic('play')} Vorschau</button><button class="btn" data-m="edit">${ic('edit')} Bearbeiten</button>${ch ? '' : `<button class="btn" data-m="ki">${ic('refresh')} Neu mit KI …</button>`}</div>
       ${ch ? '' : `<label class="f">Challenge für Schnellere<select id="mC"><option value="">– keine –</option>${L.map(y => `<option value="${y.id}"${y.id === R.ch ? ' selected' : ''}>${esc(plain(y.title) || 'ohne Titel')}</option>`).join('')}</select><span class="help">Sie erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label>`}
-      <div class="btns"><button class="btn ghost danger" data-m="del">Präsentation entfernen</button><span class="sp"></span><button class="btn" data-close>Schließen</button></div>`
-    : `<p class="help">Zu diesem Lernpfad gibt es noch keine Präsentation fürs Plenum.</p>
+      <div class="btns"><button class="btn ghost danger" data-m="del">Tafel entfernen</button><span class="sp"></span><button class="btn" data-close>Schließen</button></div>`
+    : `<p class="help">Zu diesem Lernpfad gibt es noch keine Plenumstafel.</p>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn pri" data-m="ki">${ic('bolt')} Mit KI erzeugen …</button><button class="btn" data-m="draft">${ic('edit')} Entwurf aus den Stationen</button></div>
-      <p class="help">Mit KI: passend zum Lernpfad, mit Wiederholung aus deinem Kurs, Zeitplan und Einführung. Der Entwurf enthält Titel, Ziele und Zeitplan – den Rest ergänzt du selbst.</p>
+      <p class="help">Mit KI: passend zum Lernpfad, mit Wiederholung aus deinem Kurs und Ablauf. Der Entwurf enthält Thema und Ablauf aus den Stationen – Wiederholung und Ausblick ergänzt du selbst.</p>
       <div class="btns"><button class="btn" data-close>Schließen</button></div>`);
   const mC = $('#mC', d.el); if (mC) mC.onchange = async () => { try { await linkChallenge(H, x.id, +mC.value || 0); toast('✓ Gespeichert'); onChange?.(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
   d.el.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
     if (m === 'show') { d.close(); return openPlenum(H, x.id, { P: R.P, doc, present: true }); }
     if (m === 'edit') { d.close(); return openPlenum(H, x.id, { P: R.P, doc }); }
-    if (m === 'ki') { if (R.P && !confirm('Die bisherige Präsentation wird durch die neue ersetzt. Weiter?')) return; d.close(); return kiDialog(H, x, doc, { onDone: onChange }); }
+    if (m === 'ki') { if (R.P && !confirm('Die bisherige Tafel wird durch die neue ersetzt. Weiter?')) return; d.close(); return kiDialog(H, x, doc, { onDone: onChange }); }
     if (m === 'draft') { const P = { v: 1, vorlage: draftVorlage(doc, { challenge: chT ? plain(chT.title) : '' }), state: null, min: 45 }; await savePlenum(H, x.id, P); d.close(); onChange?.(); return openPlenum(H, x.id, { P, doc }); }
-    if (m === 'del' && confirm('Präsentation fürs Plenum entfernen?')) { await api('lp_plenum', { id: x.id, op: 'del' }); d.close(); toast('Präsentation entfernt'); onChange?.(); }
+    if (m === 'del' && confirm('Plenumstafel entfernen?')) { await api('lp_plenum', { id: x.id, op: 'del' }); d.close(); toast('Tafel entfernt'); onChange?.(); }
   });
 }

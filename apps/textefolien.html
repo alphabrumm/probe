@@ -239,6 +239,54 @@
   @keyframes sFade { from { opacity: 0; } to { opacity: 1; } } @keyframes tUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @keyframes tZoom { from { opacity: 0; transform: scale(.94); letter-spacing: .04em; } to { opacity: 1; transform: none; } } @keyframes dGrow { from { transform: scaleX(0); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .sstage .slide, .sstage .slide * { animation: none !important; transition: none !important; } }
+  /* ===== Plenumstafel (960 × 540): Standard (Pastell, Pixel), Zeitung (Serifen, Linien), Stickeralbum (bunt, rund) ===== */
+  .slide.tafel { overflow: hidden; font-family: "TfBody", "Atkinson Hyperlegible", -apple-system, system-ui, sans-serif; }
+  .tafel .tf-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .tafel .tf-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.08fr; grid-template-rows: auto 1fr; gap: 16px; padding: 4px 30px 28px; }
+  .tafel .tf-war { grid-column: 1; grid-row: 1; } .tafel .tf-heute { grid-column: 1; grid-row: 2; } .tafel .tf-ablauf { grid-column: 2; grid-row: 1 / span 2; }
+  .tafel .tf-card { padding: 14px 20px; min-height: 0; } .tafel h2 { margin: 0 0 8px; font-size: 25px; line-height: 1.1; }
+  .tafel ul { margin: 0; padding-left: 24px; font-size: 24px; line-height: 1.3; } .tafel ul li { margin: 4px 0; }
+  .tafel .tf-tl { list-style: none; margin: 0; padding: 0; font-size: 22px; }
+  .tafel .tf-tl li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; transition: background .4s; }
+  .tafel .tf-tl li.past { opacity: .55; } .tafel .tf-t { font-variant-numeric: tabular-nums; }
+  .tafel .tf-step { transition: opacity .6s ease, transform .6s cubic-bezier(.2,.75,.25,1); } .sstage .tafel .tf-step.hid { opacity: 0; transform: translateY(22px); }
+  /* Standard */
+  .tafel.tf-standard { background: #fdf8f3; color: #2a2340; border: 5px solid #2a2340; box-sizing: border-box; }
+  .tf-standard .tf-stripe { display: grid; grid-template-columns: 1fr 1fr 1fr; height: 16px; } .tf-standard .tf-stripe i:nth-child(1) { background: #b9cdf5; } .tf-standard .tf-stripe i:nth-child(2) { background: #f6c3d8; } .tf-standard .tf-stripe i:nth-child(3) { background: #fbd98a; }
+  .tf-standard .tf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 30px 12px; }
+  .tf-standard h1, .tf-standard h2, .tf-standard .tf-t { font-family: "TfPixel", "Pixelify Sans", "Courier New", monospace; }
+  .tf-standard h1 { margin: 0; font-size: 50px; line-height: 1; } .tf-standard .tf-meta { font: 600 20px "TfPixel", "Pixelify Sans", monospace; color: #5b6fc2; white-space: nowrap; }
+  .tf-standard .tf-card { border-radius: 16px; } .tf-standard .tf-war { background: #b9cdf5; } .tf-standard .tf-heute { background: #f6c3d8; }
+  .tf-standard .tf-ablauf { background: #fff; border: 4px solid #2a2340; box-shadow: 6px 6px 0 #2a2340; }
+  .tf-standard .tf-tl li.cur { background: #f6bf3a; } .tf-standard .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 700; } .tf-standard .tf-ch { color: #c75a8c; font-weight: 700; }
+  /* Zeitung */
+  .tafel.tf-zeitung { background: #f3efe4; color: #1b1a17; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .tf-zeitung .tf-head { text-align: center; margin: 18px 30px 10px; padding-bottom: 8px; border-bottom: 5px double #1b1a17; }
+  .tf-zeitung .tf-kick { font-size: 15px; letter-spacing: .24em; font-weight: 700; } .tf-zeitung h1 { margin: 4px 0 0; font-size: 60px; line-height: 1; font-weight: 900; letter-spacing: -.01em; }
+  .tf-zeitung .tf-card { padding: 4px 6px; } .tf-zeitung h2 { font-size: 24px; border-bottom: 1.5px solid #1b1a17; padding-bottom: 4px; font-variant: small-caps; letter-spacing: .03em; }
+  .tf-zeitung .tf-ablauf { border-left: 1.5px solid #1b1a17; padding-left: 18px; } .tf-zeitung .tf-t { color: #9b1c1c; font-weight: 700; }
+  .tf-zeitung .tf-tl li { border-radius: 0; border-bottom: 1px dotted #1b1a17; } .tf-zeitung .tf-tl li.cur { background: #1b1a17; color: #f3efe4; } .tf-zeitung .tf-tl li.cur .tf-t { color: #f1d9d4; }
+  .tf-zeitung .tf-ch { font-style: italic; border-bottom: 0 !important; } .tf-zeitung ul li::marker { content: "■  "; font-size: .6em; color: #9b1c1c; }
+  /* Stickeralbum */
+  .tafel.tf-album { background: #fdf3e3; color: #2a2340; }
+  .tf-album .tf-head { display: flex; align-items: center; gap: 18px; background: #6a3fd1; color: #fff; padding: 14px 30px; margin-bottom: 14px; }
+  .tf-album h1, .tf-album h2 { font-family: "TfHand", "Caveat", "Bradley Hand", cursive; } .tf-album h1 { margin: 0; font-size: 58px; line-height: .95; flex: 1; } .tf-album h2 { font-size: 34px; }
+  .tf-album .tf-badge { background: #ffcf3f; color: #2a2340; font-weight: 800; font-size: 20px; padding: 4px 16px; border-radius: 99px; border: 3px solid #fff; transform: rotate(-5deg); }
+  .tf-album .tf-date { font-size: 18px; opacity: .9; }
+  .tf-album .tf-card { border-radius: 22px; } .tf-album .tf-war { background: #e7ddff; transform: rotate(-1.2deg); } .tf-album .tf-heute { background: #ffdce8; transform: rotate(1.2deg); }
+  .tf-album .tf-ablauf { background: #fff; border: 3px dashed #e6d6bd; }
+  .tf-album .tf-tl li { grid-template-columns: 96px 1fr; align-items: center; } .tf-album .tf-t { display: inline-flex; align-items: center; justify-content: center; height: 46px; border-radius: 23px; transform: rotate(-3deg); border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.18); font-weight: 800; font-size: 18px; background: #ffcf3f; }
+  .tf-album .tf-tl li:nth-child(even) .tf-t { transform: rotate(3deg); } .tf-album .tf-tl li:nth-child(5n+2) .tf-t { background: #4cc9f0; } .tf-album .tf-tl li:nth-child(5n+3) .tf-t { background: #06d6a0; } .tf-album .tf-tl li:nth-child(5n+4) .tf-t { background: #f15bb5; color: #fff; } .tf-album .tf-tl li:nth-child(5n) .tf-t { background: #9b5de5; color: #fff; }
+  .tf-album .tf-tl li.cur { background: #fff4cc; } .tf-album .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; color: #6a3fd1; }
+  .tf-album .tf-ch .tf-t { background: #fff !important; color: #6a3fd1 !important; border: 3px dashed #9b5de5; box-shadow: none; font-size: 26px; } .tf-album .tf-ch { color: #6a3fd1; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .tafel .tf-step { transition: none; } }
+  /* Bearbeiten der Tafel: Vorschau oben, Formular darunter */
+  .tfed { display: flex; flex-direction: column; gap: 14px; padding: 12px; max-width: 1100px; margin: 0 auto; }
+  .tfed .tfprev .stage { border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .tfform { display: grid; gap: 10px; } .tfrow { display: grid; grid-template-columns: 1fr minmax(140px, 200px); gap: 10px; }
+  .tff { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; } .tff small { font-weight: 400; opacity: .75; }
+  .tff input, .tff textarea, .tff select { font: 15px/1.4 var(--sans); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); color: inherit; min-height: 44px; }
+  .tfsum { font-size: 13px; opacity: .75; }
   .phh { display: block; max-width: 80%; font-size: 15px; font-weight: 500; text-align: center; opacity: .85; }
   .imgpick { width: min(520px, 86vw); } .ipown { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: 6px 10px; cursor: pointer; }
   .iphead { margin: 10px 2px 6px; font-size: 13px; font-weight: 700; opacity: .7; } .ipgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 50vh; overflow: auto; }
@@ -589,8 +637,88 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     document.body.classList.toggle('ro', readonly);
     drawHead();
     if (VIEW === 'home') { drawHome(); $('#stat').textContent = ''; drawTask(); return; }
-    if (VIEW === 'text') drawText(); else drawSlides();
+    if (VIEW === 'text') drawText(); else if (isTafel(D())) drawTafel(); else drawSlides();
     stats();
+  }
+
+  /* ================= Plenumstafel: EINE Tafel für den Einstieg in die Stunde =================
+     Drei Bausteine – „Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf mit Uhrzeiten (ab dem Öffnen, auf 5 Minuten
+     gerundet) – in drei Designs passend zu PathFinder (standard, zeitung, album). Kurs, Fach und Schriften bringt die Aufgabe mit (T.tafel).
+     Im Vortrag erscheinen die drei Bausteine nacheinander; die laufende Phase ist markiert und wandert mit der Uhr weiter. */
+  const isTafel = d => !!d && d.k === 'f' && d.sl.length > 0 && d.sl[0].lay === 'tafel';
+  const TF_DESIGNS = [['standard', 'Standard'], ['zeitung', 'Zeitung'], ['album', 'Stickeralbum']];
+  function tafelSlide(p) {
+    const tf = { titel: p.name || 'Unsere Stunde', war: [], heute: [], ablauf: [], ch: '', design: TF_DESIGNS.some(x => x[0] === norm(p.design)) ? norm(p.design) : '' };
+    let cur = null;
+    for (const l of p.body) {
+      const h = l.match(/^\s*#{1,3}\s*(.+?)\s*$/); if (h) { const t = h[1].toLowerCase(); cur = /schnell|challenge|fertig/.test(t) ? 'ch' : /ablauf|zeitplan|fahrplan|plan/.test(t) ? 'ablauf' : /erwartet|heute|ziel/.test(t) ? 'heute' : /stehen|wiederhol|letzt|bisher|war/.test(t) ? 'war' : null; continue; }
+      const m = l.match(/^\s*[-*•]\s*(.+?)\s*$/); if (!m || !cur) continue; const x = m[1];
+      if (cur === 'ablauf') { const a = x.match(/^(\d{1,3})\s*(?:min\.?|minuten)?\s*[|–—:-]\s*(.+)$/i); tf.ablauf.push(a ? { m: +a[1], t: a[2] } : { m: 5, t: x }); }
+      else if (cur === 'ch') tf.ch = tf.ch || x.replace(/^challenge\s*:?\s*/i, '');
+      else tf[cur].push(x);
+    }
+    return { id: uid(), lay: 'tafel', tf, it: [], n: '' };
+  }
+  const round5 = t => { const d = new Date(t); d.setSeconds(0, 0); const m = d.getMinutes(); d.setMinutes(Math.round(m / 5) * 5); return d.getTime(); };
+  const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const tfInl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sub>$1</sub>').replace(/\^\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sup>$1</sup>');
+  let TF_FONTS = false;
+  function tafelFonts() {
+    if (TF_FONTS || !T || !T.tafel || !T.tafel.fonts) return; TF_FONTS = true;
+    const F = T.tafel.fonts, css = [['pixel', 'TfPixel'], ['hand', 'TfHand'], ['body', 'TfBody'], ['bodyb', 'TfBodyB']].filter(([k]) => F[k]).map(([k, n]) => `@font-face{font-family:"${n}";src:url(${F[k]});font-display:swap}`).join('');
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  }
+  function tafelEl(d, s, mode) {
+    tafelFonts();
+    const tf = s.tf || {}, ds = tf.design || (T && T.tafel && T.tafel.design) || 'standard', kurs = (T && T.tafel && T.tafel.kurs) || '', fach = (T && T.tafel && T.tafel.fach) || '';
+    const now = new Date(), datum = now.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
+    const meta = [fach, kurs].filter(Boolean).join(' · '), li = a => (a || []).map(x => `<li>${tfInl(x)}</li>`).join('');
+    const H = { standard: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Unser Ablauf'], zeitung: ['Was bisher geschah', 'Heute im Blatt', 'Fahrplan der Stunde'], album: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Dein Weg heute'] }[ds] || [];
+    const el = document.createElement('div'); el.className = `slide ${mode} tafel tf-${ds}`;
+    const head = ds === 'zeitung'
+      ? `<header class="tf-head"><div class="tf-kick">${esc([fach, kurs, datum].filter(Boolean).join(' · ').toUpperCase())}</div><h1>${tfInl(tf.titel || '')}</h1></header>`
+      : ds === 'album'
+        ? `<header class="tf-head"><h1>${tfInl(tf.titel || '')}</h1>${meta ? `<span class="tf-badge">${esc(meta)}</span>` : ''}<span class="tf-date">${esc(datum)}</span></header>`
+        : `<div class="tf-stripe"><i></i><i></i><i></i></div><header class="tf-head"><h1>${tfInl(tf.titel || '')}</h1><span class="tf-meta">${esc([meta, datum].filter(Boolean).join(' · '))}</span></header>`;
+    el.innerHTML = `<div class="tf-wrap">${head}<div class="tf-grid">
+      <section class="tf-card tf-war tf-step"><h2>${H[0]}</h2><ul>${li(tf.war)}</ul></section>
+      <section class="tf-card tf-heute tf-step"><h2>${H[1]}</h2><ul>${li(tf.heute)}</ul></section>
+      <section class="tf-card tf-ablauf tf-step"><h2>${H[2]}</h2><ol class="tf-tl">${(tf.ablauf || []).map((a, i) => `<li data-i="${i}"><b class="tf-t"></b><span>${tfInl(a.t)}</span></li>`).join('')}
+        ${tf.ch ? `<li class="tf-ch"><b class="tf-t">${ds === 'album' ? '+' : 'danach'}</b><span>${ds === 'album' ? 'Bonus-Sticker: ' : 'Schneller fertig? '}Challenge „${tfInl(tf.ch)}“</span></li>` : ''}</ol></section>
+    </div></div>`;
+    tafelTimes(el, s, SHOW && SHOW.t0 ? SHOW.t0 : round5(Date.now()));
+    return el;
+  }
+  /** Uhrzeiten ab t0 (auf 5 Minuten gerundet) eintragen und die laufende Phase markieren */
+  function tafelTimes(el, s, t0) {
+    const A = (s.tf && s.tf.ablauf) || [], now = Date.now(); let t = t0;
+    el.querySelectorAll('.tf-tl li[data-i]').forEach(li => { const a = A[+li.dataset.i]; if (!a) return; const end = t + (+a.m || 0) * 60000;
+      li.querySelector('.tf-t').textContent = hhmm(t); li.classList.toggle('cur', now >= t && now < end); li.classList.toggle('past', now >= end); t = end; });
+  }
+  /** Bearbeiten: Vorschau oben, darunter die drei Bausteine als einfache Listen (eine Zeile = ein Stichpunkt) */
+  function drawTafel() {
+    const d = D(), s = d.sl[0], tf = s.tf || (s.tf = { war: [], heute: [], ablauf: [] }), ro = readonly ? ' disabled' : '';
+    $('#main').innerHTML = `<div class="ed tfed">
+      <div class="tfprev"><div class="stage" id="stage"></div></div>
+      <div class="tfform">
+        <div class="tfrow"><label class="tff">Thema der Stunde<input id="tfT" value="${esc(tf.titel || '')}"${ro}></label>
+          <label class="tff">Design<select id="tfD"${ro}>${TF_DESIGNS.map(([k, n]) => `<option value="${k}"${(tf.design || (T && T.tafel && T.tafel.design) || 'standard') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+        <label class="tff">Wo sind wir stehen geblieben? <small>2–3 Stichpunkte, je Zeile einer</small><textarea id="tfW" rows="3"${ro}>${esc((tf.war || []).join('\n'))}</textarea></label>
+        <label class="tff">Das erwartet dich heute <small>2–5 Stichpunkte</small><textarea id="tfH" rows="4"${ro}>${esc((tf.heute || []).join('\n'))}</textarea></label>
+        <label class="tff">Ablauf <small>je Zeile „Minuten | Phase“ – die Uhrzeiten rechnet die Tafel beim Öffnen aus (auf 5 Minuten gerundet)</small><textarea id="tfA" rows="5"${ro}>${esc((tf.ablauf || []).map(a => a.m + ' | ' + a.t).join('\n'))}</textarea></label>
+        <label class="tff">Schneller fertig? <small>Challenge für alle, die früher fertig sind (optional)</small><input id="tfC" value="${esc(tf.ch || '')}"${ro}></label>
+        <span class="tfsum" id="tfSum"></span>
+      </div></div>`;
+    const lines = id => $('#' + id).value.split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean);
+    const sum = () => { const n = (tf.ablauf || []).reduce((a, x) => a + (+x.m || 0), 0); $('#tfSum').textContent = n ? `Ablauf: ${n} Minuten` : ''; };
+    const upd = () => {
+      tf.titel = $('#tfT').value.trim(); tf.design = $('#tfD').value; tf.war = lines('tfW').slice(0, 6); tf.heute = lines('tfH').slice(0, 8); tf.ch = $('#tfC').value.trim().replace(/^challenge\s*:?\s*/i, '');
+      tf.ablauf = lines('tfA').slice(0, 12).map(x => { const a = x.match(/^(\d{1,3})\s*(?:min\.?|minuten)?\s*[|–—:-]\s*(.+)$/i); return a ? { m: +a[1], t: a[2] } : { m: 5, t: x }; });
+      if (tf.titel) d.name = tf.titel; drawStage(); sum(); save();
+    };
+    let tm = null; $('.tfform').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(upd, 350); });
+    $('.tfform').addEventListener('change', () => { clearTimeout(tm); upd(); });
+    drawStage(); sum(); requestAnimationFrame(fitStage);
   }
 
   /* ================= Popover (Farben, Tabellen, Layouts, Export) ================= */
@@ -745,6 +873,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
 
   /** baut eine Folie als DOM (für Bühne, Übersicht und Vortrag) */
   function slideEl(d, s, mode) {
+    if (s.lay === 'tafel') return tafelEl(d, s, mode);
     const th = THEMES[d.th] || THEMES[0], el = document.createElement('div'); el.className = 'slide ' + mode;
     el.style.cssText = `--bg:${th.bg};--fg:${th.fg};--tc:${th.tc};--ac:${th.ac};--tf:${fontCss(th.tf)};--bf:${fontCss(th.bf)}`;
     th.deco.forEach(g => { const x = document.createElement('div'); x.className = 'deco'; x.style.cssText = `left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;background:${decoColor(th, g.c)}`; el.appendChild(x); });
@@ -788,7 +917,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const d = D(), s = curSlide(), st = $('#stage'); if (!st || !s) return;
     st.innerHTML = ''; const el = slideEl(d, s, 'edit'); st.appendChild(el); fitStage();
     if (UIS.sel && !s.it.some(x => x.id === UIS.sel)) { UIS.sel = null; UIS.edit = false; }
-    markSel(); $('#notes').value = s.n || '';
+    markSel(); const nts = $('#notes'); if (nts) nts.value = s.n || ''; // die Plenumstafel hat kein Notizfeld
   }
   function markSel() {
     const st = $('#stage'); if (!st) return; const it = selItem();
@@ -936,7 +1065,8 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     syncText(true); const d = D(); if (!d || d.k !== 'f') return;
     const w = document.createElement('div'); w.className = 'show'; w.tabIndex = -1;
     w.innerHTML = `<div class="sstage" id="sstage"></div><div class="snotes" id="snotes" hidden></div><div class="sbar"><button class="sb" data-sh="prev" aria-label="Zurück">${ic('left')}</button><span id="scount"></span><button class="sb" data-sh="next" aria-label="Weiter">${ic('right')}</button><button class="sb" data-sh="notes" aria-label="Notizen">${ic('notes')}</button><button class="sb" data-sh="x" aria-label="Beenden">${ic('x')}</button></div>`;
-    document.body.appendChild(w); SHOW = { i: from || 0, el: w, end: false, notes: false, rev: 0, li: [], last: false }; showGo(0); w.focus();
+    document.body.appendChild(w); SHOW = { i: from || 0, el: w, end: false, notes: false, rev: 0, li: [], last: false, t0: round5(Date.now()) }; showGo(0); w.focus();
+    if (isTafel(d)) { w.classList.add('tf-show'); SHOW.tick = setInterval(() => { const el = $('#sstage .slide.tafel'); if (el && SHOW) tafelTimes(el, D().sl[SHOW.i], SHOW.t0); }, 20000); }
   }
   /** Vortrag: Folien gleiten weich herein; bei animierten Präsentationen (d.anim) erscheinen Aufzählungspunkte nacheinander */
   function showGo(step) {
@@ -949,15 +1079,19 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const old = st.querySelector('.slide'); if (old && step) { old.classList.add(step < 0 ? 'out-back' : 'out-next'); setTimeout(() => old.remove(), 420); } else st.innerHTML = '';
     st.appendChild(el); fitShow(); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
     // Punkte nacheinander: vorwärts verborgen, rückwärts gleich alle sichtbar
-    SHOW.li = d.anim ? Array.from(el.querySelectorAll('.r-body li')) : []; SHOW.rev = 0;
-    if (SHOW.li.length < 2 || step < 0) { SHOW.rev = SHOW.li.length; } else SHOW.li.forEach(li => li.classList.add('hid'));
+    if (s.lay === 'tafel') { // Plenumstafel: die drei Bausteine nacheinander – erst was war, dann was heute kommt, dann der Ablauf
+      SHOW.li = Array.from(el.querySelectorAll('.tf-step')); SHOW.rev = step < 0 ? SHOW.li.length : 1; SHOW.li.forEach((x, i) => { if (i >= SHOW.rev) x.classList.add('hid'); });
+    } else {
+      SHOW.li = d.anim ? Array.from(el.querySelectorAll('.r-body li')) : []; SHOW.rev = 0;
+      if (SHOW.li.length < 2 || step < 0) { SHOW.rev = SHOW.li.length; } else SHOW.li.forEach(li => li.classList.add('hid'));
+    }
     const nt = $('#snotes'); nt.textContent = s.n || ''; nt.hidden = !SHOW.notes || !(s.n || '').trim();
     lastCheck(d); if (was === SHOW.i && step) return;
   }
   /** letzte Folie ganz gezeigt: dem Player Bescheid geben (probe: „Lernpfad freigeben“ einblenden) */
   function lastCheck(d, end) { if (!SHOW) return; const last = !!end || (SHOW.i === d.sl.length - 1 && SHOW.rev >= SHOW.li.length); if (last && !SHOW.last) EV('letzte-folie'); SHOW.last = last; }
   function fitShow() { const st = $('#sstage'); if (!st) return; const L = st.querySelectorAll('.slide'); if (!L.length) return; const sc = Math.min(st.clientWidth / 960, st.clientHeight / 540); L.forEach(sl => { sl.style.transform = `translate(${(st.clientWidth - 960 * sc) / 2}px, ${(st.clientHeight - 540 * sc) / 2}px) scale(${sc})`; }); }
-  function showClose() { if (SHOW) { SHOW.el.remove(); SHOW = null; if (T && T.praesentieren) EV('praesentation-zu'); } }
+  function showClose() { if (SHOW) { clearInterval(SHOW.tick); SHOW.el.remove(); SHOW = null; if (T && T.praesentieren) EV('praesentation-zu'); } }
   let SW = null;
   document.addEventListener('pointerdown', e => { if (!SHOW || e.target.closest('.sbar')) return; SW = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   document.addEventListener('pointerup', e => {
@@ -1303,12 +1437,13 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   function parseVorlage(v) {
     const s = String(v || '').replace(/\r/g, ''), at = s.search(/^---\s*$/m), head = at >= 0 ? s.slice(0, at) : s, body = at >= 0 ? s.slice(at).replace(/^---[^\n]*\n?/, '') : '';
     const meta = {}; head.split('\n').forEach(l => { const m = l.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*:\s*(.*)$/); if (m) meta[norm(m[1])] = m[2].trim(); });
-    const k = /pr(ae|ä)s|folie/i.test(meta.art || '') ? 'f' : 't';
-    return { k, name: meta.titel || meta.name || '', design: meta.design || '', anim: meta.animation || meta.animiert || '', body: body.split('\n') };
+    const tafel = /tafel|board|plenum/i.test(meta.art || ''), k = tafel || /pr(ae|ä)s|folie/i.test(meta.art || '') ? 'f' : 't';
+    return { k, tafel, name: meta.titel || meta.name || '', design: meta.design || '', anim: meta.animation || meta.animiert || '', body: body.split('\n') };
   }
   function docFromVorlage(v) {
     const p = parseVorlage(v), d = newDoc(p.k, p.name || undefined);
     if (p.k === 't') { d.h = clean(mdToHtml(p.body), null) || '<p><br></p>'; return d; }
+    if (p.tafel) { d.sl = [tafelSlide(p)]; d.anim = 1; return d; }
     const ti = THEMES.findIndex(t => norm(t.id) === norm(p.design) || norm(t.name) === norm(p.design)); d.th = ti >= 0 ? ti : 0;
     const sl = []; let cur = null;
     const flushSlide = () => {
