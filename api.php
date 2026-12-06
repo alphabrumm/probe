@@ -132,6 +132,22 @@ function plain_url(string $u): string {
     if (isset($p['query']) || isset($p['fragment']) || isset($p['user']) || preg_match('~/(s|f|share|shares|invite|public|index\.php/s)/~i', ($p['path'] ?? '') . '/')) fail('Bitte nur die allgemeine Adresse eintragen (z. B. die Startseite des Speichers) – keine Freigabelinks mit Zugangsschlüssel.');
     return $u;
 }
+/** tägliche Sicherung: bei der Anmeldung (bzw. dem Öffnen) eines Admins, höchstens einmal in 24 Stunden, nie während einer Prüfung.
+    Volle Kopie (VACUUM INTO, ~1 s bei 50 MB); läuft erst, nachdem die Antwort beim Browser ist. */
+function auto_backup(array $u): void {
+    if (empty($u['is_admin']) || !empty($u['is_demo'])) return;
+    $all = glob(backup_dir() . '/probe-*.sqlite') ?: []; if ($all && max(array_map('filemtime', $all)) > time() - 86400) return;
+    $pdo = db(); if ((int)$pdo->query("SELECT COUNT(*) FROM exams WHERE status IN ('offen', 'geschlossen')")->fetchColumn()) return;
+    $h = @fopen(backup_dir() . '/.auto.lock', 'c'); if (!$h || !flock($h, LOCK_EX | LOCK_NB)) return; // zwei Admins gleichzeitig: nur eine Sicherung
+    register_shutdown_function(function () use ($h) {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); // die nächste Anfrage des Admins wartet nicht auf die Sicherung
+        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        try { // eigene Verbindung: die der Anfrage hat evtl. noch offene Lese-Cursor („SQL statements in progress“)
+            $c = new PDO('sqlite:' . data_dir() . '/probe.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $c->exec('PRAGMA busy_timeout = 5000');
+            db_snapshot($c, 'auto'); $c = null;
+        } catch (Throwable $e) { backup_log('FEHLER (auto): ' . $e->getMessage()); } finally { flock($h, LOCK_UN); fclose($h); }
+    });
+}
 /** Admin-Benachrichtigungen (Admins und Abonnent:innen ohne Admin-Rechte): nur Anzahlen und Termine, keine Namen, Klassen oder Fächer */
 function admin_tasks(): array {
     $pdo = db(); $T = []; $now = time(); $add = function (string $k, int $n) use (&$T) { if ($n > 0) $T[] = ['k' => $k, 'n' => $n]; };
@@ -550,6 +566,7 @@ case 'status': {
     demo_cleanup(); $n = (int)db()->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn();
     $u = $uid ? user($uid) : null;
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    if ($u) auto_backup($u); // Admin öffnet probe: höchstens einmal am Tag sichern
     $ro = 0; $cr = 0; $sr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
         $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); // „Mir zuteilen“-Anfragen an mich
         $q = db()->prepare("SELECT COUNT(*) FROM sol_members m JOIN sol_members k ON k.class_id = m.class_id AND k.user_id = ? AND k.role = 'kl' AND k.status = 'aktiv' WHERE m.seen = 0 AND m.role = 'fl' AND m.status = 'aktiv'"); $q->execute([$u['id']]); $sr = (int)$q->fetchColumn(); // SOL: neu eingetragene Lehrkräfte (für Klassleitungen)
@@ -636,7 +653,7 @@ case 'login': {
         if ($uh = $q->fetchColumn()) { $x = $pdo->prepare('SELECT 1 FROM users WHERE lti_uid = ?'); $x->execute([$uh]);
             if (!$x->fetchColumn()) { $pdo->prepare('UPDATE users SET lti_uid = ? WHERE id = ?')->execute([$uh, $u['id']]); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); } }
     }
-    session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
+    auto_backup($u); session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
 case 'logout': { $_SESSION = []; session_destroy(); out([]); }

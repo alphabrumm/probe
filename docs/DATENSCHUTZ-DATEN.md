@@ -84,13 +84,13 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | ohne | Lernpfad-Titel, Einordnung, Kennzahlen | lpaths.meta, units.title, stats | K | Lk | – |
 | ohne | Coaching-Vorlagen, Umfragebögen | ctemplates, surveys.pub_doc | K | Lk | – |
 
-Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotierend), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
+Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlüsselte Inhalte bleiben verschlüsselt: vor Updates und von Hand die letzten 10, dazu täglich bei der Anmeldung eines Admins die letzten 7), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
 
 ## Risiken (Kurzbewertung)
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
-- v54 (6.12.2026, Testinstanz): Admin-Benachrichtigungen auch für Konten ohne Admin-Rechte (Abo); nur Anzahlen und Prüfungstermine, keine Personendaten; neu im Klartext nur die Merker admin_notify und start_at.
+- v54 (6.12.2026, Testinstanz): tägliche automatische Sicherung bei der Anmeldung eines Admins (nie während einer Prüfung), 7 bleiben. Admin-Benachrichtigungen auch für Konten ohne Admin-Rechte (Abo); nur Anzahlen und Prüfungstermine, keine Personendaten; neu im Klartext nur die Merker admin_notify und start_at.
 - v53 (6.12.2026, Testinstanz): Admin bestätigt Konten per Unterschrift, Lehrkräfte-Schlüssel nur noch an bestätigte Konten (Risiko mittel → niedrig); Namen der Lehrkräfte verschlüsselt (tnames, Namens-Schlüssel), Klartext in users.name nach Schritt 2 gelöscht; Kinder sehen in Coaching-Fragebögen und Umfragen keinen Namen mehr.
 - 6.12.2026: Kürzel und Name der Lehrkraft getrennt aufgeführt (Kürzel Pflicht, Name freiwillig; unterschiedliche Sichtbarkeit für Kinder).
 - v52 (6.12.2026): Stammklassen (st_klassen, st_schueler): Namen/Stammdaten und Nachteilsausgleich nur verschlüsselt mit dem Lehrkräfte-Schlüssel (DSB-Freigabe 3.12.2026: alle Lehrkräfte dürfen Stammdaten sehen); neu im Klartext nur Klassenname/Schuljahr und die Klassleitung als Konto-ID (für die Rechteprüfung). nta_enc wird für jedes Kind geschrieben, damit nicht sichtbar ist, wer einen Nachteilsausgleich hat.

@@ -58,7 +58,8 @@ const DB_VERSION = 54;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
-const BACKUP_KEEP = 10;    // so viele Sicherungen bleiben, ältere werden gelöscht
+const BACKUP_KEEP = 10;    // so viele Sicherungen (vor Updates, manuell) bleiben, ältere werden gelöscht
+const AUTO_KEEP = 7;       // tägliche automatische Sicherungen (bei der Anmeldung eines Admins): eine Woche
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
 /** in sich stimmige Kopie (auch bei laufendem Betrieb); Rückgabe: Dateiname oder null */
@@ -72,7 +73,10 @@ function db_snapshot(PDO $pdo, string $why): ?string {
     }
     @chmod($f, 0640); backup_log("angelegt $name (" . round(filesize($f) / 1024) . ' KB)');
     $all = glob(backup_dir() . '/probe-*.sqlite') ?: []; usort($all, fn($a, $b) => filemtime($b) <=> filemtime($a) ?: strcmp($b, $a));
-    foreach (array_slice($all, BACKUP_KEEP) as $old) { @unlink($old); backup_log('gelöscht ' . basename($old) . ' (nur die letzten ' . BACKUP_KEEP . ' bleiben)'); }
+    foreach ([true, false] as $auto) { // tägliche und übrige Sicherungen getrennt zählen – die täglichen verdrängen keine Sicherung vor einem Update
+        $g = array_values(array_filter($all, fn($f) => str_contains(basename($f), '-auto-') === $auto)); $keep = $auto ? AUTO_KEEP : BACKUP_KEEP;
+        foreach (array_slice($g, $keep) as $old) { @unlink($old); backup_log('gelöscht ' . basename($old) . ' (nur die letzten ' . $keep . ($auto ? ' täglichen' : '') . ' bleiben)'); }
+    }
     return $name;
 }
 
