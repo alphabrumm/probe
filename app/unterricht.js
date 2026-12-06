@@ -6,7 +6,7 @@
 import { loadClass } from './klassen.js';
 import { qrMatrix, qrSvg } from './qr.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap } from './pdf.js';
-import { unzip } from './zip.js';
+import { unzip, zipBlob } from './zip.js';
 import * as PA from './papps.js';
 import * as FR from './fremd.js';
 import { speaksProbe } from './fremdrt.js';
@@ -51,9 +51,9 @@ export async function viewUnterricht(H) {
     <h2 style="margin:28px 0 8px">Lernpfade</h2>
     <div id="lpIn"></div>
     <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
-      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn" id="lpImp" title="Aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
+      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span>${L.items.length ? '<button class="btn" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">⤓ Alle sichern</button>' : ''}<button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Lernpfad oder Challenge – einfach oder mit einer App">＋ Neuer Unterricht ▾</button></div>
     ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.meta?.leer ? leerTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${x.meta ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
+      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost" data-dl="${x.id}" title="Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar">⤓</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
       : '<p class="help">Noch keine Lernpfade. Erstelle einen über „＋ Neuer Unterricht“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpfade liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
@@ -65,9 +65,15 @@ export async function viewUnterricht(H) {
   main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     if (/\.html?$/i.test(f.name) || f.type === 'text/html') { const t = await f.text(); if (FR.isForeign(t)) return htmlUpload(H, f.name, t); }
-    try { const d = await readLp(f); await saveLp(H, null, d); H.toast(`✓ „${esc(plain(d.title) || (d.form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen`); viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
+    try { const r = await readLp(f), all = Array.isArray(r) ? r : [r], warn = [];
+      for (const d of all) { if (d._drop?.length) warn.push(...d._drop); delete d._drop; await saveLp(H, null, d); }
+      H.toast(all.length === 1 ? `✓ „${esc(plain(all[0].title) || (all[0].form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen` : `✓ ${all.length} Einheiten eingelesen`, 4000);
+      if (warn.length) H.toast(`⚠ Nicht übernommen (besteht den probe-Check nicht): App ${esc([...new Set(warn)].join(', '))}`, 7000);
+      viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
   });
+  const lpAll = $('#lpAll'); if (lpAll) lpAll.onclick = () => saveAllLp(H, L.items, lpAll);
   main.onclick = async ev => {
+    const dl = ev.target.closest('[data-dl]'); if (dl) { const x = L.items.find(y => y.id === +dl.dataset.dl); if (x) { dl.disabled = true; try { const f = await lpFile(H, x); dlFile(new Blob([f.data], { type: 'application/json' }), f.name); H.toast('⤓ ' + esc(f.name) + ' gespeichert'); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); } dl.disabled = false; } return; }
     const lt = ev.target.closest('[data-lp]'); if (lt && PULSE.delete(+lt.dataset.lp)) lt.classList.remove('lp-puls');
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]'), kp = ev.target.closest('[data-kiprompt]');
     if (kp) return kiPromptDialog(H, +kp.dataset.kiprompt);
@@ -192,6 +198,36 @@ async function syncShares(H) {
     }
   } catch (e) { }
 }
+/* ---------- Einheiten sichern (⤓, „Alle sichern“) und wieder einlesen: { probe: 'unterricht', v: 1, title, form, meta, doc } ---------- */
+const dlFile = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000); };
+const fileSafe = s => String(s ?? '').replace(/[^\wäöüÄÖÜß.-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 80) || 'Einheit';
+/** eine Einheit als Datei: vollständiges Dokument (Lernpfade/Challenges mit ihren Apps), Fach und Jahrgangsstufe aus der Kachel */
+async function lpFile(H, x) {
+  const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc);
+  if (!d || typeof d !== 'object') throw new Error('„' + (x.title || 'Einheit') + '“ ließ sich nicht entschlüsseln.');
+  if (!d.draft && !['papp', 'jpad', 'html'].includes(d.form)) await PA.bundleApps(H, d).catch(() => { }); // Apps der App-Aufgaben mitnehmen
+  const meta = x.meta || d.meta || {};
+  return { name: fileSafe(x.title || plain(d.title)) + '.probe.json', data: JSON.stringify({ probe: 'unterricht', v: 1, saved: new Date().toISOString(), title: x.title || plain(d.title) || '', form: x.form || d.form || 'lernpfad', meta, doc: { ...d, meta } }) };
+}
+async function saveAllLp(H, items, btn) {
+  btn.disabled = true; const t0 = btn.textContent, files = [], names = new Set(), bad = [];
+  for (const [i, x] of items.entries()) { btn.textContent = `⤓ ${i + 1}/${items.length} …`; try { const f = await lpFile(H, x); let n = f.name, k = 2; while (names.has(n)) n = f.name.replace(/\.probe\.json$/, `_${k++}.probe.json`); names.add(n); files.push({ name: n, data: f.data }); } catch (e) { bad.push(x.title || 'ohne Titel'); } }
+  btn.textContent = t0; btn.disabled = false; if (!files.length) { H.toast('⚠ Nichts zu sichern.'); return; }
+  const name = `probe-Unterricht_${fileSafe(H.S.user?.kuerzel || '')}_${new Date().toISOString().slice(0, 10)}.zip`;
+  dlFile(zipBlob(files), name); H.toast(`⤓ ${files.length} Einheit${files.length === 1 ? '' : 'en'} in ${H.esc(name)}${bad.length ? ` – ⚠ nicht gesichert: ${H.esc(bad.join(', '))}` : ''}`, 6000);
+}
+/** gesicherte Einheit → Dokument zum Speichern (Apps werden wie eigene geprüft) */
+async function fromUnitFile(u) {
+  const d = u?.doc; if (!d || typeof d !== 'object') throw new Error('In der Datei steckt keine Einheit.');
+  const meta = u.meta && typeof u.meta === 'object' ? u.meta : d.meta || {};
+  if (d.form === 'papp') return { ...(await PA.importMaterial(d)), meta };
+  if (d.form === 'jpad') { if (!d.jcode && !Array.isArray(d.project?.modules)) throw new Error('JPad-Einheit ohne Projekt.'); return { ...d, meta, title: d.title || u.title }; }
+  if (d.form === 'html') return { ...d, meta, title: d.title || u.title }; // fremde HTML-Seite: wie gespeichert
+  if (d.draft) return { ...d, meta, title: d.title || u.title }; // Entwurf (KI-Angaben)
+  if (!Array.isArray(d.stations)) throw new Error('In der Datei steckt kein Lernpfad.');
+  if (!['lernpfad', 'challenge'].includes(d.form)) d.form = 'lernpfad'; delete d.exam;
+  const drop = await PA.checkBundled(d); return { ...d, meta, title: d.title || u.title, ...(drop.length ? { _drop: drop } : {}) };
+}
 /** Lernpfad aus einer Datei: PathFinder-JSON, aus PathFinder exportierte HTML-Datei (auch im Originaldesign) oder SCORM-/ZIP-Paket.
     Aus HTML wird nur das eingebettete PathFinder-Dokument übernommen – der Player bleibt draußen. */
 async function readLp(f) {
@@ -207,13 +243,16 @@ async function readLp(f) {
     if (p && Array.isArray(p.modules)) return jpadFromProject(p, f.name);
   }
   if (/\.zip$/i.test(f.name) || f.type === 'application/zip') {
-    const Z = await unzip(await f.arrayBuffer()), h = Z.filter(z => /\.html?$/i.test(z.name)).sort((a, b) => (/index\.html?$/i.test(b.name) ? 1 : 0) - (/index\.html?$/i.test(a.name) ? 1 : 0));
+    const Z0 = await unzip(await f.arrayBuffer()), U = Z0.filter(z => /\.probe\.json$/i.test(z.name));
+    if (U.length) { const out = []; for (const z of U) { try { out.push(await fromUnitFile(JSON.parse(await z.text()))); } catch (e) { } } if (!out.length) throw new Error('Keine der Einheiten im ZIP ließ sich einlesen.'); return out; } // „Alle sichern“
+    const Z = Z0, h = Z.filter(z => /\.html?$/i.test(z.name)).sort((a, b) => (/index\.html?$/i.test(b.name) ? 1 : 0) - (/index\.html?$/i.test(a.name) ? 1 : 0));
     if (!h.length) throw new Error('Im ZIP-Paket ist keine HTML-Datei.');
     let err; for (const z of h) { try { d = fromHtml(await z.text()); break; } catch (e) { err = e; } } if (!d) throw err;
   } else {
     const t = await f.text();
     d = /^\s*[{[]/.test(t) ? JSON.parse(t) : fromHtml(t);
   }
+  if (d?.probe === 'unterricht') return fromUnitFile(d); // mit „⤓“ gesicherte Einheit
   if (d?.form === 'papp') return PA.importMaterial(d); // Lernpfad + App (z. B. fertiger App-Lernpfad als Datei)
   if (!Array.isArray(d?.stations)) throw new Error('Keine PathFinder-Datei');
   if (!['lernpfad', 'challenge'].includes(d.form)) d.form = 'lernpfad';

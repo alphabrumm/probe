@@ -143,6 +143,11 @@ export async function bundleApps(H, doc) {
     out[id] = { id, name: a.name, icon: a.icon || '', m: slim(a.m), html: a.html }; }
   doc.apps = out; return miss;
 }
+/** eingelesene Datei: mitgebrachte Apps (doc.apps) wie eigene Apps prüfen – was den probe-Check nicht besteht, fliegt raus; Namen zurück */
+export async function checkBundled(doc) {
+  const out = []; for (const [id, a] of Object.entries(doc?.apps || {})) { const ok = typeof a?.html === 'string' && readManifest(a.html).m && (await checkApp(a.html).catch(() => ({ ok: false }))).ok; if (!ok) { delete doc.apps[id]; out.push(a?.name || id); } }
+  return out;
+}
 /** Datei „Lernpfad + App“ einlesen (z. B. ein fertiger App-Lernpfad zum Herunterladen): App wird wie eine eigene App geprüft */
 export async function importMaterial(d) {
   const html = typeof d?.app?.html === 'string' ? d.app.html : '', { m } = html ? readManifest(html) : {};
