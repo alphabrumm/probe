@@ -24,7 +24,14 @@ async function tafelFonts() {
   return (FONTS = F);
 }
 /** Design der Tafel aus dem Theme des Lernpfads */
-export const tafelDesign = doc => doc?.design?.theme === 'zeitung' ? 'zeitung' : 'album'; // Standard ist das Stickeralbum, Zeitung bleibt Zeitung
+const SIDE = ['notiz', 'zeitung', 'chat', 'album', 'forscher', 'karte', 'level'], FX = ['comic', 'bauplan', 'synth', 'aquarell', 'winter'];
+let PAL = null; // Farbpaletten von PathFinder (für Comic, Bauplan, Synthwave, Aquarell, Weihnachten)
+async function palFx(i) { try { PAL = PAL || (await import('../vendor/pathfinder/core/pathfinder.js')).PALETTES; return PAL[i]?.fx || ''; } catch (e) { return ''; } }
+/** Design der Tafel aus dem Theme des Lernpfads (die 14 Themes von Notizbuch bis Weihnachten); sonst das Stickeralbum */
+export async function tafelDesign(doc) {
+  const t = doc?.design?.theme; if (SIDE.includes(t)) return t; if (t === 'grid') return 'hack'; if (t === 'lumi') return 'lumi';
+  const fx = await palFx(+doc?.design?.pal || 0); return FX.includes(fx) ? fx : 'album';
+}
 
 /* ---------- Speichern ---------- */
 export async function loadPlenum(H, lpId) {
@@ -101,7 +108,7 @@ export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach =
   };
   addEventListener('hashchange', close);
   const task = async show => ({ id: 'plenum', title: plain(doc?.title) || 'Plenum', vorlage: P.vorlage || '', animiert: true, praesentieren: !!show, bilder: [...(P.bilder || []), ...(await bilderOf(doc))],
-    tafel: { kurs, fach: fach || doc?.meta?.fach || '', design: tafelDesign(doc), fonts: await tafelFonts() } });
+    tafel: { kurs, fach: fach || doc?.meta?.fach || '', design: await tafelDesign(doc), fonts: await tafelFonts() } });
   const start = async () => {
     $('.pl-bar b', w).innerHTML = `${ic('board')} Plenumstafel · ${esc(plain(doc?.title) || '')}`;
     let html; try { html = await appHtml(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); return close(); }

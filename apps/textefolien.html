@@ -279,6 +279,69 @@
   .tf-album .tf-tl li:nth-child(even) .tf-t { transform: rotate(3deg); } .tf-album .tf-tl li:nth-child(5n+2) .tf-t { background: #4cc9f0; } .tf-album .tf-tl li:nth-child(5n+3) .tf-t { background: #06d6a0; } .tf-album .tf-tl li:nth-child(5n+4) .tf-t { background: #f15bb5; color: #fff; } .tf-album .tf-tl li:nth-child(5n) .tf-t { background: #9b5de5; color: #fff; }
   .tf-album .tf-tl li.cur { background: #fff4cc; } .tf-album .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; color: #6a3fd1; }
   .tf-album .tf-ch .tf-t { background: #fff !important; color: #6a3fd1 !important; border: 3px dashed #9b5de5; box-shadow: none; font-size: 1.15em; } .tf-album .tf-ch { color: #6a3fd1; font-weight: 700; }
+  /* weitere Designs nach den PathFinder-Themes (Notizbuch bis Weihnachten) */
+  .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 30px 10px; position: relative; }
+  .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-head h1 { margin: 0; font-size: calc(36px * var(--tft, 1)); line-height: 1.05; } .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-meta { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .tafel .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; }
+  .tf-hand h1, .tf-hand h2 { font-family: "TfHand", "Caveat", "Bradley Hand", cursive; }
+  /* Notizbuch */
+  .tafel.tf-notiz { background: #fffdf5 radial-gradient(#e8e2d0 1.6px, transparent 1.8px) 0 0 / 22px 22px; color: #1a1a2e; }
+  .tf-notiz .tf-head { background: #ffd43b; border-bottom: 4px solid #1a1a2e; margin-bottom: 14px; } .tf-notiz h1, .tf-notiz h2 { font-family: "TfHand", "Caveat", cursive; } .tf-notiz .tf-head h1 { font-size: calc(46px * var(--tft, 1)); } .tf-notiz h2 { font-size: calc(32px * var(--tfz, 1)); }
+  .tf-notiz .tf-card { border: 3px solid #1a1a2e; box-shadow: 5px 5px 0 #1a1a2e; border-radius: 6px; } .tf-notiz .tf-war { background: #fff3a8; } .tf-notiz .tf-heute { background: #ffd6e5; } .tf-notiz .tf-ablauf { background: #fff; }
+  .tf-notiz .tf-tl li.cur { background: #80ed99; } .tf-notiz .tf-ch { color: #c2185b; font-weight: 700; }
+  /* Chat */
+  .tafel.tf-chat { background: #e9eef3; color: #17212b; } .tf-chat .tf-head { background: #1a7f5a; color: #fff; margin-bottom: 14px; } .tf-chat .tf-meta { color: #d2f1e2; }
+  .tf-chat h2 { font-size: calc(18px * var(--tfz, 1)); text-transform: uppercase; letter-spacing: .06em; color: #1a7f5a; } .tf-chat .tf-war { background: #fff; border-radius: 22px 22px 22px 6px; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+  .tf-chat .tf-heute { background: #dcf3e4; border-radius: 22px 22px 6px 22px; box-shadow: 0 2px 4px rgba(0,0,0,.08); } .tf-chat .tf-ablauf { background: #fff; border-radius: 16px; }
+  .tf-chat .tf-tl li { border-radius: 0; border-bottom: 1px solid #d3dbe3; } .tf-chat .tf-t { color: #1a7f5a; } .tf-chat .tf-tl li.cur { background: #d2f1e2; } .tf-chat .tf-ch { border-bottom: 0 !important; color: #2b6cb0; font-weight: 700; }
+  /* Forscherheft */
+  .tafel.tf-forscher { background-color: #f6f9fc; background-image: linear-gradient(#dfe8f1 1px, transparent 1px), linear-gradient(90deg, #dfe8f1 1px, transparent 1px); background-size: 24px 24px; color: #1f2a37; }
+  .tf-forscher .tf-head { background: #c89f6a; color: #2a1d0e; margin-bottom: 16px; border-bottom: 4px solid #8a6a43; } .tf-forscher h1, .tf-forscher h2 { font-family: "TfHand", "Caveat", cursive; } .tf-forscher .tf-head h1 { font-size: calc(46px * var(--tft, 1)); }
+  .tf-forscher h2 { font-size: calc(32px * var(--tfz, 1)); color: #1d63a8; } .tf-forscher .tf-card { background: #fff; border: 1px solid #c9d6e3; position: relative; overflow: visible; }
+  .tf-forscher .tf-card::before { content: ""; position: absolute; top: -10px; left: 40%; width: 90px; height: 22px; background: rgba(255,213,74,.75); transform: rotate(-3deg); }
+  .tf-forscher .tf-tl li { border-left: 6px solid #ffd54a; border-radius: 0 8px 8px 0; margin: 3px 0; } .tf-forscher .tf-tl li:nth-child(5n+2) { border-color: #7db8f0; } .tf-forscher .tf-tl li:nth-child(5n+3) { border-color: #ff9b8f; } .tf-forscher .tf-tl li:nth-child(5n+4) { border-color: #8fd9a8; } .tf-forscher .tf-tl li:nth-child(5n) { border-color: #c9a6ff; }
+  .tf-forscher .tf-tl li.cur { background: #fff6d1; } .tf-forscher .tf-t { color: #1d63a8; }
+  /* Schatzkarte */
+  .tafel.tf-karte { background: radial-gradient(ellipse at 50% 40%, #f6e8c8 40%, #e2c891 100%); color: #3b2a1a; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .tf-karte h1, .tf-karte h2 { font-family: "TfHand", "Caveat", cursive; color: #5a3418; } .tf-karte .tf-head h1 { font-size: calc(50px * var(--tft, 1)); } .tf-karte h2 { font-size: calc(32px * var(--tfz, 1)); color: #8a3b12; } .tf-karte .tf-meta { color: #8a5a2b; }
+  .tf-karte .tf-card { background: rgba(251,243,223,.85); border: 2px dashed #c8a878; border-radius: 12px; }
+  .tf-karte .tf-tl li { position: relative; padding-left: .6em; } .tf-karte .tf-tl li[data-i]::before { content: ""; position: absolute; left: -.35em; top: .55em; width: .55em; height: .55em; border-radius: 50%; background: #8a3b12; box-shadow: 0 0 0 3px #fbf3df; }
+  .tf-karte .tf-tl { border-left: 3px dashed #8a5a2b; margin-left: .4em; } .tf-karte .tf-t { color: #8a3b12; } .tf-karte .tf-tl li.cur { background: #f6e7c4; } .tf-karte .tf-ch { color: #2f5d50; font-weight: 700; }
+  /* Level-Auswahl */
+  .tafel.tf-level { background: #eaf3ff; color: #13213a; } .tf-level .tf-head { background: linear-gradient(90deg, #3b5bdb, #7048e8, #ae3ec9); color: #fff; margin-bottom: 14px; } .tf-level .tf-head h1 { font-weight: 800; } .tf-level .tf-meta { color: #ffe9a8; }
+  .tf-level h2 { font-size: calc(19px * var(--tfz, 1)); text-transform: uppercase; letter-spacing: .08em; color: #3b5bdb; } .tf-level .tf-card { background: #fff; border-radius: 18px; border-bottom: 6px solid #3b5bdb; } .tf-level .tf-heute { border-color: #c2255c; } .tf-level .tf-ablauf { border-color: #7048e8; }
+  .tf-level .tf-tl li { background: #f0f6ff; margin: 4px 0; border-radius: 12px; } .tf-level .tf-t { color: #3b5bdb; } .tf-level .tf-tl li.cur { background: #ffc43d; } .tf-level .tf-tl li.cur span::after { content: " ★ jetzt"; } .tf-level .tf-ch { background: none !important; color: #c2255c; font-weight: 800; }
+  /* Hack */
+  .tafel.tf-hack { background: #15122a linear-gradient(rgba(95,224,138,.06) 1px, transparent 1px) 0 0 / 100% 26px; color: #f1eefa; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .tf-hack h1, .tf-hack h2, .tf-hack .tf-t { font-family: "TfPixel", "Pixelify Sans", monospace; } .tf-hack .tf-head h1 { color: #5fe08a; } .tf-hack .tf-head h1::before { content: "> "; color: #f6cf45; } .tf-hack .tf-meta { color: #b5aed0; }
+  .tf-hack .tf-card { background: #1d1a30; border: 2px solid #36304f; border-radius: 6px; } .tf-hack h2 { color: #f6cf45; } .tf-hack ul { list-style: none; padding-left: 0; } .tf-hack ul li::before { content: "› "; color: #5fe08a; }
+  .tf-hack .tf-t { color: #5fe08a; } .tf-hack .tf-tl li.cur { background: #5fe08a; color: #15122a; } .tf-hack .tf-tl li.cur .tf-t { color: #15122a; } .tf-hack .tf-ch { color: #f29cc2; }
+  /* Lumi */
+  .tafel.tf-lumi { background: #221e44 radial-gradient(#ffe58a 1.2px, transparent 1.6px) 0 0 / 46px 46px; color: #2b2440; } .tf-lumi .tf-head { color: #f6f4fc; } .tf-lumi .tf-head h1 { font-family: "TfPixel", "Pixelify Sans", monospace; color: #ffe58a; } .tf-lumi .tf-meta { color: #b9b6cb; }
+  .tf-lumi .tf-card { background: #f6f4fc; border: 3px solid #191532; box-shadow: 4px 4px 0 #191532; border-radius: 6px; } .tf-lumi h2 { font-family: "TfPixel", "Pixelify Sans", monospace; color: #5648a8; } .tf-lumi .tf-heute { background: #e6e2f5; }
+  .tf-lumi .tf-t { font-family: "TfPixel", "Pixelify Sans", monospace; color: #5648a8; } .tf-lumi .tf-tl li.cur { background: #ffe58a; } .tf-lumi .tf-ch { color: #8e7cf0; font-weight: 700; }
+  /* Comic */
+  .tafel.tf-comic { background: #fffdf2 radial-gradient(rgba(255,212,0,.45) 2.6px, transparent 3px) 0 0 / 14px 14px; color: #1a1a1a; } .tf-comic .tf-head h1 { font-weight: 900; font-style: italic; text-transform: uppercase; color: #d6002a; text-shadow: 3px 3px 0 #1a1a1a; letter-spacing: .01em; }
+  .tf-comic .tf-meta { background: #ffd400; border: 3px solid #1a1a1a; padding: 2px 10px; transform: rotate(2deg); } .tf-comic .tf-card { border: 4px solid #1a1a1a; box-shadow: 6px 6px 0 #1a1a1a; border-radius: 4px; background: #fff; } .tf-comic .tf-heute { background: #cfe6fb; } .tf-comic .tf-ablauf { background: #fff3b0; }
+  .tf-comic h2 { font-weight: 900; font-style: italic; text-transform: uppercase; } .tf-comic .tf-tl li.cur { background: #d6002a; color: #fff; } .tf-comic .tf-ch { color: #0070c0; font-weight: 800; }
+  /* Bauplan */
+  .tafel.tf-bauplan { background-color: #174684; background-image: linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px); background-size: 24px 24px; color: #e6f0ff; }
+  .tf-bauplan h1, .tf-bauplan h2, .tf-bauplan .tf-t { font-family: ui-monospace, Menlo, Consolas, monospace; } .tf-bauplan .tf-head h1 { text-transform: uppercase; letter-spacing: .06em; } .tf-bauplan .tf-meta { border: 2px solid #e6f0ff; padding: 2px 10px; font-family: ui-monospace, Menlo, monospace; }
+  .tf-bauplan .tf-card { border: 2px solid rgba(230,240,255,.85); border-radius: 0; } .tf-bauplan h2 { text-transform: uppercase; letter-spacing: .05em; color: #ffd166; } .tf-bauplan .tf-tl li { border-radius: 0; border-bottom: 1px dashed rgba(230,240,255,.4); }
+  .tf-bauplan .tf-tl li.cur { background: #ffd166; color: #0d2645; } .tf-bauplan .tf-ch { color: #ffa45c; border-bottom: 0 !important; }
+  /* Synthwave */
+  .tafel.tf-synth { background: linear-gradient(180deg, #240c46 0%, #6d1a85 62%, #e2507a 100%); color: #f6ecff; } .tf-synth .tf-head h1 { font-weight: 900; font-style: italic; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px #f472f6, 0 0 2px #fff; } .tf-synth .tf-meta { color: #22d3ee; }
+  .tf-synth .tf-card { background: rgba(18,11,31,.72); border: 2px solid #f472f6; border-radius: 14px; box-shadow: 0 0 18px rgba(244,114,246,.35); } .tf-synth .tf-heute { border-color: #22d3ee; box-shadow: 0 0 18px rgba(34,211,238,.35); } .tf-synth .tf-ablauf { border-color: #fb923c; box-shadow: 0 0 18px rgba(251,146,60,.35); }
+  .tf-synth h2 { text-transform: uppercase; letter-spacing: .08em; color: #22d3ee; } .tf-synth .tf-t { color: #fb923c; } .tf-synth .tf-tl li.cur { background: #f472f6; color: #120b1f; } .tf-synth .tf-tl li.cur .tf-t { color: #120b1f; } .tf-synth .tf-ch { color: #f472f6; }
+  /* Aquarell */
+  .tafel.tf-aquarell { background: radial-gradient(circle at 12% 18%, rgba(127,184,220,.45), transparent 32%), radial-gradient(circle at 88% 22%, rgba(238,143,160,.35), transparent 30%), radial-gradient(circle at 70% 92%, rgba(237,174,73,.35), transparent 34%), radial-gradient(circle at 20% 85%, rgba(143,200,170,.35), transparent 30%), #fbfaf7; color: #2b2e3a; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .tf-aquarell .tf-head h1 { font-style: italic; color: #2f6f96; font-size: calc(40px * var(--tft, 1)); } .tf-aquarell .tf-meta { color: #c23f51; font-style: italic; font-weight: 600; } .tf-aquarell .tf-card { background: rgba(255,255,255,.72); border-radius: 26px; }
+  .tf-aquarell h2 { font-style: italic; color: #c23f51; } .tf-aquarell .tf-t { color: #2f6f96; } .tf-aquarell .tf-tl li.cur { background: rgba(237,174,73,.3); } .tf-aquarell .tf-ch { color: #2f6f96; font-style: italic; }
+  /* Weihnachten */
+  .tafel.tf-winter { background: #fbf8f3; color: #2b1d1d; } .tf-winter .tf-head { background: #173f2f radial-gradient(rgba(255,255,255,.55) 1.4px, transparent 1.8px) 0 0 / 30px 30px; color: #fff; border-bottom: 6px solid #a61d2c; margin-bottom: 14px; }
+  .tf-winter h1, .tf-winter h2 { font-family: "TfHand", "Caveat", cursive; } .tf-winter .tf-head h1 { font-size: calc(48px * var(--tft, 1)); } .tf-winter .tf-meta { color: #e2b54a; } .tf-winter h2 { font-size: calc(32px * var(--tfz, 1)); color: #b3202f; }
+  .tf-winter .tf-card { background: #fff; border-radius: 12px; border: 2px solid #ecdcd2; } .tf-winter .tf-war { border-top: 8px solid #b3202f; } .tf-winter .tf-heute { border-top: 8px solid #1f6b45; } .tf-winter .tf-heute h2 { color: #1f6b45; } .tf-winter .tf-ablauf { border-top: 8px solid #e2b54a; }
+  .tf-winter .tf-t { color: #1f6b45; } .tf-winter .tf-tl li.cur { background: #f8edcf; } .tf-winter .tf-ch { color: #b3202f; font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .tafel .tf-step { transition: none; } }
   /* Bearbeiten der Tafel: Vorschau oben, Formular darunter */
   .tfed { display: flex; flex-direction: column; gap: 14px; padding: 12px; max-width: 1100px; margin: 0 auto; }
@@ -646,7 +709,8 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
      gerundet) – in drei Designs passend zu PathFinder (standard, zeitung, album). Kurs, Fach und Schriften bringt die Aufgabe mit (T.tafel).
      Im Vortrag erscheinen die drei Bausteine nacheinander; die laufende Phase ist markiert und wandert mit der Uhr weiter. */
   const isTafel = d => !!d && d.k === 'f' && d.sl.length > 0 && d.sl[0].lay === 'tafel';
-  const TF_DESIGNS = [['album', 'Stickeralbum'], ['zeitung', 'Zeitung'], ['standard', 'Pastell (Pixel)']];
+  const TF_DESIGNS = [['notiz', 'Notizbuch'], ['zeitung', 'Zeitung'], ['chat', 'Chat'], ['album', 'Stickeralbum'], ['forscher', 'Forscherheft'], ['karte', 'Schatzkarte'], ['level', 'Level-Auswahl'],
+    ['hack', 'Hack'], ['lumi', 'Lumi'], ['comic', 'Comic'], ['bauplan', 'Bauplan'], ['synth', 'Synthwave'], ['aquarell', 'Aquarell'], ['winter', 'Weihnachten'], ['standard', 'Pastell (Pixel)']];
   function tafelSlide(p) {
     const tf = { titel: p.name || 'Unsere Stunde', war: [], heute: [], ablauf: [], ch: '', design: TF_DESIGNS.some(x => x[0] === norm(p.design)) ? norm(p.design) : '' };
     let cur = null;
@@ -673,18 +737,21 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     const tf = s.tf || {}, ds = tf.design || (T && T.tafel && T.tafel.design) || 'album', kurs = (T && T.tafel && T.tafel.kurs) || '', fach = (T && T.tafel && T.tafel.fach) || '';
     const now = new Date(), datum = now.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
     const meta = [fach, kurs].filter(Boolean).join(' · '), li = a => (a || []).map(x => `<li>${tfInl(x)}</li>`).join('');
-    const H = { standard: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Unser Ablauf'], zeitung: ['Was bisher geschah', 'Heute im Blatt', 'Fahrplan der Stunde'], album: ['Wo sind wir stehen geblieben?', 'Das erwartet dich heute', 'Dein Weg heute'] }[ds] || [];
+    const W = 'Wo sind wir stehen geblieben?', E = 'Das erwartet dich heute';
+    const H = { zeitung: ['Was bisher geschah', 'Heute im Blatt', 'Fahrplan der Stunde'], album: [W, E, 'Dein Weg heute'], notiz: [W, E, 'Unser Plan'], chat: ['Letztes Mal', 'Heute', 'Ablauf'],
+      forscher: [W, E, 'Versuchsplan'], karte: [W, E, 'Unsere Route'], level: [W, E, 'Level heute'], hack: ['> zuletzt', '> heute', '> ablauf'], lumi: [W, E, 'Unser Weg'],
+      comic: [W, E, 'So läuft’s!'], bauplan: [W, E, 'Bauabschnitte'], synth: [W, E, 'Tracklist'], aquarell: [W, E, 'Ablauf'], winter: [W, E, 'Fahrplan'] }[ds] || [W, E, 'Unser Ablauf'];
     const el = document.createElement('div'); el.className = `slide ${mode} tafel tf-${ds}`;
     const head = ds === 'zeitung'
       ? `<header class="tf-head"><div class="tf-kick">${esc([fach, kurs, datum].filter(Boolean).join(' · ').toUpperCase())}</div><h1>${tfInl(tf.titel || '')}</h1></header>`
       : ds === 'album'
         ? `<header class="tf-head"><h1>${tfInl(tf.titel || '')}</h1>${meta ? `<span class="tf-badge">${esc(meta)}</span>` : ''}<span class="tf-date">${esc(datum)}</span></header>`
-        : `<div class="tf-stripe"><i></i><i></i><i></i></div><header class="tf-head"><h1>${tfInl(tf.titel || '')}</h1><span class="tf-meta">${esc([meta, datum].filter(Boolean).join(' · '))}</span></header>`;
+        : `${ds === 'standard' ? '<div class="tf-stripe"><i></i><i></i><i></i></div>' : ''}<header class="tf-head"><h1>${tfInl(tf.titel || '')}</h1><span class="tf-meta">${esc([meta, datum].filter(Boolean).join(' · '))}</span></header>`;
     el.innerHTML = `<div class="tf-wrap">${head}<div class="tf-grid">
       <section class="tf-card tf-war tf-step"><h2>${H[0]}</h2><ul>${li(tf.war)}</ul></section>
       <section class="tf-card tf-heute tf-step"><h2>${H[1]}</h2><ul>${li(tf.heute)}</ul></section>
       <section class="tf-card tf-ablauf tf-step"><h2>${H[2]}</h2><ol class="tf-tl">${(tf.ablauf || []).map((a, i) => `<li data-i="${i}"><b class="tf-t"></b><span>${tfInl(a.t)}</span></li>`).join('')}
-        ${tf.ch ? `<li class="tf-ch"><b class="tf-t">${ds === 'album' ? '+' : 'danach'}</b><span>${ds === 'album' ? 'Bonus-Sticker: ' : 'Schneller fertig? '}Challenge „${tfInl(tf.ch)}“</span></li>` : ''}</ol></section>
+        ${tf.ch ? `<li class="tf-ch"><b class="tf-t">${ds === 'album' ? '+' : ds === 'level' ? '★' : 'danach'}</b><span>${ds === 'album' ? 'Bonus-Sticker: ' : ds === 'level' ? 'Bonus-Level: ' : 'Schneller fertig? '}Challenge „${tfInl(tf.ch)}“</span></li>` : ''}</ol></section>
     </div></div>`;
     tafelTimes(el, s, SHOW && SHOW.t0 ? SHOW.t0 : round5(Date.now()));
     return el;
