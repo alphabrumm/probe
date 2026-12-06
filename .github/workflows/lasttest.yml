@@ -1,0 +1,29 @@
+name: "probe: Lasttest (Testinstanz)"
+# Spielt eine volle Schulstunde gegen die Testinstanz nach (tools/lasttest.mjs) und schreibt das Ergebnis in die Zusammenfassung des Laufs.
+# Nur Testinstanz: Der Schlüssel steht allein in deren config.deploy.php (Test-Deploy). Die Lasttest-Konten löscht das Skript am Ende;
+# als Demo-Konten verschwinden sie sonst spätestens nach 4 Stunden von selbst.
+on:
+  workflow_dispatch:
+    inputs:
+      minuten: { description: 'Dauer in Minuten', default: '5' }
+      klassen: { description: 'Klassen mit laufendem Lernpfad', default: '10' }
+      pruefungen: { description: 'Gleichzeitige Prüfungen', default: '2' }
+      schueler: { description: 'Geräte je Klasse bzw. Prüfung', default: '30' }
+      faktor: { description: 'Last-Faktor (2 = doppelt so häufige Anfragen)', default: '1' }
+jobs:
+  lasttest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Lasttest
+        env:
+          LTPW: ${{ secrets.FTP_PASSWORD_TEST || secrets.FTP_PASSWORD }}
+          URL: ${{ vars.TEST_URL || 'https://coach.pandapy.de/' }}
+          I: ${{ toJSON(github.event.inputs) }}
+        run: |
+          LTK=$(printf '%s' "probe-lasttest|$LTPW" | sha256sum | cut -c1-64)
+          M=$(echo "$I" | jq -r .minuten); K=$(echo "$I" | jq -r .klassen); P=$(echo "$I" | jq -r .pruefungen); S=$(echo "$I" | jq -r .schueler); F=$(echo "$I" | jq -r .faktor)
+          node tools/lasttest.mjs "$URL" "$LTK" "$M" "$K" "$P" "$S" "$F" | tee -a "$GITHUB_STEP_SUMMARY"

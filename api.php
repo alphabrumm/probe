@@ -508,7 +508,7 @@ function student_state(array $e, array $p): array {
 }
 
 // Sitzung nur lesen: ohne Sperre der Sitzungsdatei laufen Anfragen aus mehreren Tabs (Live-Ansicht, zweiter Tab) parallel
-if (!in_array($a, ['status', 'setup_admin', 'login', 'logout', 'demo_start', 'demo_end'], true)) session_write_close();
+if (!in_array($a, ['status', 'setup_admin', 'login', 'logout', 'demo_start', 'demo_end', 'lt_login'], true)) session_write_close();
 
 /* ---------- Anmeldung und Schlüssel ---------- */
 switch ($a) {
@@ -2384,6 +2384,7 @@ case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung)
 case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); submit = Abgabe
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0); if ($k['kind'] === 'sol') sol_autoend();
     $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND status = 'laeuft'"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch() ?: fail('Diese Einheit ist beendet.', 409);
+    $st->closeCursor(); // offene Abfrage hielte einen Lese-Schnappschuss: das Schreiben unten scheiterte dann unter Last sofort mit „database is locked“ (Lasttest 6.12.2026)
     if ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
     $d = str($in, 'data_enc', 400_000, true); $sub = !empty($in['submit']) ? time() : null;
     if (isset($in['ack'])) $pdo->prepare('UPDATE uedit SET ack = MAX(ack, ?) WHERE unit_id = ? AND sid = ?')->execute([(int)$in['ack'], $uid, $k['sid']]); // Gerät hat gesperrt
@@ -2482,5 +2483,6 @@ case 'comment_read': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     db()->prepare('UPDATE report_comments SET gelesen = 1 WHERE id = ? AND exam_id = ?')->execute([(int)($in['cid'] ?? 0), $e['id']]); out([]);
 }
+case 'lt_setup': case 'lt_login': case 'lt_clean': require_once __DIR__ . '/intern/lasttest.php'; lasttest($a, $in); // Lasttest, nur Testinstanz (Schlüssel in config.deploy.php)
 default: fail('Unbekannte Aktion', 404);
 }
