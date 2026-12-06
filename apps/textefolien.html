@@ -344,8 +344,9 @@
   .tf-winter .tf-t { color: #1f6b45; } .tf-winter .tf-tl li.cur { background: #f8edcf; } .tf-winter .tf-ch { color: #b3202f; font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .tafel .tf-step { transition: none; } }
   /* Bearbeiten der Tafel: Vorschau oben, Formular darunter */
-  .tfed { display: flex; flex-direction: column; gap: 14px; padding: 12px; max-width: 1100px; margin: 0 auto; }
-  .tfed .tfprev .stage { border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .tfed { display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 40px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .tfed > * { width: 100%; max-width: 1100px; margin: 0 auto; flex: none; }
+  .tfed .tfprev .stage { border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.12); touch-action: pan-y; }
   .tfform { display: grid; gap: 10px; } .tfrow { display: grid; grid-template-columns: 1fr minmax(140px, 200px); gap: 10px; }
   .tff { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; } .tff small { font-weight: 400; opacity: .75; }
   .tff input, .tff textarea, .tff select { font: 15px/1.4 var(--sans); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); color: inherit; min-height: 44px; }
