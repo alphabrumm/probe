@@ -31,7 +31,8 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 
 | Gruppe | Datenart | Tabellen | Srv | Lesbar für | Schlüssel |
 |---|---|---|---|---|---|
-| Lk | Kürzel, Name (optional) | users | K | Lk, Koll, FL, SB, Adm (K); auch Kinder sehen den Namen (Coaching, Umfragen) | – |
+| Lk | Kürzel (Pflicht) | users.kuerzel | K | Lk, Koll, FL, SB, Adm; Kinder sehen es in Play („Lehrkraft …“) und anstelle des Namens, wenn keiner eingetragen ist | – |
+| Lk | Name (freiwillig, sonst leer) | users.name | K | Lk, Koll, FL, SB, Adm; Kinder sehen ihn in Coaching-Fragebögen und Umfragen | – |
 | Lk | Rollen, Fächer, Fachschaft, prefs | users, user_faecher, fachleitungen | K | Lk, Adm | – |
 | Lk | Anlegen, letzter Login, via_lti, pw_lti | users | K | Adm | – |
 | Lk | Besitz von Kursen/Prüfungen/Coachings/Umfragen, SOL-Mitglieder | classes, exams, coachings, surveys, sol_members | K | Lk, Koll, Adm | – |
@@ -84,6 +85,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (ältere Stände, rotier
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: Weitergabe des Lehrkräfte-Schlüssels vertraut der Kontenliste des Servers (wer ein Konto direkt in die DB schreibt, bekommt ihn automatisch; geplant: Admin signiert Konten, Weitergabe nur an signierte), schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- 6.12.2026: Kürzel und Name der Lehrkraft getrennt aufgeführt (Kürzel Pflicht, Name freiwillig; unterschiedliche Sichtbarkeit für Kinder).
 - v52 (6.12.2026): Stammklassen (st_klassen, st_schueler): Namen/Stammdaten und Nachteilsausgleich nur verschlüsselt mit dem Lehrkräfte-Schlüssel (DSB-Freigabe 3.12.2026: alle Lehrkräfte dürfen Stammdaten sehen); neu im Klartext nur Klassenname/Schuljahr und die Klassleitung als Konto-ID (für die Rechteprüfung). nta_enc wird für jedes Kind geschrieben, damit nicht sichtbar ist, wer einen Nachteilsausgleich hat.
 - v51 (6.12.2026): Risiko Schlüsselweitergabe erfasst. keine Namenskopien von Lehrkräften mehr (Respizienz, Coaching-Auswertung); ushare.title nur noch verschlüsselt; Migration mit secure_delete.
 - v50 (5.12.2026): Bestandsaufnahme, keine Schülernamen im Klartext.
