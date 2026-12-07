@@ -6,7 +6,7 @@ declare(strict_types=1);
 require __DIR__ . '/intern/db.php';
 
 const PAPP_FILES = ['zellaufbau' => 'apps/zellaufbau.html', 'textwerkstatt' => 'apps/textwerkstatt.html', 'quellenwerkbank' => 'apps/quellenwerkbank.html',
-    'skillbox' => 'apps/skillbox.html', 'sprachwerkstatt' => 'apps/sprachwerkstatt.html', 'podcaststudio' => 'apps/podcaststudio.html', 'chemietoolbox' => 'apps/chemietoolbox.html', 'textefolien' => 'apps/textefolien.html', 'rechenweg' => 'apps/rechenweg.html', 'inspectormusic' => 'apps/inspector-music.html', 'farbenlehre' => 'apps/farbenlehre.html'];
+    'skillbox' => 'apps/skillbox.html', 'sprachwerkstatt' => 'apps/sprachwerkstatt.html', 'podcaststudio' => 'apps/podcaststudio.html', 'samplepad' => 'apps/samplepad.html', 'chemietoolbox' => 'apps/chemietoolbox.html', 'textefolien' => 'apps/textefolien.html', 'rechenweg' => 'apps/rechenweg.html', 'inspectormusic' => 'apps/inspector-music.html', 'farbenlehre' => 'apps/farbenlehre.html'];
 
 header('X-Content-Type-Options: nosniff');
 header('Content-Security-Policy: sandbox allow-scripts');

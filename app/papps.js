@@ -24,6 +24,7 @@ export const BUILTIN = [
   { id: 'skillbox', kind: 'html', file: 'apps/skillbox.html', ready: true, beispiel: true },
   { id: 'sprachwerkstatt', kind: 'html', file: 'apps/sprachwerkstatt.html', ready: true, beispiel: true }, // Fremdsprachen; Vorlesen und Aufnehmen über den Player (mikrofon: true)
   { id: 'podcaststudio', kind: 'html', file: 'apps/podcaststudio.html', ready: true, beispiel: true }, // alle Fächer; Aufnahmen im Speicher des Players (speicher: true), Teilen und Abgabelink über den Player
+  { id: 'samplepad', kind: 'html', file: 'apps/samplepad.html', ready: true, beispiel: true }, // alle Fächer: Sampler + Step-Sequencer; Samples im Speicher des Players (speicher: true); eigenständig über apps/samplepad/
   { id: 'chemietoolbox', kind: 'html', file: 'apps/chemietoolbox.html', ready: true, beispiel: true }, // Chemie: Periodensystem, Strukturformeln, Redox, Rechnen, Säuren und Basen (Prüfungsmodus)
   { id: 'textefolien', kind: 'html', file: 'apps/textefolien.html', ready: true, beispiel: true }, // alle Fächer: Dokumente und Präsentationen, Export .docx/.pptx/PDF über den Player (Prüfungsmodus)
   { id: 'rechenweg', kind: 'html', file: 'apps/rechenweg.html', ready: true, beispiel: true }, // MINT: Rechenwege notieren (dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben); erzeugt mit tools/build-rechenweg.mjs

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SamplePad">
+<meta name="theme-color" content="#16171d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>SamplePad</title>
+<!-- SamplePad eigenständig: diese Seite spielt für die probe-App apps/samplepad.html den Player (Speicher in IndexedDB, Mikrofon,
+     Teilen und Links). Die App selbst bleibt eine reine probe-App und läuft unverändert auch in Lernpfaden. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #f3f4f8; overflow: hidden; }
+  @media (prefers-color-scheme: dark) { html, body { background: #121318; } }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #sheet { position: fixed; inset: 0; z-index: 10; background: rgba(10, 10, 16, .55); display: grid; place-items: end center; padding: 14px; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+  #sheet[hidden] { display: none; }
+  .box { width: min(460px, 100%); background: #fff; color: #1b1d26; border-radius: 18px; padding: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35); margin-bottom: env(safe-area-inset-bottom); }
+  @media (prefers-color-scheme: dark) { .box { background: #1c1e26; color: #ecedf3; } }
+  .box h2 { margin: 0 0 6px; font-size: 18px; } .box p { margin: 0 0 12px; font-size: 14px; opacity: .75; }
+  .box button { display: block; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 999px; border: 0; background: #d9541e; color: #fff; font: 700 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .box button.alt { background: transparent; color: inherit; border: 1.5px solid #8888; }
+</style>
+</head>
+<body>
+<iframe id="app" src="../samplepad.html" title="SamplePad" allow="microphone; autoplay"></iframe>
+<div id="sheet" hidden></div>
+<script>
+(function () {
+  'use strict';
+  const app = document.getElementById('app'), sheet = document.getElementById('sheet');
+  const send = m => { m.type = 'probe-app'; app.contentWindow.postMessage(m, location.origin); };
+  /* Speicher: IndexedDB (Stand und Samples bleiben in diesem Browser) */
+  let DB = null;
+  const idb = () => DB || (DB = new Promise((ok, no) => { const r = indexedDB.open('samplepad', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  async function tx(mode, fn) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => ok(r && 'result' in r ? r.result : undefined); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); }
+  let stT = 0, last = null;
+  const saveState = s => { last = s; clearTimeout(stT); stT = setTimeout(() => tx('readwrite', st => st.put(JSON.stringify(last), 'state')).catch(() => { }), 400); };
+  addEventListener('pagehide', () => { if (last) tx('readwrite', st => st.put(JSON.stringify(last), 'state')).catch(() => { }); });
+  async function store(m) {
+    const ans = x => send({ action: 'store', req: m.req, ...x }), k = 'f/' + String(m.key || '').slice(0, 160);
+    try {
+      if (m.cmd === 'put') { await tx('readwrite', st => st.put(m.value, k)); navigator.storage?.persist?.().catch(() => { }); return ans({ ok: true }); }
+      if (m.cmd === 'get') return ans({ ok: true, value: await tx('readonly', st => st.get(k)) });
+      if (m.cmd === 'del') { await tx('readwrite', st => st.delete(k)); return ans({ ok: true }); }
+      if (m.cmd === 'list') { const keys = (await tx('readonly', st => st.getAllKeys())).filter(x => typeof x === 'string' && x.startsWith(k)).map(x => x.slice(2)); let est = null; try { est = await navigator.storage?.estimate?.(); } catch (e) { } return ans({ ok: true, keys, usage: est?.usage ?? null, quota: est?.quota ?? null }); }
+    } catch (e) { return ans({ ok: false, msg: 'Speichern hat nicht geklappt – ist der Speicher voll? Sichere das Projekt!' }); }
+    ans({ ok: false });
+  }
+  /* Teilen und Links: Safari verlangt dafür ein Antippen, deshalb ein kleines Blatt mit Knöpfen */
+  function showSheet(title, text, btns, onClose) {
+    sheet.innerHTML = `<div class="box" role="dialog"><h2></h2><p></p></div>`; sheet.querySelector('h2').textContent = title; sheet.querySelector('p').textContent = text;
+    const box = sheet.querySelector('.box'), close = () => { sheet.hidden = true; sheet.innerHTML = ''; };
+    for (const [label, fn, alt] of btns) { const b = document.createElement('button'); b.textContent = label; if (alt) b.className = 'alt'; b.onclick = () => { close(); fn(); }; box.appendChild(b); }
+    const c = document.createElement('button'); c.className = 'alt'; c.textContent = 'Abbrechen'; c.onclick = () => { close(); onClose(); }; box.appendChild(c); sheet.hidden = false;
+  }
+  function file(m) {
+    const name = String(m.name || 'datei').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120), f = new File([m.blob], name, { type: m.blob?.type || 'application/octet-stream' }), mb = (f.size / 1048576).toFixed(1).replace('.', ','), done = event => send({ action: 'file', req: m.req, event });
+    const btns = [];
+    if (navigator.canShare?.({ files: [f] })) btns.push(['Teilen …', async () => { try { await navigator.share({ files: [f], title: name }); done('shared'); } catch (e) { done(e.name === 'AbortError' ? 'closed' : 'error'); } }]);
+    btns.push(['Herunterladen', () => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); done('downloaded'); }, btns.length > 0]);
+    showSheet(String(m.title || 'Datei bereit').slice(0, 80), `${name} · ${mb} MB${m.text ? ' – ' + String(m.text).slice(0, 200) : ''}`, btns, () => done('closed'));
+  }
+  function link(m) {
+    const url = String(m.url || ''); if (!/^https:\/\//i.test(url)) return send({ action: 'link', req: m.req, event: 'error', msg: 'Ungültiger Link.' });
+    showSheet(String(m.title || 'Seite öffnen').slice(0, 80), url, [['Öffnen', () => { window.open(url, '_blank', 'noopener'); send({ action: 'link', req: m.req, event: 'opened' }); }]], () => send({ action: 'link', req: m.req, event: 'closed' }));
+  }
+  /* Mikrofon: Aufnahme hier, die App bekommt nur das Ergebnis */
+  const R = { mr: null, stream: null, tm: 0, iv: 0, ac: null, send: true };
+  async function mic(m) {
+    if (m.cmd === 'stop' || m.cmd === 'cancel') { if (R.mr && R.mr.state !== 'inactive') { R.send = m.cmd === 'stop'; R.mr.stop(); } return; }
+    if (m.cmd !== 'start' || (R.mr && R.mr.state !== 'inactive')) return;
+    try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { return send({ action: 'mic', event: 'error', msg: e.name === 'NotAllowedError' ? 'Das Mikrofon ist nicht erlaubt. Erlaube es in Safari (aA → Website-Einstellungen → Mikrofon) und versuch es noch einmal.' : 'Das Mikrofon lässt sich nicht öffnen.' }); }
+    const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '', parts = [], t0 = Date.now();
+    R.send = true; R.mr = new MediaRecorder(R.stream, type ? { mimeType: type } : {});
+    R.mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    R.mr.onstop = () => { clearTimeout(R.tm); clearInterval(R.iv); R.stream.getTracks().forEach(t => t.stop()); try { R.ac?.close(); } catch (e) { } R.ac = null;
+      if (R.send && parts.length) send({ action: 'mic', event: 'data', blob: new Blob(parts, { type: R.mr.mimeType || type || 'audio/mp4' }), ms: Date.now() - t0 }); else send({ action: 'mic', event: 'stop' }); };
+    R.mr.start(); R.tm = setTimeout(() => { if (R.mr.state !== 'inactive') R.mr.stop(); }, Math.max(1, Math.min(600, +m.max || 30)) * 1000); send({ action: 'mic', event: 'start' });
+    if (m.level) try { const ac = R.ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(1024); an.fftSize = 1024; ac.createMediaStreamSource(R.stream).connect(an);
+      R.iv = setInterval(() => { an.getFloatTimeDomainData(buf); let q = 0; for (const v of buf) q += v * v; send({ action: 'mic', event: 'level', level: Math.min(1, Math.sqrt(q / buf.length) * 4) }); }, 100); } catch (e) { }
+  }
+  const caps = () => ({ tts: false, mic: !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder, store: typeof indexedDB !== 'undefined', file: true, link: true });
+  let loaded = false;
+  addEventListener('message', async e => {
+    if (e.source !== app.contentWindow) return; const m = e.data; if (!m || m.type !== 'probe-app') return;
+    if (m.action === 'ready') { if (loaded) return; loaded = true; let s = null; try { const j = await tx('readonly', st => st.get('state')); s = j ? JSON.parse(j) : null; } catch (er) { } send({ action: 'load', state: s, readonly: false, exam: false, caps: caps(), standalone: true }); return; }
+    if (m.action === 'state') { if (m.state) saveState(m.state); return; }
+    if (m.action === 'store') return store(m);
+    if (m.action === 'file') return file(m);
+    if (m.action === 'link') return link(m);
+    if (m.action === 'mic') return mic(m);
+  });
+})();
+</script>
+</body></html>

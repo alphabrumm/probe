@@ -319,6 +319,14 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   Tonhöhe, Lautstärke, Effekt; als WAV im Speicher von Play und in der Projektdatei), drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
   Abgabelink aus der Vorlage über eine Leiste von Play; Aufnahmen NUR im Speicher von Play auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
   und Öffnen, Hinweis darauf bei jedem Start),
+  **SamplePad** (`apps/samplepad.html`, alle Fächer: Sampler mit 16 Pads und Step-Sequencer – Klänge aus den Kits des Podcast-Studios
+  (Standard/Elektro/Rock/Entspannung, Geräusche), eigene Samples per Mikrofon (bis 30 s), Audiodatei (bis 60 s) oder aus einer `.podcast.zip`
+  (eigene Sounds, Aufnahmen, Jingle); Anfang/Ende, Tonhöhe, rückwärts, abschneiden; Zerschneiden mit Anschlagserkennung oder 2/4/8/16 gleichen
+  Stücken auf Pads; bis 8 Patterns mit 1/2/4 Takten, Lautstärke und Tonhöhe je Schritt, Tempo, Swing, Live-Einspielen mit Quantisierung und
+  Metronom, Ton-Modus (ein Pad auf 16 Tonhöhen), Song aus Patterns, Mixer (Lautstärke, Panorama, Hall, Echo, stumm, Solo), Mischen zu M4A in
+  Stereo, Projektdatei `.samplepad.zip`; Vorlage mit Beat-Notation `Kick: x...x...`. Samples NUR im Speicher von Play. **Eigenständig ohne
+  Lernpfad** unter `apps/samplepad/` (Rahmenseite spielt den Player: Stand und Samples in IndexedDB, Mikrofon, Teilen; zum Home-Bildschirm
+  hinzufügbar) – die App selbst bleibt eine reine probe-App und besteht den probe-Check),
   **Chemie-Toolbox** (`apps/chemietoolbox.html`, Chemie 8–13, mit Prüfungsmodus): interaktives Periodensystem (Steckbrief, Schalenmodell, Einfärben; Elemente finden, Valenzelektronen, Schalen besetzen), Strukturformeln (Lewis-Formeln auf einem Raster mit Bindungen, freien Elektronenpaaren und Ladungen; Oktett- und Formalladungsprüfung, Molekülgestalt), Ionen und Salze (Verhältnisformeln, Namen), Ausgleichen mit Atombilanz, Redoxgleichungen Schritt für Schritt (Oxidationszahlen, Teilgleichungen sauer/basisch, kgV, Gesamtgleichung), Rechnen (molare Masse, Stoffmenge, Konzentration, Teilchenzahl, Stöchiometrie), Säuren und Basen (pH, pH-Skala, Säure-Base-Paare, Titration) und Spickzettel. Die App bestimmt Oxidationszahlen, Lösungen und Bewertung selbst aus der Vorlage.,
   **Texte & Folien** (`apps/textefolien.html`, alle Fächer, mit Prüfungsmodus): schlankes Office – Dokumente (Überschriften, Formatierung, Farben, Textmarker, Listen, Tabellen, Bilder, Seitenumbruch) und Präsentationen (6 Layouts, 5 Designs, Text- und Bildfelder frei verschieben, Notizen, Präsentationsmodus); Export als .docx, .pptx und PDF selbst erzeugt (ohne Bibliothek, PDF mit den Standardschriften) und über die Leiste von Play geteilt; Bilder stark verkleinert im Stand (zusammen höchstens ca. 180 kB), keine Netzwerk- und Speicherzugriffe;
   und
