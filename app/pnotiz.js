@@ -57,6 +57,7 @@ function shrink(file) {
 }
 const CSS = `
 .pn-w { position: fixed; inset: 0; z-index: 9000; background: #e7eaf0; display: flex; flex-direction: column; font: 14px/1.4 -apple-system, system-ui, sans-serif; color: #1f2937; -webkit-user-select: none; user-select: none; }
+.pn-w, .pn-w * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .pn-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 6px) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); background: #fff; border-bottom: 1px solid #d6dbe4; }
 .pn-top b { font-size: 15px; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 .pn-top .sp { flex: 1; }
@@ -184,6 +185,9 @@ export async function openNotes(o) {
     applyV(); clearTimeout(wT); wT = setTimeout(backing, 250); }, { passive: false });
   let wT = null;
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => w.addEventListener(t, e => e.preventDefault())); // Safari: Seite selbst nicht zoomen
+  // iPad: aufgelegter Handballen (z. B. unten auf der Leiste) soll kein Menü „Kopieren / Ersetzen …“, keine Textauswahl und keine Lupe öffnen
+  w.addEventListener('touchstart', e => { if (!e.target.closest('button, input')) e.preventDefault(); }, { passive: false });
+  ['selectstart', 'contextmenu', 'dragstart'].forEach(t => w.addEventListener(t, e => e.preventDefault()));
   const fileIn = w.querySelector('input[type=file]');
   fileIn.onchange = async () => {
     const f = fileIn.files?.[0]; fileIn.value = ''; if (!f) return;
