@@ -948,17 +948,10 @@ addEventListener('pagehide', () => { if (dirty && cur) send(false); });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && cur) send(false); });
 /* Lernpfad verlassen (Seite verborgen): die Lehrkraft sieht es im Dashboard – Kamera für handschriftliche Aufgaben zählt nicht */
 const camOpen = () => { const t = +document.documentElement.getAttribute('data-pf-camera') || 0; return t && Date.now() - t < 5 * 60e3; };
-/* Auch andere Fenster (Split View, Slide Over, Stage Manager): verliert Play den Eingabefokus und hat ihn nach 350 ms weder Play noch eine
-   eingebettete App (iframe), zählt das ebenfalls – je Abwesenheit nur einmal (Fokus verloren und danach verborgen = ein Mal) */
-let away = false;
-const fokusLost = () => { if (away) return; away = true; fokusReport(); };
-addEventListener('blur', () => setTimeout(() => { if (document.visibilityState === 'visible' && !document.hasFocus()) fokusLost(); }, 350));
-addEventListener('focus', () => { away = false; }); addEventListener('pointerdown', () => { if (document.hasFocus()) away = false; }, true);
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fokusLost(); else if (document.hasFocus()) away = false; });
-async function fokusReport() {
-  const c = cur || J; if (!c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
+addEventListener('visibilitychange', async () => {
+  const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
   try { const dev = await devId(); fetch('api.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) }) }).catch(() => { }); } catch (e) { }
-}
+});
 
 /* ---------- Fahrplan, Notizen und Mappe (Statusleiste oben links) ----------
    Fahrplan: öffnet die Lehrkraft ihn in der laufenden Einheit, kommt er (Klassenschlüssel) mit dem Abgleich; Uhrzeiten ab diesem Moment.
