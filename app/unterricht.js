@@ -800,10 +800,10 @@ function draw(H, P) {
   main.onclick = ev => onClick(H, P, ev);
   main.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('th[data-usort]')) { ev.preventDefault(); ev.target.click(); } };
 }
-/** offen/zu je Einheit (nur auf diesem Gerät); Standard: laufende offen, beendete zu */
+/** offen/zu je Einheit (nur auf diesem Gerät); Standard: laufende offen, beendete zu – eine Challenge für Schnellere bleibt zu, solange ihr Lernpfad läuft */
 const UOPEN_KEY = 'probe.uopen', uOpenMap = () => { try { return JSON.parse(localStorage.getItem(UOPEN_KEY) || '{}'); } catch (e) { return {}; } };
-const uIsOpen = u => { const v = uOpenMap()[u.id]; return v == null ? u.status === 'laeuft' : !!v; };
-function uToggle(u) { const m = uOpenMap(); m[u.id] = uIsOpen(u) ? 0 : 1; try { localStorage.setItem(UOPEN_KEY, JSON.stringify(m)); } catch (e) { } }
+const uIsOpen = (u, P) => { const v = uOpenMap()[u.id]; if (v != null) return !!v; if (u.status !== 'laeuft') return false; return !(u.after_id && P?.units.some(x => x.id === +u.after_id && x.status === 'laeuft')); };
+function uToggle(u, P) { const m = uOpenMap(); m[u.id] = uIsOpen(u, P) ? 0 : 1; try { localStorage.setItem(UOPEN_KEY, JSON.stringify(m)); } catch (e) { } }
 const UDONE_MAX = 10; // beendete Einheiten ohne „Ältere anzeigen“
 /** Kurzinfo für die Kopfzeile: Abgaben und Ø-Fortschritt bzw. bei JPad Code und Läufe */
 function unitInfo(P, u) {
@@ -814,23 +814,27 @@ function unitInfo(P, u) {
 }
 const dShort = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 function unitCard(H, P, u) {
-  const { esc } = H, live = u.status === 'laeuft', open = uIsOpen(u);
+  const { esc } = H, live = u.status === 'laeuft', open = uIsOpen(u, P), child = !!u.after_id && P.units.some(x => x.id === +u.after_id && (x.status === 'laeuft') === live);
   const when = live ? `seit ${new Date(u.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
   const vw = `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
   const btns = live ? `${vw}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     ${open && (u.form === 'lernpfad' || u.form === 'challenge') ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
-    : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
-  return `<section class="card u-unit${live ? ' u-live' : ' u-done'}${open ? '' : ' u-closed'}"><div class="bar u-uhead" data-utog="${u.id}">
+    : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
+  return `<section class="card u-unit${live ? ' u-live' : ' u-done'}${open ? '' : ' u-closed'}${child ? ' u-child' : ''}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
-    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.after_id ? `<span class="chip" title="Erscheint bei jedem Kind erst, wenn es diesen Lernpfad abgegeben hat">für Schnellere · nach „${esc(P.units.find(x => x.id === +u.after_id)?.title || 'Lernpfad')}“</span>` : ''}${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span><span class="sp"></span>${btns}</div>
+    <h2>${live ? '🟢' : '🔴'} ${esc(u.title || 'ohne Titel')}</h2>${u.after_id ? `<span class="chip" title="Erscheint bei jedem Kind erst, wenn es diesen Lernpfad abgegeben hat">für Schnellere · nach „${esc(P.units.find(x => x.id === +u.after_id)?.title || 'Lernpfad')}“</span>` : ''}${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''} · <b>${unitInfo(P, u)}</b></span></div>
+    <div class="u-btns">${btns}</div>
     ${open ? `${annList(H, P, u)}${liveTable(H, P, u, !live)}` : ''}</section>`;
 }
 function runHtml(H, P) {
   const run = P.units.filter(u => u.status === 'laeuft'), done = P.units.filter(u => u.status !== 'laeuft').sort((a, b) => (b.ended || b.started) - (a.ended || a.started));
   const shown = P.showOld ? done : done.slice(0, UDONE_MAX);
-  return (run.length ? run.map(u => unitCard(H, P, u)).join('') : '<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. „▶ Unterricht starten“ schickt einen Lernpfad an die Klasse – er erscheint auf den gekoppelten iPads von selbst.</p></section>')
-    + (done.length ? `<h2 class="u-sec">Beendete Einheiten <span class="help">(${done.length})</span></h2>${shown.map(u => unitCard(H, P, u)).join('')}
+  // eine Challenge für Schnellere hängt direkt unter ihrem Lernpfad (wenn beide laufen bzw. beide beendet sind)
+  const grp = L => { const ids = new Set(L.map(u => u.id)), kids = u => L.filter(x => +x.after_id === u.id);
+    return L.filter(u => !(u.after_id && ids.has(+u.after_id))).map(u => { const k = kids(u); return k.length ? `<div class="u-grp">${unitCard(H, P, u)}${k.map(x => unitCard(H, P, x)).join('')}</div>` : unitCard(H, P, u); }).join(''); };
+  return (run.length ? grp(run) : '<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. „▶ Unterricht starten“ schickt einen Lernpfad an die Klasse – er erscheint auf den gekoppelten iPads von selbst.</p></section>')
+    + (done.length ? `<h2 class="u-sec">Beendete Einheiten <span class="help">(${done.length})</span></h2>${grp(shown)}
       ${done.length > UDONE_MAX ? `<button class="btn sm ghost" data-uold="1">${P.showOld ? 'Nur die neuesten anzeigen' : `Ältere anzeigen (${done.length - UDONE_MAX})`}</button>` : ''}` : '');
 }
 /** JPad-Einheit: wer arbeitet gerade, wie viel Code, letzter Programmlauf; 👁 Live-Ansicht */
@@ -1170,7 +1174,7 @@ async function onClick(H, P, ev) {
   const upl = ev.target.closest('[data-uplenum]'); if (upl) return unitPlenum(H, P, +upl.dataset.uplenum);
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
-  if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u); } drawLive(H, P); return; }
+  if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
   const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
   if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);

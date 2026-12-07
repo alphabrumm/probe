@@ -371,7 +371,17 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-sel { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; max-height: 240px; overflow: auto; padding: 6px 2px; }
 .u-sel label { display: flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
 .tile.lp-t { cursor: default; } button.tile { font: inherit; text-align: left; color: inherit; cursor: pointer; }
-.u-uhead { cursor: pointer; gap: 8px; flex-wrap: wrap; align-items: center; }
+.u-uhead { cursor: pointer; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
+/* Einheiten im Unterricht: Abstand zwischen den Karten und den großen Bereichen; Knöpfe immer in eigener Zeile unter dem Titel */
+#uRun > .card, #uRun > .u-grp { margin: 0 0 14px; }
+#uRun ~ .card, #uSolStat:not(:empty) { margin-top: 26px; }
+.u-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0 40px; }
+.u-btns .u-del { margin-left: auto; }
+.u-unit > .u-btns + * { margin-top: 14px; }
+.u-grp > .card { margin: 0; }
+.u-grp > .u-child { margin: 8px 0 0 34px; position: relative; }
+.u-grp > .u-child::before { content: ''; position: absolute; left: -24px; top: -10px; width: 16px; height: 34px; border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-bottom-left-radius: 10px; }
+@media (max-width: 600px) { .u-btns { margin-left: 0; } .u-grp > .u-child { margin-left: 18px; } .u-grp > .u-child::before { left: -14px; width: 10px; } }
 .u-uhead h2 { margin: 0; font-size: 1.1rem; }
 .u-chev { border: 0; background: none; padding: 4px; min-width: 32px; min-height: 32px; cursor: pointer; color: var(--ink-2); display: inline-grid; place-items: center; transition: transform .15s; }
 .u-closed .u-chev { transform: rotate(-90deg); }
