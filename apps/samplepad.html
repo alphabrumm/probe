@@ -324,7 +324,7 @@
     const req = 'r' + uid(); return new Promise(ok => { WAIT[req] = ok; post(Object.assign({ action, req }, data)); setTimeout(() => { if (WAIT[req]) { delete WAIT[req]; ok({ ok: false, timeout: true }); } }, ms); });
   }
   const store = { put: (k, v) => call('store', { cmd: 'put', key: k, value: v }), get: k => call('store', { cmd: 'get', key: k }), del: k => call('store', { cmd: 'del', key: k }), list: p => call('store', { cmd: 'list', key: p }) };
-  const micStart = max => post({ action: 'mic', cmd: 'start', max, level: true });
+  const micStart = max => { try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { } post({ action: 'mic', cmd: 'start', max, level: true }); };
   const micStop = (send = true) => post({ action: 'mic', cmd: send ? 'stop' : 'cancel' });
 
   /* ---------- Stand ---------- */
@@ -482,7 +482,11 @@
   function samplePads(id) { return S.pads.map((p, i) => p.src === 'smp:' + id ? i : -1).filter(i => i >= 0); }
 
   /* ---------- Audio ---------- */
-  let AC = null; const getAC = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (AC.state === 'suspended') AC.resume().catch(() => { }); return AC; };
+  // iPad: Nach einer Mikrofon-Aufnahme bleibt der AudioContext oft „interrupted“ (stumm) – dann neu anlegen
+  let AC = null; const getAC = () => { if (AC && AC.state === 'closed') AC = null; if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); LG = null; }
+    if (AC.state !== 'running') AC.resume().catch(() => { }); return AC; };
+  function freshAC() { stopSeq(true); const old = AC; AC = null; LG = null; try { old?.close(); } catch (e) { } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } return getAC(); }
+  function normalize(x, peak = .9) { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); if (m > 1e-4 && m < peak) { const k = Math.min(40, peak / m); for (let i = 0; i < x.length; i++) x[i] *= k; } return x; } // leise Aufnahmen auf volle Lautstärke
   const toBuf = (f32, ctx = getAC()) => { const b = ctx.createBuffer(1, Math.max(1, f32.length), SR); b.copyToChannel(f32, 0); return b; };
   const LIBC = {}, PBUF = {};
   function srcData(src) { if (src.startsWith('smp:')) return SMP[src.slice(4)] || null; if (!LIBC[src]) LIBC[src] = libSound(src); return LIBC[src]; }
@@ -907,8 +911,8 @@
     REC.iv = setInterval(() => { const cc = $('#cnt'); if (cc) cc.textContent = fmt((Date.now() - REC.t0) / 1000, 0); }, 250); }
   function recEnd() { REC.on = false; clearInterval(REC.iv); }
   async function recData(blob) {
-    recEnd(); let b; try { b = await decode(await blob.arrayBuffer()); } catch (e) { ov(''); return say('Die Aufnahme ließ sich nicht lesen.', 'bad'); }
-    const raw = trimSilence(mono(b)); if (raw.length < .05 * SR) { recDialog(REC.pad); return say('Da war nichts zu hören – versuch es noch einmal etwas lauter.', 'bad'); }
+    recEnd(); freshAC(); let b; try { b = await decode(await blob.arrayBuffer()); } catch (e) { ov(''); return say('Die Aufnahme ließ sich nicht lesen.', 'bad'); }
+    const raw = normalize(trimSilence(normalize(mono(b)))); if (raw.length < .05 * SR) { recDialog(REC.pad); return say('Da war nichts zu hören – versuch es noch einmal etwas lauter.', 'bad'); }
     REC.raw = raw; REC.name = 'Aufnahme ' + (Object.values(S.samples).filter(x => x.from === 'mic').length + 1); newSmpDialog('mic');
   }
   let NPAD = 0;
@@ -1138,8 +1142,8 @@
     if (m.event === 'start') recStarted();
     if (m.event === 'level') { const l = $('#lvl'); if (l) { l.style.width = Math.round(m.level * 100) + '%'; if (m.level > .01) $('#meter').hidden = false; } }
     if (m.event === 'data' && m.blob) recData(m.blob);
-    if (m.event === 'stop') { recEnd(); ov(''); }
-    if (m.event === 'error') { recEnd(); ov(''); say(m.msg || 'Die Aufnahme hat nicht geklappt.', 'bad'); }
+    if (m.event === 'stop') { recEnd(); freshAC(); ov(''); }
+    if (m.event === 'error') { recEnd(); freshAC(); ov(''); say(m.msg || 'Die Aufnahme hat nicht geklappt.', 'bad'); }
   }
   function warnStart() { if (readonly || !Object.keys(S.samples).length) return; ov(`<div class="dlg" role="alertdialog" aria-label="Wichtig"><h2>Projekt sichern nicht vergessen</h2>
     <p>Deine eigenen Samples liegen <b>nur auf diesem Gerät</b>. Sichere am Ende jeder Stunde die <b>Projektdatei</b> (Reiter „Fertig“ → „Projekt sichern …“ → „In Dateien sichern“).</p>

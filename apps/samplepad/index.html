@@ -73,12 +73,13 @@
   async function mic(m) {
     if (m.cmd === 'stop' || m.cmd === 'cancel') { if (R.mr && R.mr.state !== 'inactive') { R.send = m.cmd === 'stop'; R.mr.stop(); } return; }
     if (m.cmd !== 'start' || (R.mr && R.mr.state !== 'inactive')) return;
-    try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { }
+    try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
     catch (e) { return send({ action: 'mic', event: 'error', msg: e.name === 'NotAllowedError' ? 'Das Mikrofon ist nicht erlaubt. Erlaube es in Safari (aA → Website-Einstellungen → Mikrofon) und versuch es noch einmal.' : 'Das Mikrofon lässt sich nicht öffnen.' }); }
     const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '', parts = [], t0 = Date.now();
     R.send = true; R.mr = new MediaRecorder(R.stream, type ? { mimeType: type } : {});
     R.mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
-    R.mr.onstop = () => { clearTimeout(R.tm); clearInterval(R.iv); R.stream.getTracks().forEach(t => t.stop()); try { R.ac?.close(); } catch (e) { } R.ac = null;
+    R.mr.onstop = () => { clearTimeout(R.tm); clearInterval(R.iv); R.stream.getTracks().forEach(t => t.stop()); try { R.ac?.close(); } catch (e) { } R.ac = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } // iPad: Ausgabe wieder über den Lautsprecher
       if (R.send && parts.length) send({ action: 'mic', event: 'data', blob: new Blob(parts, { type: R.mr.mimeType || type || 'audio/mp4' }), ms: Date.now() - t0 }); else send({ action: 'mic', event: 'stop' }); };
     R.mr.start(); R.tm = setTimeout(() => { if (R.mr.state !== 'inactive') R.mr.stop(); }, Math.max(1, Math.min(600, +m.max || 30)) * 1000); send({ action: 'mic', event: 'start' });
     if (m.level) try { const ac = R.ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(1024); an.fftSize = 1024; ac.createMediaStreamSource(R.stream).connect(an);
