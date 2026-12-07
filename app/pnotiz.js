@@ -140,7 +140,7 @@ export async function openNotes(o) {
     if (ev.pointerType === 'pen') { pencil = true; penAt = Date.now(); }
     if (ev.pointerType === 'touch') {
       // Stift schreibt gerade oder eben noch, oder breite Berührung: Handballen – weder Strich noch Geste
-      if (pencil && ((act != null && actPen) || Date.now() - penAt < 700 || ev.width > 60)) return;
+      if (pencil && ((act != null && actPen) || Date.now() - penAt < 700 || ev.width > 110)) return; // Daumen ist breiter als eine Fingerkuppe, aber schmaler als ein Handballen
       T.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (T.size === 2) { if (act != null && drag?.k === 'draw') cancelStroke(); else if (act != null) finish(); gStart(); return; } // zweiter Finger: Geste statt Strich
       if (T.size > 2 || (pencil && tool !== 'hand')) return; // Handballen beim Schreiben mit dem Stift
