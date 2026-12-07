@@ -1,14 +1,15 @@
 // probe – geführte Tour im Demo-Fenster: Overlay mit Sprechblase, Schritt für Schritt durch die Bedienelemente.
-// Start: „Was ist probe?“, danach die gewählten Bereiche (c = Coaching, p = Prüfungen, u = Unterricht). SOL bleibt außen vor.
+// Start: „Was ist probe?“, danach die gewählten Bereiche (c = Coaching, p = Prüfungen, u = Unterricht, s = SOL).
 // Zeigen statt klicken: Die Tour wechselt selbst die Ansicht (hash) und wartet, bis das Element da ist; fehlt es, wird der Schritt übersprungen.
 
 const $ = (s, r = document) => r.querySelector(s);
 const uk7d = () => { const L = [...document.querySelectorAll('#main a[href^="#/uk/"]')]; return L.find(a => /7d/.test(a.textContent) && /Physik/i.test(a.textContent)) || L.find(a => /7d/.test(a.textContent)) || L[0]; };
+const sol7d = () => { const L = [...document.querySelectorAll('#main a.sol-tile, #main .sol-line a')]; return L.find(a => /7d/.test(a.textContent)) || L[0]; };
 const byText = (sel, re) => () => [...document.querySelectorAll(sel)].find(e => re.test(e.textContent));
 
 /** Schritte je Bereich: go = Ansicht, el = Element (Selektor oder Funktion), t = Titel, x = Text */
 function steps(mods) {
-  const S = [{ t: 'Was ist probe?', x: `probe ist eure Plattform für <b>Coaching</b>, <b>digitale Prüfungen</b> und <b>Unterricht mit digitalen Lernpfaden</b> am iPad.
+  const S = [{ t: 'Was ist probe?', x: `probe ist eure Plattform für <b>Coaching</b>, <b>digitale Prüfungen</b>, <b>Unterricht mit digitalen Lernpfaden</b> und <b>Selbstorganisiertes Lernen (SOL)</b> am iPad.
       <br><br>Namen, Antworten und Noten werden in deinem Browser verschlüsselt – der Server sieht sie nie. Schüler brauchen kein Konto: Sie koppeln ihr iPad per <b>QR-Code</b> oder starten über ByCS.
       <br><br>Dies ist ein <b>Demo-Konto</b> mit Beispielen. Alles hier wird nach 4 Stunden gelöscht – probiere ruhig alles aus.` },
     { go: '#/klassen', el: () => $('#topnav a[href="#/klassen"]') || $('a[href="#/klassen"]'), t: 'Kurse – hier fängt alles an', x: 'Unter <b>„Kurse“</b> legst du deine Klassen mit Fach und Namensliste an (z. B. 8a Physik). Prüfungen, Unterricht und Coaching übernehmen von dort die Namen.' }];
@@ -28,6 +29,11 @@ function steps(mods) {
     { el: () => $('#uRun')?.firstElementChild || $('#uRun'), t: 'Live-Dashboard', x: 'Fortschritt, Tipps, Zeit und <b>„Fokus“</b> (wie oft der Lernpfad verlassen wurde) je Schüler:in. Mit dem <b>Auge</b> neben dem Namen schaust du einem Kind live über die Schulter.' },
     { el: '#uTafel', t: 'Schüler koppeln', x: 'Mit dem <b>Tafel-QR-Code</b> koppeln sich die Kinder in der ersten Stunde selbst – du ordnest sie einmal einem Namen zu.' },
     { el: '#playPill', t: 'So sehen es die Schüler', x: 'Hier öffnest du <b>PathFinder Play</b> als Schülerin Anna Alm – mit ihren Kursen und dem laufenden Lernpfad.' });
+  if (mods.includes('s')) S.push(
+    { go: '#/sol', el: () => $('#topnav a[href="#/sol"]'), t: 'SOL – Selbstorganisiertes Lernen', x: 'Im <b>SOL</b> hat jede Klasse einen gemeinsamen <b>Lernplan</b>: Alle Lehrkräfte der Klasse stellen dort ihre Aufträge ein – mit Fälligkeit und geschätzten Minuten. So sieht jede:r, wie viel die Kinder in einer Woche schon zu tun haben.' },
+    { go: '#/sol', el: sol7d, t: 'Lernplan 7d', x: 'In der Demo bist du <b>Klassleitung der 7d</b>. Erfundene Kolleg:innen haben schon Aufträge gestellt – Deutsch, Mathe, Englisch, Religion (nur für ihre Gruppe), Geschichte. Daneben gibt es die Lernpläne 7a, 7b und 8c anderer Klassleitungen.' },
+    { go: () => sol7d()?.getAttribute('href'), el: '#sTask', t: 'SOL-Auftrag stellen', x: '<b>„＋ SOL-Auftrag“</b>: Text, Links, Fälligkeit und Minuten für alle oder einzelne Kinder – auch ein Lernpfad oder eine Challenge, die die Kinder in Play bearbeiten und abgeben.' },
+    { el: () => $('#main .sol-btn')?.closest('section'), t: 'Aufträge und Belastung', x: 'Hier stehen alle Aufträge der Klasse mit dem Stand der Kinder (erledigt, offen, zu spät). Die Kinder sehen sie in <b>PathFinder Play</b> unter „Mein Lernplan“.' });
   S.push({ el: '#who', t: 'Fertig!', x: 'Diese Tour startest du jederzeit wieder über deinen Namen oben rechts → <b>„Tour starten“</b>. Viel Spaß beim Ausprobieren!' });
   return S;
 }

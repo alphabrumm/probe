@@ -100,7 +100,7 @@ function pwRules(p1, p2) { if (p1.length < 10) return 'Das Passwort braucht mind
 /* ---------- Start ---------- */
 async function boot() {
   if (!window.isSecureContext || !crypto?.subtle) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe braucht HTTPS</h2><p>Die Verschlüsselung funktioniert im Browser nur auf sicheren Seiten. Rufe probe mit <b>https://</b> auf${location.protocol === 'http:' ? ` – also <a href="${location.href.replace(/^http:/, 'https:')}">${location.href.replace(/^http:/, 'https:').replace(/[?#].*$/, '')}</a>` : ''}. Falls das nicht geht: beim Hoster für diese (Sub-)Domain ein SSL-Zertifikat einschalten.</p></div></div>`; return; }
-  const dm = location.hash.match(/^#demo=([cpu]{0,3})$/); // aus „Demo & Tour“: neues Fenster mit eigenem Demo-Konto (eigene Sitzung)
+  const dm = location.hash.match(/^#demo=([cpus]{0,4})$/); // aus „Demo & Tour“: neues Fenster mit eigenem Demo-Konto (eigene Sitzung)
   if (dm) { ss('probe.demotab', '1'); history.replaceState(null, '', location.pathname + location.search); document.title = 'probe · Demo'; }
   let st;
   try { st = await api('status'); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe ist nicht erreichbar</h2><p class="err">${esc(e.message)}</p></div></div>`; return; }
@@ -409,7 +409,7 @@ function viewUnlock() {
 /* ---------- Demo-Modus: vorübergehendes Konto, eigene Schlüssel, Beispielprüfungen ---------- */
 const DEMO_KEY = 'probe.demo';
 const demoCreds = () => { try { return JSON.parse(sessionStorage.getItem(DEMO_KEY)); } catch (e) { return null; } };
-/** Demo-Konto (4 Stunden) mit Beispielen nur für die gewählten Bereiche (c Coaching, p Prüfungen, u Unterricht), danach die Tour */
+/** Demo-Konto (4 Stunden) mit Beispielen nur für die gewählten Bereiche (c Coaching, p Prüfungen, u Unterricht, s SOL), danach die Tour */
 async function startDemo(mods = 'cpu') {
   if (typeof mods !== 'string') mods = 'cpu'; ss('probe.demomods', mods);
   try {
@@ -418,11 +418,13 @@ async function startDemo(mods = 'cpu') {
       const r = await api('demo_start', { salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key) });
       S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; S.demoTried = true;
       try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ k: r.user.kuerzel, pw })); } catch (e) { }
-      try { S.user.prefs = (await api('set_prefs', { prefs: { pruefungen: mods.includes('p'), unterricht: mods.includes('u'), coaching: mods.includes('c'), sol: false, notizen: false, umfragen: false, planpad: false, willkommen: true } })).prefs; } catch (e) { }
+      try { S.user.prefs = (await api('set_prefs', { prefs: { pruefungen: mods.includes('p'), unterricht: mods.includes('u'), coaching: mods.includes('c'), sol: mods.includes('s'), notizen: false, umfragen: false, planpad: false, willkommen: true } })).prefs; } catch (e) { }
       if (mods.includes('p')) try { await (await import('./demo.js')).seedDemos({ api, K, S }); S.user.demo = true; } catch (e) { }
+      // SOL vor Unterricht: der Unterricht hängt seine Challenge als SOL-Auftrag an den Lernplan 7d (wenn es ihn gibt)
+      if (mods.includes('s')) try { await (await import('./sol.js')).seedSolDemo(helpers()); } catch (e) { console.warn('SOL-Demo:', e); } // Lernpläne 7d (du bist Klassleitung), 7a, 7b, 8c
       if (mods.includes('u')) try { await (await import('./playdemo.js')).seed(helpers()); } catch (e) { }
     });
-    location.hash = mods.includes('p') ? '#/' : mods.includes('u') ? '#/unterricht' : '#/coaching'; drawWho(); route();
+    location.hash = mods.includes('p') ? '#/' : mods.includes('u') ? '#/unterricht' : mods.includes('s') ? '#/sol' : '#/coaching'; drawWho(); route();
     setTimeout(() => import('./tour.js').then(M => M.startTour(mods)), 700);
   } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
 }
@@ -435,6 +437,7 @@ function tourAsk(force = false) {
     <label class="ck tour-ck"><input type="checkbox" data-m="c" checked> Coaching</label>
     <label class="ck tour-ck"><input type="checkbox" data-m="p"> Digitale Prüfungen</label>
     <label class="ck tour-ck"><input type="checkbox" data-m="u"> Unterricht mit digitalen Lernpfaden</label>
+    <label class="ck tour-ck"><input type="checkbox" data-m="s"> Selbstorganisiertes Lernen (SOL)</label>
     <p class="help">Die Demo ist ein eigenes Konto mit Beispielen – nach 4 Stunden wird alles gelöscht. Du findest diese Auswahl jederzeit wieder über deinen Namen oben rechts → „Demo &amp; Tour“.</p>
     <div class="btns"><button class="btn pri" id="tgo">Demo starten</button><button class="btn ghost" id="tno">Jetzt nicht</button></div>`);
   $('#tno', d.el).onclick = () => { seen(); d.close(); };
