@@ -299,6 +299,7 @@ export async function openNotes(o) {
   ['selectstart', 'contextmenu', 'dragstart'].forEach(t => w.addEventListener(t, e => e.preventDefault()));
   const fileIn = w.querySelector('input[type=file]');
   fileIn.onchange = async () => {
+    setTimeout(() => document.documentElement.removeAttribute('data-pf-camera'), 1500);
     const f = fileIn.files?.[0]; fileIn.value = ''; if (!f) return;
     try { const im = await shrink(f), id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); N.imgs[id] = im.src;
       const iw = Math.min(PW * 0.8, Math.max(PW * 0.4, im.w)), ih = iw * im.h / im.w, it = { t: 'i', id, w: r1(iw), h: r1(ih), x: r1((PW - iw) / 2), y: r1(Math.max(40, Math.min(PH - ih - 40, PH * 0.15))) };
@@ -318,7 +319,7 @@ export async function openNotes(o) {
     const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'x') return close();
     if (a === 'view') { V = { s: 1, r: 0, tx: 0, ty: 0 }; applyV(); backing(); return; }
-    if (a === 'img') { fileIn.click(); return; }
+    if (a === 'img') { document.documentElement.setAttribute('data-pf-camera', String(Date.now())); fileIn.click(); return; } // Foto-/Kamera-Auswahl ist kein Fokus-Verlust
     if (a === 'undo') { const u = undo.pop(); if (u) { pi = u.pi; page().it = JSON.parse(u.it); sel = null; redraw(); ui(); save(); } return; }
     if (a === 'delimg' && sel) { snap(); const id = sel.id; page().it = page().it.filter(it => it !== sel); if (!N.pages.some(p => p.it.some(it => it.id === id))) delete N.imgs[id]; sel = null; redraw(); ui(); save(); return; }
     if (a === 'bg') { const i = BGS.findIndex(b => b[0] === page().bg); page().bg = BGS[(i + 1) % BGS.length][0]; redraw(); ui(); save(); return; }

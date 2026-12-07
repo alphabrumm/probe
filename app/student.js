@@ -265,7 +265,12 @@ function fullscreenScroll() {
 // Fokusverlust: Verlässt der Schüler den Browser, sieht es die Lehrkraft
 // Kamera für eine handschriftliche Aufgabe (PathFinder setzt data-pf-camera beim Öffnen): kein Fokuswechsel
 const camOpen = () => { const t = +document.documentElement.getAttribute('data-pf-camera') || 0; return t && Date.now() - t < 5 * 60e3; };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && st.token && !st.done && !camOpen()) { st.fokus = (st.fokus || 0) + 1; keep(); dirty = true; send(false); }
+// auch andere Fenster (Split View, Slide Over, Stage Manager): Eingabefokus weg und nach 350 ms weder Prüfung noch eingebettete App fokussiert – je Abwesenheit einmal
+let away = false;
+const fokusLost = () => { if (away) return; away = true; if (st.token && !st.done && !camOpen()) { st.fokus = (st.fokus || 0) + 1; keep(); dirty = true; send(false); } };
+addEventListener('blur', () => setTimeout(() => { if (document.visibilityState === 'visible' && !document.hasFocus()) fokusLost(); }, 350));
+addEventListener('focus', () => { away = false; }); addEventListener('pointerdown', () => { if (document.hasFocus()) away = false; }, true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fokusLost(); else if (document.hasFocus()) away = false;
   if (document.visibilityState === 'visible' && camOpen()) setTimeout(() => document.documentElement.removeAttribute('data-pf-camera'), 1500); });
 addEventListener('online', () => { if (st.token && !st.done) send(!!st.pendingFinal); });
 
