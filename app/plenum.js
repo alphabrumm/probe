@@ -13,12 +13,12 @@ const ENV = { palettes: [], plugins: [], figures: {} };
 const MINS = [20, 30, 45, 60, 90];
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').trim(); };
 let APP_HTML = null;
-const appHtml = async () => APP_HTML || (APP_HTML = await fetch('apps/textefolien.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Die App „Texte & Folien“ lässt sich nicht laden.'); return r.text(); }));
+export const appHtml = async () => APP_HTML || (APP_HTML = await fetch('apps/textefolien.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Die App „Texte & Folien“ lässt sich nicht laden.'); return r.text(); }));
 
 /* Schriften der PathFinder-Themes für die Tafel (die App lädt nichts nach – sie bekommt sie als data:-Adressen) */
 let FONTS = null;
 const FONT_FILES = { pixel: 'PixelifySans.ttf', hand: 'Caveat.ttf', body: 'AtkinsonHyperlegible-Regular.ttf' };
-async function tafelFonts() {
+export async function tafelFonts() {
   if (FONTS) return FONTS; const F = {};
   await Promise.all(Object.entries(FONT_FILES).map(async ([k, f]) => { try { const b = new Uint8Array(await (await fetch('vendor/pathfinder/fonts/' + f)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); F[k] = 'data:font/ttf;base64,' + btoa(s); } catch (e) { } }));
   return (FONTS = F);
@@ -90,16 +90,33 @@ export async function applyKiExtras(H, lpId, x, saveLp) {
 
 /* ---------- Präsentation öffnen: bearbeiten oder gleich präsentieren ----------
    present: gleich im Vollbild zeigen; onRelease: auf der letzten Folie „Lernpfad freigeben“ (startet die Einheit) */
-export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach = '', onRelease = null, releaseLabel = 'Lernpfad freigeben', onClose = null } = {}) {
+/** Tafel als Vorlage für „Texte & Folien“ (Fahrplan auf den Schülergeräten) */
+export function tafelVorlage(tf) {
+  const L = a => (a || []).map(x => '- ' + String(x).replace(/\n/g, ' ')).join('\n');
+  return `art: tafel\ntitel: ${String(tf.titel || '').replace(/\n/g, ' ')}\n---\n## Wo sind wir stehen geblieben?\n${L(tf.war)}\n## Das erwartet dich heute\n${L(tf.heute)}\n## Ablauf\n${(tf.ablauf || []).map(a => `- ${+a.m || 5} | ${String(a.t || '').replace(/\n/g, ' ')}`).join('\n')}\n${tf.ch ? `## Schneller fertig?\n- ${tf.ch}\n` : ''}`;
+}
+/** Fahrplan in Play: die Tafel still (alles sichtbar, Uhrzeiten ab t0) in box zeigen; B = { tf, t0, kurs, fach, design } */
+export async function mountBoard(box, B) {
+  const html = await appHtml(), fonts = await tafelFonts();
+  const A = mountApp(box, { html, state: null, maxState: 8e6, onState: () => { }, onEvent: () => { },
+    onReady: () => setTimeout(() => A.task({ id: 'fahrplan', title: plain(B.tf?.titel) || 'Fahrplan', vorlage: tafelVorlage(B.tf || {}), praesentieren: true, tafel: { kurs: B.kurs || '', fach: B.fach || '', design: B.design || 'album', fonts, t0: +B.t0 || 0, still: true } }), 0) }); // erst nach „load“ an die App
+  return A;
+}
+/** Inhalt der Tafel aus dem Stand von „Texte & Folien“ (Titel, Stichpunkte, Ablauf, Challenge, Design) */
+export function tafelOf(st) { const id = st?.aufg?.plenum, d = id && st?.docs?.[id], s = d?.sl?.find(x => x.lay === 'tafel'); return s?.tf ? JSON.parse(JSON.stringify(s.tf)) : null; }
+export const round5 = t => Math.round(t / 300000) * 300000;
+/* t0: Startzeit des Ablaufs (auf 5 Minuten gerundet); onBoard(tf, design): Tafel geöffnet oder geändert – für den Fahrplan auf den Schülergeräten */
+export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach = '', t0 = 0, onBoard = null, onRelease = null, releaseLabel = 'Lernpfad freigeben', onClose = null } = {}) {
   const { esc, toast } = H;
   const w = document.createElement('div'); w.className = 'plenum-w' + (present ? ' pl-pres' : '');
-  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Plenumstafel · ${esc(plain(doc?.title) || '')}</b><span class="help">Tafel für den Einstieg – nur für dich, die Schüler bekommen sie nicht.</span><span class="sp"></span>
+  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Fahrplan · ${esc(plain(doc?.title) || '')}</b><span class="help">${onBoard ? 'Tafel für den Einstieg – die Kinder sehen sie jetzt auch in Play (Statusleiste oben links).' : 'Tafel für den Einstieg – die Kinder sehen sie, sobald du sie in der laufenden Einheit öffnest.'}</span><span class="sp"></span>
       <button class="btn sm" data-pl="full" title="Vollbild (z. B. am Beamer)">${ic('full')} Vollbild</button><button class="btn sm pri" data-pl="show">${ic('play')} Tafel zeigen</button><button class="btn sm" data-pl="x">Schließen</button></div>
     <div class="pl-app"><p class="help" style="padding:20px">„Texte & Folien“ wird geladen …</p></div>
     ${onRelease ? `<button class="btn pri pl-rel" data-pl="rel" hidden>${ic('play')} ${esc(releaseLabel)}</button>` : ''}`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   if (present) { try { (w.requestFullscreen || w.webkitRequestFullscreen)?.call(w)?.catch?.(() => { }); } catch (e) { } } // nur direkt nach dem Tippen erlaubt
-  let A = null, t = null, saving = Promise.resolve(), dirty = false, released = false;
+  let A = null, t = null, saving = Promise.resolve(), dirty = false, released = false, bT = null, bLast = '';
+  const board = async () => { if (!onBoard || !P) return; const tf = tafelOf(P.state); if (!tf) return; const ds = tf.design || await tafelDesign(doc), k = JSON.stringify([tf, ds]); if (k === bLast) return; bLast = k; onBoard(tf, ds); };
   const flush = () => { clearTimeout(t); if (!dirty) return saving; dirty = false; const snap = JSON.parse(JSON.stringify(P)); saving = saving.then(() => savePlenum(H, lpId, snap)).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   const close = async () => {
     try { if (A) await A.flush?.(); } catch (e) { }
@@ -108,19 +125,19 @@ export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach =
   };
   addEventListener('hashchange', close);
   const task = async show => ({ id: 'plenum', title: plain(doc?.title) || 'Plenum', vorlage: P.vorlage || '', animiert: true, praesentieren: !!show, bilder: [...(P.bilder || []), ...(await bilderOf(doc))],
-    tafel: { kurs, fach: fach || doc?.meta?.fach || '', design: await tafelDesign(doc), fonts: await tafelFonts() } });
+    tafel: { kurs, fach: fach || doc?.meta?.fach || '', design: await tafelDesign(doc), fonts: await tafelFonts(), ...(t0 ? { t0 } : {}) } });
   const start = async () => {
-    $('.pl-bar b', w).innerHTML = `${ic('board')} Plenumstafel · ${esc(plain(doc?.title) || '')}`;
+    $('.pl-bar b', w).innerHTML = `${ic('board')} Fahrplan · ${esc(plain(doc?.title) || '')}`;
     let html; try { html = await appHtml(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); return close(); }
     const box = $('.pl-app', w); box.innerHTML = '';
     A = mountApp(box, { html, state: P.state || null, maxState: 8e6,
-      onState: st => { P.state = st; if (P.bilder) delete P.bilder; dirty = true; clearTimeout(t); t = setTimeout(flush, 1200); },
+      onState: st => { P.state = st; if (P.bilder) delete P.bilder; dirty = true; clearTimeout(t); t = setTimeout(flush, 1200); clearTimeout(bT); bT = setTimeout(board, 800); },
       onEvent: n => {
         if (n === 'letzte-folie' && onRelease && !released) { const b = $('[data-pl="rel"]', w); if (b) b.hidden = false; }
         if (n === 'praesentation-zu') { if (present) close(); else w.classList.remove('pl-pres'); }
       },
       onError: m => toast('⚠ Texte & Folien: ' + esc(m), 6000),
-      onReady: async () => A.task(await task(present)) });
+      onReady: async () => { A.task(await task(present)); board(); } });
   };
   if (P) start();
   w.addEventListener('click', async ev => {
@@ -178,7 +195,7 @@ export async function tileMenu(H, x, { onChange } = {}) {
   if (!R.P && ch) { const P = { v: 1, vorlage: draftVorlage(doc), state: null, min: 30 }; await savePlenum(H, x.id, P); onChange?.(); return openPlenum(H, x.id, { P, doc }); }
   let L = []; try { L = (await api('lp_list')).items.filter(y => y.form === 'challenge' && !y.meta?.ki && !y.meta?.leer && y.id !== x.id); } catch (e) { }
   const chT = L.find(y => y.id === R.ch);
-  const d = dialog(`${ic('board')} Plenumstafel · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde – nur für dich. Im Kurs öffnest du sie an der laufenden Einheit mit „Fahrplan“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus.</p>
+  const d = dialog(`${ic('board')} Fahrplan · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde. Im Kurs öffnest du sie an der laufenden Einheit mit „Fahrplan“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus. Ab diesem Moment sehen die Kinder sie auch in Play (Statusleiste oben links) und bekommen sie am Ende als erste Seite ihrer Mappe.</p>
       <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-m="show">${ic('play')} Vorschau</button><button class="btn" data-m="edit">${ic('edit')} Bearbeiten</button>${ch ? '' : `<button class="btn" data-m="ki">${ic('refresh')} Neu mit KI …</button>`}</div>
       ${ch ? '' : `<label class="f">Challenge für Schnellere<select id="mC"><option value="">– keine –</option>${L.map(y => `<option value="${y.id}"${y.id === R.ch ? ' selected' : ''}>${esc(plain(y.title) || 'ohne Titel')}</option>`).join('')}</select><span class="help">Sie erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label>`}
       <div class="btns"><button class="btn ghost danger" data-m="del">Tafel entfernen</button><span class="sp"></span><button class="btn" data-close>Schließen</button></div>`

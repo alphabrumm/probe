@@ -103,13 +103,14 @@ async function demoClean() {
 /* ---------- Speicher im Gerät (IndexedDB) ---------- */
 // k = Kopplungen (je Klasse) · u = eigener Stand in Einheiten, Schlüssel „Klasse:Einheit“ · p = private Kopien und eigene App-Projekte
 const DB = () => new Promise((res, rej) => {
-  const q = indexedDB.open(DBN, 4);
-  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
+  const q = indexedDB.open(DBN, 5);
+  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id'], ['n', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
   q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
 });
 async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => { db.close(); res(q?.result); }; t.onerror = () => { db.close(); rej(t.error); }; }); } // schließen: sonst blockiert ein offenes Handle das Löschen der Demo-Datenbank
 const allK = () => store('readonly', s => s.getAll()), putK = k => store('readwrite', s => s.put(k)), delK = c => store('readwrite', s => s.delete(c));
 const getU = id => store('readonly', s => s.get(id), 'u'), putU = x => store('readwrite', s => s.put(x), 'u');
+const getN = id => store('readonly', s => s.get(id), 'n'), putN = x => store('readwrite', s => s.put(x), 'n'); // n = Notizblätter (nur auf diesem iPad)
 const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('readwrite', s => s.put(x), 's'), delS = id => store('readwrite', s => s.delete(id), 's'); // s = Einstellungen (Style Me)
 /* ByCS-Start (lti.php → play.html#lti=…): Sitzung merken; beim Einlösen eines QR-Codes mitschicken, damit probe das Kind wiedererkennt */
 async function ltiFromHash() { const m = location.hash.match(/^#lti=([A-Za-z0-9_-]{30,60})$/); if (!m) return false; history.replaceState(null, '', location.pathname); if (!DEMO) await putS({ id: 'lti', t: m[1], at: Date.now() }).catch(() => { }); return true; }
@@ -465,7 +466,7 @@ function drawClass(k, msg = '') {
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
     ${LEGEND}`;
 }
-const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st">🔴</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>`;
+const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st">🔴</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
 /** neueste Anfrage zu einem Projekt und was sie bedeutet */
 function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id && s.status !== 'ersetzt').sort((a, b) => b.id - a.id)[0] || null; }
 function projRow(k, I, p) {
@@ -486,8 +487,9 @@ async function pollAll() {
       const have = [...DOCS.keys()].filter(x => x.startsWith(k.c + ':')).map(x => +x.split(':')[1]);
       const haveApps = [...APPD.entries()].filter(([x]) => x.startsWith(k.c + ':')).map(([, a]) => `${a.id}:${a.v}`);
       const have_v = Object.fromEntries(have.map(id => [id, DOCS.get(`${k.c}:${id}`)?.v || 0])); // korrigiert die Lehrkraft eine Einheit, kommt die neue Fassung
-      const r = await api('ut_poll', { token: k.token, have, have_v, have_apps: haveApps });
-      for (const u of [...r.units, ...(r.ended || [])]) if (u.doc_enc) DOCS.set(`${k.c}:${u.id}`, { enc: u.doc_enc, v: u.doc_v || 0 });
+      const have_b = Object.fromEntries([...BOARD.entries()].filter(([x]) => x.startsWith(k.c + ':')).map(([x, b]) => [x.split(':')[1], b.v]));
+      const r = await api('ut_poll', { token: k.token, have, have_v, have_b, have_apps: haveApps });
+      for (const u of [...r.units, ...(r.ended || [])]) { if (u.doc_enc) DOCS.set(`${k.c}:${u.id}`, { enc: u.doc_enc, v: u.doc_v || 0 }); if (u.board_enc) BOARD.set(`${k.c}:${u.id}`, { v: u.board_v, enc: u.board_enc }); }
       // freigegebene Apps (mit dem Klassenschlüssel verschlüsselt); bei laufender Prüfung liefert der Server keine
       const ids = new Set((r.capps || []).map(a => a.id));
       for (const key of [...APPD.keys()]) if (key.startsWith(k.c + ':') && !ids.has(key.split(':')[1])) APPD.delete(key);
@@ -519,6 +521,7 @@ home.onclick = async ev => {
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
+  const mp = ev.target.closest('[data-mappe]'); if (mp) { const [c, id] = mp.dataset.mappe.split(':'); mappeDialog(+c, +id, false); return; }
   const t = ev.target.closest('[data-class],[data-home],[data-open],[data-forget],[data-p],[data-psend],[data-pdel],[data-newp],[data-scan]'); if (!t) return;
   const D = t.dataset;
   if (D.scan != null) { scan(); return; }
@@ -567,7 +570,7 @@ function bar(title, mode, extra = '') {
   clearInterval(homeT); home.hidden = true; $('#app').hidden = false; $('#sbar').hidden = false;
   $('#sbT').textContent = title; $('#sbSt').textContent = { live: '🟢', ro: '🔴 nur ansehen', copy: '🟡 private Kopie', own: '' }[mode] || '';
   $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[mode] || '';
-  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live';
+  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; toolsUpd();
   history.pushState({ u: 1 }, '', here());
 }
 $('#sbX').onclick = ev => { const b = ev.target.closest('[data-x]'); if (b) X[b.dataset.x]?.(); };
@@ -605,8 +608,10 @@ function liveCheck(o) {
     if (document.visibilityState !== 'visible' || !cur) return;
     try {
       const key = `${o.k.c}:${o.u.id}`, D = DOCS.get(key);
-      const r = await api('ut_poll', { token: o.k.token, have: [o.u.id], have_v: { [o.u.id]: D?.v || 0 } }), uu = r.units.find(x => x.id === o.u.id);
-      if (!uu) { setWatch(false); ended(); return; }
+      const have_b = Object.fromEntries([...BOARD.entries()].filter(([x]) => x.startsWith(o.k.c + ':')).map(([x, b]) => [x.split(':')[1], b.v]));
+      const r = await api('ut_poll', { token: o.k.token, have: [o.u.id], have_v: { [o.u.id]: D?.v || 0 }, have_b }), uu = r.units.find(x => x.id === o.u.id);
+      let nb = false; for (const x of r.units) if (x.board_enc) { BOARD.set(`${o.k.c}:${x.id}`, { v: x.board_v, enc: x.board_enc }); nb = true; } if (nb) toolsUpd(true);
+      if (!uu) { setWatch(false); ended(null, true); return; }
       if (uu.doc_enc && (o.u.form === 'lernpfad' || o.u.form === 'challenge')) try { // die Lehrkraft hat den Lernpfad für die Klasse korrigiert – Stand bleibt
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
         PF?.replaceDoc?.(nd); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
@@ -657,6 +662,7 @@ $('#sbC').onclick = () => {
 };
 async function openLp(o) {
   const { u, doc, mode } = o, data = mode === 'copy' ? o.p.data || {} : o.data, d = mode === 'copy' ? { ...doc, id: doc.id + '~' + o.p.id } : doc;
+  TOOLS = u && o.k && mode !== 'copy' ? { k: o.k, u, title: u.title || plainT(doc.title) || 'Lernpfad' } : null;
   bar(mode === 'copy' ? o.p.title : u.title || 'Lernpfad', mode, actions(o)); $('#sbSub').hidden = mode !== 'live' || !!u.submitted;
   demoNote('pathfinder.fortschritt.' + d.id);
   const D = { ...(clone(data) || {}) }, push = () => sink(o)(clone(D)); // D.apps: Stand der Apps, die App-Aufgaben neben dem Lernpfad öffnen
@@ -692,6 +698,7 @@ function sideApps(PP, d, D, push, mode) {
 /** Lernpfad + App: App links (bzw. rechts, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
   const { u, mode } = o, PP = await import('../vendor/pathfinder/core/pfpapp.js'), html = (o.u?.form || o.p?.form) === 'html';
+  TOOLS = u && o.k && mode !== 'copy' ? { k: o.k, u, title: u.title || 'App' } : null;
   const data = clone(mode === 'copy' ? o.p.data || {} : o.data) || {};
   // fremde HTML-Seite: läuft wie eine App ohne Lernpfad; ohne eigene probe-Anbindung mit Brücke (fremdrt.js, Stand aus localStorage eingebacken)
   const doc = html ? (await import('./fremdrt.js')).asAppDoc(o.doc, data.app?.state) : o.doc, m = doc.app?.m || {};
@@ -923,14 +930,15 @@ async function send(submit) {
     await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(last && (last.prog || last.app) ? { mine_enc: await mineEnc(cur.k, last) } : {}), submit: sub ? 1 : 0 });
     if (gen === g) dirty = false; label('✓ gespeichert');
     if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
-  } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
+  } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(null, true); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
   finally { sending = false; if (cur && ((subWanted && !sub) || (dirty && gen !== g))) { clearTimeout(sendT); sendT = setTimeout(() => send(false), subWanted ? 0 : 1500); } } // Abgabe kam während dieser Speicherung: gleich hinterher
 }
 /** alles gelöst, aber noch nicht abgegeben: Knopf „Abgeben“ in der Statusleiste hervorheben */
 function subHint(sum) { const b = $('#sbSub'); if (!b || b.hidden) return; b.classList.toggle('pulse', !cur?.u?.submitted && sum.total > 0 && sum.solved >= sum.total); }
 /** Abgeben (Statusleiste oder Knopf am Ziel des Lernpfads) */
 function askSubmit() { if (!cur || cur.u.submitted) return; if (confirm('Bearbeitung jetzt abgeben?\n\nDeine Lehrkraft sieht dann, dass du fertig bist. Weiterarbeiten kannst du trotzdem.')) { dirty = true; send(true); } }
-function ended(msg) {
+function ended(msg, mappe = false) {
+  if (mappe && cur && TOOLS && !TOOLS.mappe) { TOOLS.mappe = true; const t = TOOLS; setTimeout(() => mappeAuto(t.k.c, t.u.id), 300); } // Mappe gleich anbieten
   const e = $('#uEnd'); e.hidden = false; e.textContent = msg || 'Deine Lehrkraft hat diese Einheit beendet. Dein letzter Stand ist gespeichert – über die Übersicht kannst du ihn ansehen oder als private Kopie weiterbearbeiten.';
   $('#sbSub').hidden = true; $('#sbSt').textContent = '🔴 beendet'; cur = null;
 }
@@ -944,6 +952,79 @@ addEventListener('visibilitychange', async () => {
   const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
   try { const dev = await devId(); fetch('api.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) }) }).catch(() => { }); } catch (e) { }
 });
+
+/* ---------- Fahrplan, Notizen und Mappe (Statusleiste oben links) ----------
+   Fahrplan: öffnet die Lehrkraft ihn in der laufenden Einheit, kommt er (Klassenschlüssel) mit dem Abgleich; Uhrzeiten ab diesem Moment.
+   Notizen: nur auf diesem iPad (Speicher „n“), je Lerneinheit ein Notizblatt – eine Challenge für Schnellere schreibt ins Blatt ihres Lernpfads.
+   Mappe: am Ende der Lerneinheit ein PDF aus Fahrplan, Notizen, Rechenwegen und Nachweisen (Lernpfad und Challenge) – entsteht nur hier. */
+const BOARD = new Map(); // „Klasse:Einheit“ → { v, enc, b }
+let TOOLS = null; // { k, u, title } der geöffneten Einheit
+const plainT = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').trim(); };
+const notesKey = (c, u) => `${c}:${u.after || u.id}`;
+async function boardOf(k, u) {
+  for (const id of [u.id, u.after].filter(Boolean)) { const B = BOARD.get(`${k.c}:${id}`); if (!B) continue;
+    if (!B.b) try { B.b = await K.openExamDoc(k.k, B.enc); } catch (er) { continue; } if (B.b?.tf) return B.b; }
+  return null;
+}
+async function toolsUpd(fresh = false) {
+  const f = $('#sbF'), n = $('#sbN'); if (!f || !n) return;
+  n.hidden = !TOOLS; f.hidden = true; if (!TOOLS) return;
+  const B = await boardOf(TOOLS.k, TOOLS.u); f.hidden = !B;
+  if (B && fresh) { f.classList.remove('blink'); void f.offsetWidth; f.classList.add('blink'); setTimeout(() => f.classList.remove('blink'), 6000); }
+}
+async function showBoard() {
+  if (!TOOLS) return; const B = await boardOf(TOOLS.k, TOOLS.u); if (!B) return;
+  const w = document.createElement('div'); w.className = 'u-board'; w.innerHTML = `<div class="u-boardin"></div><button class="u-boardx" title="Fahrplan schließen">${ic('x')} Schließen</button>`;
+  document.body.appendChild(w); let A = null;
+  const close = () => { try { A?.destroy?.(); } catch (e) { } w.remove(); removeEventListener('keydown', key); };
+  const key = ev => { if (ev.key === 'Escape') close(); }; addEventListener('keydown', key);
+  w.querySelector('.u-boardx').onclick = close;
+  try { A = await (await import('./plenum.js')).mountBoard(w.querySelector('.u-boardin'), B); } catch (er) { close(); alert('Der Fahrplan lässt sich gerade nicht zeigen.'); }
+}
+async function showNotes() {
+  if (!TOOLS) return; const key = notesKey(TOOLS.k.c, TOOLS.u);
+  (await import('./pnotiz.js')).openNotes({ key, title: TOOLS.title, load: () => getN(key), save: N => putN({ ...N, id: key }) });
+}
+$('#sbF').onclick = showBoard; $('#sbN').onclick = showNotes;
+/** Rechenwege und Nachweis einer Einheit (unsichtbare Seite mappe.html mit dem eigenen Stand) */
+async function teileOf(doc, progress, name, fach) {
+  const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:700px;border:0;visibility:hidden'; f.src = 'mappe.html';
+  const ready = new Promise((ok, no) => { const t = setTimeout(() => { removeEventListener('message', h); no(new Error('Zeitüberschreitung')); }, 20000);
+    const h = ev => { if (ev.source === f.contentWindow && ev.data?.probeMappe === 'ready') { clearTimeout(t); removeEventListener('message', h); ok(); } }; addEventListener('message', h); });
+  document.body.appendChild(f);
+  try { await ready; return await f.contentWindow.mappeTeile({ doc, progress, name, fach }); } catch (er) { console.error(er); return {}; } finally { f.remove(); }
+}
+async function makeMappe(c, uid) {
+  const k = KL.find(x => x.c === c), I = INFO.get(c); if (!k || !I) throw new Error('Die Klasse ist auf diesem iPad nicht gekoppelt.');
+  const all = [...(I.units || []), ...(I.ended || [])], u0 = all.find(x => x.id === uid); if (!u0) throw new Error('Die Einheit gibt es nicht mehr.');
+  const root = (u0.after && all.find(x => x.id === u0.after)) || u0, list = [root, ...all.filter(x => x.after === root.id && x.id !== root.id)];
+  const name = `${k.v || ''} ${k.n || ''}`.trim(), parts = [];
+  for (const u of list) {
+    if (u.form !== 'lernpfad' && u.form !== 'challenge') continue;
+    const x = await unitCtx(c, u.id); if (!x) continue; const U = await getU(`${c}:${u.id}`).catch(() => null);
+    const T = await teileOf(x.doc, U?.prog || {}, name, I.class?.fach || ''); if (T.rw) parts.push(T.rw); if (T.cert) parts.push(T.cert);
+  }
+  const M = await import('./mappe.js'), notes = await getN(notesKey(c, root)).catch(() => null), board = await boardOf(k, root);
+  const pdf = await M.buildMappe({ title: root.title || 'Lerneinheit', board, notes, parts });
+  return pdf ? { pdf, file: `Mappe-${(root.title || 'Lerneinheit').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50)}-${new Date().toISOString().slice(0, 10)}.pdf` } : null;
+}
+/** Mappe erstellen und anbieten (auto: gleich nach dem Ende der Einheit) */
+async function mappeDialog(c, uid, auto) {
+  const box = document.createElement('div'); box.className = 'u-endbox'; box.setAttribute('role', 'dialog');
+  box.innerHTML = `<div class="u-endin"><h2>${ic('file')} Deine Mappe</h2><p>${auto ? 'Die Lerneinheit ist zu Ende. ' : ''}Fahrplan, deine Notizen, deine Rechenwege und dein Nachweis werden zu einem PDF zusammengestellt …</p><div class="u-endbtns"><button data-e="x">Schließen</button></div></div>`;
+  document.body.appendChild(box); box.onclick = ev => { if (ev.target.closest('[data-e="x"]')) box.remove(); };
+  let R; try { R = await makeMappe(c, uid); } catch (er) { box.querySelector('p').textContent = '⚠ ' + er.message; return; }
+  if (!box.isConnected) return;
+  if (!R) { box.querySelector('p').textContent = 'Für diese Lerneinheit gibt es noch nichts für die Mappe (kein Fahrplan, keine Notizen, keine Rechenwege, kein Nachweis).'; return; }
+  const blob = new Blob([R.pdf], { type: 'application/pdf' }), file = new File([blob], R.file, { type: 'application/pdf' }), canShare = !!navigator.canShare?.({ files: [file] });
+  box.querySelector('.u-endin').innerHTML = `<h2>${ic('file')} Deine Mappe ist fertig</h2><p>${auto ? 'Die Lerneinheit ist zu Ende. ' : ''}Sichere das PDF in „Dateien“ und übernimm Fahrplan und Notizen in dein Schulheft.</p>
+    <div class="u-endbtns">${canShare ? `<button data-e="share">${ic('share')} Teilen / In Dateien sichern</button>` : ''}<button data-e="open">${ic('download')} PDF öffnen</button><button data-e="x">Schließen</button></div>`;
+  box.onclick = async ev => { const e = ev.target.closest('[data-e]')?.dataset.e; if (!e) return;
+    if (e === 'x') { box.remove(); return; }
+    if (e === 'share') { try { await navigator.share({ files: [file], title: R.file }); } catch (er) { } return; }
+    if (e === 'open') { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = R.file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); } };
+}
+function mappeAuto(c, uid) { const I = INFO.get(c), u = [...(I?.units || []), ...(I?.ended || [])].find(x => x.id === uid); if (!u || u.form === 'jpad' || u.form === 'html' || u.form === 'app') return; mappeDialog(c, uid, true); }
 
 /* ---------- Start ---------- */
 (async () => {

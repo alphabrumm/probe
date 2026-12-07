@@ -1278,7 +1278,10 @@ async function classKey(H, P) {
 /** laufende Einheit: Plenumstafel ihres Lernpfads zeigen (Uhrzeiten ab jetzt, auf 5 Minuten gerundet) */
 async function unitPlenum(H, P, uid) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
-  const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true, kurs: P.c.name || '', fach: P.c.fach || '' });
+  const t0 = PL.round5(Date.now()), kurs = P.c.name || '', fach = P.c.fach || '';
+  // Fahrplan auch auf den Schülergeräten (Statusleiste in Play): Uhrzeiten ab jetzt, mit dem Klassenschlüssel verschlüsselt
+  const onBoard = async (tf, design) => { try { await H.api('ut_unit', { unit: u.id, op: 'board', board_enc: await H.K.sealExamDoc(await ukeyOf(H, P, u), { tf, t0, kurs, fach, design }) }); } catch (er) { toast('⚠ Fahrplan für die Kinder: ' + esc(er.message), 5000); } };
+  const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true, kurs, fach, t0, onBoard });
   try {
     const d = await unitDoc(H, P, u); if (!d?.srcLp) throw new Error('Zu dieser Einheit ist kein Lernpfad unter „Lernpakete“ bekannt.');
     const R = await PL.loadPlenum(H, d.srcLp); if (!R.P) throw new Error('Zu diesem Lernpfad gibt es noch keine Plenumstafel (Unterricht › Lernpakete › Fahrplan).');

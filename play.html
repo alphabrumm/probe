@@ -64,6 +64,13 @@
   .pfapp-bar .u-jb { display: inline-flex; gap: 6px; }
   .u-ended { background: transparent !important; } .u-ended .help { font-size: 12px; color: #667; }
   .u-old summary { cursor: pointer; color: #556; font-size: 14px; margin-top: 12px; }
+  .sbar .sb-f.blink { background: #f59e0b; border-color: #f59e0b; color: #fff; animation: cmp 1.1s ease-in-out 4; }
+  .u-board { position: fixed; inset: 0; z-index: 1150; background: #1c1c24; }
+  .u-boardin { position: absolute; inset: 0; } .u-boardin iframe { width: 100%; height: 100%; }
+  .u-boardx { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: max(12px, env(safe-area-inset-right)); z-index: 2; font: 600 15px system-ui, sans-serif; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #fffe; color: #18203a; box-shadow: 0 2px 10px #0006; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .u-boardx svg { width: 18px; height: 18px; }
+  .u-mappe { display: inline-flex; align-items: center; gap: 6px; margin: -2px 0 8px 46px; font: 600 13px system-ui, sans-serif; border: 1px solid #cfd5e3; background: #f4f6fb; color: #18203a; border-radius: 9px; padding: 6px 10px; cursor: pointer; }
+  .u-mappe svg { width: 16px; height: 16px; } .u-endbtns button svg { width: 17px; height: 17px; vertical-align: -3px; }
   .u-endbox { position: fixed; inset: 0; z-index: 1100; /* über dem Rechenweg (z-index 900) und anderen geteilten Ansichten */ background: #0007; display: flex; align-items: center; justify-content: center; padding: 16px; }
   .u-endin { background: #fff; color: #18203a; border-radius: 16px; padding: 18px 20px; max-width: 520px; box-shadow: 0 10px 40px #0005; font: 15px/1.45 system-ui, sans-serif; }
   .u-endin h2 { margin: 0 0 8px; font-size: 19px; }
@@ -175,6 +182,8 @@
 </script>
 <div class="sbar" id="sbar" hidden>
   <button id="sbBack" title="Zur Übersicht">‹<span class="t"> Übersicht</span></button>
+  <button id="sbF" class="sb-f" hidden title="Fahrplan der Stunde"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg><span class="t"> Fahrplan</span></button>
+  <button id="sbN" class="sb-n" hidden title="Notizen – bleiben nur auf diesem iPad"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span class="t"> Notizen</span></button>
   <span class="sb-st" id="sbSt"></span><span class="sb-t" id="sbT"></span>
   <span class="sb-sp"></span>
   <span class="sb-p" id="sbP" hidden><span class="u-pbar"><i></i><b class="avg" hidden></b><b class="best" hidden></b></span><span class="sb-pt"></span></span>

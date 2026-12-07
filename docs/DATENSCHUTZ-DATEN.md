@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 6. Dezember 2026 · Datenbank v55 (Plenum-Präsentationen; Testinstanz)
+Stand: 7. Dezember 2026 · Datenbank v56 (Fahrplan für die Kinder, Notizen nur auf dem Gerät; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -82,16 +82,18 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | ohne | Schülerfassung (nach Ende gelöscht) | exams.student_enc | V | Lk, Kind | Prüfungsschlüssel |
 | ohne | Lernpfad-Inhalt | lpaths.doc_enc, units.doc_enc | V | Lk, Kind | persönlich / Freigabe / Kursschlüssel |
 | ohne | Plenumstafel (nur Unterrichtsinhalt) | lpaths.plenum_enc | V | Lk | persönlich |
+| ohne | Fahrplan einer laufenden Einheit (Tafel mit Startzeit, nur Unterrichtsinhalt) | units.board_enc, board_v | V | Lk, Kind | Kursschlüssel |
 | ohne | Challenge für Schnellere: erscheint nach Einheit X | units.after_id | K | Lk | – |
 | ohne | Lernpfad-Titel, Einordnung, Kennzahlen | lpaths.meta, units.title, stats | K | Lk | – |
 | ohne | Coaching-Vorlagen, Umfragebögen | ctemplates, surveys.pub_doc | K | Lk | – |
 
-Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlüsselte Inhalte bleiben verschlüsselt: vor Updates und von Hand die letzten 10, dazu täglich bei der Anmeldung eines Admins die letzten 7), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten, PlanPad lokal.
+Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlüsselte Inhalte bleiben verschlüsselt: vor Updates und von Hand die letzten 10, dazu täglich bei der Anmeldung eines Admins die letzten 7), `notfall.log` (Kürzel), Play-IndexedDB auf Kindergeräten (seit v56 auch Notizblätter mit Handschrift, Fotos und Screenshots – nur dort, nie auf dem Server; die Mappe als PDF mit Name, Notizen, Rechenwegen und Nachweis entsteht ebenfalls nur auf dem Gerät), PlanPad lokal.
 
 ## Risiken (Kurzbewertung)
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v56 (7.12.2026, Testinstanz): Fahrplan für die Kinder: öffnet die Lehrkraft die Tafel in der laufenden Einheit, liegt sie mit dem Kursschlüssel verschlüsselt in units.board_enc (nur Unterrichtsinhalt und Startzeit, keine Personendaten). Notizblatt in Play (Handschrift, Fotos, Screenshots) und Mappe (PDF) nur auf dem Schülergerät – mit dem Nutzer am 7.12.2026 so abgesprochen. Neuer Klartext-Personenbezug auf dem Server: keiner.
 - v55 (6.12.2026, Testinstanz): Plenumstafel am Lernpfad (lpaths.plenum_enc, verschlüsselt mit dem persönlichen Schlüssel, kommt nie auf Schülergeräte); units.after_id (Challenge für Schnellere erscheint erst nach Abgabe des Lernpfads – der Server prüft dazu die vorhandene Abgabe je Kennung). Für die Wiederholung entschlüsselt der Browser der Lehrkraft die letzte Einheit des Kurses und gibt nur Titel, Stationen und Merksätze in den KI-Prompt – keine Schülerdaten. Kein neuer Personenbezug.
 - v54 (6.12.2026, Testinstanz): tägliche automatische Sicherung bei der Anmeldung eines Admins (nie während einer Prüfung), 7 bleiben. Admin-Benachrichtigungen auch für Konten ohne Admin-Rechte (Abo); nur Anzahlen und Prüfungstermine, keine Personendaten; neu im Klartext nur die Merker admin_notify und start_at.
 - v53 (6.12.2026, Testinstanz): Admin bestätigt Konten per Unterschrift, Lehrkräfte-Schlüssel nur noch an bestätigte Konten (Risiko mittel → niedrig); Namen der Lehrkräfte verschlüsselt (tnames, Namens-Schlüssel), Klartext in users.name nach Schritt 2 gelöscht; Kinder sehen in Coaching-Fragebögen und Umfragen keinen Namen mehr.

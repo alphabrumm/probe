@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<title>probe · Mappe</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
+</head>
+<body class="pf-player">
+<!-- Unsichtbar in Play: Lernpfad bzw. Challenge mit dem eigenen Stand laden und Rechenwege und Nachweis als PDF-Bytes liefern (für die Mappe am Ende der Lerneinheit).
+     Alles bleibt auf dem Gerät. Play ruft window.mappeTeile({ doc, progress, name, fach }) auf. -->
+<div class="app" id="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
+<script type="module">
+import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
+import { pappPlugin } from './vendor/pathfinder/core/pfpapp.js';
+window.mappeTeile = async o => {
+  const ctx = startPathFinder({ player: true, readonly: true, doc: o.doc, progress: o.progress || {}, storage: 'probe-mappe', appName: 'probe', heroLogo: false, plugins: [pappPlugin], fach: o.fach || '' });
+  return ctx.mappeTeile(o.name || '');
+};
+parent.postMessage({ probeMappe: 'ready' }, location.origin);
+</script>
+</body></html>

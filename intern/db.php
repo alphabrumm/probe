@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 55;
+const DB_VERSION = 56;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -771,6 +771,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE lpaths ADD COLUMN plenum_enc TEXT;
         ALTER TABLE units ADD COLUMN after_id INTEGER;
         PRAGMA user_version = 55;
+        SQL);
+    }
+    if ($v < 56) { // Fahrplan für die Kinder: öffnet die Lehrkraft die Tafel in der laufenden Einheit, bekommen die Geräte sie (mit dem Klassenschlüssel verschlüsselt)
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN board_enc TEXT;
+        ALTER TABLE units ADD COLUMN board_v INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version = 56;
         SQL);
     }
 }

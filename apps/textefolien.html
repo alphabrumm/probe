@@ -224,6 +224,7 @@
   .hdl.rs { right: calc(-20px * var(--inv)); bottom: calc(-20px * var(--inv)); cursor: nwse-resize; }
   /* Vortrag */
   .show { position: fixed; inset: 0; z-index: 50; background: #000; outline: none; touch-action: none; }
+  .show.tf-still .sbar { display: none; } .show.tf-still { background: #1c1c24; }
   .sstage { position: absolute; inset: 0; overflow: hidden; }
   .sstage .slide { transform-origin: 0 0; }
   /* Übergänge im Vortrag: weich gleiten und aufblenden; Titel und Punkte kommen nach */
@@ -1145,7 +1146,8 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     syncText(true); const d = D(); if (!d || d.k !== 'f') return;
     const w = document.createElement('div'); w.className = 'show'; w.tabIndex = -1;
     w.innerHTML = `<div class="sstage" id="sstage"></div><div class="snotes" id="snotes" hidden></div><div class="sbar"><button class="sb" data-sh="prev" aria-label="Zurück">${ic('left')}</button><span id="scount"></span><button class="sb" data-sh="next" aria-label="Weiter">${ic('right')}</button><button class="sb" data-sh="notes" aria-label="Notizen">${ic('notes')}</button><button class="sb" data-sh="x" aria-label="Beenden">${ic('x')}</button></div>`;
-    document.body.appendChild(w); SHOW = { i: from || 0, el: w, end: false, notes: false, rev: 0, li: [], last: false, t0: round5(Date.now()) }; showGo(0); w.focus();
+    document.body.appendChild(w); const TT = T && T.tafel, still = !!(TT && TT.still && isTafel(d)); if (still) w.classList.add('tf-still'); // still: Fahrplan auf den Schülergeräten – alles sichtbar, ohne Blättern
+    SHOW = { i: from || 0, el: w, end: false, notes: false, rev: 0, li: [], last: false, still, t0: TT && +TT.t0 > 0 ? +TT.t0 : round5(Date.now()) }; showGo(0); w.focus();
     if (isTafel(d)) { w.classList.add('tf-show'); SHOW.tick = setInterval(() => { const el = $('#sstage .slide.tafel'); if (el && SHOW) tafelTimes(el, D().sl[SHOW.i], SHOW.t0); }, 20000); }
   }
   /** Vortrag: Folien gleiten weich herein; bei animierten Präsentationen (d.anim) erscheinen Aufzählungspunkte nacheinander */
@@ -1160,7 +1162,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     st.appendChild(el); fitShow(); if (s.lay === 'tafel') tafelFitLater(el); $('#scount').textContent = (SHOW.i + 1) + ' / ' + n;
     // Punkte nacheinander: vorwärts verborgen, rückwärts gleich alle sichtbar
     if (s.lay === 'tafel') { // Plenumstafel: die drei Bausteine nacheinander – erst was war, dann was heute kommt, dann der Ablauf
-      SHOW.li = Array.from(el.querySelectorAll('.tf-step')); SHOW.rev = step < 0 ? SHOW.li.length : 1; SHOW.li.forEach((x, i) => { if (i >= SHOW.rev) x.classList.add('hid'); });
+      SHOW.li = Array.from(el.querySelectorAll('.tf-step')); SHOW.rev = step < 0 || SHOW.still ? SHOW.li.length : 1; SHOW.li.forEach((x, i) => { if (i >= SHOW.rev) x.classList.add('hid'); });
     } else {
       SHOW.li = d.anim ? Array.from(el.querySelectorAll('.r-body li')) : []; SHOW.rev = 0;
       if (SHOW.li.length < 2 || step < 0) { SHOW.rev = SHOW.li.length; } else SHOW.li.forEach(li => li.classList.add('hid'));
@@ -1175,7 +1177,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   let SW = null;
   document.addEventListener('pointerdown', e => { if (!SHOW || e.target.closest('.sbar')) return; SW = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   document.addEventListener('pointerup', e => {
-    if (!SHOW || !SW || e.target.closest('.sbar')) { SW = null; return; } const dx = e.clientX - SW.x, dy = e.clientY - SW.y; SW = null;
+    if (!SHOW || !SW || e.target.closest('.sbar') || SHOW.still) { SW = null; return; } const dx = e.clientX - SW.x, dy = e.clientY - SW.y; SW = null;
     if (Date.now() - (SHOW.tap || 0) < 400) return; SHOW.tap = Date.now(); // ein Tippen = ein Schritt (iPad meldet manchmal doppelt)
     if (SHOW.i >= D().sl.length && Math.abs(dx) < 30) { showClose(); return; }
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showGo(dx < 0 ? 1 : -1); else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) showGo(e.clientX < innerWidth / 3 ? -1 : 1);
@@ -1667,6 +1669,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   document.addEventListener('pointerup', () => { onUp(); stripUp(); });
   document.addEventListener('pointercancel', () => { onUp(); if (SD) { SD = null; $$('#strip .th').forEach(x => x.classList.remove('ins', 'drag')); } });
   document.addEventListener('keydown', e => {
+    if (SHOW && SHOW.still) return;
     if (SHOW) { if (/^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(e.key)) { e.preventDefault(); showGo(1); } else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(e.key)) { e.preventDefault(); showGo(-1); } else if (e.key === 'Escape') showClose(); return; }
     if (e.key === 'Escape') closePop();
     if (e.key === 'Tab' && VIEW === 'text' && !readonly && e.target.closest && e.target.closest('#page')) { tabKey(e); return; }

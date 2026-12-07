@@ -2363,6 +2363,10 @@ case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen
         else { if ($n['prev_doc_enc'] === null) fail('Es gibt keine vorige Fassung.'); $pdo->prepare('UPDATE units SET doc_enc = prev_doc_enc, prev_doc_enc = doc_enc, doc_v = doc_v + 1 WHERE id = ?')->execute([$n['id']]); }
         out(['ok' => true]);
     }
+    elseif ($op === 'board') { // Fahrplan (Tafel mit Uhrzeiten) für die Geräte der Klasse – mit dem Klassenschlüssel verschlüsselt, nur laufende Lernpfade/Challenges
+        if ($n['status'] !== 'laeuft' || !in_array($n['form'], ['lernpfad', 'challenge'], true)) fail('Den Fahrplan gibt es nur für laufende Lernpfade und Challenges.');
+        $pdo->prepare('UPDATE units SET board_enc = ?, board_v = ? WHERE id = ?')->execute([str($in, 'board_enc', 200_000, true), max(time(), (int)$n['board_v'] + 1), $n['id']]); out(['ok' => true]);
+    }
     elseif ($op === 'targets') $pdo->prepare('UPDATE units SET targets = ? WHERE id = ?')->execute([isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null, $n['id']]);
     else fail('Unbekannt');
     out([]);
@@ -2442,7 +2446,8 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
-    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
+    $hb = (array)($in['have_b'] ?? []); // Fassung des Fahrplans auf dem Gerät
+    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
         n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st, (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
         FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY n.started DESC");
     $n->execute([$k['sid'], $k['sid'], $k['sid'], $k['class_id']]); $L = [];
@@ -2450,7 +2455,8 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
         if ($x['after_id'] && !$x['after_sub'] && $x['after_st'] === 'laeuft') continue; // Challenge für Schnellere: erst nach Abgabe des Lernpfads
         $sx = $x['stats'] ? json_decode($x['stats'], true) : null; // Ø und Bester erst ab 3 Personen (sonst ließe sich zurückrechnen)
-        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v']]
+        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']]
+            + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
             + ($x['e_v'] !== null ? ['edit' => ['lock' => (int)$x['e_lock'], 'v' => (int)$x['e_v'], 'files_enc' => $x['e_files'], 'comments_enc' => $x['e_cm'], 'cupd' => (int)$x['e_cupd']]] : []);
     }
@@ -2462,11 +2468,13 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     unset($lu);
     $o = $pdo->prepare('SELECT u.pub_key, u.kuerzel FROM users u WHERE u.id = ?'); $o->execute([$k['owner_id']]); $ow = $o->fetch();
     // beendete Einheiten (dieses Schuljahr): auf dem Gerät nur ansehen bzw. als eigenes Projekt übernehmen
-    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");
+    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc, after_id, board_enc, board_v FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");
     $e->execute([$k['class_id'], time() - 300 * 86400]); $E = [];
     foreach ($e->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
-        $E[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'ended' => (int)$x['ended']] + (in_array((int)$x['id'], $have, true) ? [] : ['doc_enc' => $x['doc_enc']]);
+        $E[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'ended' => (int)$x['ended'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']]
+            + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
+            + (in_array((int)$x['id'], $have, true) ? [] : ['doc_enc' => $x['doc_enc']]);
     }
     $w = $pdo->prepare('SELECT MAX(watch_until) FROM ucouplings WHERE class_id = ? AND sid = ?'); $w->execute([$k['class_id'], $k['sid']]);
     // Apps, die die Lehrkraft für diese Klasse freigegeben hat (gesperrt, solange in der Klasse eine Prüfung läuft)
