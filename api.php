@@ -2198,7 +2198,7 @@ case 'ut_edit': { // JPad: Lehrkraft übernimmt den Code einer Person (lock → 
     $n = $st->fetch() ?: fail('Einheit nicht gefunden', 404); $sid = str($in, 'sid', 40, true); $op = (string)($in['op'] ?? 'state');
     $pdo->prepare('INSERT OR IGNORE INTO uedit (unit_id, sid) VALUES (?,?)')->execute([$n['id'], $sid]);
     $g = function () use ($pdo, $n, $sid) { $q = $pdo->prepare('SELECT lock, v, ack, files_enc, comments_enc, cupd FROM uedit WHERE unit_id = ? AND sid = ?'); $q->execute([$n['id'], $sid]); return $q->fetch(); };
-    if ($op !== 'state' && $op !== 'comments' && $n['status'] !== 'laeuft') fail('Die Einheit ist beendet.', 409);
+    if ($op !== 'state' && $op !== 'comments' && $n['status'] !== 'laeuft') fail($n['status'] === 'pausiert' ? 'Die Einheit ist pausiert.' : 'Die Einheit ist beendet.', 409);
     $f = isset($in['files_enc']) ? str($in, 'files_enc', 600_000, true) : null;
     if ($op === 'lock') $pdo->prepare('UPDATE uedit SET lock = 1, v = v + 1, files_enc = NULL, updated = ? WHERE unit_id = ? AND sid = ?')->execute([time(), $n['id'], $sid]);
     elseif ($op === 'files') $pdo->prepare('UPDATE uedit SET files_enc = ?, updated = ? WHERE unit_id = ? AND sid = ? AND lock = 1')->execute([$f, time(), $n['id'], $sid]);
@@ -2341,19 +2341,25 @@ case 'ut_revoke': { // alle Geräte eines Schülers sperren (und offene QR-Codes
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $sid = str($in, 'sid', 40, true);
     db()->prepare('UPDATE ucouplings SET revoked = 1, qr_hash = NULL WHERE class_id = ? AND sid = ?')->execute([$c['id'], $sid]); out([]);
 }
-case 'ut_start': { // Unterrichtseinheit starten: Lernpfad, mit dem Klassenschlüssel verschlüsselt; targets = Liste von Kennungen oder null (alle)
+case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschlüssel verschlüsselt; targets = Liste von Kennungen oder null (alle); prepare = nur vorbereiten (status 'bereit', die Geräte sehen nichts)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null;
     $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     $after = (int)($in['after_id'] ?? 0); // Challenge für Schnellere: erst nach Abgabe dieser Einheit sichtbar
     if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
-    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id) VALUES (?,?,?,?,?,'laeuft',?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, time(), $after ?: null]);
+    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id) VALUES (?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) ? 'laeuft' : 'bereit', time(), $after ?: null]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }
-case 'ut_unit': { // beenden, wieder öffnen, Empfänger ändern, löschen
+case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wieder öffnen, Empfänger ändern, löschen
     $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $n = $st->fetch() ?: fail('Einheit nicht gefunden', 404); $op = (string)($in['op'] ?? '');
-    if ($op === 'end') $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]);
+    // Zustände: bereit (vorbereitet, Geräte sehen nichts) → laeuft ⇄ pausiert (Geräte: nur ansehen) → beendet; die Challenge für Schnellere (after_id) startet, pausiert und läuft weiter mit ihrem Lernpfad
+    $kids = function ($from, $to, $extra = '') use ($pdo, $n) { $pdo->prepare("UPDATE units SET status = ?$extra WHERE after_id = ? AND status = ?")->execute([$to, $n['id'], $from]); };
+    if ($op === 'start') { if ($n['status'] !== 'bereit') fail('Die Einheit ist schon gestartet.'); $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE id = ?")->execute([time(), $n['id']]);
+        $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE after_id = ? AND status = 'bereit'")->execute([time(), $n['id']]); }
+    elseif ($op === 'pause') { if ($n['status'] !== 'laeuft') fail('Nur laufende Einheiten lassen sich pausieren.'); $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE id = ?")->execute([$n['id']]); $kids('laeuft', 'pausiert'); }
+    elseif ($op === 'resume') { if ($n['status'] !== 'pausiert') fail('Die Einheit ist nicht pausiert.'); $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE id = ?")->execute([$n['id']]); $kids('pausiert', 'laeuft'); }
+    elseif ($op === 'end') $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]);
     elseif ($op === 'reopen') $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL WHERE id = ?")->execute([$n['id']]);
     elseif ($op === 'del') $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$n['id']]);
     elseif ($op === 'doc') out(['doc_enc' => $n['doc_enc'], 'doc_v' => (int)$n['doc_v'], 'has_prev' => $n['prev_doc_enc'] !== null]); // Material der Einheit (mit dem Klassenschlüssel verschlüsselt), z. B. für die Live-Ansicht
@@ -2447,15 +2453,15 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
     $hb = (array)($in['have_b'] ?? []); // Fassung des Fahrplans auf dem Gerät
-    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
+    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.status, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
         n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st, (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
-        FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status = 'laeuft' ORDER BY n.started DESC");
+        FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status IN ('laeuft', 'pausiert') ORDER BY n.started DESC");
     $n->execute([$k['sid'], $k['sid'], $k['sid'], $k['class_id']]); $L = [];
     foreach ($n->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
-        if ($x['after_id'] && !$x['after_sub'] && $x['after_st'] === 'laeuft') continue; // Challenge für Schnellere: erst nach Abgabe des Lernpfads
+        if ($x['after_id'] && !$x['after_sub'] && in_array($x['after_st'], ['laeuft', 'pausiert', 'bereit'], true)) continue; // Challenge für Schnellere: erst nach Abgabe des Lernpfads
         $sx = $x['stats'] ? json_decode($x['stats'], true) : null; // Ø und Bester erst ab 3 Personen (sonst ließe sich zurückrechnen)
-        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']]
+        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']] + ($x['status'] === 'pausiert' ? ['paused' => 1] : [])
             + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
             + ($x['e_v'] !== null ? ['edit' => ['lock' => (int)$x['e_lock'], 'v' => (int)$x['e_v'], 'files_enc' => $x['e_files'], 'comments_enc' => $x['e_cm'], 'cupd' => (int)$x['e_cupd']]] : []);
@@ -2516,7 +2522,8 @@ case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung)
 }
 case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); submit = Abgabe
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0); if ($k['kind'] === 'sol') sol_autoend();
-    $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND status = 'laeuft'"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch() ?: fail('Diese Einheit ist beendet.', 409);
+    $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND status IN ('laeuft', 'pausiert')"); $st->execute([$uid, $k['class_id']]); $n = $st->fetch() ?: fail('Diese Einheit ist beendet.', 409);
+    if ($n['status'] === 'pausiert') fail('Diese Einheit ist pausiert – weiter geht es, wenn deine Lehrkraft sie fortsetzt.', 423);
     $st->closeCursor(); // offene Abfrage hielte einen Lese-Schnappschuss: das Schreiben unten scheiterte dann unter Last sofort mit „database is locked“ (Lasttest 6.12.2026)
     if ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
     $d = str($in, 'data_enc', 400_000, true); $sub = !empty($in['submit']) ? time() : null;

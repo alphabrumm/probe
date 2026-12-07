@@ -237,7 +237,7 @@ const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><span cla
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-const LEGEND = '<p class="u-legend">🟢 läuft – deine Lehrkraft sieht deinen Stand · 🔴 beendet – nur ansehen · 🟡 private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
+const LEGEND = '<p class="u-legend"><i class="u-dot d-on"></i> läuft – deine Lehrkraft sieht deinen Stand · <i class="u-dot d-pause"></i> pausiert – nur ansehen, weiter geht es später · <i class="u-dot d-end"></i> beendet – nur ansehen · <i class="u-dot d-copy"></i> private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
 /* ---------- Style Me: eigenes Aussehen des Players (nur auf diesem iPad) ---------- */
 /* Style: aktueller Style (style), eigene Styles (mine, höchstens 5, je mit eigenem Bild) und Größe (zoom) – alles nur auf diesem iPad */
@@ -429,10 +429,10 @@ async function drawHome(msg = '') {
   home.innerHTML = `${TITLE}${msg}${INSTALL()}
     ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
-    <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
+    <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
       return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
-        <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span>🟢 ${run} läuft</span>` : ''}${cp ? `<span>🟡 ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
+        <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span><i class="u-dot d-on"></i> ${run} läuft</span>` : ''}${pz ? `<span><i class="u-dot d-pause"></i> ${pz} pausiert</span>` : ''}${cp ? `<span><i class="u-dot d-copy"></i> ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
   zoomLabel();
@@ -458,7 +458,7 @@ function drawClass(k, msg = '') {
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
-      ${I.units ? (run.length ? run.map(u => `<button class="u-un" data-open="${k.c}:${u.id}:live"><span class="u-st">🟢</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
+      ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
     ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">Liegen nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
@@ -466,7 +466,7 @@ function drawClass(k, msg = '') {
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
     ${LEGEND}`;
 }
-const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st">🔴</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
+const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
 /** neueste Anfrage zu einem Projekt und was sie bedeutet */
 function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id && s.status !== 'ersetzt').sort((a, b) => b.id - a.id)[0] || null; }
 function projRow(k, I, p) {
@@ -559,7 +559,9 @@ async function restoreU(k, uid, key) {
 const mineEnc = (k, x) => K.sealExamDoc(k.k, { ...(x || {}), at: Date.now() }).catch(() => undefined); // Sicherung für das Gerät selbst
 async function openUnit(c, id, mode = 'live') {
   const x = await unitCtx(c, id); if (!x) return; const { k, I, u, doc } = x;
-  if (mode === 'live' && !I.units.some(y => y.id === id)) mode = 'ro';
+  const ru = I.units.find(y => y.id === id); PAUSED = mode === 'live' && !!ru?.paused; // pausiert: nur ansehen, weiter geht es, wenn die Lehrkraft fortsetzt
+  if (mode === 'live' && (!ru || ru.paused)) mode = 'ro';
+  if (PAUSED) pauseWatch(k, id);
   if (u.form === 'jpad') return mode === 'live' ? openJPad(k, u, doc, I) : openEnded(k, u, doc, I);
   const key = `${c}:${id}`, U = (await getU(key).catch(() => null)) || await restoreU(k, id, key);
   if (u.form === 'papp' || u.form === 'html') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
@@ -568,8 +570,9 @@ async function openUnit(c, id, mode = 'live') {
 /** Kopfleiste für Lernpfad und Lernpfad + App */
 function bar(title, mode, extra = '') {
   clearInterval(homeT); home.hidden = true; $('#app').hidden = false; $('#sbar').hidden = false;
-  $('#sbT').textContent = title; $('#sbSt').textContent = { live: '🟢', ro: '🔴 nur ansehen', copy: '🟡 private Kopie', own: '' }[mode] || '';
-  $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[mode] || '';
+  const m = mode === 'ro' && PAUSED ? 'pause' : mode;
+  $('#sbT').textContent = title; $('#sbSt').innerHTML = { live: '<i class="u-dot d-on"></i>', ro: '<i class="u-dot d-end"></i> nur ansehen', pause: '<i class="u-dot d-pause"></i> pausiert', copy: '<i class="u-dot d-copy"></i> private Kopie', own: '' }[m] || '';
+  $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', pause: 'pausiert – nur ansehen, weiter geht es, wenn deine Lehrkraft fortsetzt', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[m] || '';
   $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; toolsUpd();
   history.pushState({ u: 1 }, '', here());
 }
@@ -585,7 +588,7 @@ function sink(o) {
 function actions(o) {
   X.copy = () => makeCopy(o);
   X.send = () => sendProject(o.p);
-  return o.mode === 'ro' ? '<button data-x="copy" title="Eigene Kopie zum Weiterarbeiten – deine Lehrkraft sieht sie nicht, du kannst sie ihr aber schicken">✎<span class="t"> Private Kopie</span></button>'
+  return o.mode === 'ro' && !PAUSED ? '<button data-x="copy" title="Eigene Kopie zum Weiterarbeiten – deine Lehrkraft sieht sie nicht, du kannst sie ihr aber schicken">✎<span class="t"> Private Kopie</span></button>'
     : o.mode === 'copy' ? `<button data-x="send" title="${o.p.kind === 'copy' ? 'Deine Lehrkraft bitten, diese Kopie zu übernehmen' : 'Mit Lehrkraft teilen'}">📤<span class="t"> ${o.p.kind === 'copy' ? 'An Lehrkraft schicken' : 'Mit Lehrkraft teilen'}</span></button>` : '';
 }
 /* Lebenszeichen alle 8 s: merkt, wenn die Lehrkraft die Einheit beendet, zuschaut (Hinweis, schneller senden) oder kommentiert */
@@ -612,6 +615,7 @@ function liveCheck(o) {
       const r = await api('ut_poll', { token: o.k.token, have: [o.u.id], have_v: { [o.u.id]: D?.v || 0 }, have_b }), uu = r.units.find(x => x.id === o.u.id);
       let nb = false; for (const x of r.units) if (x.board_enc) { BOARD.set(`${o.k.c}:${x.id}`, { v: x.board_v, enc: x.board_enc }); nb = true; } if (nb) toolsUpd(true);
       if (!uu) { setWatch(false); ended(null, true); return; }
+      if (uu.paused) { pausedNow(o.k, o.u.id); return; }
       if (uu.doc_enc && (o.u.form === 'lernpfad' || o.u.form === 'challenge')) try { // die Lehrkraft hat den Lernpfad für die Klasse korrigiert – Stand bleibt
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
         PF?.replaceDoc?.(nd); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
@@ -867,7 +871,7 @@ function endedButtons(A, url, p, o) {
 function endedDialog(j, doc, I) {
   const A = j.A, files = j.last?.files || [], p = projectOf(j.u.title, files, doc), ov = document.querySelector('.pfapp-ov'), o = { k: j.k, I, u: j.u };
   A.setAppReadonly(true, 'Die Einheit ist beendet – nur ansehen.');
-  A.appStatus('🔴 beendet – nur ansehen');
+  A.appStatus(PAUSED ? '⏸ pausiert – nur ansehen' : '🔴 beendet – nur ansehen');
   endedButtons(A, I.apps?.jpad, p, o);
   if (!ov) return;
   const box = document.createElement('div'); box.className = 'u-endbox';
@@ -930,7 +934,7 @@ async function send(submit) {
     await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(last && (last.prog || last.app) ? { mine_enc: await mineEnc(cur.k, last) } : {}), submit: sub ? 1 : 0 });
     if (gen === g) dirty = false; label('✓ gespeichert');
     if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
-  } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(null, true); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
+  } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(null, true); } else if (er.status === 423 && cur) { label('⏸ pausiert'); pausedNow(cur.k, cur.u.id); } else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
   finally { sending = false; if (cur && ((subWanted && !sub) || (dirty && gen !== g))) { clearTimeout(sendT); sendT = setTimeout(() => send(false), subWanted ? 0 : 1500); } } // Abgabe kam während dieser Speicherung: gleich hinterher
 }
 /** alles gelöst, aber noch nicht abgegeben: Knopf „Abgeben“ in der Statusleiste hervorheben */
@@ -952,6 +956,25 @@ addEventListener('visibilitychange', async () => {
   const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
   try { const dev = await devId(); fetch('api.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) }) }).catch(() => { }); } catch (e) { }
 });
+
+/* ---------- Pausiert: die Lehrkraft hält die Einheit an (z. B. bis zur nächsten Stunde) – ansehen ja, weiterarbeiten nein ---------- */
+let PAUSED = false, pauseT = null;
+function pausedNow(k, uid) {
+  if (!cur || cur.u.id !== uid) return; setWatch(false); const I = INFO.get(k.c), x = I?.units?.find(y => y.id === uid); if (x) x.paused = 1;
+  cur = null; const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '⏸ Deine Lehrkraft hat die Einheit pausiert. Du kannst sie ansehen – weiter geht es, wenn sie fortsetzt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 7000);
+  openUnit(k.c, uid, 'live');
+}
+/** pausierte Einheit offen: alle 15 s nachfragen – geht es weiter, wieder zum Bearbeiten öffnen */
+function pauseWatch(k, uid) {
+  clearInterval(pauseT); pauseT = setInterval(async () => {
+    if (!PAUSED || document.visibilityState !== 'visible' || home.hidden === false) { if (!PAUSED || home.hidden === false) clearInterval(pauseT); return; }
+    try { const r = await api('ut_poll', { token: k.token, have: [uid], have_v: {}, have_b: {} }), uu = r.units.find(x => x.id === uid); const I = INFO.get(k.c);
+      if (!uu) { clearInterval(pauseT); if (I) I.units = (I.units || []).filter(y => y.id !== uid); PAUSED = false; return; }
+      if (!uu.paused) { clearInterval(pauseT); const x = I?.units?.find(y => y.id === uid); if (x) delete x.paused; PAUSED = false;
+        const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '▶ Weiter geht\'s – du kannst wieder bearbeiten.'; document.body.appendChild(n); setTimeout(() => n.remove(), 5000); openUnit(k.c, uid, 'live'); }
+    } catch (er) { }
+  }, 15000);
+}
 
 /* ---------- Fahrplan, Notizen und Mappe (Statusleiste oben links) ----------
    Fahrplan: öffnet die Lehrkraft ihn in der laufenden Einheit, kommt er (Klassenschlüssel) mit dem Abgleich; Uhrzeiten ab diesem Moment.

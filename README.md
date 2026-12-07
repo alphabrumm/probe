@@ -211,6 +211,11 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
+* **Ablauf einer Einheit:** „Unterricht vorbereiten“ legt ein Lernpaket **startklar** an (lavendel, die Geräte sehen nichts; `ut_start` mit `prepare`).
+  „▶ Starten“ an der Karte schickt es los (grün, `ut_unit` op `start`; eine angehängte Challenge startet mit, ein vorhandener Fahrplan öffnet sich).
+  „⏸ Pausieren“ (gelb, op `pause`/`resume`): Play zeigt die Einheit nur zum Ansehen, `ut_save` antwortet 423; Abgaben erst beim Beenden. „■ Beenden“ (rot) wie bisher.
+  „▶ Gleich starten“ im Dialog überspringt das Vorbereiten. Eine Challenge für Schnellere hängt in der Liste unter ihrem Lernpfad.
+
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,
 `classes.ukey_enc`), Aktionen `lp_*` und `ut_*`. Im Konto-Menü unter „Module“ einschalten.
 

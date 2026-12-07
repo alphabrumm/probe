@@ -387,7 +387,16 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-closed .u-chev { transform: rotate(-90deg); }
 .u-closed { padding-top: 10px; padding-bottom: 10px; }
 .u-done h2 { color: var(--ink-2); }
-.u-sec { margin: 22px 0 8px; font-size: 1.05rem; }
+/* Zustand einer Einheit: Lavendel = vorbereitet/startklar, Grün = läuft, Gelb = pausiert, Rot = beendet */
+.u-unit { --st: #e03131; --st-bg: #fdecec; --st-ink: #a61e1e; border-left: 6px solid var(--st); }
+.u-st-bereit { --st: #b88cf0; --st-bg: #f4ecff; --st-ink: #6b3fb5; }
+.u-st-laeuft { --st: #2f9e44; --st-bg: #e6f6ea; --st-ink: #1f6f30; }
+.u-st-pausiert { --st: #f2b705; --st-bg: #fff6d6; --st-ink: #8a6200; }
+.u-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--st); margin-right: 8px; vertical-align: 1px; }
+.u-st-laeuft .u-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--st) 22%, transparent); }
+.u-stc { font: 700 12px/1 system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--st-ink); background: var(--st-bg); border-radius: 999px; padding: 5px 9px; }
+@media (prefers-color-scheme: dark) { .u-stc { background: color-mix(in srgb, var(--st) 22%, transparent); color: var(--st); } }
+.u-sec { margin: 22px 0 8px; font-size: 1.05rem; } .u-sec1 { margin-top: 4px; }
 @media (prefers-color-scheme: dark) { td.u-st.ok { background: #1d3a2a; color: #8fe0b0; } td.u-st.half { background: #3a3218; color: #f0d27a; } }
 .lp-filter { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
 .lp-filter select { width: auto; min-width: 190px; flex: 0 0 auto; }
