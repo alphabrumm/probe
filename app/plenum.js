@@ -170,7 +170,7 @@ export async function kiDialog(H, item, doc, { onDone } = {}) {
   };
 }
 
-/* ---------- Knopf „Fahrplan“ an der Kachel unter „Lernpfade“ ---------- */
+/* ---------- Knopf „Fahrplan“ an der Kachel unter „Lernpakete“ ---------- */
 export async function tileMenu(H, x, { onChange } = {}) {
   const { api, esc, toast, dialog, S, K } = H;
   let doc, R; try { const { item } = await api('lp_get', { id: x.id }); doc = await K.open(S.priv, item.doc_enc); R = await loadPlenum(H, x.id); } catch (er) { return toast('⚠ ' + esc(er.message)); }

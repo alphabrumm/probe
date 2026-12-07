@@ -22,7 +22,7 @@ function steps(mods) {
     { go: '#/', el: byText('#main a.tile', /Englisch|English/), t: 'Startklar', x: 'Die <b>Englisch-Prüfung 6a</b> ist vorbereitet. Starte sie und scanne den QR-Code mit einem zweiten iPad – so siehst du die Prüfung aus Schülersicht und live im Dashboard.' },
     { go: '#/', el: '#neu', t: 'Neue Prüfung', x: 'Neue Prüfungen baust du im Editor (PathFinder) – von Hand oder mit KI-Hilfe aus einem Lernpfad.' });
   if (mods.includes('u')) S.push(
-    { go: '#/unterricht', el: () => $('#topnav a[href="#/unterricht"]'), t: 'Unterricht mit Lernpfaden', x: 'Im <b>Unterricht</b> schickst du Lernpfade und Challenges an eine Klasse. Sie erscheinen auf den gekoppelten iPads von selbst.' },
+    { go: '#/unterricht', el: () => $('#topnav a[href="#/unterricht"]'), t: 'Unterricht mit Lernpaketen', x: 'Im <b>Unterricht</b> stellst du <b>Lernpakete</b> zusammen – einen Lernpfad oder eine Challenge, dazu den <b>Fahrplan</b> für den Einstieg – und schickst sie an eine Klasse. Sie erscheinen auf den gekoppelten iPads von selbst.' },
     { go: '#/unterricht', el: uk7d, t: 'Ein Kurs im Unterricht', x: 'Jeder Kurs hat hier eine Kachel – zum Beispiel <b>7d Physik</b>. Im Kurs koppelst du die iPads und siehst live, wie weit jede:r ist.' },
     { go: () => uk7d()?.getAttribute('href'), el: '#uStart', t: 'Unterricht starten', x: '<b>„Unterricht starten“</b> schickt einen Lernpfad oder eine Challenge an alle – oder nur an einzelne.' },
     { el: () => $('#uRun')?.firstElementChild || $('#uRun'), t: 'Live-Dashboard', x: 'Fortschritt, Tipps, Zeit und <b>„Fokus“</b> (wie oft der Lernpfad verlassen wurde) je Schüler:in. Mit dem <b>Auge</b> neben dem Namen schaust du einem Kind live über die Schulter.' },

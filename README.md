@@ -177,7 +177,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   im Archiv und gesperrt; mit Nachreichen „überfällig“, Abhaken zählt als „zu spät“ (Serverzeit).
 * **Für die Lehrkraft:** nach der Fälligkeit Hinweis „Fällig gewesen, nicht alle erledigt“ mit Namen im Lernplan, Zähler im Menü (`status` → `sol_req`,
   `sol_tasks.over_seen`) und an der Kachel; im Kurs (Unterricht) „SOL-Aufträge aus diesem Kurs“: je Kind erledigt / zu spät / nicht erledigt / in Arbeit.
-* **Lernpfad oder Challenge als SOL-Auftrag** (Schritt 2b, DB v41 `units.author_id`): im Auftrag-Dialog „Lernpfad oder Challenge (optional)“ aus „Meine Lernpfade“.
+* **Lernpfad oder Challenge als SOL-Auftrag** (Schritt 2b, DB v41 `units.author_id`): im Auftrag-Dialog „Lernpfad oder Challenge (optional)“ aus „Lernpakete“.
   Die Einheit liegt im Lernplan der Klasse (mit dessen Klassenschlüssel), der Stand der Kinder ist für die Lehrkraft verschlüsselt, die den Auftrag gestellt hat.
   Sie erscheint im Kurs unter Unterricht mit „SOL · fällig …“ (Live-Ansicht, Ansage, Korrigieren wie gewohnt; Namen aus dem Lernplan). In Play öffnet der Auftrag
   den Lernpfad; erstes Speichern = „in Arbeit“, „Abgeben“ = erledigt. Ohne Nachreichen endet die Einheit zur Fälligkeit von selbst (`sol_autoend`).
@@ -214,7 +214,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,
 `classes.ukey_enc`), Aktionen `lp_*` und `ut_*`. Im Konto-Menü unter „Module“ einschalten.
 
-* **Meine Lernpfade:** im PathFinder-Editor (Formen Lernpfad und Challenge) erstellen oder einen aus PathFinder exportierten Lernpfad einlesen (HTML-Datei, auch Originaldesign, SCORM-/ZIP-Paket oder .json – übernommen wird nur das eingebettete Dokument `pf-doc`, nicht der Player); Fach, Jahrgangsstufe und Lernbereich aus der PathFinder-Einordnung (⚙ Allgemein) stehen auf der Kachel und dienen als Filter (`lpaths.meta`, Klartext, ohne Inhalt). Beim Starten stehen passende Lernpfade (gleiches Fach, Jahrgangsstufe aus dem Klassennamen) oben;
+* **Lernpakete** (früher „Lernpakete“; Lernpfad bzw. Challenge mit Fahrplan): im PathFinder-Editor (Formen Lernpfad und Challenge) erstellen oder einen aus PathFinder exportierten Lernpfad einlesen (HTML-Datei, auch Originaldesign, SCORM-/ZIP-Paket oder .json – übernommen wird nur das eingebettete Dokument `pf-doc`, nicht der Player); Fach, Jahrgangsstufe und Lernbereich aus der PathFinder-Einordnung (⚙ Allgemein) stehen auf der Kachel und dienen als Filter (`lpaths.meta`, Klartext, ohne Inhalt). Beim Starten stehen passende Lernpfade (gleiches Fach, Jahrgangsstufe aus dem Klassennamen) oben;
   verschlüsselt für die Lehrkraft gespeichert, auf allen Geräten gleich.
 * **Klasse** (dieselbe wie bei Prüfungen) trägt die **QR-Kopplung**: je Schüler ein Einmal-QR-Code
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
@@ -225,13 +225,13 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   `uannounce_seen`, DB v36). Unter der Einheit: Uhrzeit, Empfänger, „gesehen x/y“.
 * **Für die Klasse korrigieren** (laufende Einheit, nur Lernpfad/Challenge – nie Prüfungen): „✎ Für die Klasse korrigieren“ öffnet die Kopie der
   Einheit in PathFinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
-  „Für die Klasse übernehmen“ (auf Wunsch auch unter „Meine Lernpfade“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten
+  „Für die Klasse übernehmen“ (auf Wunsch auch unter „Lernpakete“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten
   Abgleich (`units.doc_v`, `ut_poll` mit `have_v`), der Stand bleibt (Kennungen der Bausteine). „↶ Vorige Fassung“ (`prev_doc_enc`) – DB v35.
-* **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Meine Lernpfade“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
+* **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Lernpakete“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
   (Angaben des Dialogs und Prompt verschlüsselt; `meta.ki`). „✎ Antwort einfügen“ setzt den Dialog bei Schritt 4 fort – auch nach dem Abmelden oder
   auf einem anderen Gerät; aus dem Entwurf wird derselbe Lernpfad. Solange der Editor offen ist, hält probe die Anmeldung aktiv; Sitzungen liegen in
   `data/sitzungen/` und gelten wie die Abmeldung nach Inaktivität 8 Stunden (der Webspace räumte sie sonst nach ~24 Minuten auf).
-* **JPad-Lernumgebung bauen:** „＋ Neuer Unterricht ▾“ → „JPad-Lernpfad“ → „Mit KI erstellen“ (Art und Fach Informatik vorgewählt) → im Schritt „Aufgaben“
+* **JPad-Lernumgebung bauen:** „＋ Lernpaket ▾“ → „JPad-Lernpfad“ → „Mit KI erstellen“ (Art und Fach Informatik vorgewählt) → im Schritt „Aufgaben“
   „Als Java-Projekt realisieren“ (SQL- und Tabellen-Projekt stehen schon da, haben aber noch keine Funktion).
   JPad öffnet sich im Modus `?pfapp=autor`: links Startcode, rechts der Lernpfad-Editor von JPad (PathFinder mit Programmier-Aufgaben).
   Code, Lernpfad (als HTML wie in JPad-Projektdateien) und Titel werden laufend verschlüsselt als Material „JPad“ gespeichert;
@@ -326,7 +326,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   von der App (`probe-app.json`, sonst `apps/qpad.json` bzw. `apps/flowpad.json`), die Adressen aus `UAPPS` in `api.php`
   (Testinstanz: GitHub Pages über `config.deploy.php`). Beide können Prüfungen (Vorlage + `Prüfung:`, Bewertung durch die App). Jede App bringt im Steckbrief einen kleinen **Demo-Lernpfad** mit
   (`demo`, Pflicht; der probe-Check liest ihn und prüft die Ereignisse): „▶ Demo“ auf der App-Kachel öffnet links die App,
-  rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Neuer Unterricht ▾“** (Meine Lernpfade): einfacher Lernpfad bzw.
+  rechts die Demo zum Ausprobieren (nichts wird gespeichert). **„＋ Lernpaket ▾“** (Lernpakete): einfacher Lernpfad bzw.
   Challenge, darunter je nutzbarer App „…-Lernpfad“ und „…-Challenge“ (mit KI – Art und Fach vorgewählt – oder selbst bauen:
   links die App, rechts der Editor). **✎ App anpassen** (rechts unten auf der Kachel; eingebaute Apps als eigene Kopie): Änderungswunsch →
   Prompt mit dem **vollständigen Code** für eine andere KI, die nur mit SUCHEN/ERSETZEN-Blöcken antwortet (kein Neubau, wenig KI-Kosten) →
