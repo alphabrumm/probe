@@ -613,7 +613,7 @@ async function duplicateExam(e, CL) {
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
-/** Nachholprüfung aus einer Prüfung bauen: gleicher Kurs, gleiche Rahmenbedingungen, Namensliste = wer gefehlt hat (änderbar);
+/** Nachholprüfung aus einer Prüfung bauen: gleicher Kurs, gleiche Rahmenbedingungen, Namensliste = wer nachschreibt (die Lehrkraft kreuzt an, nichts vorausgewählt; ohne Abgabe ist markiert);
     danach öffnet sich der KI-Dialog mit den Eingaben von damals und der alten Prüfung als Text im Prompt. Gekoppelt über nach_of. */
 async function nachholExam(e) {
   let src, absent = [], kiOld = null;
@@ -627,7 +627,7 @@ async function nachholExam(e) {
   const d = dialog('Nachholprüfung bauen', `<p class="help">Zu <b>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}</b> vom ${esc(fmtDate(e.datum))}. Kurs, Art, Bearbeitungszeit, Bewertung und Einlass-PIN kommen von dort.</p>
     <div class="ed-note nachinfo">${ic('info')} <span>Die <b>alte Prüfung</b> – Aufgaben, Lösungen und Punkte – wird für die Generierung der neuen Aufgaben <b>mit in den KI-Prompt</b> gegeben. Die KI schreibt daraus eine neue, gleichwertige Prüfung zu denselben Themen. ${kiOld?.info ? 'Deine Eingaben im KI-Dialog von damals (auch die Bemerkungen für die KI) stehen gleich wieder drin – du kannst sie vor dem Erstellen anpassen.' : 'Eingaben aus dem KI-Dialog von damals sind nicht gespeichert (ältere Prüfung) – die Themen ergeben sich aus der alten Prüfung.'} An die KI geht nur der Inhalt, keine Namen und keine Antworten.</span></div>
     ${field('Tag der Nachholprüfung', `<input type="date" id="nd" value="${t0.toISOString().slice(0, 10)}">`)}
-    ${R.length ? `<label class="f">Wer schreibt nach? <span class="help">(vorausgewählt: ohne Abgabe – ${absent.length} von ${R.length})</span></label><div class="nachlist">${R.map((r, i) => `<label class="ck"><input type="checkbox" data-ni="${i}"${ak.has(`${r.n}\u0000${r.v}`) ? ' checked' : ''}> ${esc(r.n)}, ${esc(r.v)}${r.nta?.z ? ` <span class="chip">NA +${r.nta.z} %</span>` : ''}</label>`).join('')}</div>` : '<p class="help">Die Prüfung hat keine Namensliste – die Nachholprüfung bekommt die Namensliste des Kurses.</p>'}
+    ${R.length ? `<label class="f">Wer schreibt nach? <span class="help">(meist 1–3 Kinder – bitte ankreuzen${absent.length && absent.length < R.length ? `; ohne Abgabe: ${absent.length} von ${R.length}, markiert` : ''})</span></label><div class="nachlist">${R.map((r, i) => `<label class="ck"><input type="checkbox" data-ni="${i}"> ${esc(r.n)}, ${esc(r.v)}${absent.length < R.length && ak.has(`${r.n}\u0000${r.v}`) ? ' <span class="chip">ohne Abgabe</span>' : ''}${r.nta?.z ? ` <span class="chip">NA +${r.nta.z} %</span>` : ''}</label>`).join('')}</div>` : '<p class="help">Die Prüfung hat keine Namensliste – die Nachholprüfung bekommt die Namensliste des Kurses.</p>'}
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${ic('link')} Anlegen und KI-Dialog öffnen</button></div>`);
   $('#go', d.el).onclick = async () => {
     const datum = $('#nd', d.el).value, pick = R.filter((r, i) => $(`[data-ni="${i}"]`, d.el)?.checked);
