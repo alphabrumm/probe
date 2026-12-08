@@ -930,8 +930,12 @@ async function send(submit) {
   if (!cur || (!dirty && !subWanted) || sending) return; // läuft gerade eine Speicherung, holt sie die Abgabe danach nach (finally)
   sending = true; clearTimeout(sendT); const sub = subWanted, g = gen;
   try {
-    const data_enc = await K.seal(cur.pub, { ...(last || {}), at: Date.now() });
-    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(last && (last.prog || last.app) ? { mine_enc: await mineEnc(cur.k, last) } : {}), submit: sub ? 1 : 0 });
+    // Freitext/Handschrift (prog.ans, Fotos): getrennt und nur bei Änderungen senden – der Stand selbst bleibt klein (geht alle paar Sekunden)
+    const ans = last?.prog?.ans, base = ans ? { ...last, prog: { ...last.prog } } : last; if (ans) delete base.prog.ans;
+    const hs = ans ? JSON.stringify(ans) : '', hand = hs && hs !== cur.handSent ? await K.seal(cur.pub, { ans, at: Date.now() }) : null;
+    const data_enc = await K.seal(cur.pub, { ...(base || {}), at: Date.now() });
+    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(base && (base.prog || base.app) ? { mine_enc: await mineEnc(cur.k, base) } : {}), ...(hand ? { hand_enc: hand } : {}), submit: sub ? 1 : 0 });
+    if (hand) cur.handSent = hs;
     if (gen === g) dirty = false; label('✓ gespeichert');
     if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
   } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(null, true); } else if (er.status === 423 && cur && !LOCKED && /pausiert/.test(er.message)) { label('⏸ pausiert'); pausedNow(cur.k, cur.u.id); } /* 423 mit Sperre = Prüfung läuft (Sperrbildschirm), nicht pausiert */ else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }

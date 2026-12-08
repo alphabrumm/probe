@@ -747,6 +747,9 @@ async function pull(H, P) {
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired }]));
   for (const x of r.progress) {
     let d = null; try { d = await H.K.open(H.S.priv, x.data_enc); } catch (er) { continue; }
+    const hk = x.unit_id + ':' + x.sid; P.hand = P.hand || new Map(); // Freitext/Handschrift (Fotos) kommen nur, wenn sie neu sind
+    if (x.hand_enc) try { P.hand.set(hk, (await H.K.open(H.S.priv, x.hand_enc)).ans || {}); } catch (er) { }
+    if (P.hand.has(hk) && d.prog) d.prog = { ...d.prog, ans: P.hand.get(hk) };
     if (!P.prog.has(+x.unit_id)) P.prog.set(+x.unit_id, new Map());
     P.prog.get(+x.unit_id).set(x.sid, { ...d, updated: +x.updated, submitted: x.submitted ? +x.submitted : null }); ch = true;
   }

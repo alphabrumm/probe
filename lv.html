@@ -20,7 +20,7 @@ window.lvStart = o => {
   // o.demo: „Demo ansehen“ – zum Ausprobieren (nichts wird gespeichert), App-Ereignisse kommen über lvEvent/lvSolved, Vorlagen gehen an parent.pappTask
   const ah = createAppHost({ events: o.events || [], name: o.name || 'App', vorlagen: o.vorlagen || '', icon: o.icon || '' });
   if (o.demo) { window.lvEvent = n => ah.event(n); window.lvSolved = id => ah.solved(id); ah.link(t => parent.pappTask?.(t)); ah.onStation = i => parent.pappStation?.(i) || false; }
-  ctx = startPathFinder({ player: true, readonly: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'probe', logo: TICO, heroLogo: false,
+  ctx = startPathFinder({ player: true, readonly: !o.demo, teacher: !o.demo, doc: o.doc, progress: o.progress || {}, storage: o.demo ? 'probe-demo' : 'probe-lv', appName: 'probe', logo: TICO, heroLogo: false,
     plugins: [pappPlugin], host: ah });
   here = o.progress?.here || null;
   if (o.follow && here) ctx.goStation(here); // nur einmal beim Öffnen der Beobachtung
