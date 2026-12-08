@@ -445,7 +445,7 @@ const SHELL_JS = String.raw`
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').trim();
-  const IC = { turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
+  const IC = { pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
   const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
   let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
@@ -526,7 +526,20 @@ const SHELL_JS = String.raw`
     $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : 'Rechenweg') + '</h1>'
       + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
       + '<span class="sp"></span>' + (readonly ? '' : '<span class="seg spd" role="group" aria-label="Geschwindigkeit der Animationen">' + [['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => '<button data-spd="' + k + '" title="Animationen: ' + t + '" aria-label="Animationen ' + t + '" aria-pressed="' + (((S.prefs || {}).speed || 'normal') === k) + '">' + ic(i) + '</button>').join('') + '</span>'
+        + (exam ? '' : '<button class="hb ico" data-pdf title="Rechenwege fürs Heft (PDF)" aria-label="Rechenwege fürs Heft als PDF">' + ic('pdf') + '</button>')
         + '<button class="hb ico" data-reset title="Neu beginnen" aria-label="Neu beginnen">' + ic('reset') + '</button>');
+  }
+  /** Rechenwege fürs Heft: alle Blätter mit Inhalt (Aufgaben in der Reihenfolge des ersten Öffnens, dann das freie Blatt) */
+  function heftList() {
+    const has = x => !!(x && ((x.lines || []).length || (x.geg || []).length)), L = [];
+    for (const id of Object.keys(S.aufg || {})) if (has(S.aufg[id])) { const t = (S.titel || {})[id] || {}; L.push({ title: t.t || 'Aufgabe', html: t.x ? '<p>' + esc(t.x) + '</p>' : '', state: S.aufg[id], solved: !!(S.gel || {})[id] }); }
+    if (has(S.frei)) L.push({ title: 'Freies Blatt', html: '', state: S.frei, solved: false });
+    return L;
+  }
+  async function heftPdfOffer() {
+    const items = heftList(); if (!items.length) return;
+    try { const u8 = await RW.heftPdf({ title: 'Rechenweg', sub: '', items }); post({ action: 'file', cmd: 'offer', blob: new Blob([u8], { type: 'application/pdf' }), name: 'Rechenwege.pdf', title: 'Rechenwege fürs Heft', text: 'Füge das PDF in dein digitales Heft ein.' }); }
+    catch (e) { console.error(e); }
   }
   function drawZiele() {
     const z = $('#ziele'); if (!T || exam || !T.pruefung) { z.hidden = true; return; }
@@ -557,6 +570,7 @@ const SHELL_JS = String.raw`
   $('#hd').addEventListener('click', async e => {
     const sp = e.target.closest('[data-spd]'); if (sp && !readonly) { S.prefs = { ...(S.prefs || {}), speed: sp.dataset.spd }; if (api && api.setPrefs) api.setPrefs({ speed: sp.dataset.spd }); save(); drawHead(); return; }
     const g = e.target.closest('[data-g]'); if (g && !T && !readonly) { S.fg = g.dataset.g; mount(); save(); return; }
+    if (e.target.closest('[data-pdf]')) { heftPdfOffer(); return; }
     if (e.target.closest('[data-reset]') && !readonly) {
       if (!(await ask('Neu beginnen?', T ? 'Dein Rechenweg zu dieser Aufgabe wird gelöscht.' : 'Das freie Blatt wird geleert.', 'Löschen'))) return;
       if (T) { delete S.aufg[T.id]; delete S.gel[T.id]; } else S.frei = null; mount(); save(true);
@@ -567,7 +581,7 @@ const SHELL_JS = String.raw`
   addEventListener('message', e => {
     const m = e.data; if (!m || m.type !== 'probe-app') return;
     if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; S = valid(m.state) ? m.state : fresh(); S.gel = S.gel || {}; mount(); }
-    if (m.action === 'task' && m.task) { T = m.task; mount(); if (!readonly && api && !S.aufg[T.id]) { S.aufg[T.id] = api.state(); save(true); } }
+    if (m.action === 'task' && m.task) { T = m.task; if (!readonly && T.id) { S.titel = S.titel || {}; S.titel[T.id] = { t: String(T.title || '').slice(0, 120), x: String(parseVorlage(T.vorlage).text || '').slice(0, 400) }; } mount(); if (!readonly && api && !S.aufg[T.id]) { S.aufg[T.id] = api.state(); save(true); } }
     if (m.action === 'check') { const tk = m.task || {}, r = S.aufg[tk.id] ? bewerte(S.aufg[tk.id], parseVorlage(tk.vorlage), tk.pruefung) : { ok: false, score: 0, note: 'nicht bearbeitet' }; post({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: String(r.note).slice(0, 300) }); }
     if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
   });
@@ -578,7 +592,7 @@ const SHELL_JS = String.raw`
 `;
 
 const coreJs = core.replace(/^export /gm, '');
-const script = `const RWK = (() => {\n'use strict';\n${coreJs}\nreturn { ${names.join(', ')} };\n})();\nconst RW = (() => {\n'use strict';\n${uiJs}\nreturn { openRechenweg, summaryOf };\n})();\n${SHELL_JS}`.replace(/<\/script/gi, '<\\/script');
+const script = `const RWK = (() => {\n'use strict';\n${coreJs}\nreturn { ${names.join(', ')} };\n})();\nconst RW = (() => {\n'use strict';\n${uiJs}\nreturn { openRechenweg, summaryOf, heftPdf };\n})();\n${SHELL_JS}`.replace(/<\/script/gi, '<\\/script');
 const html = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

@@ -697,7 +697,8 @@ function sideApps(PP, d, D, push, mode) {
     const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right, swapKey: 'probe-app-seite' });
     panel.querySelector('.u-sidedone').onclick = close;
   };
-  return Object.assign(ah, { task: open, lpApps: null, appSide: () => S?.sp && S.sp.hidden !== 'app' ? (S.sp.right ? 'rechts' : 'links') : null }); // Rechenweg: neben einer offenen App über dem Lernpfad
+  const rwState = b => b.app === 'rechenweg' && d.apps?.rechenweg ? D.apps?.rechenweg?.state?.aufg?.[b.id] ?? null : undefined; // Rechenwege fürs Heft (PDF am Ende)
+  return Object.assign(ah, { task: open, lpApps: null, rwState, appSide: () => S?.sp && S.sp.hidden !== 'app' ? (S.sp.right ? 'rechts' : 'links') : null }); // Rechenweg: neben einer offenen App über dem Lernpfad
 }
 /** Lernpfad + App: App links (bzw. rechts, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
@@ -721,7 +722,7 @@ async function openPapp(o) {
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     demoNote('pathfinder.fortschritt.' + lp.id);
     PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', ...(data.prog ? { progress: data.prog } : {}),
-      host: Object.assign(ah, { appSide: () => sp.hidden === 'app' ? null : (sp.right ? 'rechts' : 'links'), onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
+      host: Object.assign(ah, { rwState: b => (doc.app?.id === 'rechenweg' || m.id === 'rechenweg') && (!b.app || b.app === 'rechenweg') ? data.app?.state?.aufg?.[b.id] ?? null : undefined, appSide: () => sp.hidden === 'app' ? null : (sp.right ? 'rechts' : 'links'), onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
 }
