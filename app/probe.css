@@ -698,3 +698,18 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 @keyframes plRel { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
 .btn.pl-has { border-color: var(--a1); }
 .ki-pl { margin: 4px 0 8px; }
+
+/* Nachholprüfung: an die Originalprüfung angedockt */
+.tgrp { display: grid; grid-template-columns: 1fr; gap: 0; grid-column: span 1; }
+.tgrp > .tile { border-radius: 0; } .tgrp > .tile:first-child { border-radius: var(--r) var(--r) 0 0; } .tgrp > .tile:last-child { border-radius: 0 0 var(--r) var(--r); }
+.tgrp > .tile.tnach { background: color-mix(in srgb, var(--a1) 6%, var(--surface)); border-top-style: dashed; }
+.tgrp .tlink { justify-self: center; height: 0; position: relative; z-index: 2; }
+.tgrp .tlink svg { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--a1); }
+.tile .tnk { color: var(--a1); }
+.nachref { display: block; margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--a1) 8%, transparent); }
+.nachref > svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; color: var(--a1); }
+.dupw { display: grid; gap: 10px; } .dupw .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; height: auto; padding: 12px 14px; white-space: normal; }
+.dupw .btn b { display: flex; gap: 8px; align-items: center; } .dupw .btn svg { width: 18px; height: 18px; }
+.nachinfo { display: flex; gap: 10px; align-items: flex-start; } .nachinfo svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.nachlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; max-height: 260px; overflow: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+.resp-nach td:first-child { padding-left: 26px; } .resp-nl { color: var(--a1); } .resp-nach { background: color-mix(in srgb, var(--a1) 4%, transparent); }

@@ -36,7 +36,14 @@ async function openNotes(list) {
 const noteHtml = (n, { del } = {}) => `<div class="cmt${n.kind === 'rueckfrage' ? ' new' : ''}"><b>${X.esc(n.author)}</b> · <span class="help">${when(n.created)}</span>${KIND[n.kind] ? ` <span class="chip ${n.kind === 'rueckfrage' ? 'bad' : 'good'}">${KIND[n.kind]}</span>` : ''}${n.for_teacher === false ? ' <span class="chip">intern</span>' : n.for_teacher && del !== undefined ? ' <span class="chip">für die Lehrkraft</span>' : ''}
   <p style="white-space:pre-wrap">${X.esc(n.t)}</p>${del && n.kind === 'notiz' ? `<button class="btn sm ghost" data-ndel="${n.id}">Löschen</button>` : ''}</div>`;
 
-export function respHtml(R) {
+/** Paket aus Prüfung und Nachholprüfung(en): Hinweis in der Respizienz-Karte der Lehrkraft */
+const LINK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+function paketHtml(P, cur) {
+  if (!P?.length) return '';
+  const { esc } = X, done = x => ['beendet', 'veroeffentlicht'].includes(x.status);
+  return `<div class="nachref" style="display:block">${LINK} <b>Paket zur Respizienz</b> – Prüfung und Nachholprüfung gehen zusammen an die Fachleitung:<ul style="margin:6px 0 0 18px">${P.map(x => `<li>${x.nach_of ? 'Nachholprüfung' : 'Prüfung'} vom ${esc(X.fmtDate(x.datum))}${x.id === cur.id ? ' (diese)' : ''}${done(x) ? '' : ' – <i>noch nicht beendet, geht erst mit, wenn du erneut einreichst</i>'}</li>`).join('')}</ul></div>`;
+}
+export function respHtml(R, P, cur) {
   const { esc } = X;
   if (!R) return '';
   if (R.demo) return '<p class="help">Hier reichst du eine fertig korrigierte Prüfung mit einem Klick bei deiner Fachleitung ein. Im Demo-Modus ist das abgeschaltet – Demo-Prüfungen gehen nie an echte Fachleitungen.</p>';
@@ -48,25 +55,28 @@ export function respHtml(R) {
     ${L.note ? `<div class="ans">💬 ${esc(L.note)}</div>` : ''}${R.notes.length ? `<div style="margin-top:8px"><b>Notizen der Fachleitung</b>${R.notes.map(n => noteHtml(n)).join('')}</div>` : ''}` : '';
   if (!R.fachschaft) return `<p class="help">Für dieses Fach ist keine Fachschaft eingetragen – deshalb kann die Prüfung nicht zur Respizienz gehen. Der Admin ordnet Fächer unter „Fachschaften“ zu.</p>${state}`;
   if (!R.to.length) return `<p class="help">Die Fachschaft ${esc(R.fachschaft.name)} hat noch keine Fachleitung mit eingerichtetem Konto – deshalb kann die Prüfung noch nicht zur Respizienz gehen. Der Admin vergibt die Rolle bei den Lehrkräften.</p>${state}`;
-  return `${state}<div class="btns"><button class="btn${!L || L.status === 'rueckfrage' ? ' pri' : ''}" id="resp">📤 ${L ? 'Erneut einreichen' : 'Zur Respizienz einreichen'}</button></div>
+  return `${state}${paketHtml(P, cur || {})}<div class="btns"><button class="btn${!L || L.status === 'rueckfrage' ? ' pri' : ''}" id="resp">📤 ${L ? 'Erneut einreichen' : 'Zur Respizienz einreichen'}${P?.length ? ' (Paket)' : ''}</button></div>
     <p class="help">Geht an die Fachleitung ${esc(R.fachschaft.name)}: ${who}. Sie sieht die Prüfung mit Lösungen, alle Antworten, Punkte und Noten mit Namen. ${L ? 'Erneutes Einreichen ersetzt die bisherige Fassung; die Notizen bleiben.' : ''}</p>`;
 }
 /** Paket bauen und für jede Fachleitung verschlüsseln */
-export async function respSubmit(S2, R) {
-  const { e, key, g, people } = S2;
-  if (!confirm(`Prüfung ${e.klasse} · ${e.fach} zur Respizienz an ${R.to.map(u => u.name || u.kuerzel).join(', ')} senden?\n\nDie Fachleitung sieht die Prüfung mit Lösungen, alle Antworten, Punkte und Noten mit den Namen der Schüler.`)) return false;
-  const pkg = {
+export async function respSubmit(S2, R, more = []) {
+  const { e } = S2, all = [S2, ...more];
+  if (!confirm(`${more.length ? `Paket aus ${all.length} Prüfungen (Prüfung und Nachholprüfung)` : `Prüfung ${e.klasse} · ${e.fach}`} zur Respizienz an ${R.to.map(u => u.name || u.kuerzel).join(', ')} senden?\n\nDie Fachleitung sieht die Prüfung mit Lösungen, alle Antworten, Punkte und Noten mit den Namen der Schüler.`)) return false;
+  const pkgOf = ({ e, key, g, people }) => ({
     v: 1, at: Date.now(),
-    exam: { klasse: e.klasse, fach: e.fach, art: e.art, datum: e.datum, titel: e.titel, schuljahr: e.schuljahr, skala: e.skala, dauer: e.dauer, lehrkraft: X.S.user.name || X.S.user.kuerzel, kuerzel: X.S.user.kuerzel },
+    exam: { klasse: e.klasse, fach: e.fach, art: e.art, datum: e.datum, titel: e.titel, schuljahr: e.schuljahr, skala: e.skala, dauer: e.dauer, lehrkraft: X.S.user.name || X.S.user.kuerzel, kuerzel: X.S.user.kuerzel, ...(e.nach_of ? { nach: true } : {}) },
     doc: e.draft || null, key, g,
     people: people.map(p => ({ id: p.id, v: p.v, n: p.n, ans: p.ans, fokus: p.fokus, imported: p.imported })),
-  };
-  await X.withBusy('Wird für die Fachleitung verschlüsselt …', async () => {
-    const items = [];
-    for (const u of R.to) items.push({ user_id: u.id, data_enc: await X.K.seal(u.pub_key, pkg) });
-    await X.api('resp_submit', { id: e.id, fachschaft_id: R.fachschaft.id, teilnehmer: people.length, items });
   });
-  X.toast('✓ Zur Respizienz eingereicht'); return true;
+  // Paket: Originalprüfung und Nachholprüfung(en) werden je einzeln verschlüsselt eingereicht; der Server koppelt sie über grp
+  await X.withBusy('Wird für die Fachleitung verschlüsselt …', async () => {
+    for (const x of all) {
+      const pkg = pkgOf(x), items = [];
+      for (const u of R.to) items.push({ user_id: u.id, data_enc: await X.K.seal(u.pub_key, pkg) });
+      await X.api('resp_submit', { id: x.e.id, fachschaft_id: R.fachschaft.id, teilnehmer: x.people.length, items });
+    }
+  });
+  X.toast(more.length ? `✓ Paket (${all.length} Prüfungen) zur Respizienz eingereicht` : '✓ Zur Respizienz eingereicht'); return true;
 }
 
 /* ======================= Fachleitung: Übersicht ======================= */
@@ -82,12 +92,16 @@ export async function viewRespList(H) {
   const stats = filter === 'statistik', inSj = L.filter(r => !filterSj || r.schuljahr === filterSj), shown = stats ? [] : inSj.filter(FILTER[filter][1]);
   let statBox = ''; if (stats) { try { statBox = await statsHtml(H, filterSj || ''); } catch (er) { statBox = `<p class="err">${esc(er.message)}</p>`; } }
   const n = k => inSj.filter(FILTER[k][1]).length;
+  { // Paket: Nachholprüfungen direkt unter ihrer Originalprüfung (eingerückt, mit Kopplungszeichen)
+    const g = r => r.grp || r.exam_id, first = new Map(); shown.forEach((r, i) => { const k = g(r); if (!first.has(k) || r.exam_id === k) first.set(k, first.has(k) ? Math.min(first.get(k), i) : i); });
+    shown.sort((a, b) => (first.get(g(a)) - first.get(g(b))) || ((a.exam_id !== g(a)) - (b.exam_id !== g(b))) || String(a.datum).localeCompare(String(b.datum))); }
+  const nachR = r => r.grp && r.grp !== r.exam_id;
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Respizienz</h1><p class="sub">Fachleitung ${fs} · ${L.length ? `${L.length} eingereicht · ${n('offen')} offen · ${n('rueckfrage')} mit Rückfrage · ${n('abgezeichnet')} abgezeichnet` : 'noch nichts eingereicht'}</p>
     <div class="bar"><span class="tabs">${Object.entries(FILTER).map(([k, [t]]) => `<button class="btn sm${k === filter ? ' pri' : ''}" data-f="${k}">${t} (${n(k)})</button>`).join('')}<button class="btn sm${stats ? ' pri' : ''}" data-f="statistik">📊 Statistik</button></span>
       ${sjs.length > 1 ? `<select id="sj" style="width:auto"><option value="">alle Schuljahre</option>${sjs.map(s => `<option${s === filterSj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}<span class="sp"></span>
       <button class="btn" id="exp"${L.length ? '' : ' disabled'}>📦 Archiv exportieren</button><button class="btn" id="imp">📂 Archiv öffnen</button></div>
     ${stats ? statBox : `<section class="card">${shown.length ? `<div class="scroll-x"><table class="t"><tr><th>Datum</th><th>Klasse</th><th>Fach · Art</th><th>Lehrkraft</th><th>Teilnehmer</th><th>Eingereicht</th><th>Stand</th></tr>
-      ${shown.map(r => `<tr data-r="${r.id}" style="cursor:pointer"><td>${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b></td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${r.teilnehmer}</td><td>${when(r.updated || r.created)}</td><td>${chip(r.status)}${+r.notes ? ` <span class="chip">💬 ${r.notes}</span>` : ''}</td></tr>`).join('')}</table></div>`
+      ${shown.map(r => `<tr data-r="${r.id}" style="cursor:pointer"${nachR(r) ? ' class="resp-nach"' : ''}><td>${nachR(r) ? `<span class="resp-nl">${LINK}</span> ` : ''}${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b>${nachR(r) ? '<div class="help">Nachholprüfung</div>' : ''}</td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${r.teilnehmer}</td><td>${when(r.updated || r.created)}</td><td>${chip(r.status)}${+r.notes ? ` <span class="chip">💬 ${r.notes}</span>` : ''}</td></tr>`).join('')}</table></div>`
       : `<p class="help">${L.length ? 'In dieser Auswahl ist nichts.' : 'Sobald eine Lehrkraft eine korrigierte Prüfung zur Respizienz einreicht, erscheint sie hier.'}</p>`}</section>`}
     <p class="help">Ablauf: Prüfung öffnen → durchsehen, bei Bedarf Notizen ergänzen → <b>Abzeichnen</b> (bei der Lehrkraft erscheint „✓ respiziert“) oder <b>Rückfrage</b> an die Lehrkraft (sie passt an und reicht erneut ein). Am Schuljahresende: <b>Archiv exportieren</b> – bevor der Admin die Prüfungen löscht.</p>`;
   main.onclick = ev => {
@@ -115,14 +129,14 @@ export async function viewResp(id, H) {
   hkCss();
   X = H; const { esc, main } = X;
   main.innerHTML = '<p class="help">Wird entschlüsselt …</p>';
-  let r, P, M, notes, fl;
+  let r, P, M, notes, fl, paket = [];
   try {
-    const res = await X.api('resp_get', { rid: id }); r = res.item; fl = res.fl; X.S.respOpen = res.open; X.drawWho?.();
+    const res = await X.api('resp_get', { rid: id }); r = res.item; fl = res.fl; paket = res.paket || []; X.S.respOpen = res.open; X.drawWho?.();
     P = await X.K.open(X.S.priv, r.data_enc); M = await loadPfsplit(); notes = await openNotes(res.notes);
   } catch (er) { main.innerHTML = `<a class="back" href="#/resp">‹ Respizienz</a><p class="err">${esc(er.message || 'Konnte nicht entschlüsselt werden.')}</p>`; return; }
   if (+r.owner_gone && P.exam?.lehrkraft) r.lehrkraft = P.exam.lehrkraft; // Konto gelöscht: Name aus dem verschlüsselten Paket
   if (r.note_enc && !notes.length && r.signer) notes.unshift({ id: 0, author: r.signer, created: r.signed, kind: 'abgezeichnet', for_teacher: true, t: '(Bemerkung für die Lehrkraft – nur sie kann sie lesen)' });
-  render({ P, M, meta: r, notes, live: { id, fl, owner_id: r.owner_id, owner_pub: r.owner_pub }, back: '#/resp', backLabel: 'Respizienz' });
+  render({ P, M, meta: r, notes, paket, live: { id, fl, owner_id: r.owner_id, owner_pub: r.owner_pub }, back: '#/resp', backLabel: 'Respizienz' });
 }
 
 function render(ctx) {
@@ -137,7 +151,7 @@ function render(ctx) {
   const pending = ALL.reduce((s, x) => s + x.R.pending, 0), signed = r.status === 'abgezeichnet';
   const head = signed ? `✓ Abgezeichnet von ${esc(r.signer)} am ${when(r.signed)}` : r.status === 'rueckfrage' ? `↩ Rückfrage an die Lehrkraft am ${when(r.rueck)}` : live ? 'Durchsicht' : 'Nicht abgezeichnet';
   main.innerHTML = `<div class="printme resp-view"><a class="back" href="${ctx.back}">‹ ${ctx.backLabel}</a>
-    <h1>${esc(E.klasse)} · ${esc(E.fach)} · ${esc(E.art)}</h1><p class="sub">${esc(E.titel)} · ${esc(X.fmtDate(E.datum))} · Lehrkraft: ${esc(r.lehrkraft)} · eingereicht am ${when(r.created)}${r.updated && r.updated !== r.created ? ` · zuletzt am ${when(r.updated)}` : ''}${ctx.back === '#/archiv' ? ' · aus dem Archiv' : ''}</p>
+    <h1>${esc(E.klasse)} · ${esc(E.fach)} · ${esc(E.art)}${E.nach ? ' <span class="chip">Nachholprüfung</span>' : ''}</h1>${ctx.paket?.length ? `<div class="nachref noprint" style="display:block">${LINK} <b>${E.nach ? 'Diese Nachholprüfung gehört zu einem Paket' : 'An dieser Prüfung hängen noch Nachholprüfungen mit dran'}</b> – bitte gemeinsam durchsehen:<ul style="margin:6px 0 0 18px">${ctx.paket.map(x => `<li>${x.id === +r.id ? `<b>${x.nach ? 'Nachholprüfung' : 'Prüfung'} vom ${esc(X.fmtDate(x.datum))}</b> (geöffnet)` : `<a href="#/resp/${x.id}">${x.nach ? 'Nachholprüfung' : 'Prüfung'} vom ${esc(X.fmtDate(x.datum))}</a>`} ${chip(x.status)}</li>`).join('')}</ul></div>` : ''}<p class="sub">${esc(E.titel)} · ${esc(X.fmtDate(E.datum))} · Lehrkraft: ${esc(r.lehrkraft)} · eingereicht am ${when(r.created)}${r.updated && r.updated !== r.created ? ` · zuletzt am ${when(r.updated)}` : ''}${ctx.back === '#/archiv' ? ' · aus dem Archiv' : ''}</p>
     <section class="card"><div class="bar" style="margin:0"><h2 style="margin:0">${head}</h2><span class="sp"></span>${pending ? `<span class="chip warn">${pending} Freitext-Antworten ohne Bewertung</span>` : '<span class="chip good">vollständig bewertet</span>'}</div>
       <div class="btns noprint" style="margin-top:12px">${live ? `${signed ? '<button class="btn" id="reopen">Abzeichnung zurücknehmen</button>' : '<button class="btn pri" id="sign">✓ Abzeichnen</button>'}<button class="btn" id="rueck">↩ Rückfrage an Lehrkraft</button>` : ''}
         <button class="btn" id="prot">📄 Prüfungsprotokoll</button>${P.doc ? '<button class="btn" id="look">👁 Prüfung ansehen</button>' : ''}<button class="btn" id="print">🖨 Drucken</button></div>

@@ -542,12 +542,15 @@ async function viewDashboard() {
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
   for (const e of L) if (e.class_id && inC.has(e.class_id)) inC.get(e.class_id).push(e); else (loose[gk(e)] = loose[gk(e)] || []).push(e);
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
-  const tile = e => `<a class="tile" href="#/p/${e.id}"><button class="tdel" data-tdel="${e.id}" title="Prüfung löschen" aria-label="Prüfung löschen">🗑</button>${e.has_draft ? `<button class="tdup" data-tdup="${e.id}" title="Prüfung duplizieren (ohne Abgaben und Bewertungen)" aria-label="Prüfung duplizieren">${ic('copy')}</button>` : ''}<span class="k">${esc(e.fach)} · ${esc(e.art)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${dotHtml(e)}${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}</span></a>`;
+  // Nachholprüfung: angedockt an ihre Originalprüfung (gleiche Gruppe), mit Kopplungszeichen
+  const tilesOf = list => { const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
+    return list.filter(x => !(x.nach_of && ids.has(x.nach_of))).map(x => { const k = kids(x); return k.length ? `<div class="tgrp" style="--n:${1 + k.length}">${tile(x)}${k.map(y => `<span class="tlink" title="gekoppelt: Nachholprüfung" aria-hidden="true">${ic('link')}</span>${tile(y)}`).join('')}</div>` : tile(x); }).join(''); };
+  const tile = e => `<a class="tile${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><button class="tdel" data-tdel="${e.id}" title="Prüfung löschen" aria-label="Prüfung löschen">🗑</button>${e.has_draft ? `<button class="tdup" data-tdup="${e.id}" title="Prüfung duplizieren (ohne Abgaben und Bewertungen)" aria-label="Prüfung duplizieren">${ic('copy')}</button>` : ''}<span class="k">${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${dotHtml(e)}${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}</span></a>`;
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
   const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm" href="#/k/${c.id}">📊 Noten</a><button class="btn sm" data-cx="${c.id}">＋ Prüfung</button></div>
-    ${inC.get(c.id).length ? `<div class="tiles">${inC.get(c.id).map(tile).join('')}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
+    ${inC.get(c.id).length ? `<div class="tiles">${tilesOf(inC.get(c.id))}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
   const lk = Object.keys(loose).sort(sortK);
-  const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><a class="btn sm ghost" href="#/klassen">Klasse anlegen ›</a></div><div class="tiles">${loose[k].map(tile).join('')}</div>`).join('');
+  const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><a class="btn sm ghost" href="#/klassen">Klasse anlegen ›</a></div><div class="tiles">${tilesOf(loose[k])}</div>`).join('');
   main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
     <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
     ${CL.length || lk.length ? cls + rest + (L.some(e => archivable(e) || e.resp) ? legendHtml() : '')
@@ -578,6 +581,11 @@ async function viewDashboard() {
 /** Prüfung duplizieren: neue Prüfung mit demselben Inhalt (Aufgaben, Lösungen, Punkte), Art, Dauer, Bewertung und Einlass-PIN –
     ohne Termin im Prüfungsplan, Codes, Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll. War das Original fertig, ist die Kopie gleich bereit. */
 async function duplicateExam(e, CL) {
+  if (!e.nach_of) { const w = await new Promise(ok => { let res = null; const d = dialog('Prüfung duplizieren', `<p class="help">${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}</p>
+      <div class="dupw"><button class="btn" data-w="dup"><b>${ic('copy')} Prüfung duplizieren</b><span class="help">Dieselbe Prüfung für einen anderen Kurs oder einen anderen Tag – gleiche Aufgaben und Lösungen.</span></button>
+      <button class="btn" data-w="nach"><b>${ic('link')} Nachholprüfung bauen</b><span class="help">Neue, gleichwertige Aufgaben zu denselben Themen für alle, die gefehlt haben – gekoppelt an diese Prüfung.</span></button></div>`, { onClose: () => ok(res) });
+    d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-w]'); if (b) { res = b.dataset.w; d.close(); } }); });
+    if (w === 'nach') return nachholExam(e); if (w !== 'dup') return; }
   if (!CL) { try { CL = (await api('cl_list', { schuljahr: S.sj })).classes; } catch (er) { CL = []; } }
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true }), C = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach || '', b.fach || ''));
   const pre = C.some(c => c.id === e.class_id) ? e.class_id : C[0]?.id;
@@ -602,6 +610,40 @@ async function duplicateExam(e, CL) {
         return r.exam.id;
       });
       d.close(); S.catalog = null; toast('✓ Kopie angelegt'); location.hash = '#/p/' + id;
+    } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
+  };
+}
+/** Nachholprüfung aus einer Prüfung bauen: gleicher Kurs, gleiche Rahmenbedingungen, Namensliste = wer gefehlt hat (änderbar);
+    danach öffnet sich der KI-Dialog mit den Eingaben von damals und der alten Prüfung als Text im Prompt. Gekoppelt über nach_of. */
+async function nachholExam(e) {
+  let src, absent = [], kiOld = null;
+  try { await withBusy('Prüfung wird entschlüsselt …', async () => {
+    src = await loadExam(e.id);
+    absent = await (await import('./run.js')).absentOf(src, helpers());
+    if (src.ki_enc) try { kiOld = await K.open(S.priv, src.ki_enc); } catch (er) { }
+  }); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  if (!src.draft) { toast('Diese Prüfung hat noch keine Aufgaben – daraus lässt sich keine Nachholprüfung bauen.'); return; }
+  const R = src.roster || [], ak = new Set(absent.map(r => `${r.n}\u0000${r.v}`)), t0 = new Date(); t0.setDate(t0.getDate() + 7);
+  const d = dialog('Nachholprüfung bauen', `<p class="help">Zu <b>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}</b> vom ${esc(fmtDate(e.datum))}. Kurs, Art, Bearbeitungszeit, Bewertung und Einlass-PIN kommen von dort.</p>
+    <div class="ed-note nachinfo">${ic('info')} <span>Die <b>alte Prüfung</b> – Aufgaben, Lösungen und Punkte – wird für die Generierung der neuen Aufgaben <b>mit in den KI-Prompt</b> gegeben. Die KI schreibt daraus eine neue, gleichwertige Prüfung zu denselben Themen. ${kiOld?.info ? 'Deine Eingaben im KI-Dialog von damals (auch die Bemerkungen für die KI) stehen gleich wieder drin – du kannst sie vor dem Erstellen anpassen.' : 'Eingaben aus dem KI-Dialog von damals sind nicht gespeichert (ältere Prüfung) – die Themen ergeben sich aus der alten Prüfung.'} An die KI geht nur der Inhalt, keine Namen und keine Antworten.</span></div>
+    ${field('Tag der Nachholprüfung', `<input type="date" id="nd" value="${t0.toISOString().slice(0, 10)}">`)}
+    ${R.length ? `<label class="f">Wer schreibt nach? <span class="help">(vorausgewählt: ohne Abgabe – ${absent.length} von ${R.length})</span></label><div class="nachlist">${R.map((r, i) => `<label class="ck"><input type="checkbox" data-ni="${i}"${ak.has(`${r.n}\u0000${r.v}`) ? ' checked' : ''}> ${esc(r.n)}, ${esc(r.v)}${r.nta?.z ? ` <span class="chip">NA +${r.nta.z} %</span>` : ''}</label>`).join('')}</div>` : '<p class="help">Die Prüfung hat keine Namensliste – die Nachholprüfung bekommt die Namensliste des Kurses.</p>'}
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">${ic('link')} Anlegen und KI-Dialog öffnen</button></div>`);
+  $('#go', d.el).onclick = async () => {
+    const datum = $('#nd', d.el).value, pick = R.filter((r, i) => $(`[data-ni="${i}"]`, d.el)?.checked);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) { $('#err', d.el).textContent = 'Bitte ein Datum wählen.'; return; }
+    if (R.length && !pick.length) { $('#err', d.el).textContent = 'Bitte mindestens eine Person ankreuzen.'; return; }
+    $('#go', d.el).disabled = true;
+    try {
+      const ex = await withBusy('Nachholprüfung wird angelegt …', async () => {
+        const r = await api('exam_save', { class_id: src.class_id || 0, klasse: src.klasse, fach_id: src.fach_id, datum, art: src.art, erwartet: pick.length || 0, dauer: src.dauer, pin_on: src.pin_on, pp_on: false, skala: src.skala, nach_of: src.id });
+        if (R.length) { const L = pick.map(x => { const y = { ...x }; delete y.t; delete y.r; return y; }); // eigene QR-Codes und Ergebniscodes für die Nachholprüfung
+          await api('exam_roster', { id: r.exam.id, roster_enc: await K.seal(S.keys.pub_key, L), roster_n: L.length }); }
+        return r.exam;
+      });
+      d.close(); S.catalog = null; location.hash = '#/p/' + ex.id;
+      const jg = +((String(src.klasse).match(/\b(5|6|7|8|9|1[0-3])/) || [])[1] || 0);
+      openEditor(ex, null, false, { kiPreset: { art: 'pruefung', ...(kiOld?.info ? { info: kiOld.info } : { fach: src.fach, ...(jg ? { jg } : {}) }), ...(src.dauer ? { min: src.dauer } : {}), nach: { title: src.titel || `${src.fach} · ${src.art}`, doc: src.draft } } });
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
@@ -687,7 +729,7 @@ async function viewExam(id) {
       <td>${r.nta.z ? `+${r.nta.z} %${e.dauer ? ` = <b>+${KM.ntaMin(e.dauer, r.nta.z)} min</b>` : ''}` : '–'}</td><td>${r.nta.seh ? 'ja' : '–'}</td><td>${esc(r.nta.notiz || '–')}</td></tr>`).join('')}</table>
       <p class="help">Aus der Namensliste des Kurses (ändern unter <a href="#/k/${e.class_id}">Kurse</a> › Kurs bearbeiten). Den Zeitzuschlag trägt probe beim Start automatisch ein, sobald sich das Kind anmeldet; verlängerst du für alle, bekommt es anteilig mehr (immer auf volle Minuten aufgerundet). Dafür muss die Live-Ansicht der Prüfung geöffnet sein.</p></section>` : '';
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
-    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(fmtDate(e.datum))} · Schuljahr ${esc(e.schuljahr)}</p>
+    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}</h1><p class="sub">${esc(fmtDate(e.datum))} · Schuljahr ${esc(e.schuljahr)}</p><div id="nachInfo"></div>
     <div class="grid2"><div class="cards">
       <section class="card"><h2>Inhalt</h2>
         ${e.draft ? `<div class="stat"><div><b>${e.aufgaben}</b><span>Aufgaben</span></div><div><b>${fmtPts(e.punkte)}</b><span>Punkte</span></div><div><b>${e.fertig ? '✓' : '…'}</b><span>${e.fertig ? 'bereit' : 'Entwurf'}</span></div></div><p><b>${esc(e.titel || 'ohne Titel')}</b></p>`
@@ -713,6 +755,13 @@ async function viewExam(id) {
       <section class="card"><h2>Löschen</h2><p class="help">Löscht die Prüfung mit Inhalt und Klassenliste endgültig.</p><button class="btn danger" id="del">Prüfung löschen</button></section>
     </div></div>`;
   $('#edit').onclick = () => openEditor(e, e.draft);
+  // Kopplung Prüfung ↔ Nachholprüfung(en): gegenseitig verlinken
+  api('exam_list', { schuljahr: e.schuljahr }).then(r => { const L = r.exams || [], el = $('#nachInfo'); if (!el) return;
+    const lk = x => `<a href="#/p/${x.id}">${esc(x.klasse)} · ${esc(x.art)} vom ${esc(fmtDate(x.datum))}</a>`;
+    const orig = e.nach_of ? L.find(x => x.id === e.nach_of) : null, kids = L.filter(x => x.nach_of === e.id);
+    if (orig) el.innerHTML = `<p class="nachref">${ic('link')} Nachholprüfung zu ${lk(orig)} – eigene Bewertung; zur Respizienz geht sie zusammen mit der Originalprüfung.</p>`;
+    else if (kids.length) el.innerHTML = `<p class="nachref">${ic('link')} Gekoppelte Nachholprüfung${kids.length > 1 ? 'en' : ''}: ${kids.map(lk).join(', ')} – zur Respizienz gehen sie zusammen mit dieser Prüfung.</p>`;
+  }).catch(() => { });
   $('#start').onclick = async () => {
     if (!confirm(`Prüfung ${e.klasse} · ${e.fach} jetzt starten? Schüler können sich dann per QR-Code anmelden.`)) return;
     try { await api('exam_state', { id: e.id, to: 'offen' }); viewExam(e.id); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
@@ -821,7 +870,7 @@ async function saveDraft(e, d, fertig = false, EA = []) {
   return api('exam_draft', data);
 }
 /** PathFinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
-async function openEditor(e, doc, ro = false) {
+async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
   if (document.querySelector('.editor')) return; // schon offen – ein zweiter Tipp (z. B. während PathFinder lädt) öffnet keinen zweiten Editor
   // Apps mit Prüfungsmodus für App-Aufgaben: parallel zum Laden von PathFinder holen, nicht vorher (sonst wirkt der erste Tipp wie tot)
   const eaP = import('./papps.js').then(m => m.examApps(helpers())).catch(() => []);
@@ -843,8 +892,10 @@ async function openEditor(e, doc, ro = false) {
     let opsPfadi = null; try { if ((await import('./operatoren.js')).braucht(e)) opsPfadi = { fach: e.fach || '' }; } catch (er) { } // Jgst. 5–10: „Pfadi sagt“ gleich beim Öffnen/Generieren
     fr.contentWindow.probeEdit({
       // Startdialog auch, wenn bisher nur eine leere Prüfung gespeichert ist (z. B. Dialog abgebrochen)
-      doc: doc || undefined, opsPfadi, startDialog: !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA,
+      doc: doc || undefined, opsPfadi, startDialog: kiPreset ? 'ki' : !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA, ...(kiPreset ? { kiPreset } : {}),
       host: {
+        // Eingaben des KI-Dialogs (Fach, Thema, Aufgabenstile, „Weitere Bemerkungen“ …) an der Prüfung merken – verschlüsselt, für eine spätere Nachholprüfung
+        kiStarted: async x => { if (x?.art && x.art !== 'pruefung') return; try { await api('exam_ki', { id: e.id, ki_enc: await K.seal(S.keys.pub_key, { info: x.info || {}, at: Date.now() }) }); } catch (er) { } },
         saved: d => { pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); },
         done: async d => {
           clearTimeout(timer); pending = null;

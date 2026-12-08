@@ -172,9 +172,9 @@ const rDiv = (a, b) => R(a.p * b.q, a.q * b.p), rEq = (a, b) => a.p === b.p && a
 const rAbs = a => (a.p < 0n ? rNeg(a) : a), rSign = a => (a.p < 0n ? -1 : a.p > 0n ? 1 : 0);
 const rNum = a => { const s = a.p < 0n ? -1 : 1, p = a.p < 0n ? -a.p : a.p; const ip = p / a.q, rest = p % a.q; return s * (Number(ip) + Number(rest) / Number(a.q)); };
 const rPowInt = (a, k) => { let out = R1; const base = k < 0 ? rDiv(R1, a) : a; for (let i = 0; i < Math.abs(k); i++) out = rMul(out, base); return out; };
-/** „12,5“, „0.25“, „3e8“ → Bruch */
+/** „12,5“, „0.25“, „3e8“, „1,6·10^-19“ → Bruch (die Zehnerpotenz-Schreibweise entsteht z. B. bei vorgegebenen Größen aus numText) */
 function rParse(s) {
-  const m = String(s).trim().replace(',', '.').match(/^(-?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i); if (!m || (!m[2] && !m[3])) throw new Error('Das ist keine Zahl: ' + s);
+  const m = String(s).trim().replace(/\s*[·*×]\s*10\^\(?([+\-−]?\d+)\)?$/, (_, x) => 'e' + x.replace('−', '-')).replace(',', '.').match(/^(-?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i); if (!m || (!m[2] && !m[3])) throw new Error('Das ist keine Zahl: ' + s);
   const dec = m[3] || ''; let r = R(BigInt((m[2] || '0') + dec), 10n ** BigInt(dec.length)); if (m[1]) r = rNeg(r);
   const e = +(m[4] || 0); return e ? rMul(r, rPowInt(R(10), e)) : r;
 }

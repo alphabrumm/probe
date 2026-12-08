@@ -217,8 +217,18 @@ export async function viewEval(e, helpers) {
   X = helpers; stopLive();
   const { esc, main, K, S } = X;
   main.innerHTML = '<p class="help">Auswertung wird entschlüsselt …</p>';
-  const M = await import('../vendor/pathfinder/core/pfsplit.js');
-  let r; try { r = await X.api('exam_results', { id: e.id }); } catch (er) { main.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
+  let D; try { D = await loadEval(e); } catch (er) { main.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
+  S2 = D.S2; buildPeople();
+  try { S2.resp = await respState(S2.e, X); } catch (er) { }
+  try { S2.paket = await paketOf(S2.e); } catch (er) { S2.paket = []; }
+  drawEval();
+  if (!D.notes && S2.e.class_id) saveGrading(); // Noten für die Klassenübersicht nachtragen
+  appChecks().catch(er => X.toast('⚠ App-Aufgaben: ' + X.esc(er.message), 6000));
+}
+/** Auswertung einer Prüfung laden und entschlüsseln (ohne Anzeige) */
+async function loadEval(e) {
+  const { K, S } = X, M = await import('../vendor/pathfinder/core/pfsplit.js');
+  const r = await X.api('exam_results', { id: e.id });
   const key = await K.open(S.priv, r.key_enc);
   const g = r.grading_enc ? await K.open(S.priv, r.grading_enc) : G0(e.skala);
   g.gkey = g.gkey || (e.skala === 'punkte' ? M.POINTS_KEY.slice() : M.GRADE_KEY.slice());
@@ -231,12 +241,43 @@ export async function viewEval(e, helpers) {
   }
   const comments = [];
   for (const c of r.comments) { try { comments.push({ ...c, ...(await K.open(S.priv, c.comment_enc)) }); } catch (er) { } }
-  S2 = { e: { ...e, ...r.exam }, key, raw: people, people: [], g, comments, M, resp: null };
-  buildPeople();
-  try { S2.resp = await respState(S2.e, X); } catch (er) { }
-  drawEval();
-  if (!r.notes_enc && S2.e.class_id) saveGrading(); // Noten für die Klassenübersicht nachtragen
-  appChecks().catch(er => X.toast('⚠ App-Aufgaben: ' + X.esc(er.message), 6000));
+  return { S2: { e: { ...e, ...r.exam }, key, raw: people, people: [], g, comments, M, resp: null }, notes: !!r.notes_enc };
+}
+/** Prüfung und ihre Nachholprüfung(en): gehen gemeinsam zur Respizienz (nur ausgewertete, also beendete) */
+async function paketOf(e) {
+  const grp = e.nach_of || e.id, L = (await X.api('exam_list', { schuljahr: e.schuljahr })).exams || [];
+  const all = L.filter(x => x.id === grp || x.nach_of === grp);
+  return all.length > 1 ? all.sort((a, b) => (a.id === grp ? -1 : b.id === grp ? 1 : a.datum.localeCompare(b.datum))) : [];
+}
+/** Kopplung oben in der Auswertung: Links zur Originalprüfung bzw. zu den Nachholprüfungen */
+function paketRef() {
+  const P = S2.paket || [], e = S2.e; if (!P.length) return '';
+  const lk = x => `<a href="#/p/${x.id}">${x.nach_of ? 'Nachholprüfung' : 'Prüfung'} vom ${X.esc(X.fmtDate(x.datum))}</a>`, other = P.filter(x => x.id !== e.id);
+  return `<p class="nachref">${LINK_SVG} ${e.nach_of ? `Nachholprüfung zu ${other.filter(x => !x.nach_of).map(lk).join(', ')}` : `Gekoppelt: ${other.map(lk).join(', ')}`} – eigene Bewertung; zur Respizienz gehen sie als Paket.</p>`;
+}
+const LINK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+/** die übrigen Prüfungen des Pakets für die Respizienz laden (mit Namen, Antworten, Bewertung) */
+async function paketLoad(P) {
+  const out = [];
+  for (const x of P) {
+    if (x.id === S2.e.id || !['beendet', 'veroeffentlicht'].includes(x.status)) continue;
+    const { exam } = await X.api('exam_get', { id: x.id });
+    exam.draft = exam.draft_enc ? await X.K.open(X.S.priv, exam.draft_enc) : null;
+    exam.roster = exam.roster_enc ? await X.K.open(X.S.priv, exam.roster_enc) : [];
+    const D = await loadEval(exam), prev = S2;
+    try { S2 = D.S2; buildPeople(); out.push(S2); } finally { S2 = prev; }
+  }
+  return out;
+}
+/** Wer hat die Prüfung nicht mitgeschrieben? Einträge der Namensliste ohne Abgabe – für eine Nachholprüfung (alle, wenn die Prüfung noch nicht lief) */
+export async function absentOf(e, helpers) {
+  const { K, S, api } = helpers, roster = e.roster || [];
+  let r; try { r = await api('exam_results', { id: e.id }); } catch (er) { return roster.slice(); }
+  if (!r.participants?.length) return roster.slice();
+  const people = [];
+  for (const p of r.participants) { let who = { v: '?', n: '?' }; try { who = await K.open(S.priv, p.identity_enc); } catch (er) { } people.push({ id: p.id, v: who.v, n: who.n, t: who.t || null, ans: {}, fokus: 0, imported: 0, rid: '' }); }
+  let g = {}; try { if (r.grading_enc) g = await K.open(S.priv, r.grading_enc); } catch (er) { }
+  const prev = S2; try { S2 = { e: { ...e, roster }, key: { tasks: [] }, raw: people, people: [], g: { ...g }, comments: [] }; buildPeople(); return S2.missing.slice(); } finally { S2 = prev; }
 }
 /* ---------- App-Aufgaben (probe-Apps) bewerten: die App wertet die Prüfung am Stand jedes Schülers aus ----------
  * Nur hier bei der Lehrkraft (Lösungen gelangen nie auf Schüler-Geräte). Ergebnis in g.appcheck { pid: { taskId: { ok, score, note, sig } } };
@@ -400,14 +441,14 @@ function drawEval() {
   const unread = comments.filter(c => !+c.gelesen).length;
   const pub = e.status === 'veroeffentlicht';
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
-    <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte</p>
+    <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte</p>${paketRef()}
     <section class="card"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
       ${pending ? `<span class="chip warn">${pending} Freitext-Antwort${pending === 1 ? '' : 'en'} noch zu bewerten</span>` : '<span class="chip good">alles bewertet</span>'}
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
       <div class="btns" style="margin-top:12px"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button>${pub ? '<button class="btn" id="unpub">Veröffentlichung zurückziehen</button>' : ''}<button class="btn" id="prot">📄 Prüfungsprotokoll</button><button class="btn" id="csv">⇩ Notenliste (CSV)</button><button class="btn" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">📦 Archivieren</button><button class="btn" id="ansehen">👁 Prüfung ansehen</button><button class="btn" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">⇩ Prüfung laden</button></div>
       <div class="btns ki-bar"><button class="btn ki" id="kiGo">${KI} KI-Korrektur</button>${kiSummary()}</div>
       <p class="help">${pub ? 'Änderungen an der Bewertung sehen die Schüler erst nach „Neu veröffentlichen“.' : 'Beim Veröffentlichen bekommt jeder Schüler eine eigene Ergebnisseite (mit seinem Ergebniscode), standardmäßig 14 Tage lang.'}</p></section>
-    ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp)}</section>` : ''}
+    ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
     <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
     <section class="card" style="margin-top:16px"><div class="bar" style="margin:0 0 8px"><h2 style="margin:0">Ergebnisse</h2><span class="sp"></span><button class="btn sm" data-pickon title="In der Liste ankreuzen, wer in dieser Prüfung nicht gewertet wird">Diese Schüler nicht werten</button></div><div class="scroll-x"><table class="t" id="res"></table></div><div id="pickbar"></div><p class="help">Zeile antippen: Aufgaben einzeln ansehen, Punkte ändern, Rückmeldung schreiben – dort auch Namen der Klassenliste zuordnen oder doppelte Anmeldungen zusammenführen.</p><div id="miss"></div></section>
@@ -416,7 +457,7 @@ function drawEval() {
   drawKey(); drawTables();
   $('#lnotiz').oninput = ev => { const t = ev.target.value.trim(); if (t) S2.g.lnotiz = t; else delete S2.g.lnotiz; saveGrading(); };
   $('#pub').onclick = publish;
-  $('#resp') && ($('#resp').onclick = async () => { try { if (await respSubmit(S2, S2.resp)) { S2.resp = await respState(S2.e, X); drawEval(); } } catch (er) { X.toast('⚠ ' + X.esc(er.message), 5000); } });
+  $('#resp') && ($('#resp').onclick = async () => { try { const more = S2.paket?.length ? await X.withBusy('Nachholprüfungen werden geladen …', () => paketLoad(S2.paket)) : []; if (await respSubmit(S2, S2.resp, more)) { S2.resp = await respState(S2.e, X); drawEval(); } } catch (er) { X.toast('⚠ ' + X.esc(er.message), 5000); } });
   $('#ansehen').onclick = () => X.view(e);
   $('#archx').onclick = async () => { const r = await archiveExams(X, [S2.e]); if (r?.[0]) { S2.e = { ...S2.e, ...r[0] }; drawEval(); } };
   $('#pfjson').onclick = () => { // Prüfungsvorlage als PathFinder-Projekt (wie „Prüfungsdatei für probe“ in PathFinder) – ohne Schülerdaten

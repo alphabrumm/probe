@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 7. Dezember 2026 · Datenbank v56 (Fahrplan für die Kinder, Notizen nur auf dem Gerät; Testinstanz)
+Stand: 8. Dezember 2026 · Datenbank v57 (Nachholprüfung, gemerkte KI-Eingaben; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -79,6 +79,8 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | ohne | Stammklasse: Name, Schuljahr, Art (Klasse/Jahrgang), Anzahl Kinder | st_klassen | K | Koll | – |
 | ohne | Prüfungs-Rahmendaten | exams | K | Lk, FL | – |
 | ohne | Prüfungsentwurf, Lösungen | exams.draft_enc, key_enc | V | Lk | persönlich |
+| ohne | Eingaben im KI-Dialog einer Prüfung (Fach, Thema, Aufgabenstile, „Weitere Bemerkungen für die KI“ – Freitext der Lehrkraft) | exams.ki_enc | V | Lk | persönlich |
+| ohne | Kopplung Nachholprüfung → Originalprüfung, Respizienz-Paket | exams.nach_of, respizienz.grp | K | Lk, FL | – |
 | ohne | Schülerfassung (nach Ende gelöscht) | exams.student_enc | V | Lk, Kind | Prüfungsschlüssel |
 | ohne | Lernpfad-Inhalt | lpaths.doc_enc, units.doc_enc | V | Lk, Kind | persönlich / Freigabe / Kursschlüssel |
 | ohne | Plenumstafel (nur Unterrichtsinhalt) | lpaths.plenum_enc | V | Lk | persönlich |
@@ -93,6 +95,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlü
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v57 (8.12.2026, Testinstanz): Nachholprüfung. Neue Prüfung, gekoppelt über exams.nach_of (nur die ID der Originalprüfung); ihre Namensliste (vorausgewählt: wer keine Abgabe hat) liegt wie jede Namensliste in roster_enc (persönlich), ohne die QR-Codes und Ergebniscodes der ersten Prüfung. Die Eingaben im KI-Dialog werden je Prüfung in exams.ki_enc gemerkt (persönlicher Schlüssel). An die KI geht die alte Prüfung nur als Inhalt (Aufgaben, Lösungen, Punkte) – keine Namen, keine Antworten. Respizienz: Original und Nachholprüfung werden je einzeln für jede Fachleitung verschlüsselt eingereicht und über respizienz.grp (ID) als Paket gekoppelt. Kein neuer Klartext-Personenbezug.
 - 7.12.2026 (ohne DB-Änderung): probe-App SamplePad. Eigene Samples (auch Sprachaufnahmen) liegen wie beim Podcast-Studio nur im Speicher von Play auf dem Schülergerät, eigenständig nur in der IndexedDB des Browsers. Zum Server gelangt nur der App-Stand der Einheit (Patterns, Song, Mixer, Titel und Namen der Samples) auf dem bisherigen Weg der App-Stände. Neuer Klartext-Personenbezug auf dem Server: keiner.
 - v56 (7.12.2026, Testinstanz): Fahrplan für die Kinder: öffnet die Lehrkraft die Tafel in der laufenden Einheit, liegt sie mit dem Kursschlüssel verschlüsselt in units.board_enc (nur Unterrichtsinhalt und Startzeit, keine Personendaten). Notizblatt in Play (Handschrift, Fotos, Screenshots) und Mappe (PDF) nur auf dem Schülergerät – mit dem Nutzer am 7.12.2026 so abgesprochen. Neuer Klartext-Personenbezug auf dem Server: keiner.
 - v55 (6.12.2026, Testinstanz): Plenumstafel am Lernpfad (lpaths.plenum_enc, verschlüsselt mit dem persönlichen Schlüssel, kommt nie auf Schülergeräte); units.after_id (Challenge für Schnellere erscheint erst nach Abgabe des Lernpfads – der Server prüft dazu die vorhandene Abgabe je Kennung). Für die Wiederholung entschlüsselt der Browser der Lehrkraft die letzte Einheit des Kurses und gibt nur Titel, Stationen und Merksätze in den KI-Prompt – keine Schülerdaten. Kein neuer Personenbezug.

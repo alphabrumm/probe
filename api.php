@@ -287,7 +287,7 @@ function exam_meta(array $e): array {
         'legacy_doc' => !empty($e['student_doc']), // alte, unverschlüsselte Schülerfassung: die Lehrkraft stellt sie beim nächsten Öffnen neu (verschlüsselt) fertig
         'code' => $e['code'], 'pin' => $e['pin'], 'join_open' => (bool)$e['join_open'], 'opened' => $e['opened'] ? (int)$e['opened'] : null,
         'ended' => $e['ended'] ? (int)$e['ended'] : null, 'expires' => $e['expires'] ? (int)$e['expires'] : null,
-        'verlaengert' => (int)$e['verlaengert'], 'auto_abgabe' => (bool)$e['auto_abgabe'], 'pqr' => (bool)($e['pqr'] ?? 0), 'class_id' => $e['class_id'] ? (int)$e['class_id'] : null,
+        'verlaengert' => (int)$e['verlaengert'], 'auto_abgabe' => (bool)$e['auto_abgabe'], 'pqr' => (bool)($e['pqr'] ?? 0), 'class_id' => $e['class_id'] ? (int)$e['class_id'] : null, 'nach_of' => !empty($e['nach_of']) ? (int)$e['nach_of'] : null,
         'archived' => !empty($e['archived']) ? (int)$e['archived'] : null, 'archived_ok' => archived_ok($e),
         'resp' => db()->query('SELECT status FROM respizienz WHERE exam_id = ' . (int)$e['id'] . ' ORDER BY id DESC LIMIT 1')->fetchColumn() ?: null,
         'teilnehmer' => (int)(db()->query('SELECT COUNT(*) FROM participants WHERE exam_id = ' . (int)$e['id'])->fetchColumn())];
@@ -940,16 +940,17 @@ case 'resp_submit': { // einreichen; erneutes Einreichen ersetzt die Fassung, be
     $ok = $pdo->prepare('SELECT 1 FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND l.user_id = ? AND u.pub_key IS NOT NULL');
     foreach ($items as $it) { $ok->execute([$fsid, (int)($it['user_id'] ?? 0)]); if (!$ok->fetchColumn()) fail('Empfänger ist keine Fachleitung dieser Fachschaft'); }
     $who = ''; $n = max(0, (int)($in['teilnehmer'] ?? 0)); $now = time(); // Name der Lehrkraft: live aus users (owner_id), keine Kopie
+    $grp = !empty($e['nach_of']) ? (int)$e['nach_of'] : (int)$e['id']; // Paket: Originalprüfung mit ihren Nachholprüfungen
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT id FROM respizienz WHERE exam_id = ? ORDER BY id DESC LIMIT 1'); $st->execute([$e['id']]); $rid = (int)$st->fetchColumn();
     if ($rid) {
         $pdo->prepare("UPDATE respizienz SET owner_id = ?, lehrkraft = ?, fachschaft_id = ?, schuljahr = ?, klasse = ?, fach = ?, art = ?, datum = ?, titel = ?, teilnehmer = ?, updated = ?,
-            status = 'eingereicht', seen = NULL, signed = NULL, signer_id = NULL, signer = '' WHERE id = ?")
-            ->execute([$u['id'], $who, $fsid, $e['schuljahr'], $e['klasse'], $e['fach'], $e['art'], $e['datum'], $e['titel'], $n, $now, $rid]);
+            status = 'eingereicht', seen = NULL, signed = NULL, signer_id = NULL, signer = '', grp = ? WHERE id = ?")
+            ->execute([$u['id'], $who, $fsid, $e['schuljahr'], $e['klasse'], $e['fach'], $e['art'], $e['datum'], $e['titel'], $n, $now, $grp, $rid]);
         $pdo->prepare('DELETE FROM respizienz_keys WHERE resp_id = ?')->execute([$rid]);
     } else {
-        $pdo->prepare('INSERT INTO respizienz (exam_id, owner_id, lehrkraft, fachschaft_id, schuljahr, klasse, fach, art, datum, titel, teilnehmer, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$e['id'], $u['id'], $who, $fsid, $e['schuljahr'], $e['klasse'], $e['fach'], $e['art'], $e['datum'], $e['titel'], $n, $now, $now]);
+        $pdo->prepare('INSERT INTO respizienz (exam_id, owner_id, lehrkraft, fachschaft_id, schuljahr, klasse, fach, art, datum, titel, teilnehmer, created, updated, grp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$e['id'], $u['id'], $who, $fsid, $e['schuljahr'], $e['klasse'], $e['fach'], $e['art'], $e['datum'], $e['titel'], $n, $now, $now, $grp]);
         $rid = (int)$pdo->lastInsertId();
     }
     $ins = $pdo->prepare('INSERT INTO respizienz_keys (resp_id, user_id, data_enc) VALUES (?,?,?)');
@@ -958,7 +959,7 @@ case 'resp_submit': { // einreichen; erneutes Einreichen ersetzt die Fassung, be
 }
 case 'resp_list': { // Fachleitung: alle eingereichten Prüfungen ihrer Fachschaften
     $u = teacher();
-    $st = db()->prepare('SELECT r.id, ' . who_sql('o') . ' AS lehrkraft, o.kuerzel AS lehrkraft_k, r.schuljahr, r.klasse, r.fach, r.art, r.datum, r.titel, r.teilnehmer, r.created, r.updated, r.status, r.seen, r.signed, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, sg.kuerzel AS signer_k, r.rueck, s.name AS fachschaft,
+    $st = db()->prepare('SELECT r.id, r.exam_id, r.grp, ' . who_sql('o') . ' AS lehrkraft, o.kuerzel AS lehrkraft_k, r.schuljahr, r.klasse, r.fach, r.art, r.datum, r.titel, r.teilnehmer, r.created, r.updated, r.status, r.seen, r.signed, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, sg.kuerzel AS signer_k, r.rueck, s.name AS fachschaft,
         (SELECT COUNT(*) FROM respizienz_notes n WHERE n.resp_id = r.id) AS notes
         FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? LEFT JOIN fachschaften s ON s.id = r.fachschaft_id
         LEFT JOIN users o ON o.id = r.owner_id LEFT JOIN users sg ON sg.id = r.signer_id ORDER BY COALESCE(r.updated, r.created) DESC');
@@ -969,7 +970,9 @@ case 'resp_get': { // Fachleitung: Paket, Notizen, Empfänger für neue Notizen;
     if ($r['status'] === 'eingereicht' && empty($in['peek'])) { $pdo->prepare("UPDATE respizienz SET status = 'gesehen', seen = ? WHERE id = ?")->execute([time(), $r['id']]); $r['status'] = 'gesehen'; $r['seen'] = time(); }
     $st = $pdo->prepare('SELECT u.id, u.kuerzel, u.name, u.pub_key FROM respizienz_keys k JOIN users u ON u.id = k.user_id WHERE k.resp_id = ? AND u.pub_key IS NOT NULL'); $st->execute([$r['id']]);
     $q = $pdo->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]);
-    out(['item' => $r, 'notes' => resp_notes((int)$r['id'], (int)$u['id'], false), 'fl' => $st->fetchAll(), 'open' => (int)$q->fetchColumn()]);
+    $pk = []; if (!empty($r['grp'])) { $g = $pdo->prepare('SELECT r.id, r.exam_id, r.datum, r.art, r.klasse, r.status FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.grp = ? ORDER BY r.exam_id = r.grp DESC, r.datum, r.id'); $g->execute([$u['id'], $r['grp']]);
+        foreach ($g->fetchAll() as $x) $pk[] = ['id' => (int)$x['id'], 'nach' => (int)$x['exam_id'] !== (int)$r['grp'], 'datum' => $x['datum'], 'art' => $x['art'], 'klasse' => $x['klasse'], 'status' => $x['status']]; }
+    out(['item' => $r, 'notes' => resp_notes((int)$r['id'], (int)$u['id'], false), 'fl' => $st->fetchAll(), 'open' => (int)$q->fetchColumn(), 'paket' => count($pk) > 1 ? $pk : []]);
 }
 case 'resp_note': { // Fachleitung: Notiz (intern oder für die Lehrkraft), optional zugleich Rückfrage oder Abzeichnen
     $u = teacher(); $pdo = db(); $r = resp_for($u, (int)($in['rid'] ?? 0));
@@ -1025,7 +1028,11 @@ case 'archive_recipients': { // öffentliche Schlüssel der Admins: Archive lass
 }
 case 'exam_get': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
-    out(['exam' => exam_meta($e) + ['draft_enc' => $e['draft_enc'], 'roster_enc' => $e['roster_enc']]]);
+    out(['exam' => exam_meta($e) + ['draft_enc' => $e['draft_enc'], 'roster_enc' => $e['roster_enc'], 'ki_enc' => $e['ki_enc'] ?? null]]);
+}
+case 'exam_ki': { // Eingaben des KI-Dialogs zu dieser Prüfung (mit dem persönlichen Schlüssel verschlüsselt) – für eine spätere Nachholprüfung
+    $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
+    db()->prepare('UPDATE exams SET ki_enc = ? WHERE id = ?')->execute([str($in, 'ki_enc', 400_000, true), $e['id']]); out(['ok' => true]);
 }
 case 'exam_save': { // Rahmenbedingungen anlegen oder ändern
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0);
@@ -1039,7 +1046,8 @@ case 'exam_save': { // Rahmenbedingungen anlegen oder ändern
     $v = [$klasse, $fid, $fach, $datum, $art, max(0, min(200, (int)($in['erwartet'] ?? 0))), max(0, min(600, (int)($in['dauer'] ?? 0))), !empty($in['pin_on']) ? 1 : 0, !empty($in['pp_on']) ? 1 : 0, $skala, schuljahr($datum), time()];
     $cid = (int)($in['class_id'] ?? 0); if ($cid) own_class($u, $cid);
     if ($id) { own_exam($u, $id); $pdo->prepare('UPDATE exams SET klasse=?, fach_id=?, fach=?, datum=?, art=?, erwartet=?, dauer=?, pin_on=?, pp_on=?, skala=?, schuljahr=?, updated=? WHERE id=?')->execute([...$v, $id]); }
-    else { $pdo->prepare('INSERT INTO exams (klasse, fach_id, fach, datum, art, erwartet, dauer, pin_on, pp_on, skala, schuljahr, updated, owner_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([...$v, $u['id'], time()]); $id = (int)$pdo->lastInsertId(); }
+    else { $nach = (int)($in['nach_of'] ?? 0); if ($nach) own_exam($u, $nach); // Nachholprüfung: nur zu einer eigenen Prüfung
+        $pdo->prepare('INSERT INTO exams (klasse, fach_id, fach, datum, art, erwartet, dauer, pin_on, pp_on, skala, schuljahr, updated, owner_id, created, nach_of) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([...$v, $u['id'], time(), $nach ?: null]); $id = (int)$pdo->lastInsertId(); }
     // Klasse: ausdrücklich gewählt, sonst die Klasse mit gleichem Namen und Fach (passt die bisherige nicht mehr, neu zuordnen)
     $e = own_exam($u, $id);
     if (!$cid) {
