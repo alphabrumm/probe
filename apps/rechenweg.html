@@ -135,6 +135,7 @@
   .seg button[aria-pressed="true"] { background: #fff; color: #312e81; }
   .seg.spd button { padding: 0 9px; display: inline-flex; align-items: center; } .seg.spd svg { width: 22px; height: 22px; }
   .hb.ico { padding: 4px; width: 44px; justify-content: center; } .hb.ico svg { width: 22px; height: 22px; }
+  .hb.wb[aria-pressed="true"] { background: #fff; color: #312e81; border-color: #fff; }
   .hb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
   @media (max-width: 520px) { .hb span { display: none; } }
   #ziele { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -824,6 +825,8 @@ const P = {
   bookatom: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><circle cx="12.3" cy="8.6" r="1" fill="currentColor" stroke="none"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(60 12.3 8.6)"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(-60 12.3 8.6)"/>',
   stil: '<path d="M12 3l2.2 5.3L20 9l-4.3 3.8L17 19l-5-3-5 3 1.3-6.2L4 9l5.8-.7z"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>',
   turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>',
   runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>',
   hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', unlink: '<rect x="2" y="14.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 7 17)"/><rect x="12" y="4.25" width="10" height="5.5" rx="2.75" transform="rotate(-45 17 7)"/><path d="M9.8 9.8 8.3 8.3M14.2 14.2l1.5 1.5"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
@@ -851,6 +854,11 @@ const RW_CSS = `
 .rw-spds { display: inline-flex; gap: 2px; padding: 2px; margin-right: 6px; border-radius: 999px; background: rgba(255,255,255,.16); }
 .rw .rw-sp { width: 34px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: .75; }
 .rw .rw-sp .rw-ic { width: 20px; height: 20px; } .rw .rw-sp[aria-pressed="true"] { background: #fff; color: var(--racc); opacity: 1; }
+/* Vorschau „Schritt für Schritt“ (🐢): pulsierender Knopf, jeder Druck zeigt den nächsten Auflösungsschritt */
+.rw-prev .rw-step { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #f59e0b; color: #2b2300; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; animation: rwstep 1.3s ease-in-out infinite; }
+.rw-prev .rw-step .rw-ic { width: 16px; height: 16px; } .rw-prev .rw-step.ok { background: #16a34a; color: #fff; }
+@keyframes rwstep { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .55); transform: scale(1); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .rw-prev .rw-step { animation: none; } }
 .rw-hd b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .rw-hb { width: 44px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rw-hb:hover { background: rgba(255,255,255,.18); }
@@ -896,6 +904,23 @@ const RW_CSS = `
 .rw .rw-zb.on { background: var(--racc); border-color: var(--racc); color: var(--rcard); } .rw-zb .rw-ic { width: 18px; height: 18px; }
 .rw-zp { font-size: 12.5px; font-weight: 700; color: var(--rink2); min-width: 42px; text-align: center; }
 .rw-stage { position: relative; }
+/* ----- Rechenwaage ----- */
+.rw-waage .rw-prev { display: none !important; } /* keine Vorschau: die Rechnung fällt direkt in beide Schalen */
+.rw-waage .rw-line.act .rw-stage { padding-top: 52px; }
+.rw-waage .rw-line.act .rw-stage > .rw-eqn { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; position: relative; z-index: 1; overflow: visible; padding-bottom: 14px; }
+.rw-waage .rw-line.act .rw-stage > .rw-eqn > .rw-s { position: relative; padding: 0 14px 8px; text-shadow: 0 0 3px var(--rcard), 0 0 3px var(--rcard), 0 0 6px var(--rcard); } /* Fäden laufen hinter der Schrift */
+.rw-waage .rw-line.act .rw-stage > .rw-eqn > .rw-s::after { content: ""; position: absolute; left: -12px; right: -12px; bottom: -14px; height: 26px; border: 3px solid var(--racc); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: color-mix(in srgb, var(--racc) 12%, transparent); z-index: -1; }
+.rw-waage .rw-line.act .rw-stage > .rw-eqn > .rw-eq { align-self: center; padding: 0 6px; border-radius: 999px; background: var(--rcard); }
+.rw-scale { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.rw-scale line { stroke: var(--rink2); stroke-width: 1.5; stroke-linecap: round; } .rw-scale .beam { stroke: var(--racc); stroke-width: 5; } .rw-scale .pil { stroke: var(--rink2); stroke-width: 4; opacity: .55; }
+.rw-scale .needle { stroke: var(--racc); stroke-width: 2.5; } .rw-scale .piv { fill: var(--rcard); stroke: var(--racc); stroke-width: 3; } .rw-scale .foot { fill: var(--rink2); opacity: .4; }
+.rw-scale .str { transform-box: view-box; }
+.rw-settle > .rw-eqn > .rw-s { animation: rwsettle calc(1.5s * var(--rwsp, 1)) ease-in-out calc(.55s * var(--rwsp, 1)) both; }
+.rw-settle .rw-scale .str line:nth-child(n) { animation: rwsettlestr calc(1.5s * var(--rwsp, 1)) ease-in-out calc(.55s * var(--rwsp, 1)) both; }
+@keyframes rwsettle { 0%, 100% { transform: none; } 22% { transform: translateY(9px); } 48% { transform: translateY(-3px); } 72% { transform: translateY(2px); } }
+@keyframes rwsettlestr { 0%, 100% { transform: none; } 22% { transform: translateY(4px); } 48% { transform: translateY(-1.5px); } 72% { transform: translateY(1px); } }
+.rw .rw-wb[aria-pressed="true"] { background: #fff; color: var(--racc); }
+.rw-b.wpulse { animation: rwpulse calc(1.6s * var(--rwsp, 1)) ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .rw-b.wpulse, .rw-settle > .rw-eqn > .rw-s, .rw-settle .rw-scale line { animation: none; } }
 .rw-line.act .rw-eqn { line-height: 1.45; padding: 4px 2px; }
 .rw-line.act .why { display: block; }
 .rw-stk { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -913,11 +938,13 @@ const RW_CSS = `
 .rw-line.act.manip .rw-eqn { touch-action: none; }
 .rw-eqn i { font-style: italic; } .rw-eqn sub { font-size: .62em; font-style: normal; } .rw-eqn sup { font-size: .7em; }
 .rw-u { font: .8em -apple-system, system-ui, "Segoe UI", Arial, sans-serif; }
-.rw-f { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; }
+.rw-f { display: inline-grid; grid-template-rows: 1fr 1fr; vertical-align: middle; text-align: center; margin: 0 2px; } /* gleich hohe Hälften: der Hauptbruchstrich steht immer auf Höhe des „=“ */
+.rw-f > .rw-fn { align-self: end; } .rw-f > .rw-fd { align-self: start; }
+.rw-fn > .rw-f, .rw-fd > .rw-f, .rw-fn > .rw-n > .rw-f, .rw-fd > .rw-n > .rw-f { font-size: .82em; } /* Bruch im Bruch kleiner – (m/Δt)/Δt ist so klar von m/(Δt/Δt) zu unterscheiden */
 .rw-fn { padding: 0 3px 1px; border-bottom: 1.6px solid currentColor; } .rw-fd { padding: 1px 3px 0; }
 .rw-q { display: inline-flex; align-items: center; vertical-align: middle; } .rw-qi { display: inline-block; border-top: 1.6px solid currentColor; padding: 1px 2px 0; margin-left: 1px; }
 .rw-line.act.manip .rw-n { border-radius: 5px; }
-.rw-stage .rw-n { display: inline-block; } /* Kasten umfasst auch Zähler und Nenner (Auswahl, Griffe) */
+.rw-stage .rw-n, .rw-prev .rw-n { display: inline-block; } /* Kasten umfasst auch Zähler und Nenner (Auswahl, Griffe, gelber Rahmen der Vorschau) */
 .rw-n.sel { background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b; }
 .rw-n.dragsrc { opacity: .35; }
 .rw-s.drop { background: rgba(79, 70, 229, .16); border-radius: 8px; box-shadow: 0 0 0 2px var(--racc); }
@@ -935,13 +962,16 @@ const RW_CSS = `
 .rw-prev .lab { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b45309; flex: none; }
 .rw-prev .rw-eqn { flex: 1; min-width: 0; } .rw-prev .off { color: var(--rink2); font-size: 14px; }
 .rw-prev .hl { background: #fde68a; color: #1f2233; border-radius: 5px; box-shadow: 0 0 0 2px #f59e0b; } .rw-prev .hlw { box-shadow: 0 0 0 2px rgba(245, 158, 11, .55); border-radius: 6px; }
-.rw-stage .rw-u.facf { animation: rwfacf calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
-.rw-stage .rw-n.facf { animation: rwfacf calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
-@keyframes rwfacf { 50% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .45); color: #0f3d3a; } }
+/* ruhiger als mehrfaches Blinken: einmal aufblitzen, dann einmal langsam pulsieren – gleiche Gesamtdauer wie früher (3 × .42 s) */
+.rw-stage .rw-u.facf { animation: rwfacf calc(1.26s * var(--rwsp, 1)) ease-in-out; border-radius: 6px; }
+.rw-stage .rw-n.facf { animation: rwfacf calc(1.26s * var(--rwsp, 1)) ease-in-out; border-radius: 6px; }
+@keyframes rwfacf { 10% { background: rgba(45, 212, 191, .7); box-shadow: 0 0 0 5px rgba(45, 212, 191, .5); color: #0f3d3a; } 32% { background: rgba(45, 212, 191, .25); box-shadow: 0 0 0 2px rgba(45, 212, 191, .2); color: #0f3d3a; } 66% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .4); color: #0f3d3a; } }
 .rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform calc(.55s * var(--rwsp, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(.55s * var(--rwsp, 1)); white-space: nowrap; }
-.rw-stage .rw-n.calc { animation: rwcalc calc(.42s * var(--rwsp, 1)) ease-in-out 3; border-radius: 6px; }
+.rw-stage .rw-n.calc { animation: rwcalc1 calc(1.26s * var(--rwsp, 1)) ease-in-out; border-radius: 6px; }
 @keyframes rwcalc { 50% { color: #2b2300; background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
+@keyframes rwcalc1 { 10% { color: #2b2300; background: rgba(253, 230, 138, .95); box-shadow: 0 0 0 5px rgba(253, 230, 138, .6); transform: scale(1.08); } 32% { color: #2b2300; background: rgba(253, 230, 138, .35); box-shadow: 0 0 0 2px rgba(253, 230, 138, .25); transform: scale(1); } 66% { color: #2b2300; background: rgba(253, 230, 138, .8); box-shadow: 0 0 0 4px rgba(253, 230, 138, .45); transform: scale(1.04); } }
 .rw-stage .rw-eqn.calcin { animation: rwcalcin calc(.45s * var(--rwsp, 1)) ease-out; }
+.rw-xf { position: fixed; z-index: 60; margin: 0; pointer-events: none; overflow: visible; transform-origin: 0 0; } /* Überblenden: das Ergebnis der Vorschau gleitet in die neue Zeile */
 @keyframes rwcalcin { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
 .rw-dd { position: absolute; z-index: 30; width: 260px; max-height: 330px; overflow: auto; background: var(--rcard); color: var(--rink); border: 1px solid var(--rline); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 6px; }
 .rw-dd .dh { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); padding: 4px 8px 6px; display: flex; align-items: center; gap: 8px; }
@@ -978,10 +1008,10 @@ const RW_CSS = `
 .rw-kb.pad .rw-k { min-height: 48px; border-radius: 14px; font-size: 19px; }
 .rw-kb.pad .rw-k.w2 { grid-column: span 2; }
 .rw-kb.pad .rw-kq { font-size: 15px; }
-.rw-prev .rw-n.calc { animation: rwcalc calc(.42s * var(--rwsp, 1)) ease-in-out 2; border-radius: 6px; }
+.rw-prev .rw-n.calc { animation: rwcalc1 calc(.84s * var(--rwsp, 1)) ease-in-out; border-radius: 6px; }
 .rw-prev .rw-eqn { position: relative; z-index: 0; }
-.rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(.5s * var(--rwsp, 1)) ease-in-out 2; }
-@keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
+.rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(1s * var(--rwsp, 1)) ease-in-out; }
+@keyframes rwpair { 10% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .6); } 32% { box-shadow: 0 0 0 2px rgba(196, 181, 253, .25); } 66% { box-shadow: 0 0 0 6px rgba(196, 181, 253, .45); } }
 .rw-stage .rw-eqn.rw-wegb { position: relative; z-index: 0; } /* Wegheben: lavendelfarbene Rahmen um das Paar in der Zeile */
 .rw-hlb.still { animation: none; } /* beim Ziehen wird die Vorschau laufend neu gezeichnet: ohne Animation, sonst flimmert sie */
 .rw-prev .rw-hlt, .rw-prev .rw-hlt * { color: #2b2300; } /* dunkle Schrift auf Gelb bzw. Lavendel – auch im Dunkelmodus lesbar */
@@ -1134,6 +1164,7 @@ const gegHtml = g => `<span class="rw-eqn" style="font-size:17px;padding:0">${sy
 function openRechenweg(o = {}) {
   if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
   const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'halb', manip = !readonly, FREI = guide === 'frei', GEF = guide === 'gefuehrt';
+  let WAAGE = false; // „Rechenwaage“: Gleichung in den Schalen einer Waage; nichts wird hinübergezogen – jede Rechnung gilt für beide Schalen (umschaltbar, s. u.)
   const ANG = String(cfg.angaben || '').toLowerCase(), ZUS = ANG === 'zusammenstellen', SYMB = ANG === 'symbole', AFREI = ANG === 'frei'; // Gegeben/Gesucht: wie viel der Lernpfad vorgibt
   let view = o.view === 'voll' ? 'voll' : 'geteilt'; // voll: füllt das Element o.mount (probe-App „Rechenweg“)
   const ev = n => { if (!readonly) try { o.onEvent?.(n); } catch (e) { } };
@@ -1159,10 +1190,13 @@ function openRechenweg(o = {}) {
   let fop = null, chip = null, draft = null, usel = [], fprev = null, groups = [], openG = -1, shiftA = null; // groups: gekoppelte Elemente der aktuellen Zeile
   const gReset = () => { groups = []; openG = -1; shiftA = null; };
   const fReset = () => { const hadDraft = !!draft; fop = null; chip = null; draft = null; usel = []; fprev = null; if (hadDraft) loadG(); };
-  let pref = { zoom: 1.5, sticks: true, speed: 'normal', ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
-  const SPEEDS = { lang: 1.7, normal: 1, schnell: .5 }, spf = () => SPEEDS[pref.speed] || 1, dur = ms => Math.round(ms * spf()); // Animationsgeschwindigkeit
-  const applySpeed = () => { el.style.setProperty('--rwsp', spf()); document.documentElement.style.setProperty('--rwsp', spf()); el.querySelectorAll('[data-spd]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spd === (pref.speed || 'normal')))); };
-  const spdHtml = cls => `<span class="${cls}" role="group" aria-label="Geschwindigkeit der Animationen">${[['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => `<button class="rw-sp" data-spd="${k}" title="Animationen: ${t}" aria-label="Animationen ${t}" aria-pressed="${(pref.speed || 'normal') === k}">${ic(i)}</button>`).join('')}</span>`;
+  let pref = { zoom: 1.5, sticks: true, speed: 'schnell', ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
+  { const jg = parseInt(o.jg || cfg.jg, 10) || 0; WAAGE = typeof pref.waage === 'boolean' ? pref.waage : typeof o.waage === 'boolean' ? o.waage : !(jg >= 11); } // Standard: Waage bis Jahrgangsstufe 10, ab 11 die Zieh-Variante; eigene Wahl (⚖ oben) geht vor
+  pref.speed = { lang: 'schritt', normal: 'schnell' }[pref.speed] || (['schritt', 'schnell', 'aus'].includes(pref.speed) ? pref.speed : 'schnell'); // frühere Stufen umdeuten
+  // Vorschau: 🐢 schritt = nach dem Loslassen jeden Auflösungsschritt per Knopf „▶ Schritt“; 🐇 schnell = läuft zügig durch; aus = keine Vorschau, die Zeile kommt sofort
+  const SPEEDS = { schritt: 1, schnell: 1, aus: .6 }, spf = () => SPEEDS[pref.speed] || 1, dur = ms => Math.round(ms * spf()); // Animationsgeschwindigkeit
+  const applySpeed = () => { el.style.setProperty('--rwsp', spf()); document.documentElement.style.setProperty('--rwsp', spf()); el.querySelectorAll('[data-spd]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spd === pref.speed))); if (pref.speed === 'aus' && !draft && !fop) el.querySelectorAll('.rw-prev').forEach(x => { x.hidden = true; }); };
+  const spdHtml = cls => `<span class="${cls}" role="group" aria-label="Vorschau beim Umformen">${[['schritt', 'turtle', 'Vorschau Schritt für Schritt (mit „▶ Schritt“)'], ['schnell', 'hare', 'Vorschau schnell durchspielen'], ['aus', 'eyeoff', 'Vorschau aus']].map(([k, i, t]) => `<button class="rw-sp" data-spd="${k}" title="${t}" aria-label="${t}" aria-pressed="${pref.speed === k}">${ic(i)}</button>`).join('')}</span>`;
   const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
   const cache = new Map();
   const eqOf = L => { if (!L) return null; if (!cache.has(L.src)) { try { cache.set(L.src, K.fromSrc(L.src).eq || null); } catch (e) { cache.set(L.src, null); } } return cache.get(L.src); };
@@ -1172,9 +1206,9 @@ function openRechenweg(o = {}) {
   const hasUnitsCtx = () => S.geg.some(g => g.u) || S.ges.some(g => g.u) || S.lines.some(l => /\[/.test(l.src));
 
   /* ----- Aufbau ----- */
-  const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
-  el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
-      ${o.readonly ? '' : spdHtml('rw-spds')}<button class="rw-hb" data-a="stil" title="Stil: schlicht oder Heft">${ic('stil')}</button><button class="rw-hb" data-a="view" hidden></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
+  const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', WAAGE ? 'Rechenwaage' : 'Rechenweg'); if (WAAGE) el.classList.add('rw-waage');
+  el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b><span class="rw-nm">${WAAGE ? 'Rechenwaage' : 'Rechenweg'}</span>${o.title ? ' · ' + esc(o.title) : ''}</b>
+      ${o.readonly ? '' : `<button class="rw-hb rw-wb" data-a="waage" aria-pressed="${WAAGE}" title="Rechenwaage an/aus – Gleichung in den Schalen einer Waage" aria-label="Rechenwaage">${ic('waage')}</button>`}${o.readonly ? '' : spdHtml('rw-spds')}<button class="rw-hb" data-a="stil" title="Stil: schlicht oder Heft">${ic('stil')}</button><button class="rw-hb" data-a="view" hidden></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
     <div class="rw-body"></div><div class="rw-msgw"><div class="rw-msg" hidden></div></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
     <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
   (o.mount || document.body).appendChild(el);
@@ -1212,7 +1246,7 @@ function openRechenweg(o = {}) {
   }
   const saveGeo = () => UI.set('geo', geo);
   UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
-  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); applyStil(); if (el.isConnected) draw(); } });
+  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; pref.speed = { lang: 'schritt', normal: 'schnell' }[pref.speed] || (['schritt', 'schnell', 'aus'].includes(pref.speed) ? pref.speed : 'schnell'); if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); applyStil(); if (typeof pref.waage === 'boolean' && pref.waage !== WAAGE) { setWaage(pref.waage); return; } if (el.isConnected) draw(); } }); // gemerkte Wahl (⚖) des Kindes
   const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); placeKb(); } }; addEventListener('resize', onResize);
   let dockW = 0; const dockRO = dockEl && typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const w = Math.round(dockEl.getBoundingClientRect().width); if (w !== dockW) { dockW = w; onResize(); } }) : null; dockRO?.observe(dockEl); // App daneben geöffnet/geschlossen, Griff verschoben
   body.addEventListener('scroll', () => { if (kb) placeKb(); }, { passive: true });
@@ -1613,11 +1647,23 @@ function openRechenweg(o = {}) {
   const pkey = (s, p) => s + (p.length ? '.' + p.join('.') : '');
   const nodeEl = (st, key) => st.querySelector(`[data-pp="${key}"]`) || st.querySelector(`[data-p="${key}"]`);
   /** aktuelle Zeile einpassen (Vergrößerung, höchstens so breit wie der Platz) und Stäbe mit Griffen setzen */
+  /** Rechenwaage: Balken, Säule und Fäden hinter der Gleichung; die Schalen sind die beiden Seiten selbst (CSS) */
+  function drawScale(stage, eqn) {
+    const sb = stage.getBoundingClientRect(), sides = ['l', 'r'].map(s2 => eqn.querySelector(`:scope > .rw-s[data-s="${s2}"]`)), eqs = eqn.querySelector(':scope > .rw-eq'); if (sides.some(x => !x) || !eqs) return;
+    const R = sides.map(x => x.getBoundingClientRect()), E = eqn.getBoundingClientRect(), Q = eqs.getBoundingClientRect(), X = v => v - sb.left + stage.scrollLeft, Y = v => v - sb.top;
+    const cx = X((Q.left + Q.right) / 2), top = Y(Math.min(R[0].top, R[1].top)), by = Math.max(10, top - 40), base = Y(E.bottom) + 8, rim = R.map(r => Y(r.bottom) + 2), ends = R.map(r => X((r.left + r.right) / 2));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'rw-scale'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<line class="pil" x1="${cx}" y1="${by}" x2="${cx}" y2="${base}"/><path class="foot" d="M${cx - 30} ${base + 8} L${cx - 14} ${base} L${cx + 14} ${base} L${cx + 30} ${base + 8} Z"/>`
+      + R.map((r, i) => `<g class="str s${i ? 'r' : 'l'}"><line x1="${ends[i]}" y1="${by}" x2="${X(r.left) - 12}" y2="${rim[i]}"/><line x1="${ends[i]}" y1="${by}" x2="${X(r.right) + 12}" y2="${rim[i]}"/></g>`).join('')
+      + `<line class="beam" x1="${ends[0]}" y1="${by}" x2="${ends[1]}" y2="${by}"/><circle class="piv" cx="${cx}" cy="${by}" r="6"/><line class="needle" x1="${cx}" y1="${by}" x2="${cx}" y2="${by - 16}"/>`;
+    stage.insertBefore(svg, stage.firstChild);
+  }
   function layoutAct() {
     const line = body.querySelector('.rw-line.act'); if (!line) return; const stage = line.querySelector('.rw-stage'), eqn = stage && stage.querySelector('.rw-eqn'); if (!stage || !eqn) return;
     let fs = BASE * pref.zoom; eqn.style.fontSize = fs + 'px';
     for (let i = 0; i < 12 && eqn.scrollWidth > eqn.clientWidth + 1 && fs > BASE; i++) { fs = Math.max(BASE, fs * .9); eqn.style.fontSize = fs + 'px'; }
-    stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
+    stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp, .rw-scale').forEach(x => x.remove()); stage.style.paddingBottom = '';
+    if (WAAGE) drawScale(stage, eqn);
     const A = actLine(), eq = draft || eqOf(A); if (!eq || !manip) return;
     const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = []; let kids = [];
     { // Griffe: einzelne Teile (in „frei“ jedes Element) und gekoppelte Gruppen; eine geöffnete Gruppe zeigt ihre Teile gestrichelt
@@ -1694,11 +1740,16 @@ function openRechenweg(o = {}) {
       const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
       h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
+        if (WAAGE) { const W = { '+': 'Auf beiden Seiten addieren …', '-': 'Auf beiden Seiten subtrahieren …', '*': 'Auf beiden Seiten multiplizieren mit …', ':': 'Auf beiden Seiten dividieren durch …', sq: 'Auf beiden Seiten quadrieren', sqrt: 'Auf beiden Seiten die Wurzel ziehen' }[fop];
+          h += `<button class="rw-b both wpulse" data-a="beide" title="${fop === 'sq' || fop === 'sqrt' ? 'Jetzt ausführen' : 'Wert eingeben'}">${ic('waage')} ${W}</button><button class="rw-b cancel" data-a="fx">Abbrechen</button>`
+            + `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe auf den Knopf – die Rechnung gilt für beide Schalen.' : 'Tippe auf eine Kugel, um ihren Term zu nehmen – oder auf den Knopf, um einen Wert einzugeben. Die Rechnung kommt in beide Schalen.'}</span>`;
+        } else {
         if (!draft && !chip && !usel.length) h += `<button class="rw-b both" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">${ic('waage')} ${{ '+': 'Beide Seiten addieren …', '-': 'Beide Seiten subtrahieren …', '*': 'Beide Seiten multiplizieren mit …', ':': 'Beide Seiten dividieren durch …', sq: 'Beide Seiten quadrieren', sqrt: 'Auf beiden Seiten die Wurzel ziehen' }[fop] || 'Beide Seiten …'}</button>`;
         if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b cancel" data-a="fx">Abbrechen</button>`;
         h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh eine Kugel an die Stelle, wo sie hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
+        }
       } else if (sel.length) {
         const T = selTarget(eq), x = T && T.target, many = sel.length > 1 || openG >= 0;
         if (x && !FREI && canExpand(x)) h += `<button class="rw-b pri" data-a="expand">${ic('sum')} Vereinfachen</button>`;
@@ -1869,6 +1920,7 @@ function openRechenweg(o = {}) {
     const pv = body.querySelector('.rw-line.act .rw-prev'), stage = body.querySelector('.rw-line.act .rw-stage'); if (!pv) return;
     stage?.querySelectorAll('.rw-slot').forEach(x => x.remove()); stage?.querySelectorAll('.rw-n.scope').forEach(x => x.classList.remove('scope'));
     const box = pv.querySelector('.rw-eqn'), lab = pv.querySelector('.lab');
+    if (pref.speed === 'aus' && !draft && !fop) { pv.hidden = true; return; } // Vorschau aus (der Entwurf aus Chips bleibt sichtbar)
     if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
     pv.hidden = false; lab.textContent = 'Vorschau'; let eq = res.eq || res, blink = [], pair = null, pairZ = false;
     // Vorschau-Animation (eigene Seite): richtige Rechenart → „− 4 + 4“ blinkt, wird 0 und verschwindet; sonst blinkt, was sich zusammenrechnet (− 4 − 4 → − 8)
@@ -1886,16 +1938,33 @@ function openRechenweg(o = {}) {
     blink.forEach(k => { const n = box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`); n?.classList.add('calc'); });
     if (pair) { const els = pair.map(k => box.querySelector(`[data-pp="${k}"]`) || box.querySelector(`[data-p="${k}"]`)).filter(Boolean); if (els.length) { const pre = els[0].previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[−-]/.test(pre.textContent)) els.unshift(pre); /* das Minus gehört zum Paar */ els.forEach(x => x.classList.add('rw-hlt')); const bb = box.getBoundingClientRect(), R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
       const f = document.createElement('span'); f.className = 'rw-pair' + (pairZ ? ' z' : ''); f.style.cssText = `left:${l - bb.left - 5}px;top:${t - bb.top - 3}px;width:${r2 - l + 10}px;height:${b2 - t + 6}px`; box.appendChild(f); } }
+    pv.querySelector('.rw-step')?.remove();
+    if (pva?.step && res.anim && pva.res === res) { const last = pva.ph >= pva.max, b = document.createElement('button'); b.type = 'button'; b.className = 'rw-step' + (last ? ' ok' : ''); b.innerHTML = last ? `${ic('check')} Übernehmen` : `${ic('play')} Schritt`; b.title = last ? 'Die Zeile in den Rechenweg übernehmen' : 'Nächsten Schritt zeigen';
+      b.addEventListener('pointerdown', e => e.stopPropagation()); b.onclick = e => { e.stopPropagation(); pva?.step?.(); }; pv.appendChild(b); }
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
   }
   let pva = null; // Vorschau-Animation: { key, ph (0 gelb auf beiden Seiten, 1 Paar, 2 Paar als 0/1, 3 fertig), t: Zeitgeber }
   const pvaStop = () => { if (pva) pva.t.forEach(clearTimeout); pva = null; };
   /** nach dem Loslassen: die Vorschau rechnet Schritt für Schritt aus (Paar blinkt, wird 0 bzw. 1, fertig), dann kommt die Zeile in den Rechenweg; Antippen überspringt */
+  /** Überblenden statt sofort umspringen: Abbild der Vorschau festhalten … */
+  function grabPrev() { const e = body.querySelector('.rw-line.act .rw-prev:not([hidden]) .rw-eqn'); if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width) return null; const c = e.cloneNode(true); c.querySelectorAll('.rw-hlb, .rw-pair, .rw-step').forEach(x => x.remove()); c.querySelectorAll('.calc, .rw-hlt, .pz').forEach(x => x.classList.remove('calc', 'rw-hlt', 'pz')); return { c, r, fs: parseFloat(getComputedStyle(e).fontSize) || BASE }; }
+  /** … und in die neue Zeile gleiten lassen, während diese einblendet (ohne Vorschau: nur einblenden) */
+  function flyIn(g) {
+    const t = body.querySelector('.rw-line.act .rw-stage .rw-eqn') || [...body.querySelectorAll('.rw-line .rw-eqn')].pop(); if (!t) return;
+    const ms = dur(520), tr = t.getBoundingClientRect();
+    t.style.transition = 'none'; t.style.opacity = '0'; void t.offsetWidth; t.style.transition = `opacity ${ms}ms ease`; requestAnimationFrame(() => { t.style.opacity = ''; }); setTimeout(() => { t.style.transition = ''; }, ms + 50);
+    if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { c, r, fs } = g, k = (parseFloat(getComputedStyle(t).fontSize) || fs) / fs; c.className = 'rw-eqn rw-xf'; c.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;font-size:${fs}px;opacity:1`; el.appendChild(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`; c.style.transform = `translate(${tr.left - r.left}px, ${tr.top + (tr.height - r.height * k) / 2 - r.top}px) scale(${k})`; c.style.opacity = '0'; }));
+    setTimeout(() => c.remove(), ms + 80);
+  }
   function pvaRun(res, commit) {
     const A = res.anim, key = A.s + '|' + A.paths.map(p => p.join('.')).join(',') + '|' + A.op; pvaStop(); pva = { key, ph: 0, t: [] }; showPrev(res, null);
-    let done = false; const finish = () => { if (done) return; done = true; if (facAnim) facAnim.timers.forEach(clearTimeout); facAnim = null; pvaStop(); commit(); };
+    let done = false; const finish = () => { if (done) return; done = true; if (facAnim) facAnim.timers.forEach(clearTimeout); facAnim = null; pvaStop(); const g = grabPrev(); commit(); flyIn(g); };
     facAnim = { timers: [], finish, t0: Date.now() };
+    if (pref.speed === 'aus') { finish(); return; } // keine Vorschau: gleich in den Rechenweg (neue Zeile blendet ein)
+    if (pref.speed === 'schritt') { pva.res = res; pva.max = A.cancel ? 3 : 2; pva.step = () => { if (!pva || pva.key !== key) return; if (pva.ph >= pva.max) { finish(); return; } pva.ph++; showPrev(res, null); }; showPrev(res, null); return; } // jeder Druck auf „▶ Schritt“: nächster Schritt
     [450, 1150, 1750].forEach((ms, i) => facAnim.timers.push(setTimeout(() => { if (pva && pva.key === key) { pva.ph = i + 1; showPrev(res, null); } }, dur(ms))));
     facAnim.timers.push(setTimeout(finish, dur(2350)));
   }
@@ -1941,7 +2010,7 @@ function openRechenweg(o = {}) {
   }
   function freiMove(e) {
     if (!fd || e.pointerId !== fd.id) return;
-    if (!fd.on) { if (Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) < 9 || fop === 'sq' || fop === 'sqrt') return;
+    if (!fd.on) { if (Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) < 9 || fop === 'sq' || fop === 'sqrt' || (WAAGE && fop)) return; // Waage: mit Rechenart wird nur getippt
       if (!fop) { // Koppelmodus: nur die Kugel wandert, ihr Stab zieht mit; auf eine Kugel derselben Seite fallen lassen = koppeln
         if (fd.chip || !fd.h) { freiEnd(); return; }
         const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${fd.h.key}"]`); if (!g || g.classList.contains('nodrag')) { say('Wähle zuerst unten eine Rechenart (+ − · : x² √), dann ziehen. Zum Koppeln die Stäbe einblenden.'); freiEnd(); return; }
@@ -1997,6 +2066,9 @@ function openRechenweg(o = {}) {
     if (!d.on) {
       if (d.chip) { draw(); return; }
       const base = draft || eqOf(A), h = d.h; if (!h) return;
+      if (WAAGE && fop) { if (fop === 'sq' || fop === 'sqrt') { say('Tippe auf den Knopf – quadriert bzw. gewurzelt wird immer die ganze Schale.'); return; } // Waage: angetippte Kugel = Wert für beide Schalen
+        const h2 = freiHandles(base).find(x => x.key === h.key) || h, n0 = h2.node || (h2.gi != null ? gNode(base, h2.gi) : null); if (!n0) return;
+        const op = fop, t = n0.t === 'neg' ? n0.x : n0; fReset(); draw(); const msg = bothApply(op, K.clone(t)); if (typeof msg === 'string') say(msg); return; }
       if (fop === 'sq' || fop === 'sqrt') { // ² und √: antippen wählt aus, noch einmal = mehr dazunehmen
         if (h.gi != null && groups[h.gi].idx) { say('Diese Kopplung ist kein ganzer Term – koppele so, dass ein ganzer Summand oder eine ganze Seite entsteht.'); return; }
         const k = h.src[0], q = splitP(k);
@@ -2012,7 +2084,7 @@ function openRechenweg(o = {}) {
     if (d.res.own) { draw(); say('Zum Umformen über das „=“ auf die andere Seite ziehen.'); return; }
     if (d.chip) { draft = d.res.eq; gReset(); draw(); say('Noch eine Stelle? Sonst mit „Übernehmen“ in den Rechenweg.'); return; }
     const note = opNoteFree(fop, d.operand, d.side, d.tg), commit = () => { snap(); fReset(); lastMove = d.h && d.h.gi != null ? { gi: d.h.gi, to: d.tg.s } : null; addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen'); };
-    if (d.res.anim) { pvaRun(d.res, commit); return; } commit();
+    if (d.res.anim) { pvaRun(d.res, commit); return; } const g = grabPrev(); commit(); flyIn(g);
   }
   const gripPos = keys => keys.map(k => { const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${k}"]`); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, bg: g.style.background, t: g.textContent }; }).filter(Boolean);
   function mergeAnim(from, key) {
@@ -2431,11 +2503,19 @@ function openRechenweg(o = {}) {
   function doOp(op) {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
     if (op === 'sq' || op === 'sqrt') { const e1 = K.applyOp(eq, op), P = !FREI && manip ? eqPairs(e1) : []; if (P.length) wegFlow(e1, P, K.opNote(op), 'op'); else derived(e1, K.opNote(op)); ev('operation'); ev('beide-seiten'); return; }
-    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; const n = S.lines.length, e1 = K.applyOp(eq, op, t, true), P = !FREI && manip ? eqPairs(e1) : [];
-      if (P.length) { wegFlow(e1, P, K.opNote(op, t), 'op', { op, t }); ev('operation'); ev('beide-seiten'); return; } // halb/geführt: was sich aufhebt, hebt die App mit Animation weg
-      derived(e1, K.opNote(op, t)); if (S.lines.length === n) return; ev('operation'); ev('beide-seiten'); setTimeout(() => dropIn(op, t), 0); };
-    kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
+    kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: t => bothApply(op, t) });
   }
+  /** dieselbe Rechnung (op, t) auf beiden Seiten – Eingabe über die Tastatur oder (Rechenwaage) eine angetippte Kugel */
+  function bothApply(op, t) {
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; const n = S.lines.length, e1 = K.applyOp(eq, op, t, true), P = !FREI && manip ? eqPairs(e1) : [];
+    if (P.length) { wegFlow(e1, P, K.opNote(op, t), 'op', { op, t }); ev('operation'); ev('beide-seiten'); return; } // halb/geführt: was sich aufhebt, hebt die App mit Animation weg
+    derived(e1, K.opNote(op, t)); if (S.lines.length === n) return; ev('operation'); ev('beide-seiten'); setTimeout(() => { dropIn(op, t); settle(); }, 0);
+  }
+  /** Rechenwaage: beide Schalen federn gleich tief ein – gleiches Gewicht auf beiden Seiten, die Waage bleibt im Gleichgewicht */
+  /** zwischen Waage und Zieh-Variante wechseln (Knopf ⚖ oben, setPrefs({ waage })) */
+  function setWaage(v) { WAAGE = !!v; el.classList.toggle('rw-waage', WAAGE); el.setAttribute('aria-label', WAAGE ? 'Rechenwaage' : 'Rechenweg'); const nm = el.querySelector('.rw-nm'); if (nm) nm.textContent = WAAGE ? 'Rechenwaage' : 'Rechenweg'; el.querySelectorAll('[data-a="waage"]').forEach(b => b.setAttribute('aria-pressed', String(WAAGE))); fReset(); draw(); }
+  function settle() { if (!WAAGE) return; const st0 = body.querySelector('.rw-line.act .rw-stage'); if (!st0) return; st0.classList.remove('rw-settle'); void st0.offsetWidth; st0.classList.add('rw-settle'); setTimeout(() => st0.classList.remove('rw-settle'), dur(1700)); }
   function act(a, btn) {
     if (facAnim) facAnim.finish();
     const A = actLine(), eq = eqOf(A);
@@ -2464,6 +2544,8 @@ function openRechenweg(o = {}) {
     if (a === 'trnext') return traceNext();
     if (a === 'trx') { trace = null; draw(); return; }
     if (a === 'beide') { const op = fop; fReset(); draw(); return doOp(op); }
+    if (a === 'waage') { if (readonly) return; }
+    if (a === 'waage') { pref.waage = !WAAGE; savePref(); setWaage(pref.waage); say(WAAGE ? 'Rechenwaage: Rechnungen kommen in beide Schalen.' : 'Rechenweg: Kugeln über das „=“ ziehen.', ''); return; }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
     if (a === 'weg') { const P = selPairs(eq); if (!P.length) return; sel = []; openG = -1; wegFlow(eq, P, 'weggehoben', FREI ? 'frei' : 'op', null, true); return; }
@@ -2817,7 +2899,7 @@ function openRechenweg(o = {}) {
   });
 
   loadG(); applySpeed(); applyStil(); place(); draw(); toEnd();
-  return { el, close, prefs: () => ({ ...pref }), setPrefs(p) { pref = { ...pref, ...(p || {}) }; savePref(); applySpeed(); draw(); }, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = 'geteilt'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
+  return { el, close, waage: () => WAAGE, prefs: () => ({ ...pref }), setPrefs(p) { const w0 = WAAGE; pref = { ...pref, ...(p || {}) }; if (typeof pref.waage === 'boolean' && pref.waage !== w0) { WAAGE = pref.waage; setTimeout(() => setWaage(WAAGE), 0); } pref.speed = { lang: 'schritt', normal: 'schnell' }[pref.speed] || (['schritt', 'schnell', 'aus'].includes(pref.speed) ? pref.speed : 'schnell'); savePref(); applySpeed(); draw(); }, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = 'geteilt'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
 }
 
 /** Kurzfassung eines gespeicherten Rechenwegs (für Übersichten): Zeilen als Text mit Vermerk */
@@ -3007,7 +3089,8 @@ return { openRechenweg, summaryOf, heftPdf };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').trim();
-  const IC = { pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
+  const spdNow = () => { const v = (S.prefs || {}).speed; return ({ lang: 'schritt', normal: 'schnell' })[v] || (['schritt', 'schnell', 'aus'].includes(v) ? v : 'schnell'); }; // 🐢 Schritt · 🐇 schnell · aus
+  const IC = { waage: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3.2 3.2 0 0 0 6 0z"/><path d="M19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>', eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
   const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
   let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
@@ -3085,9 +3168,9 @@ return { openRechenweg, summaryOf, heftPdf };
   /* ---------- Anzeige ---------- */
   function drawHead() {
     const g = cfgNow().guide;
-    $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : 'Rechenweg') + '</h1>'
+    $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : api && api.waage && api.waage() ? 'Rechenwaage' : 'Rechenweg') + '</h1>'
       + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
-      + '<span class="sp"></span>' + (readonly ? '' : '<span class="seg spd" role="group" aria-label="Geschwindigkeit der Animationen">' + [['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => '<button data-spd="' + k + '" title="Animationen: ' + t + '" aria-label="Animationen ' + t + '" aria-pressed="' + (((S.prefs || {}).speed || 'normal') === k) + '">' + ic(i) + '</button>').join('') + '</span>'
+      + '<span class="sp"></span>' + (readonly ? '' : '<button class="hb ico wb" data-waage aria-pressed="' + !!(api && api.waage && api.waage()) + '" title="Rechenwaage an/aus – Gleichung in den Schalen einer Waage" aria-label="Rechenwaage">' + ic('waage') + '</button><span class="seg spd" role="group" aria-label="Vorschau beim Umformen">' + [['schritt', 'turtle', 'Vorschau Schritt für Schritt (mit „▶ Schritt“)'], ['schnell', 'hare', 'Vorschau schnell durchspielen'], ['aus', 'eyeoff', 'Vorschau aus']].map(([k, i, t]) => '<button data-spd="' + k + '" title="' + t + '" aria-label="' + t + '" aria-pressed="' + (spdNow() === k) + '">' + ic(i) + '</button>').join('') + '</span>'
         + (exam ? '' : '<button class="hb ico" data-pdf title="Rechenwege fürs Heft (PDF)" aria-label="Rechenwege fürs Heft als PDF">' + ic('pdf') + '</button>')
         + '<button class="hb ico" data-reset title="Neu beginnen" aria-label="Neu beginnen">' + ic('reset') + '</button>');
   }
@@ -3111,7 +3194,7 @@ return { openRechenweg, summaryOf, heftPdf };
   function mount() {
     if (api) { const a = api; api = null; try { a.close(); } catch (e) { } }
     const cfg = cfgNow(), key = T ? T.id : null;
-    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam, prefs: S.prefs || {},
+    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', jg: cfg.jg || 0, guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam, prefs: S.prefs || {},
       onPrefs(p) { S.prefs = p; save(); },
       onChange(s) { if (key) S.aufg[key] = s; else S.frei = s; drawZiele(); save(); },
       onEvent(n) { if (!readonly && !exam && n !== 'ergebnis') post({ action: 'event', name: n }); } });
@@ -3130,6 +3213,7 @@ return { openRechenweg, summaryOf, heftPdf };
       w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); }); });
   }
   $('#hd').addEventListener('click', async e => {
+    const wb = e.target.closest('[data-waage]'); if (wb && !readonly && api) { const v = !api.waage(); S.prefs = { ...(S.prefs || {}), waage: v }; api.setPrefs({ waage: v }); save(); drawHead(); return; } // ⚖ Waage ↔ Ziehen
     const sp = e.target.closest('[data-spd]'); if (sp && !readonly) { S.prefs = { ...(S.prefs || {}), speed: sp.dataset.spd }; if (api && api.setPrefs) api.setPrefs({ speed: sp.dataset.spd }); save(); drawHead(); return; }
     const g = e.target.closest('[data-g]'); if (g && !T && !readonly) { S.fg = g.dataset.g; mount(); save(); return; }
     if (e.target.closest('[data-pdf]')) { heftPdfOffer(); return; }

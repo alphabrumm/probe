@@ -422,6 +422,7 @@ const SHELL_CSS = `
   .seg button[aria-pressed="true"] { background: #fff; color: #312e81; }
   .seg.spd button { padding: 0 9px; display: inline-flex; align-items: center; } .seg.spd svg { width: 22px; height: 22px; }
   .hb.ico { padding: 4px; width: 44px; justify-content: center; } .hb.ico svg { width: 22px; height: 22px; }
+  .hb.wb[aria-pressed="true"] { background: #fff; color: #312e81; border-color: #fff; }
   .hb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
   @media (max-width: 520px) { .hb span { display: none; } }
   #ziele { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -445,7 +446,8 @@ const SHELL_JS = String.raw`
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').trim();
-  const IC = { pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
+  const spdNow = () => { const v = (S.prefs || {}).speed; return ({ lang: 'schritt', normal: 'schnell' })[v] || (['schritt', 'schnell', 'aus'].includes(v) ? v : 'schnell'); }; // 🐢 Schritt · 🐇 schnell · aus
+  const IC = { waage: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3.2 3.2 0 0 0 6 0z"/><path d="M19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>', eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
   const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
   let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
@@ -523,9 +525,9 @@ const SHELL_JS = String.raw`
   /* ---------- Anzeige ---------- */
   function drawHead() {
     const g = cfgNow().guide;
-    $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : 'Rechenweg') + '</h1>'
+    $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : api && api.waage && api.waage() ? 'Rechenwaage' : 'Rechenweg') + '</h1>'
       + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
-      + '<span class="sp"></span>' + (readonly ? '' : '<span class="seg spd" role="group" aria-label="Geschwindigkeit der Animationen">' + [['lang', 'turtle', 'Langsam'], ['normal', 'runner', 'Normal'], ['schnell', 'hare', 'Schnell']].map(([k, i, t]) => '<button data-spd="' + k + '" title="Animationen: ' + t + '" aria-label="Animationen ' + t + '" aria-pressed="' + (((S.prefs || {}).speed || 'normal') === k) + '">' + ic(i) + '</button>').join('') + '</span>'
+      + '<span class="sp"></span>' + (readonly ? '' : '<button class="hb ico wb" data-waage aria-pressed="' + !!(api && api.waage && api.waage()) + '" title="Rechenwaage an/aus – Gleichung in den Schalen einer Waage" aria-label="Rechenwaage">' + ic('waage') + '</button><span class="seg spd" role="group" aria-label="Vorschau beim Umformen">' + [['schritt', 'turtle', 'Vorschau Schritt für Schritt (mit „▶ Schritt“)'], ['schnell', 'hare', 'Vorschau schnell durchspielen'], ['aus', 'eyeoff', 'Vorschau aus']].map(([k, i, t]) => '<button data-spd="' + k + '" title="' + t + '" aria-label="' + t + '" aria-pressed="' + (spdNow() === k) + '">' + ic(i) + '</button>').join('') + '</span>'
         + (exam ? '' : '<button class="hb ico" data-pdf title="Rechenwege fürs Heft (PDF)" aria-label="Rechenwege fürs Heft als PDF">' + ic('pdf') + '</button>')
         + '<button class="hb ico" data-reset title="Neu beginnen" aria-label="Neu beginnen">' + ic('reset') + '</button>');
   }
@@ -549,7 +551,7 @@ const SHELL_JS = String.raw`
   function mount() {
     if (api) { const a = api; api = null; try { a.close(); } catch (e) { } }
     const cfg = cfgNow(), key = T ? T.id : null;
-    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam, prefs: S.prefs || {},
+    api = RW.openRechenweg({ mount: $('#mount'), view: 'voll', jg: cfg.jg || 0, guide: exam ? 'frei' : cfg.guide, text: cfg.text, cfg, state: sheet(), readonly, feedback: !exam, prefs: S.prefs || {},
       onPrefs(p) { S.prefs = p; save(); },
       onChange(s) { if (key) S.aufg[key] = s; else S.frei = s; drawZiele(); save(); },
       onEvent(n) { if (!readonly && !exam && n !== 'ergebnis') post({ action: 'event', name: n }); } });
@@ -568,6 +570,7 @@ const SHELL_JS = String.raw`
       w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); }); });
   }
   $('#hd').addEventListener('click', async e => {
+    const wb = e.target.closest('[data-waage]'); if (wb && !readonly && api) { const v = !api.waage(); S.prefs = { ...(S.prefs || {}), waage: v }; api.setPrefs({ waage: v }); save(); drawHead(); return; } // ⚖ Waage ↔ Ziehen
     const sp = e.target.closest('[data-spd]'); if (sp && !readonly) { S.prefs = { ...(S.prefs || {}), speed: sp.dataset.spd }; if (api && api.setPrefs) api.setPrefs({ speed: sp.dataset.spd }); save(); drawHead(); return; }
     const g = e.target.closest('[data-g]'); if (g && !T && !readonly) { S.fg = g.dataset.g; mount(); save(); return; }
     if (e.target.closest('[data-pdf]')) { heftPdfOffer(); return; }
