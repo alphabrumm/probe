@@ -24,3 +24,4 @@
   „probe · Datenschutz-Landkarte“): Bei jedem neuen oder umgebauten Feature prüfen, ob sich ändert, welche Personendaten im Klartext,
   pseudonym oder verschlüsselt (mit welchem Schlüssel, für wen) liegen. Den Nutzer **immer darauf hinweisen**, neuer Klartext-Personenbezug
   vorher absprechen; dann Datei, Projekt-Doku und Artifact aktualisieren. Keine Namenskopien von Lehrkräften in anderen Tabellen speichern.
+- **Dunkelmodus:** Jede neue oder geänderte Oberfläche in probe und PathFinder im hellen UND dunklen Modus prüfen (Playwright mit `colorScheme: 'dark'`), bevor sie auf `test` geht – Schrift muss auf ihrem Hintergrund in beiden Modi lesbar sein.
