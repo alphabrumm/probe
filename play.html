@@ -95,7 +95,7 @@
   .u-tlinks:not(.big) .u-lk:active { opacity: .55; }
   .u-tile .u-tk { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #667; } .u-tile b { font-size: 19px; } .u-tile .help { color: #667; font-size: 13px; }
   .u-dots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; font-size: 13px; }
-  .u-back { border: 0; background: none; color: #2b46b5; font: 600 16px system-ui, sans-serif; padding: 6px 0; cursor: pointer; }
+  .u-back { border: 0; background: #fff; box-shadow: 0 1px 4px #0001; border-radius: 12px; color: #2b46b5; font: 600 16px system-ui, sans-serif; padding: 10px 16px; min-height: 44px; cursor: pointer; } /* wie die Kacheln der Einheiten hinterlegt */
   .u-st { width: 1.4em; text-align: center; } .u-ic { opacity: .8; }
   .u-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: 0; background: #9aa3b5; }
   .u-dot.d-on { background: #2f9e44; box-shadow: 0 0 0 3px #2f9e4433; } .u-dot.d-pause { background: #f2b705; } .u-dot.d-end { background: #e03131; } .u-dot.d-copy { background: #b88cf0; }
@@ -150,7 +150,7 @@
   .qs-frame { position: absolute; width: min(70vw, 70vh, 420px); aspect-ratio: 1; border-radius: 22px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); border: 3px solid #fff; }
   .qs-hint { text-align: center; padding: 12px 18px max(14px, env(safe-area-inset-bottom)); margin: 0; opacity: .9; }
   .u-end { background: #fde8e7; color: #7a1b14; padding: 3px 12px; font-size: 12.5px; text-align: center; }
-  @media (prefers-color-scheme: dark) { .u-tile { background: #1d2233; } .u-app, .u-pb button { background: #242a3d; border-color: #343c55; color: #eef; } .u-cm { background: #1f3326; } .u-back { color: #9db0ff; }
+  @media (prefers-color-scheme: dark) { .u-tile, .u-back { background: #1d2233; } .u-app, .u-pb button { background: #242a3d; border-color: #343c55; color: #eef; } .u-cm { background: #1f3326; } .u-back { color: #9db0ff; }
     .u-cl { background: #1d2233; } .u-un { background: #242a3d; border-color: #343c55; } .u-hint { background: #3a3420; } }
   /* dunkel: die Übersicht ganz dunkel (Lernpfade behalten ihr eigenes Design) */
   @media (prefers-color-scheme: dark) {
