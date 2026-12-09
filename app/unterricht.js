@@ -32,7 +32,7 @@ const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span 
 /** Testschüler (Kurs-Namensliste, r.test): nehmen teil, zählen aber in keiner Statistik */
 const TESTS = new WeakMap(); const isTest = (P, sid) => { let T = TESTS.get(P.base); if (!T) { T = new Set((P.base || []).filter(r => r.test).map(r => r.sid)); TESTS.set(P.base, T); } return T.has(sid); };
 const TAFEL = new Map(); // offener Tafel-Code je Klasse (Geheimnis und PIN nur hier im Browser): cid → { s, pin, until (ms) }
-let POLL = null; // Abfrage des Dashboards (endet von selbst, wenn die Seite gewechselt wird)
+let POLL = null, GEN = 0; // Abfrage des Dashboards (endet von selbst, wenn die Seite gewechselt wird); GEN: nur die zuletzt aufgebaute Ansicht fragt ab
 /* Zurück im Tab bzw. in der App (iPad: Safari hält Abfragen im Hintergrund an): Dashboard und Live-Ansichten holen sofort neu */
 const RESUME = new Set();
 const resumeAll = () => { if (document.visibilityState === 'visible') for (const f of [...RESUME]) try { f(); } catch (er) { } };
@@ -689,7 +689,7 @@ async function solPlans(H, L) {
 /* ---------- Klasse: laufende Einheiten (live), beendete, Bearbeitungsstatistik, Kopplung ---------- */
 export async function viewUClass(H, cid) {
   const { main, api, esc, S, K } = H;
-  clearInterval(POLL); main.innerHTML = '<p class="help">entschlüsselt …</p>';
+  clearInterval(POLL); const gen = ++GEN; main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let D, R;
   try { [D, R] = await Promise.all([loadClass(H, cid), api('ut_class', { id: cid })]); } catch (er) { main.innerHTML = `<a class="back" href="#/unterricht">‹ Unterricht</a><p class="err">${esc(er.message)}</p>`; return; }
   const SOLP = await solPlans(H, R.sol_plans || []);
@@ -697,12 +697,14 @@ export async function viewUClass(H, cid) {
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
+  if (gen !== GEN) return; // inzwischen neu geöffnet: die neuere Ansicht zeichnet
   draw(H, P);
   // Abfrage: nie zwei gleichzeitig, hängende Anfragen brechen nach 15 s ab; nach Tab-/App-Wechsel sofort neu holen,
   // klappt das nicht oder war die Verbindung lange weg, baut sich die Ansicht von selbst neu auf (wie Verlassen und wieder Hineingehen)
   let busy = false, fails = 0; P.okAt = Date.now();
   const here = () => location.hash === `#/uk/${cid}`;
   const tick = async (resume = false) => {
+    if (gen !== GEN) { stop(); return; } // eine neuere Ansicht hat übernommen (z. B. zweimal schnell geöffnet): diese alte nicht weiter zeichnen lassen – sonst wechselt die Anzeige zwischen altem und neuem Stand
     if (!here()) { stop(); $('.u-board')?.remove(); return; }
     if (document.visibilityState !== 'visible' || busy) return;
     if (!resume && $('.dlg')) return;
@@ -717,10 +719,11 @@ export async function viewUClass(H, cid) {
     finally { busy = false; }
   };
   const reinit = () => { if (!here() || $('.dlg') || $('.papp-author')) return; stop(); const y = scrollY; viewUClass(H, cid).then(() => scrollTo(0, y)).catch(() => { }); };
-  const stop = () => { clearInterval(POLL); RESUME.delete(onBack); };
+  const stop = () => { clearInterval(iv); if (POLL === iv) POLL = null; RESUME.delete(onBack); };
   const onBack = () => tick(true);
+  if (gen !== GEN) return; // während des Aufbaus wurde die Ansicht schon neu geöffnet
   RESUME.add(onBack);
-  POLL = setInterval(() => tick(), 5000);
+  clearInterval(POLL); const iv = POLL = setInterval(() => tick(), 5000);
 }
 /** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet probe von selbst zu */
 async function loadSelfs(H, P, R, auto = true) {
