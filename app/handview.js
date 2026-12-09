@@ -111,6 +111,12 @@ export function solText(sol) {
   d.querySelectorAll('br').forEach(n => n.replaceWith('\n')); d.querySelectorAll('p, div, li').forEach(n => n.append('\n'));
   return d.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
 }
+/** Erwartungshorizont u. Ä.: $…$ rendern; KI-Texte mit TeX ohne $ (z. B. E_{kin, unten}, v^{2}, \\sqrt{…}) werden dafür eingerahmt */
+export function mathTx(t) {
+  const parts = String(t || '').split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/);
+  const wrap = x => x.replace(/\\(?:sqrt|frac)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?|[A-Za-zΔ\u0370-\u03ff]+(?:[_^](?:\{[^{}]+\}|[A-Za-z0-9]))+/g, m => `$${m}$`);
+  return renderMath(parts.map((x, i) => i % 2 ? x : wrap(x)).join(''));
+}
 export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(solText(sol))}</div></div>` : '';
 let css = false;
 export function ensureCss() {
