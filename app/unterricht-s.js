@@ -78,8 +78,12 @@ async function lockAtStart() {
    gelöscht und – falls der Tab einfach geschlossen wurde – beim nächsten normalen Start. Echte Kopplungen auf dem Gerät bleiben unberührt. */
 const DEMO_SS = 'probe.playdemo', DEMO_LS = 'probe.playdemo.reste';
 const DEMO = (() => { try { return location.hash.startsWith('#demo=') || sessionStorage.getItem(DEMO_SS) === '1'; } catch (e) { return location.hash.startsWith('#demo='); } })();
-const DBN = DEMO ? 'probe-unterricht-demo' : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : 'probe-u';
-if (DEMO) globalThis.PF_STORE_PREFIX = 'demo:';
+/* Play-Vorschau der Lehrkraft als Testschüler (play.html?test=<Kennung>): eigener Speicher je Testschüler – mischt sich nicht mit
+   anderen Testschülern oder einem echten Play auf demselben Gerät */
+const TEST = (() => { const t = new URLSearchParams(location.search).get('test') || ''; return !DEMO && /^[A-Za-z0-9_-]{4,40}$/.test(t) ? t : ''; })();
+const DBN = DEMO ? 'probe-unterricht-demo' : TEST ? 'probe-unterricht-test-' + TEST : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : TEST ? 'probe-u-test-' + TEST : 'probe-u';
+const TESTQ = TEST ? '?test=' + TEST : ''; // beim Aufräumen der Adresse die Testschüler-Kennung behalten
+if (DEMO) globalThis.PF_STORE_PREFIX = 'demo:'; else if (TEST) globalThis.PF_STORE_PREFIX = 'test-' + TEST + ':';
 /** Schlüssel im localStorage, die die Demo hinterlässt (Lernpfad-Fortschritt, gelesene Kommentare) – zum Aufräumen merken */
 const DEMO_KEYS = new Set(); // in diesem Tab benutzte Schlüssel
 function demoNote(key) { if (!DEMO) return; DEMO_KEYS.add(key); try { const L = new Set(JSON.parse(localStorage.getItem(DEMO_LS) || '[]')); L.add(key); localStorage.setItem(DEMO_LS, JSON.stringify([...L])); } catch (e) { } }
@@ -113,7 +117,7 @@ const getU = id => store('readonly', s => s.get(id), 'u'), putU = x => store('re
 const getN = id => store('readonly', s => s.get(id), 'n'), putN = x => store('readwrite', s => s.put(x), 'n'); // n = Notizblätter (nur auf diesem iPad)
 const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('readwrite', s => s.put(x), 's'), delS = id => store('readwrite', s => s.delete(id), 's'); // s = Einstellungen (Style Me)
 /* ByCS-Start (lti.php → play.html#lti=…): Sitzung merken; beim Einlösen eines QR-Codes mitschicken, damit probe das Kind wiedererkennt */
-async function ltiFromHash() { const m = location.hash.match(/^#lti=([A-Za-z0-9_-]{30,60})$/); if (!m) return false; history.replaceState(null, '', location.pathname); if (!DEMO) await putS({ id: 'lti', t: m[1], at: Date.now() }).catch(() => { }); return true; }
+async function ltiFromHash() { const m = location.hash.match(/^#lti=([A-Za-z0-9_-]{30,60})$/); if (!m) return false; history.replaceState(null, '', location.pathname + TESTQ); if (!DEMO) await putS({ id: 'lti', t: m[1], at: Date.now() }).catch(() => { }); return true; }
 const ltiTok = async () => DEMO ? undefined : ((await getS('lti').catch(() => null))?.t || undefined);
 const allP = () => store('readonly', s => s.getAll(), 'p'), putP = x => store('readwrite', s => s.put(x), 'p'), delP = id => store('readwrite', s => s.delete(id), 'p');
 if (!DEMO) try { navigator.storage?.persist?.(); } catch (e) { }
@@ -131,16 +135,16 @@ async function saveP(p) { p.updated = Date.now(); p.hash = await hashOf(p.data);
 const b64e = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 let MOVE = '';
-const here = () => location.pathname + MOVE;
+const here = () => location.pathname + TESTQ + MOVE;
 let MOVEN = -1; // für wie viele Kopplungen MOVE zuletzt vorbereitet wurde
 async function prepMove() {
-  if (standalone || DEMO) return; const L = [], K = await allK(), tok = await ltiTok(); MOVEN = K.length;
+  if (standalone || DEMO || TEST) return; const L = [], K = await allK(), tok = await ltiTok(); MOVEN = K.length;
   for (const k of K) try { const r = await api('ut_move', { token: k.token }); L.push({ c: k.c, s: r.secret, k: k.k, v: k.v, n: k.n }); } catch (er) { }
   // ByCS-Sitzung zieht mit ins Symbol: mit Kopplungen im Übergabe-Paket, ohne Kopplung direkt als #lti= (dann koppelt das Kind gleich im Symbol)
   MOVE = L.length ? '#m=' + b64e(tok ? [...L, { lti: tok }] : L) : tok ? '#lti=' + tok : ''; history.replaceState(history.state, '', here());
 }
 async function takeMove() {
-  const m = location.hash.match(/^#m=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname); if (!m || !standalone) return '';
+  const m = location.hash.match(/^#m=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname + TESTQ); if (!m || !standalone) return '';
   let L; try { L = b64d(m[1]); } catch (e) { return ''; }
   const have = await allK(); let ok = 0, err = '';
   for (const x of Array.isArray(L) ? L : []) {
@@ -155,7 +159,7 @@ async function takeMove() {
 
 /* ---------- Demo starten: Kopplungen aus probe (je Kurs ein Einmal-Geheimnis wie im QR-Code) ---------- */
 async function demoStart() {
-  const m = location.hash.match(/^#demo=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname);
+  const m = location.hash.match(/^#demo=([A-Za-z0-9_-]+)$/); history.replaceState(null, '', location.pathname + TESTQ);
   let L; try { L = b64d(m[1]); } catch (e) { return '<div class="u-hint u-err">Der Demo-Link ist ungültig.</div>'; }
   await demoStopOthers(); await demoClean(); // jede Demo beginnt frisch
   try { sessionStorage.setItem(DEMO_SS, '1'); localStorage.setItem(DEMO_LS, '[]'); } catch (e) { }
@@ -171,6 +175,12 @@ async function demoStart() {
     : `<div class="u-hint u-err">${esc(err || 'Die Demo konnte nicht gestartet werden.')}</div>`;
 }
 /** Band „Demo“ (immer sichtbar) mit „Demo beenden“: löscht den Demo-Speicher auf diesem Gerät */
+/** Play-Vorschau: Band „Testschüler“ unten (wie die Demo, ohne Beenden – der Speicher gehört zum Testschüler und bleibt) */
+async function testBand() {
+  if ($('.u-demoband')) return; let nm = ''; try { const k = (await allK())[0]; if (k) nm = `${k.v || ''} ${k.n || ''}`.trim(); } catch (e) { }
+  const b = document.createElement('div'); b.className = 'u-demoband u-testband'; b.setAttribute('role', 'status');
+  b.innerHTML = `<b>Vorschau</b><span>als Testschüler${nm ? ' ' + esc(nm) : ''} · zählt in keiner Statistik</span>`; document.body.appendChild(b);
+}
 function demoBand() {
   if ($('.u-demoband')) return;
   let nm = ''; try { nm = sessionStorage.getItem(DEMO_SS + '.name') || ''; } catch (e) { }
@@ -191,14 +201,14 @@ function scan() {
     let u; try { u = new URL(t); } catch (e) { alert('Das ist kein QR-Code von probe.'); return true; }
     if (!/^#[ut]=/.test(u.hash) || !/\/(play|l)\.html$/.test(u.pathname)) { alert('Das ist kein QR-Code zum Koppeln.'); return true; }
     if (u.origin !== location.origin) { alert(`Dieser QR-Code gehört zu einer anderen probe (${u.host}). Öffne ihn bitte dort.`); return true; }
-    history.replaceState(null, '', location.pathname + u.hash); location.reload(); return true;
+    history.replaceState(null, '', location.pathname + TESTQ + u.hash); location.reload(); return true;
   } });
 }
 
 /* ---------- QR-Code einlösen ---------- */
 async function pairFromHash() {
   const m = location.hash.match(/^#u=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})\.(.*)$/); if (!m) return null;
-  history.replaceState(null, '', location.pathname); // Geheimnis sofort aus der Adresse entfernen
+  history.replaceState(null, '', location.pathname + TESTQ); // Geheimnis sofort aus der Adresse entfernen
   const [, c, s, k, nm] = m; let [v, n] = ['', '']; try { [v, n = ''] = decodeURIComponent(nm).split('|'); } catch (e) { }
   try { const r = await api('ut_pair', { class: +c, secret: s, lti: await ltiTok() }); await putK({ c: +c, token: r.token, k, v, n, at: Date.now() }); return { ok: true, v }; }
   catch (er) { return { error: er.message }; }
@@ -207,7 +217,7 @@ async function pairFromHash() {
 /* ---------- Tafel-QR-Code: play.html#t=<Klasse>.<Geheimnis>.<Klassenschlüssel> – mit PIN und eigenem Namen eintragen ---------- */
 async function joinFromHash() {
   const m = location.hash.match(/^#t=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/); if (!m) return false;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + TESTQ);
   const [, c, s, k] = m, have = (await allK()).find(x => x.c === +c);
   if (have) return `<div class="u-hint">Dieses iPad ist mit diesem Unterricht schon gekoppelt${have.v ? ` (${esc(have.v)} ${esc(have.n)})` : ''}.</div>`;
   const lti = await ltiTok(); let I; try { I = await api('ut_tafel_info', { class: +c, secret: s, lti }); } catch (er) { return `<div class="u-hint u-err">${esc(er.message)}</div>`; }
@@ -441,7 +451,7 @@ async function drawHome(msg = '') {
 const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
-const INSTALL_ON = () => !standalone && !DEMO;
+const INSTALL_ON = () => !standalone && !DEMO && !TEST;
 const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
   <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege Play auf deinen Home-Bildschirm.</b></div>
   <ol class="u-inst-s">
@@ -1066,7 +1076,8 @@ function mappeAuto(c, uid) { const I = INFO.get(c), u = [...(I?.units || []), ..
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();
-  else if (location.hash) history.replaceState(null, '', location.pathname);
+  else if (location.hash) history.replaceState(null, '', location.pathname + TESTQ);
+  if (TEST) await testBand(); // nach dem Koppeln: Name des Testschülers ist dann bekannt
   if (await lockAtStart()) return;
   await prepMove();
   if (next?.c != null) { VIEW.c = next.c; history.replaceState(null, '', here()); history.pushState({ c: next.c }, '', here()); }

@@ -791,7 +791,7 @@ function draw(H, P) {
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     <div class="bar">${SOL ? '' : `<button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn sol-btn" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">＋ SOL-Auftrag</button><button class="btn" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">🧩 Apps${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button class="btn" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">📥 Anfragen${shareBadge(P)}</button>`}<span class="sp"></span><span class="u-tafelbtn"><button class="btn" id="uTafel">▣ Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span>
-      <button class="btn" id="uQr">▦ QR-Codes zum Koppeln${open ? ` (${open} offen)` : ''}</button></div>
+      <button class="btn" id="uQr">▦ QR-Codes zum Koppeln${open ? ` (${open} offen)` : ''}</button>${SOL ? '' : `<button class="btn yel" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button>`}</div>
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
     ${SOL ? '' : `<div id="uRun">${runHtml(H, P)}</div>
@@ -803,6 +803,7 @@ function draw(H, P) {
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
   if (!SOL) { $('#uStart').onclick = () => startDialog(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uReq').onclick = () => sharesDialog(H, P); }
   $('#uQr').onclick = () => qrDialog(H, P, P.base.filter(r => !P.dev.get(r.sid)?.paired).map(r => r.sid));
+  $('#uPlay') && ($('#uPlay').onclick = () => playPreview(H, P));
   $('#uTafel').onclick = () => tafelOn(P)?.pin ? showBoard(H, P) : openTafel(H, P);
   $('#uWhat').onclick = () => { const t = $('#uTip'), o = t.hidden; t.hidden = !o; $('#uWhat').setAttribute('aria-expanded', String(o)); };
   $('#uMerge') && ($('#uMerge').onclick = () => mergeDialog(H, P));
@@ -1305,6 +1306,47 @@ async function mergeDialog(H, P) {
 }
 
 /** Klassenschlüssel (einmal je Klasse; steckt in den QR-Codes) */
+/* ---------- Play-Vorschau als Testschüler: eigener Play-Speicher je Testschüler (play.html?test=<Kennung>), einmal gekoppelt ---------- */
+/** ist dieser Testschüler im Play-Speicher dieses Browsers schon mit dem Kurs gekoppelt? */
+const testCoupled = (sid, cid) => new Promise(ok => {
+  try { const q = indexedDB.open('probe-unterricht-test-' + sid);
+    q.onsuccess = () => { const db = q.result; if (!db.objectStoreNames.contains('k')) { db.close(); return ok(false); }
+      const g = db.transaction('k').objectStore('k').get(+cid); g.onsuccess = () => { db.close(); ok(!!g.result?.token); }; g.onerror = () => { db.close(); ok(false); }; };
+    q.onerror = q.onblocked = () => ok(false);
+  } catch (e) { ok(false); }
+});
+async function playPreview(H, P) {
+  const { esc, toast, dialog } = H;
+  const open = async (r, w) => {
+    try {
+      let url = new URL('play.html', location.href).href.replace(/[?#].*$/, '') + '?test=' + encodeURIComponent(r.sid);
+      if (!(await testCoupled(r.sid, P.cid))) { // erstes Mal: einmaliger Kopplungscode wie auf dem QR-Code (gilt nur für diesen Testschüler)
+        const k = await classKey(H, P), sec = b64u(crypto.getRandomValues(new Uint8Array(16)));
+        await H.api('ut_qr', { id: P.cid, items: [{ sid: r.sid, qr_hash: await sha256hex(sec) }] });
+        url += `#u=${P.cid}.${sec}.${k}.${encodeURIComponent(`${r.v}|${r.n}`.slice(0, 40))}`;
+      }
+      w.location.href = url;
+    } catch (er) { try { w.close(); } catch (x) { } toast('⚠ ' + esc(er.message), 6000); }
+  };
+  let T = P.base.filter(r => r.test);
+  if (T.length > 1) {
+    const d = dialog('▶ Play-Vorschau', `<p>Als welcher Testschüler möchtest du Play öffnen? Jeder hat in diesem Browser seinen eigenen Play-Speicher.</p>
+      <div class="sv-list">${T.map((r, i) => `<button class="btn yel" data-pv="${i}">${ic('play')} ${esc(r.v)} ${esc(r.n)}</button>`).join('')}</div><div class="btns"><button class="btn" data-close>Abbrechen</button></div>`);
+    d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const w = window.open('about:blank', '_blank'); d.close(); if (w) open(T[+b.dataset.pv], w); else toast('Der neue Tab wurde blockiert – bitte Pop-ups für probe erlauben.', 6000); });
+    return;
+  }
+  const w = window.open('about:blank', '_blank'); if (!w) { toast('Der neue Tab wurde blockiert – bitte Pop-ups für probe erlauben.', 6000); return; }
+  if (!T.length) { // noch kein Testschüler: einen anlegen (zählt in keiner Statistik und nicht zur Kursgröße)
+    try {
+      const D = await loadClass(H, P.cid), R = [...(D.roster || [])], { newSid } = await import('./klassen.js');
+      const x = { n: 'Test', v: 'Schüler', sid: newSid(), test: true }; R.push(x);
+      await H.api('cl_roster', { id: P.cid, roster_enc: await H.K.seal(H.S.keys.pub_key, R), roster_n: rosterN(R) });
+      toast('🧪 Testschüler „Schüler Test“ angelegt – er zählt in keiner Statistik.', 6000);
+      P.base = [...P.base, x]; if (P.D) P.D.roster = P.base; await reload(H, P); T = [x];
+    } catch (er) { try { w.close(); } catch (e) { } toast('⚠ Testschüler ließ sich nicht anlegen: ' + esc(er.message), 6000); return; }
+  }
+  open(T[0], w);
+}
 async function classKey(H, P) {
   if (P.k) return P.k;
   let enc = P.ukey;

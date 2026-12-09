@@ -54,7 +54,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 58;
+const DB_VERSION = 59;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -793,6 +793,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE uprogress ADD COLUMN hand_enc TEXT;
         ALTER TABLE uprogress ADD COLUMN hand_at INTEGER;
         PRAGMA user_version = 58;
+        SQL);
+    }
+    if ($v < 59) { // Prüfung: Fortschritt je Teilnehmer (beantwortete Aufgaben und Punkte) – für die Lehrkraft verschlüsselt, der Server sieht nur Chiffre
+        $pdo->exec(<<<SQL
+        ALTER TABLE participants ADD COLUMN prog_enc TEXT;
+        PRAGMA user_version = 59;
         SQL);
     }
 }

@@ -1030,6 +1030,11 @@ case 'exam_get': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     out(['exam' => exam_meta($e) + ['draft_enc' => $e['draft_enc'], 'roster_enc' => $e['roster_enc'], 'ki_enc' => $e['ki_enc'] ?? null]]);
 }
+case 'exam_student': { // Schülersicht-Vorschau der Lehrkraft: die fertige Schülerfassung (mit dem Prüfungsschlüssel verschlüsselt, den nur sie hat)
+    $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
+    if (empty($e['student_enc'])) fail(!empty($e['fertig']) || $e['status'] === 'entwurf' ? 'Bitte die Prüfung zuerst im Editor mit „✓ Fertig“ fertigstellen.' : 'Die Schülerfassung gibt es nur bis zum Ende der Prüfung.');
+    out(['student_enc' => $e['student_enc']]);
+}
 case 'exam_ki': { // Eingaben des KI-Dialogs zu dieser Prüfung (mit dem persönlichen Schlüssel verschlüsselt) – für eine spätere Nachholprüfung
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     db()->prepare('UPDATE exams SET ki_enc = ? WHERE id = ?')->execute([str($in, 'ki_enc', 400_000, true), $e['id']]); out(['ok' => true]);
@@ -1075,6 +1080,11 @@ case 'cl_get': { // Klasse mit Namensliste und ihren Prüfungen (mit verschlüss
     $d = db()->prepare('SELECT data_enc, n, created, updated FROM drops WHERE class_id = ?'); $d->execute([$c['id']]); $d = $d->fetch() ?: null;
     out(['class' => class_meta($c), 'roster_enc' => $c['roster_enc'], 'marks_enc' => $c['marks_enc'], 'marks_rev' => (int)$c['marks_rev'],
         'drop' => $d ? ['data_enc' => $d['data_enc'], 'n' => (int)$d['n'], 'created' => (int)$d['created'], 'updated' => $d['updated'] ? (int)$d['updated'] : null] : null, 'exams' => array_map(fn($e) => exam_meta($e) + ['notes_enc' => $e['notes_enc']], $st->fetchAll())]);
+}
+case 'cl_roster': { // nur die Namensliste eines Kurses ersetzen (z. B. Testschüler für die Play-Vorschau anlegen) – verschlüsselt mit dem persönlichen Schlüssel
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $r = blob($in, 'roster_enc', 600_000); if ($r === null) fail('Namensliste fehlt');
+    db()->prepare('UPDATE classes SET roster_enc = ?, roster_n = ?, updated = ? WHERE id = ?')->execute([$r, max(0, min(200, (int)($in['roster_n'] ?? 0))), time(), $c['id']]);
+    out(['ok' => true]);
 }
 case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0);
@@ -1570,13 +1580,13 @@ case 'p_resume': {
 }
 case 'p_save': { // Zwischenstand oder Abgabe (Antworten verschlüsselt für die Lehrkraft)
     $e = exam_by_code(str($in, 'code', 12, true)); $p = participant($e, str($in, 'token', 64, true));
-    $final = !empty($in['final']); $ans = blob($in, 'answers_enc', 5_000_000);
+    $final = !empty($in['final']); $ans = blob($in, 'answers_enc', 5_000_000); $prog = str($in, 'prog_enc', 4000) ?: null; // Fortschritt (verschlüsselt für die Lehrkraft)
     if ($p['status'] === 'abgegeben') fail('Schon abgegeben', 409);
     if ($e['status'] !== 'offen') { out(['saved' => false] + student_state($e, $p)); }
     $co = cutoff($e, $p);
     if ($co && time() > $co) { db()->prepare("UPDATE participants SET status = 'abgegeben', last_seen = ? WHERE id = ?")->execute([time(), $p['id']]); $p = participant($e, (string)$in['token']); out(['saved' => false, 'late' => true] + student_state($e, $p)); }
-    db()->prepare('UPDATE participants SET answers_enc = COALESCE(?, answers_enc), saved = ?, last_seen = ?, n_saves = n_saves + 1, fokus = MAX(fokus, ?), status = ? WHERE id = ?')
-        ->execute([$ans, time(), time(), max(0, (int)($in['fokus'] ?? 0)), $final ? 'abgegeben' : 'aktiv', $p['id']]);
+    db()->prepare('UPDATE participants SET answers_enc = COALESCE(?, answers_enc), prog_enc = COALESCE(?, prog_enc), saved = ?, last_seen = ?, n_saves = n_saves + 1, fokus = MAX(fokus, ?), status = ? WHERE id = ?')
+        ->execute([$ans, $prog, time(), time(), max(0, (int)($in['fokus'] ?? 0)), $final ? 'abgegeben' : 'aktiv', $p['id']]);
     $p = participant($e, (string)$in['token']);
     out(['saved' => true] + student_state($e, $p));
 }
@@ -1641,7 +1651,7 @@ case 'exam_state': {
 }
 case 'exam_live': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
-    $st = db()->prepare('SELECT id, identity_enc, status, joined, last_seen, saved, n_saves, zuschlag, fokus, imported, answers_enc IS NOT NULL AS has_answers FROM participants WHERE exam_id = ? ORDER BY id');
+    $st = db()->prepare('SELECT id, identity_enc, status, joined, last_seen, saved, n_saves, zuschlag, fokus, imported, prog_enc, answers_enc IS NOT NULL AS has_answers FROM participants WHERE exam_id = ? ORDER BY id');
     $st->execute([$e['id']]);
     out(['exam' => exam_meta($e), 'now' => time(), 'participants' => $st->fetchAll()]);
 }

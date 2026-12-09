@@ -126,6 +126,7 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
   max-width: calc(100% - 20px); padding: 6px 6px 6px 14px; border-radius: 999px; color: #2b2340; font: 600 14px/1.2 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.25);
   background: repeating-linear-gradient(135deg, #ffe58a 0 14px, #ffd65c 14px 28px); border: 2px solid #2b2340; }
 .u-demoband b { letter-spacing: .08em; text-transform: uppercase; }
+.u-testband { pointer-events: none; }
 .u-demoband span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .u-demoband button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #2b2340; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 .u-lockpg { position: fixed; inset: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; background: #eef1f8; } /* eigene Fläche: hinter dem Sperrbildschirm liegt sonst das helle PathFinder-Grau */
@@ -148,3 +149,6 @@ body:has(> .u-demoband) #home { padding-bottom: 72px; }
 .u-ppadd { margin-left: auto; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #2b46b5; color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }
 html.ps-on .u-pph h3 { color: var(--ps-text); }
 @media (prefers-color-scheme: dark) { .u-pprole { background: rgba(157,176,255,.15); color: #9db0ff; } }
+
+/* Schülersicht-Vorschau der Lehrkraft */
+.s-preview { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; pointer-events: none; background: #ffd54a; color: #2a2100; border: 1px solid #e6b800; border-radius: 999px; padding: 8px 16px; font: 600 14px system-ui, sans-serif; box-shadow: 0 4px 14px #0003; white-space: nowrap; }

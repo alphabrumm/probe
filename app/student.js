@@ -10,6 +10,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const SK = 'probe.s.' + code;
+/* Schülersicht-Vorschau der Lehrkraft (s.html?vorschau=1, aus probe geöffnet): Prüfung kommt per postMessage vom öffnenden Tab,
+   nichts geht an den Server, nichts wird auf dem Gerät gespeichert */
+const PREVIEW = new URLSearchParams(location.search).get('vorschau') === '1';
+let PDL = null; // Vorschau: Ende der Bearbeitungszeit (Sekunden)
 /* Persönlicher QR-Code (#p=…): Name und Schlüssel nur im Browser – gleich aus der Adresszeile nehmen, für Neuladen in der Sitzung merken */
 const PK = 'probe.p.' + code;
 let personal = readPersonal(location.hash);
@@ -26,8 +30,8 @@ let st = load(), info = null, ctx = null, skew = 0, deadline = null, auto = true
    Vorname und Ergebniscode, 30 Tage – Antworten, Prüfung und Anmeldetoken werden gelöscht. */
 const DAY = 864e5;
 const slim = s => ({ done: true, rc: s.rc || null, v: s.v || '', ts: s.ts || Date.now() });
-function load() { sweep(); try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
-function keep() { st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
+function load() { if (PREVIEW) return {}; sweep(); try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
+function keep() { if (PREVIEW) return; st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
   try { localStorage.setItem(SK, JSON.stringify(st.doc?.papps ? { ...st, doc: { ...st.doc, papps: undefined } } : st)); } catch (e) { } } // Apps der Prüfung (bis 12 MB) nicht im localStorage, sondern in IndexedDB
 /** probe-Apps einer Prüfung auf dem Gerät (IndexedDB – zu groß für localStorage), damit die Prüfung auch offline weiterläuft */
 /** Apps der Prüfung mit Dateiverweis (große eingebaute Apps) vollständig holen – damit die Prüfung auch offline weiterläuft */
@@ -70,6 +74,7 @@ async function playTokens() {
 }
 class Offline extends Error { }
 async function api(a, data = {}) {
+  if (PREVIEW) return { ok: true, saved: true, pid: 0, status: a === 'p_save' && data.final ? 'abgegeben' : 'aktiv', exam_status: 'offen', deadline: PDL, auto: true, now: Date.now() / 1000 };
   let r, j;
   try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, code, ...data }), cache: 'no-store' }); }
   catch (e) { throw new Offline('Keine Verbindung'); }
@@ -91,6 +96,7 @@ const resultLink = () => new URL('e.html', location.href).href.replace(/[?#].*$/
 
 /* ---------- Start ---------- */
 async function boot() {
+  if (PREVIEW) return previewBoot();
   if (!code) { show('<h2>Kein Prüfungscode</h2><p class="help">Scanne den QR-Code deiner Lehrkraft.</p>'); return; }
   if (st.done) { done('', true); return; }
   try {
@@ -134,7 +140,7 @@ function joinForm() {
 
 /* ---------- Prüfung ---------- */
 function run(r, offline = false) {
-  st.doc = r.doc; st.pub = r.pub_key; keep(); if (r.doc?.papps && !offline) inlinePapps(r.doc.papps).then(p => papps.put(p)); // eingebaute Apps (Verweis) für offline vollständig ablegen
+  st.doc = r.doc; st.pub = r.pub_key; keep(); if (r.doc?.papps && !offline && !PREVIEW) inlinePapps(r.doc.papps).then(p => papps.put(p)); // eingebaute Apps (Verweis) für offline vollständig ablegen
   skew = (r.now || Date.now() / 1000) - Date.now() / 1000;
   setDeadline(r.deadline, r.auto);
   screen.hidden = true; $('#app').hidden = false; $('#sbar').hidden = false;
@@ -159,9 +165,11 @@ async function send(final) {
   if (sending && !final) return; sending = true; clearTimeout(timer);
   // Programmier-Aufgaben (JPad …): bei der Abgabe den letzten Stand aus der App holen
   if (final) { try { await ctx?.flushApp?.(); await ctx?.closeApp?.(); } catch (e) { } }
+  if (PREVIEW) { const r = await api('p_save', { final }); dirty = false; lastOk = Date.now(); saveLabel(); status(r, final); sending = false; return; }
   try {
     const answers_enc = await K.seal(st.pub, { answers: st.answers || {}, at: Date.now() });
-    const r = await api('p_save', { token: st.token, answers_enc, final: final ? 1 : 0, fokus: st.fokus || 0 });
+    let prog_enc; try { const pr = ctx?.examProgress?.(); if (pr) prog_enc = await K.seal(st.pub, pr); } catch (e) { } // Fortschritt fürs Dashboard der Lehrkraft (nur sie kann ihn lesen)
+    const r = await api('p_save', { token: st.token, answers_enc, ...(prog_enc ? { prog_enc } : {}), final: final ? 1 : 0, fokus: st.fokus || 0 });
     if (r.saved) { dirty = false; lastOk = Date.now(); }
     saveLabel(); status(r, final);
   } catch (e) {
@@ -209,6 +217,7 @@ function note(msg, ms = 6000) {
 }
 function saveLabel(off = false, msg = '') {
   const el = $('#sbSave');
+  if (PREVIEW) { el.className = 'sb-save'; el.textContent = 'Vorschau – nichts wird gespeichert'; return; }
   if (off) { el.className = 'sb-save off'; el.textContent = msg || 'offline – wird nachgereicht'; return; }
   el.className = 'sb-save'; el.textContent = dirty ? 'wird gespeichert …' : lastOk ? '✓ gespeichert ' + new Date(lastOk).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
 }
@@ -220,9 +229,27 @@ function offlineFinal() {
   const t = setInterval(async () => { if (!st.pendingFinal) { clearInterval(t); return; } await send(true); }, 10000);
 }
 
+/* ---------- Schülersicht-Vorschau ---------- */
+function previewBoot() {
+  show('<img class="ic" src="app/themes/gelb.svg" alt=""><h2>Schülersicht wird geladen …</h2><p class="help">Diese Seite wurde aus probe geöffnet und bekommt die Prüfung von dort.</p>');
+  const band = document.createElement('div'); band.className = 's-preview'; band.textContent = 'Vorschau der Lehrkraft – nichts wird gespeichert oder gesendet'; document.body.appendChild(band);
+  addEventListener('message', ev => {
+    const m = ev.data; if (ev.origin !== location.origin || m?.type !== 'probe-vorschau' || !m.doc || ctx) return;
+    document.title = 'Vorschau · ' + (m.titel || 'Prüfung');
+    PDL = m.dauer ? Math.round(Date.now() / 1000) + m.dauer * 60 : null;
+    st = { v: 'Vorschau', n: '', answers: {}, fokus: 0 };
+    run({ doc: m.doc, pub_key: null, deadline: PDL, auto: true, now: Date.now() / 1000 });
+  });
+  const ask = () => { try { window.opener?.postMessage({ type: 'probe-vorschau', ready: true }, location.origin); } catch (e) { } };
+  ask(); const t = setInterval(() => { if (ctx) clearInterval(t); else ask(); }, 700);
+  setTimeout(() => { if (!ctx && !window.opener) show('<img class="ic" src="app/themes/gelb.svg" alt=""><h2>Vorschau nicht verfügbar</h2><p class="help">Öffne die Schülersicht in probe über den Knopf „▶ Schülersicht“ bei der Prüfung.</p>'); }, 2500);
+}
+
 /* ---------- Nach der Abgabe ---------- */
 function done(note = '', later = false) {
   finished = true; $('#app').hidden = true; $('#sbar').hidden = true; ctx?.closeApp?.();
+  if (PREVIEW) { show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>Vorschau beendet</h1><p>In der echten Prüfung wäre jetzt abgegeben. Die Schüler sehen dann ihren Ergebniscode mit QR-Code und der Bitte um einen Screenshot.</p>
+      <p class="help">Es wurde nichts gespeichert oder gesendet.</p><div class="btns"><button class="btn" id="again">Nochmal von vorn</button></div>`); $('#again').onclick = () => location.reload(); return; }
   const link = resultLink();
   if (later && st.rc) { // erneuter Aufruf (vielleicht durch eine andere Person am selben iPad): Code erst auf Tipp zeigen
     show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1><p>${st.v ? `Diese Prüfung hat <b>${esc(st.v)}</b> auf diesem Gerät abgegeben.` : 'Diese Prüfung wurde auf diesem Gerät abgegeben.'}</p>

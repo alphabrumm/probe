@@ -56,9 +56,16 @@ export async function viewLive(e, helpers) {
   let k = ''; if (e.skey_enc) try { k = await X.examKey(e); } catch (er) { X.toast('⚠ Prüfungsschlüssel nicht lesbar: ' + esc(er.message), 6000); }
   // der Prüfungsschlüssel steht hinter „#“: er geht nie an den Server, die Schüler-Geräte entschlüsseln damit die Aufgaben
   const link = new URL('s.html', location.href).href.replace(/[?#].*$/, '') + '?c=' + e.code + (k ? '#k=' + k : '');
-  const decrypt = async p => { if (!ids.has(p.id)) { try { ids.set(p.id, await X.K.open(X.S.priv, p.identity_enc)); } catch (er) { ids.set(p.id, { v: '?', n: '(unlesbar)' }); } } return { ...p, ...ids.get(p.id) }; };
+  const progs = new Map(); // Fortschritt je Teilnehmer: nur neu entschlüsseln, wenn sich die Chiffre ändert
+  const decrypt = async p => { if (!ids.has(p.id)) { try { ids.set(p.id, await X.K.open(X.S.priv, p.identity_enc)); } catch (er) { ids.set(p.id, { v: '?', n: '(unlesbar)' }); } }
+    let pr = null; if (p.prog_enc) { const c = progs.get(p.id); if (c?.enc === p.prog_enc) pr = c.pr; else { try { pr = await X.K.open(X.S.priv, p.prog_enc); } catch (er) { } progs.set(p.id, { enc: p.prog_enc, pr }); } }
+    return { ...p, ...ids.get(p.id), prog: pr }; };
+  /** Anteil bearbeitet (nach Punkten, ohne Punkte nach Aufgaben) – null, wenn das Gerät noch keinen Fortschritt geschickt hat (ältere Fassung) */
+  const pct = pr => !pr ? null : +pr.pm > 0 ? Math.round(100 * (+pr.p || 0) / +pr.pm) : +pr.n > 0 ? Math.round(100 * (+pr.a || 0) / +pr.n) : null;
+  const progBar = p => { const v = pct(p.prog); if (v == null) return '<span class="help">–</span>';
+    return `<div class="xp-prog" title="${p.prog.a} von ${p.prog.n} Aufgaben beantwortet · ${String(p.prog.p).replace('.', ',')} von ${String(p.prog.pm).replace('.', ',')} Punkten"><div class="xp-bar"><i style="width:${v}%" class="${v < 50 ? 'lo' : v < 85 ? 'mid' : 'hi'}"></i></div><span>${p.prog.a}/${p.prog.n} · ${v} %</span></div>`; };
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
-    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button></p>
+    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button> <button class="btn sm yel" id="sview" title="Als Testschüler mitschreiben oder die Schülersicht als Vorschau öffnen">${ic('play')} Schülersicht</button></p>
     ${e.dauer ? `<section class="card zeit" id="zeit"><div class="zt"><span class="help">Restzeit für alle</span><div class="big" id="zLeft">–</div><span class="help" id="zEnd"></span><span class="help" id="zRun" style="display:block"></span></div>
       <div class="stack"><div class="btns"><span class="help">Verlängern für alle:</span>${[1, 2, 5, 10, 15].map(m => `<button class="btn sm" data-plus="${m}">+${m} min</button>`).join('')}<span id="zSum"></span></div>
       <label class="check"><input type="checkbox" id="zAuto"> Automatisch abgeben, wenn die Zeit abgelaufen ist</label><p class="help" id="zHint"></p></div></section>` : ''}
@@ -74,6 +81,7 @@ export async function viewLive(e, helpers) {
   $('#showQr') && ($('#showQr').onclick = () => { const q = $('#qrAll'); q.hidden = !q.hidden; $('#showQr').textContent = q.hidden ? 'QR-Code vergessen? Gemeinsamen QR-Code zeigen' : 'Gemeinsamen QR-Code ausblenden'; });
   $('#imp').onclick = () => importFile(e);
   $('#ansehen').onclick = ev => { ev.stopPropagation(); X.view(e); };
+  $('#sview').onclick = () => import('./sview.js').then(m => m.studentView(X, e));
   if (['offen', 'geschlossen'].includes(e.status)) playSperre(e, k);
   /* Fokusverlust: sofort auffälliger Hinweis (bis „gesehen“) und Ton */
   const fokAck = new Map(), fokPrev = new Map(); let fokFirst = true, actx = null;
@@ -114,7 +122,9 @@ export async function viewLive(e, helpers) {
     const abg = P.filter(p => p.status === 'abgegeben').length, soll = e.erwartet || e.roster?.length || 0;
     $('#state').innerHTML = e.status === 'offen' ? '🟢 Prüfung läuft' : '⏸ Geschlossen – keine Abgaben';
     skew = now - Date.now() / 1000; clock();
-    $('#stat').innerHTML = `<div><b>${P.length}${soll ? ` / ${soll}` : ''}</b><span>angemeldet</span></div><div><b>${abg}</b><span>abgegeben</span></div>${M ? `<div><b>${M.missing.length}</b><span>fehlen</span></div>` : ''}`;
+    const PV = P.filter(p => p.status !== 'abgegeben').map(p => pct(p.prog)).filter(v => v != null), avg = PV.length ? Math.round(PV.reduce((a, b) => a + b, 0) / PV.length) : null, lo = PV.filter(v => v < 50).length;
+    $('#stat').innerHTML = `<div><b>${P.length}${soll ? ` / ${soll}` : ''}</b><span>angemeldet</span></div><div><b>${abg}</b><span>abgegeben</span></div>${M ? `<div><b>${M.missing.length}</b><span>fehlen</span></div>` : ''}`
+      + (avg != null ? `<div title="Durchschnitt der noch Arbeitenden: bearbeiteter Anteil der Punkte (beantwortete Aufgaben, nicht ob richtig)"><b>Ø ${avg} %</b><span>bearbeitet</span></div><div><b${lo ? ' style="color:var(--a2)"' : ''}>${lo}</b><span>unter 50 %</span></div>` : '');
     setHtml('#acts', (e.status === 'offen' ? `<button class="btn" data-st="geschlossen">⏸ Schließen</button>` : `<button class="btn pri" data-st="offen">▶ Wieder öffnen</button>`)
       + `<button class="btn" data-join>${e.join_open ? '🔒 Einlass sperren' : '🔓 Einlass öffnen'}</button><button class="btn danger" data-st="beendet">■ Beenden und auswerten</button>`);
     $('#hint').textContent = e.status === 'offen' ? (e.join_open ? (e.pqr ? 'Schüler scannen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') + '. Wer seinen vergessen hat, meldet sich über den gemeinsamen QR-Code mit Namen an.' : 'Schüler scannen den QR-Code und melden sich mit Namen' + (e.pin_on ? ' und PIN' : '') + ' an.') : 'Einlass gesperrt: Neue Anmeldungen sind nicht möglich, angemeldete Schüler arbeiten weiter.')
@@ -124,14 +134,14 @@ export async function viewLive(e, helpers) {
     const ago = t => !t ? '–' : now - t < 60 ? 'gerade' : `vor ${Math.round((now - t) / 60)} min`;
     const since = p => { const j = +p.joined; if (!j || +p.imported) return '–'; const bis = p.status === 'abgegeben' ? (+p.saved || +p.last_seen || now) : now, m = Math.max(0, Math.floor((bis - j) / 60)), spaet = e.opened && j - e.opened >= 120 ? Math.round((j - e.opened) / 60) : 0; // Nachzügler: wie viel später beigetreten
       return (p.status === 'abgegeben' ? `${m} min` : `seit ${m} min`) + (spaet ? ` <span class="chip warn" title="${spaet} min nach dem Start beigetreten">+${spaet} min später</span>` : ''); };
-    if (!document.activeElement?.closest?.('#tab select')) setHtml('#tab', `<tr><th>Name</th><th>Status</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
+    if (!document.activeElement?.closest?.('#tab select')) setHtml('#tab', `<tr><th>Name</th><th>Status</th><th title="beantwortete Aufgaben · Anteil der Punkte, die schon bearbeitet sind (nicht, ob richtig)">Fortschritt</th><th>seit Beitritt</th><th>gespeichert</th><th>Fokus verlassen</th><th>${e.dauer ? 'Zuschlag (nur für diesen Schüler)' : 'Zuschlag'}</th><th></th></tr>`
       + rows.map(p => `<tr${FA.has(p.id) ? ' class="fok-alarm"' : ''}><td><b>${esc(p.n)}</b>, ${esc(p.v)}${KM.ntaChips(esc, naOf(p, M))}${M ? (p.m ? (p.m.exact ? '' : ` <span class="chip warn" title="ähnlicher Name in der Klassenliste">≈ ${esc(e.roster[p.m.idx].v)} ${esc(e.roster[p.m.idx].n)}</span>`) : ' <span class="chip warn">nicht in Liste</span>') : ''}</td>
         <td>${p.status === 'abgegeben' ? `<span class="chip good">✓ abgegeben${+p.imported ? ' (Datei)' : ''}</span>` : now - p.last_seen > 75 ? `<span class="chip bad">offline ${ago(p.last_seen)}</span>` : '<span class="chip">arbeitet</span>'}</td>
-        <td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
+        <td>${progBar(p)}</td><td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
         <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[...new Set([0, 5, 10, 15, 20, 30, 45, +p.zuschlag || 0])].sort((a, b) => a - b).map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
         <td class="act"><button class="btn sm ghost" data-del="${p.id}" title="Anmeldung entfernen (z. B. doppelt)">✕</button></td></tr>`).join('')
-      + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}${KM.ntaChips(esc, NA.find(r))}</td><td><span class="chip">fehlt</span></td><td colspan="5"></td></tr>`).join('') : '')
-      + (!rows.length && !M ? '<tr><td colspan="7" class="help">Noch niemand angemeldet.</td></tr>' : ''));
+      + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}${KM.ntaChips(esc, NA.find(r))}</td><td><span class="chip">fehlt</span></td><td colspan="6"></td></tr>`).join('') : '')
+      + (!rows.length && !M ? '<tr><td colspan="8" class="help">Noch niemand angemeldet.</td></tr>' : ''));
     const bm = $('#bm'); if (bm) bm.querySelector('.cnt').textContent = `${P.length}${soll ? ' / ' + soll : ''} angemeldet · ${abg} abgegeben`;
   };
   /* Restzeit sekundengenau; Verlängerung für alle und automatische Abgabe */

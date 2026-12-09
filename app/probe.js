@@ -750,7 +750,8 @@ async function viewExam(id) {
         <div class="pqr-row"><label class="switch"><input type="checkbox" id="pqr"${e.pqr ? ' checked' : ''}${!R.length && !e.pqr ? ' disabled' : ''}><span></span></label><b>Persönliche QR-Codes</b><button class="linkbtn" data-tip="pqr">Was bedeutet das?</button></div>
         ${!R.length ? `<p class="help">${e.pqr ? '⚠ ' : ''}Dafür zuerst die Klassenliste einlesen.</p>` : ''}
         ${e.pqr && R.length ? `<div class="btns" style="margin:4px 0 8px"><button class="btn" id="qrgen">▦ QR-Codes generieren</button><span class="help">${R.filter(r => r.t).length ? `für ${R.filter(r => r.t).length} von ${R.length} Schüler:innen erzeugt` : ''}</span></div>` : ''}
-        <p class="help">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'}</p><button class="linkbtn chk-link" id="chk">☑ Checkliste für die Durchführung</button><button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>▶ Prüfung starten</button></section>
+        <p class="help">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'}</p><button class="linkbtn chk-link" id="chk">☑ Checkliste für die Durchführung</button><button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>▶ Prüfung starten</button>
+        <div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="btn yel" id="sview"${e.fertig ? '' : ' disabled'} title="Die Prüfung in einem neuen Tab so ansehen, wie sie auf dem iPad der Schüler erscheint – nichts wird gespeichert">${ic('play')} Schülersicht</button></div></section>
       ${e.draft ? `<section class="card"><h2>Duplizieren</h2><p class="help">Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin.</p><button class="btn" id="dup">${ic('copy')} Prüfung duplizieren</button></section>` : ''}
       <section class="card"><h2>Löschen</h2><p class="help">Löscht die Prüfung mit Inhalt und Klassenliste endgültig.</p><button class="btn danger" id="del">Prüfung löschen</button></section>
     </div></div>`;
@@ -762,6 +763,7 @@ async function viewExam(id) {
     if (orig) el.innerHTML = `<p class="nachref">${ic('link')} Nachholprüfung zu ${lk(orig)} – eigene Bewertung; zur Respizienz geht sie zusammen mit der Originalprüfung.</p>`;
     else if (kids.length) el.innerHTML = `<p class="nachref">${ic('link')} Gekoppelte Nachholprüfung${kids.length > 1 ? 'en' : ''}: ${kids.map(lk).join(', ')} – zur Respizienz gehen sie zusammen mit dieser Prüfung.</p>`;
   }).catch(() => { });
+  $('#sview').onclick = () => import('./sview.js').then(m => m.studentView(helpers(), e));
   $('#start').onclick = async () => {
     if (!confirm(`Prüfung ${e.klasse} · ${e.fach} jetzt starten? Schüler können sich dann per QR-Code anmelden.`)) return;
     try { await api('exam_state', { id: e.id, to: 'offen' }); viewExam(e.id); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }

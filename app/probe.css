@@ -190,6 +190,9 @@ table.t td.act { text-align: right; white-space: nowrap; }
 /* KI-gestützte Korrektur: Vorschläge pink mit ✱ */
 .chip.ki { background: #fde2f1; color: #b0186f; } .chip.ki.soft { background: #fdf0f7; color: #b0457f; }
 .btn.ki { border-color: #e7a3c9; color: #b0186f; } .btn.ki:hover { background: #fdf0f7; }
+/* Vorschau als Schüler (Play-Vorschau, Schülersicht): gelb */
+.btn.yel { background: #ffd54a; border-color: #e6b800; color: #2a2100; } .btn.yel:hover { background: #ffcc1f; }
+.btn.yel svg { width: 18px; height: 18px; }
 .ki-bar { margin-top: 8px; align-items: center; }
 .ki-box { margin: 8px 0; padding: 8px 12px; border: 1.5px dashed #e0559f; border-radius: 12px; background: #fff3f9; color: #7a1150; }
 .ki-box.soft { border-style: dotted; border-color: #efb3d4; background: #fffafd; }
@@ -723,3 +726,11 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .pa-exam { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .pa-exam input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .pa-exam .h { display: block; margin-top: 2px; }
+
+/* Prüfung live: Fortschritt je Teilnehmer */
+.xp-prog { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.xp-prog span { font-size: 13px; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.xp-bar { flex: 1; height: 10px; border-radius: 6px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; min-width: 60px; }
+.xp-bar i { display: block; height: 100%; border-radius: 6px; background: #3a9a5b; transition: width .4s; }
+.xp-bar i.mid { background: #d9a400; } .xp-bar i.lo { background: #d0553f; }
+.sv-list { display: grid; gap: 8px; margin: 10px 0; } .sv-list .btn { justify-content: flex-start; }
