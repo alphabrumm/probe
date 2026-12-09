@@ -455,6 +455,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
       <label class="f">Jahrgangsstufe<input type="text" id="aj" maxlength="10" placeholder="z. B. 5-7" inputmode="numeric"><span class="h">leer = alle</span></label></div>
     <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Eine Tier- und eine Pflanzenzelle beschriften: Karten mit Zellkern, Zellmembran … an die richtige Stelle ziehen; ein Tipp auf einen Teil zeigt seine Aufgabe."></textarea></label>
     <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. Farben wie im Schulbuch, große Schrift, keine Punkte"></textarea></label>
+    <label class="pa-exam"><input type="checkbox" id="apr" checked><span><b>Auch in Prüfungen einsetzbar</b><span class="h">Die KI baut den Prüfungsmodus ein: In Prüfungen zeigt die App den Schülern nicht, ob etwas richtig ist, und bewertet erst nach der Abgabe bei dir. Nur abwählen, wenn die App nie in Prüfungen vorkommen soll.</span></span></label>
     <h3>2 · KI-Prompt generieren und in einer KI einfügen</h3>
     <p class="help">Zum Beispiel in ByLKI, Claude oder ChatGPT. Die KI antwortet mit einer kompletten HTML-Datei. Das kann dauern – probe legt die App
       dafür als <b>Entwurf</b> ab („In Bearbeitung“ bei den probe-Apps). Mit „Weiter bauen“ ist dieser Dialog später wieder ausgefüllt da, auch nach dem Abmelden.</p>
@@ -465,12 +466,12 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     <div id="ares"></div>
     <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="adel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
     onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } }); // beim Schließen: Entwurf sichern, Liste zeigt „In Bearbeitung“
-  const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: fachGet(d.el, 'af'), jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim() });
+  const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: fachGet(d.el, 'af'), jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim(), pruefung: $('#apr', d.el).checked });
   // Entwurf: verschlüsselt wie jede eigene App, aber noch nicht nutzbar (form 'app', draft 'neu')
   const v = s => $(s, d.el).value;
   const dsave = async () => {
     if (!drafts || fin) return; clearTimeout(dTimer); dTimer = null;
-    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: fachGet(d.el, 'af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim() }, answer: big ? big.html : v('#ah') };
+    const doc = { form: 'app', draft: 'neu', title: v('#an').trim() || 'Neue App', at: Date.now(), info: { name: v('#an').trim(), fach: fachGet(d.el, 'af'), jg: v('#aj').trim(), beschreibung: v('#ab').trim(), ideen: v('#ai').trim(), pr: $('#apr', d.el).checked }, answer: big ? big.html : v('#ah') };
     try { draftId = await drafts.save(draftId, doc); dropCache(); $('#adraft', d.el).textContent = '💾 Entwurf gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); $('#adel', d.el).hidden = false; }
     catch (er) { $('#adraft', d.el).textContent = '⚠ Entwurf nicht gespeichert: ' + er.message; }
   };
@@ -482,7 +483,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     else { big = null; ta.value = text; }
   };
   $('#ah', d.el).addEventListener('focus', ev => { if (big) ev.target.select(); }); // Hinweis markieren: Einfügen ersetzt ihn
-  if (draft) { const I = draft.doc.info || {}; $('#an', d.el).value = I.name || ''; fachSet(d.el, 'af', I.fach, esc); $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; setAnswer(draft.doc.answer || '');
+  if (draft) { const I = draft.doc.info || {}; $('#an', d.el).value = I.name || ''; fachSet(d.el, 'af', I.fach, esc); $('#aj', d.el).value = I.jg || ''; $('#ab', d.el).value = I.beschreibung || ''; $('#ai', d.el).value = I.ideen || ''; $('#apr', d.el).checked = I.pr !== false; setAnswer(draft.doc.answer || '');
     $('#adraft', d.el).textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
   $('#adel', d.el).hidden = !draftId;
   $('#adel', d.el).onclick = async () => { if (!confirm('Entwurf verwerfen? Die Angaben und die eingefügte Antwort sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
@@ -498,6 +499,8 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     html = (big ? big.html : $('#ah', d.el).value).replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
     lock(true); $('#ares', d.el).innerHTML = busyHtml(`${what ? what + ' · ' : ''}prüfe die App (probe-Check)`); await paint();
     try { res = await checkApp(html); } finally { lock(false); }
+    // gewünscht „auch in Prüfungen“, die App kann es aber nicht: Hinweis – der Korrektur-Prompt bittet die KI, den Prüfungsmodus nachzurüsten
+    if (res.ok && $('#apr', d.el).checked && !res.m?.pruefungsmodus) res.warnings = [...(res.warnings || []), 'Die App soll auch in Prüfungen einsetzbar sein, hat aber keinen Prüfungsmodus (Steckbrief „pruefungsmodus“: true mit „pruefung“ und Antwort auf „check“, Regel 12). Bitte nachrüsten – oder oben „Auch in Prüfungen einsetzbar“ abwählen.'];
     $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
       ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.infos?.length ? `<p class="help">${res.infos.map(esc).join(' ')}</p>` : ''}
       ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;

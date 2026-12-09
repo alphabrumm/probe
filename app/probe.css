@@ -718,3 +718,8 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .tst-l { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .tst-c { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; }
 .tst-c input { width: 8.5em; min-height: 32px; padding: 3px 8px; font-size: 14px; } .tst-c .btn { min-height: 30px; padding: 0 8px; }
 .u-test { font-size: 11.5px; }
+
+/* probe-App erstellen: „Auch in Prüfungen einsetzbar“ */
+.pa-exam { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pa-exam input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.pa-exam .h { display: block; margin-top: 2px; }
