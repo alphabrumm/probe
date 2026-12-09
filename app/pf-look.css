@@ -1,0 +1,104 @@
+/* probe · PathFinder-Editor im probe-Look (Stufe 1 des Redesigns, nur Aussehen – keine Funktion hängt daran).
+   Wird in editor.html NACH pathfinder.css geladen und gilt nur mit <html class="probe-look">.
+   Färbt nur die Bedienung (Leiste, Seitenleiste, Menüs, Dialoge, Bausteinwerkzeuge) – die Seite der Schüler
+   behält die Gestaltung des Lernpfads bzw. der Prüfung. Entfernen dieser Datei stellt den alten Look wieder her. */
+
+html.probe-look {
+  --pl-bg: #f4f5fa; --pl-surf: #fff; --pl-surf2: #eef0f7; --pl-ink: #18203a; --pl-ink2: #5d6684; --pl-line: #dde1ee;
+  --pl-nav: #1f2a6e; --pl-nav-ink: #fff; --pl-a1: #2b46b5; --pl-a1s: #dfe5fb; --pl-good: #2f8a5b; --pl-bad: #c0392b; --pl-bads: #fbe5e2;
+  --pl-shadow: 0 12px 32px rgba(14, 18, 34, .16); --pl-font: "Atkinson Hyperlegible", -apple-system, system-ui, sans-serif;
+  --ed-sel: #2b46b5;
+}
+@media (prefers-color-scheme: dark) {
+  html.probe-look {
+    --pl-bg: #0e1222; --pl-surf: #181d33; --pl-surf2: #20263f; --pl-ink: #eef0fa; --pl-ink2: #a9b0cc; --pl-line: #2d3452;
+    --pl-nav: #9fb2ff; --pl-nav-ink: #0e1222; --pl-a1: #9fb2ff; --pl-a1s: #263063; --pl-good: #6fd39b; --pl-bad: #ff9f92; --pl-bads: #3a1d1a;
+    --pl-shadow: 0 12px 32px rgba(0, 0, 0, .45); --ed-sel: #9fb2ff;
+  }
+  html.probe-look body:not(.pf-player) { --dk-bg: #0e1222; --dk-surf: #181d33; --dk-surf2: #20263f; --dk-line: #2d3452; --dk-ink: #eef0fa; --dk-mute: #a9b0cc; }
+}
+
+/* ---------- Leiste oben: ruhig, eine Akzentfarbe ---------- */
+html.probe-look .ed-bar, html.probe-look body:not(.pf-player) .ed-bar {
+  --ed-bg: var(--pl-surf); --ed-ink: var(--pl-ink); --ed-mid: var(--pl-surf2);
+  background: var(--pl-surf); color: var(--pl-ink); border-bottom: 1px solid var(--pl-line); padding: 8px 12px; gap: 8px; font-family: var(--pl-font);
+}
+html.probe-look .ed-bar .ed-btn { background: var(--pl-surf); color: var(--pl-ink); border: 1px solid var(--pl-line); border-radius: 10px; font-weight: 700; min-height: 40px; }
+html.probe-look .ed-bar .ed-btn:hover:not(:disabled) { background: var(--pl-surf2); }
+html.probe-look .ed-bar .ed-btn.on { background: var(--pl-a1s); color: var(--pl-nav); border-color: var(--pl-a1); }
+html.probe-look .ed-bar .ed-btn svg { flex: none; }
+html.probe-look .ed-bar :is(#bUndo, #bRedo) { border-color: transparent; background: transparent; color: var(--pl-ink2); }
+html.probe-look .ed-bar :is(#bUndo, #bRedo):disabled { opacity: .35; }
+html.probe-look .ed-bar .ed-ki, html.probe-look body:not(.pf-player) .ed-bar .ed-ki { background: var(--pl-surf); color: var(--pl-ink); }
+html.probe-look .ed-bar .ed-ki svg { color: var(--pl-a1); }
+html.probe-look .ed-bar .ed-sep, html.probe-look body:not(.pf-player) .ed-sep { background: var(--pl-line); margin: 8px 2px; }
+html.probe-look .ed-bar .ed-saved { color: var(--pl-good); opacity: 1; font-size: 12.5px; font-weight: 700; min-width: 0; }
+html.probe-look .ed-bar #bDone, html.probe-look:not(.pf-ro) .ed-bar #bDone { order: 1; background: var(--pl-nav); color: var(--pl-nav-ink); border-color: var(--pl-nav); animation: none; box-shadow: none; padding: 0 16px; }
+html.probe-look:not(.pf-ro) .ed-bar #bDone:hover { background: var(--pl-nav); filter: brightness(1.12); }
+/* Umschalter Bearbeiten / Vorschau / Lösung und Alle Teile / Einen Teil */
+html.probe-look .ed-seg { background: var(--pl-surf2); border-radius: 11px; padding: 3px; }
+html.probe-look .ed-seg button { color: var(--pl-ink2); font-weight: 700; border-radius: 9px; min-height: 34px; padding: 0 14px; }
+html.probe-look .ed-seg button[aria-pressed="true"] { background: var(--pl-surf); color: var(--pl-nav); box-shadow: 0 1px 3px rgba(20, 30, 70, .14); }
+@media (prefers-color-scheme: dark) { html.probe-look .ed-seg button[aria-pressed="true"] { background: var(--pl-a1s); color: #e6ebff; box-shadow: none; } }
+/* „✓ Lösung“ setzt PathFinder selbst – hier ohne Haken, wie die anderen beiden */
+html.probe-look:not(.pf-ro) #modeSeg button[data-mode="solved"] { font-size: 0; }
+html.probe-look:not(.pf-ro) #modeSeg button[data-mode="solved"]::after { content: "Lösung"; font-size: 14px; }
+
+/* ---------- Seite: Auswahl, Bausteinwerkzeuge, Einfügen ---------- */
+html.probe-look .ed-tools { background: var(--pl-nav); box-shadow: 0 4px 12px rgba(20, 30, 70, .25); border-radius: 10px; }
+html.probe-look .ed-tools button { color: var(--pl-nav-ink); }
+html.probe-look .ed-tools button:hover { background: rgba(255, 255, 255, .16); }
+html.probe-look .ed-tools .del { color: #ffb4a8; }
+html.probe-look .ed-tools .lbl { color: rgba(255, 255, 255, .75); }
+@media (prefers-color-scheme: dark) { html.probe-look .ed-tools button:hover { background: rgba(14, 18, 34, .12); } html.probe-look .ed-tools .del { color: #8a1f12; } html.probe-look .ed-tools .lbl { color: #26305e; } }
+html.probe-look .ed-plus button { width: auto; min-width: 34px; height: 24px; padding: 0 10px; background: var(--pl-surf); color: var(--pl-a1); border: 1px solid color-mix(in srgb, var(--pl-a1) 45%, transparent); font-weight: 700; }
+html.probe-look .ed-plus::before, html.probe-look .ed-plus::after { height: 1px; }
+
+/* ---------- Seitenleiste (Einstellungen / Auswahl) ---------- */
+html.probe-look .pf-panel, html.probe-look body:not(.pf-player) .pf-panel { background: var(--pl-surf); color: var(--pl-ink); border-left: 1px solid var(--pl-line); box-shadow: none; font-family: var(--pl-font); }
+html.probe-look .pf-ptabs, html.probe-look body:not(.pf-player) .pf-ptabs { gap: 18px; padding: 0 14px; border-bottom: 1px solid var(--pl-line); }
+html.probe-look .pf-ptabs button, html.probe-look body:not(.pf-player) .pf-ptabs button { background: transparent; color: var(--pl-ink2); border-radius: 0; padding: 0; min-height: 44px; border-bottom: 2px solid transparent; font-weight: 700; }
+html.probe-look .pf-ptabs button[aria-pressed="true"], html.probe-look body:not(.pf-player) .pf-ptabs button[aria-pressed="true"] { background: transparent; color: var(--pl-nav); border-bottom-color: var(--pl-nav); }
+html.probe-look .pf-ptabs [data-pt="close"] { color: var(--pl-ink2); border: 0; }
+html.probe-look :is(.ed-dseg, .ed-divc > button, .ed-color), html.probe-look body:not(.pf-player) :is(.ed-dseg, .ed-divc > button, .ed-color) { background: var(--pl-surf2); color: var(--pl-ink); }
+html.probe-look .ed-dseg button, html.probe-look body:not(.pf-player) .ed-dseg button { color: var(--pl-ink2); font-weight: 700; }
+html.probe-look :is(.ed-dseg button, .ed-divc > button)[aria-pressed="true"], html.probe-look body:not(.pf-player) :is(.ed-dseg button, .ed-divc > button)[aria-pressed="true"] { background: var(--pl-surf); color: var(--pl-nav); box-shadow: 0 0 0 1.5px var(--pl-a1); }
+html.probe-look .ed-form :is(input[type=text], input[type=number], select, textarea) { border: 1px solid var(--pl-line); border-radius: 10px; font-family: var(--pl-font); }
+html.probe-look .ed-form :is(input[type=text], input[type=number], select, textarea):focus { outline: 2px solid var(--pl-a1); outline-offset: 0; border-color: transparent; }
+html.probe-look .ed-form fieldset { border-color: var(--pl-line); }
+html.probe-look .ed-form legend { color: var(--pl-ink2); }
+html.probe-look .ed-form :is(.list button, .add) { border-color: var(--pl-line); background: var(--pl-surf); border-radius: 10px; }
+html.probe-look .ed-form .add { color: var(--pl-a1); font-weight: 700; }
+html.probe-look .ed-form input[type=range] { accent-color: var(--pl-a1); }
+
+/* ---------- Menüs (KI, Mehr, Einfügen) und Dialoge ---------- */
+html.probe-look .ed-pop, html.probe-look body:not(.pf-player) .ed-pop { background: var(--pl-surf); color: var(--pl-ink); border: 1px solid var(--pl-line); border-radius: 14px; box-shadow: var(--pl-shadow); font-family: var(--pl-font); }
+html.probe-look .ed-pal button, html.probe-look body:not(.pf-player) .ed-pal button { background: var(--pl-surf); border: 1px solid var(--pl-line); border-radius: 11px; color: var(--pl-ink); }
+html.probe-look .ed-pal button:hover, html.probe-look .ed-pal button.hi, html.probe-look body:not(.pf-player) .ed-pal button:hover, html.probe-look body:not(.pf-player) .ed-pal button.hi { background: var(--pl-a1s); border-color: var(--pl-a1); }
+html.probe-look .ed-pal button span, html.probe-look body:not(.pf-player) .ed-pal button span { color: var(--pl-ink2); }
+html.probe-look .ed-pal .grp { color: var(--pl-ink2); font-weight: 700; }
+html.probe-look .ed-pal button.pin { border-left: 4px solid var(--pl-a1); }
+html.probe-look :is(.ed-dlg, .ki-pop), html.probe-look body:not(.pf-player) :is(.ed-dlg, .ki-pop) { background: var(--pl-surf); color: var(--pl-ink); border-radius: 16px; font-family: var(--pl-font); box-shadow: var(--pl-shadow); }
+html.probe-look .ed-dlg header, html.probe-look body:not(.pf-player) .ed-dlg header { background: var(--pl-surf); border-bottom: 1px solid var(--pl-line); }
+html.probe-look .ed-dlg header button, html.probe-look body:not(.pf-player) .ed-dlg header button { background: var(--pl-surf2); color: var(--pl-ink); border-radius: 10px; }
+html.probe-look .ed-dlg header button.ok, html.probe-look body:not(.pf-player) .ed-dlg header button.ok { background: var(--pl-nav); color: var(--pl-nav-ink); }
+html.probe-look .ki-pop-ico { color: var(--pl-a1); }
+html.probe-look .ki-step .n { background: var(--pl-nav); color: var(--pl-nav-ink); }
+html.probe-look .ki-wstep, html.probe-look body:not(.pf-player) .ki-wstep { border: 1.5px solid var(--pl-line); background: var(--pl-surf); color: var(--pl-ink2); }
+html.probe-look .ki-wstep b, html.probe-look body:not(.pf-player) .ki-wstep b { background: var(--pl-surf2); color: var(--pl-ink2); }
+html.probe-look .ki-wstep.on, html.probe-look body:not(.pf-player) .ki-wstep.on { border-color: var(--pl-a1); background: var(--pl-a1s); color: var(--pl-nav); }
+html.probe-look .ki-wstep.on b, html.probe-look body:not(.pf-player) .ki-wstep.on b { background: var(--pl-nav); color: var(--pl-nav-ink); }
+html.probe-look .ki-wstep.done b { background: var(--pl-a1); color: var(--pl-nav-ink); }
+html.probe-look :is(.ki-wlink, .ki-menu-link), html.probe-look body:not(.pf-player) :is(.ki-wlink, .ki-menu-link) { color: var(--pl-a1); }
+
+/* ---------- schmale Fenster (iPad hochkant): alles Wichtige bleibt sichtbar, „Fertig“ kurz ---------- */
+@media (max-width: 1000px) {
+  html.probe-look:not(.pf-ro) .ed-bar #bDone { font-size: 0; padding: 0 14px; }
+  html.probe-look:not(.pf-ro) .ed-bar #bDone::after { content: "Fertig"; font-size: 14px; }
+  html.probe-look .ed-bar .ed-ki .t { display: none; }
+}
+@media (max-width: 900px) {
+  html.probe-look .ed-bar { gap: 5px; padding: 8px; }
+  html.probe-look .ed-bar .ed-saved { display: none; }
+  html.probe-look .ed-seg button { padding: 0 10px; }
+}
