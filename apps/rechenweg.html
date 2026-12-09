@@ -3068,7 +3068,7 @@ async function heftPdf(o = {}) {
 }
 async function heftPdfIn(o) {
   if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
-  const CW = PDF_PW - 2 * PDF_M, SANS = 'Helvetica, Arial, sans-serif';
+  const CW = PDF_PW - 2 * PDF_M, SANS = "'Times New Roman', Times, serif"; // Text wie in LaTeX-Papern (Serifen, passend zu den Formeln)
   const F = document.createElement('div'); F.className = 'rw-heft'; F.style.cssText = `position:absolute;left:-40000px;top:0;width:${CW}px;background:#fff;color:#111;font:15px/1.45 ${SANS};text-align:left`;
   const units = [], add = (html, keepPrev) => { const d = document.createElement('div'); d.innerHTML = html; F.appendChild(d); units.push({ el: d, keep: !!keepPrev }); return d; };
   const dateTxt = new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -3089,9 +3089,10 @@ async function heftPdfIn(o) {
     let resI = -1; for (let i = L.length - 1; i >= 0; i--) { if (L[i].Ln.st === 'falsch') continue; if (L[i].eq && K.resultOf(L[i].eq)) resI = i; break; }
     const rowHtml = (x, i) => {
       const ul = i === resI ? `border-bottom:3px double ${BL};padding-bottom:1px` : '', dec = (S.geg || []).some(g => g.u) || /\[/.test(x.Ln.src) || undefined;
-      const note = x.Ln.note && !/^(Aufgabe|Ansatz)$/.test(x.Ln.note) ? x.Ln.note : '', bad = x.Ln.st === 'falsch';
+      // Kommandostrich („| · Δt“) wie im Heft hinter die Zeile, auf die er angewendet wird – also die Zeile davor
+      const own = x.Ln.note && !/^(Aufgabe|Ansatz)$/.test(x.Ln.note) && !/^\|/.test(x.Ln.note) ? x.Ln.note : '', nx = L[i + 1]?.Ln.note, cmd = nx && /^\|/.test(nx) ? nx : '', bad = x.Ln.st === 'falsch';
       const eqH = x.eq ? `<span class="hx-l" style="display:inline-block;text-align:right"><span style="display:inline-block;${ul}">${K.toHtml(x.eq.l, 'l', { dec })}</span></span><span style="display:inline-block;${ul}">&nbsp;=&nbsp;</span><span style="display:inline-block;${ul}">${K.toHtml(x.eq.r, 'r', { dec })}</span>` : `<span style="display:inline-block">${x.h || '?'}</span>`;
-      return `<div class="hx-row" style="display:flex;align-items:center;gap:16px;min-height:34px;padding:2px 0"><span class="rw-eqn hx-eq" style="font-size:20px;display:inline-flex;align-items:center;overflow:visible;padding:0;flex:none;color:${BL}">${eqH}</span><span style="margin-left:auto;white-space:nowrap;font:${/^\|/.test(note) ? '15px' : 'italic 12.5px'} ${SANS};color:${/^\|/.test(note) ? BL : '#888'}">${esc(note)}${bad ? ' <span style="color:#b91c1c;font:italic 600 12.5px Helvetica, Arial, sans-serif">falsch</span>' : ''}</span></div>`;
+      return `<div class="hx-row" style="display:flex;align-items:center;gap:16px;min-height:34px;padding:2px 0"><span class="rw-eqn hx-eq" style="font-size:20px;display:inline-flex;align-items:center;overflow:visible;padding:0;flex:none;color:${BL}">${eqH}</span><span style="margin-left:auto;white-space:nowrap">${own ? `<span style="font:italic 13.5px ${SANS};color:#888">${esc(own)}</span>` : ''}${own && cmd ? '&ensp;' : ''}${cmd ? `<span style="font:16px ${SANS};color:${BL}">${esc(cmd)}</span>` : ''}${bad ? ` <span style="color:#b91c1c;font:italic 600 13.5px ${SANS}">falsch</span>` : ''}</span></div>`;
     };
     const lab = `<div style="margin-top:10px;font:700 11.5px ${SANS};letter-spacing:.08em;color:#777">RECHENWEG</div>`;
     const TR = (S.terms || []).map(T => `<div class="hx-row" style="padding:4px 0"><div class="rw-tchain" style="font-size:20px;color:${BL}">${termChainStatic(T)}</div></div>`);
@@ -3111,11 +3112,11 @@ async function heftPdfIn(o) {
     const top0 = F.getBoundingClientRect().top, avail = PDF_PH - 2 * PDF_M - 20, pages = []; let cur = null;
     units.forEach((u, i) => { const r = u.el.getBoundingClientRect(), t = r.top - top0, bt = r.bottom - top0;
       if (!cur || bt - cur.start > avail) { cur = { start: t, units: [] }; pages.push(cur); } cur.units.push(u); });
-    const F0 = F.getBoundingClientRect(), out = [], used = new Set(['F5']);
+    const F0 = F.getBoundingClientRect(), out = [], used = new Set(['F1']);
     pages.forEach((p, pi) => { const ops = []; for (const u of p.units) drawDom(u.el, F0.left - PDF_M, top0 + p.start - PDF_M, ops, used);
       const fy = pdfNum(30), col = '0.45 0.45 0.45 rg';
-      ops.push(`BT ${col} /F5 8 Tf ${pdfNum(PDF_M * PDF_S)} ${fy} Td ${pdfLatin((o.title || '') + ' – Rechenwege')} Tj ET`);
-      const pg = `Seite ${pi + 1} von ${pages.length}`; ops.push(`BT ${col} /F5 8 Tf ${pdfNum(595.28 - PDF_M * PDF_S - pg.length * 4.1)} ${fy} Td ${pdfLatin(pg)} Tj ET`);
+      ops.push(`BT ${col} /F1 8 Tf ${pdfNum(PDF_M * PDF_S)} ${fy} Td ${pdfLatin((o.title || '') + ' – Rechenwege')} Tj ET`);
+      const pg = `Seite ${pi + 1} von ${pages.length}`; ops.push(`BT ${col} /F1 8 Tf ${pdfNum(595.28 - PDF_M * PDF_S - pg.length * 3.7)} ${fy} Td ${pdfLatin(pg)} Tj ET`);
       out.push(ops); });
     return pdfBytes(out, used, HAND);
   } finally { F.remove(); }
