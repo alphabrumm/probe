@@ -3077,22 +3077,24 @@ async function heftPdfIn(o) {
   const rows = [];
   for (const it of items) {
     nr++; const S = it.state || {}, lines = Array.isArray(S.lines) ? S.lines : [];
-    const gg = []; if ((S.geg || []).length) gg.push(`<b style="font-weight:700">Gegeben:</b> ${S.geg.map(g => `<span class="rw-eqn" style="font-size:17px;padding:0;overflow:visible">${gegHtml(g)}</span>`).join('; ')}`);
-    if ((S.ges || []).length) gg.push(`<b style="font-weight:700">Gesucht:</b> ${S.ges.map(g => `<span class="rw-eqn" style="font-size:17px;padding:0;overflow:visible">${symHtml(g.s)}</span>${g.u ? ` in ${esc(g.u)}` : ''}`).join(', ')}`);
+    // Gegeben/Gesucht über dem Rechenweg: Wörter blau in Handschrift, Größen gesetzt wie Formeln (blau)
+    const BL = '#1d4ed8', lbl = t => `<span style="${HAND ? `font:400 22px/1 RWHand, cursive;color:${BL}` : `font-weight:700;color:${BL}`};display:inline-block;min-width:${HAND ? 92 : 78}px">${t}</span>`, mth = h => `<span class="rw-eqn" style="font-size:18px;padding:0;overflow:visible;color:${BL}">${h}</span>`;
+    const gg = []; if ((S.geg || []).length) gg.push(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">${lbl('Gegeben:')} ${S.geg.map(g => mth(gegHtml(g))).join(`<span style="color:${BL}">;&nbsp;</span>`)}</div>`);
+    if ((S.ges || []).length) gg.push(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:2px">${lbl('Gesucht:')} ${S.ges.map(g => mth(symHtml(g.s)) + (g.u ? `<span style="color:${BL}">&nbsp;in&nbsp;</span>${mth(esc(g.u))}` : '')).join(`<span style="color:${BL}">,&nbsp;</span>`)}</div>`);
     const task = String(it.html || '').replace(/<img[^>]*>/gi, '').replace(/<(button|input|textarea|select)[^>]*>.*?<\/\1>/gis, '');
     const head = `<div style="margin-top:24px;font:700 17px ${SANS};color:#1f2233">Aufgabe ${nr}${it.title ? ': ' + esc(it.title) : ''}${it.station ? ` <span style="font-weight:400;color:#777;font-size:13px">· ${esc(it.station)}</span>` : ''}${it.solved ? '' : ` <span style="font-weight:600;color:#b45309;font-size:12px">· noch nicht gelöst</span>`}</div>`
-      + (task.trim() ? `<div class="hx-task" style="margin-top:4px;${HAND ? 'color:#1d4ed8;font-family:RWHand, cursive;font-size:21px;line-height:1.3' : 'color:#333'}">${task}</div>` : '') + (gg.length ? `<div style="margin-top:6px;color:#222">${gg.join('<span style="display:inline-block;width:24px"></span>')}</div>` : '');
+      + (task.trim() ? `<div class="hx-task" style="margin-top:4px;${HAND ? 'color:#1d4ed8;font-family:RWHand, cursive;font-size:21px;line-height:1.3' : 'color:#333'}">${task}</div>` : '') + (gg.length ? `<div style="margin-top:8px">${gg.join('')}</div>` : '');
     // Zeilen
     const L = lines.map(Ln => { let eq = null, h = ''; try { const r = K.fromSrc(Ln.src); eq = r.eq || null; if (!eq) h = r.x ? K.toHtml(r.x, '', {}) : ''; } catch (e) { } return { Ln, eq, h }; });
     let resI = -1; for (let i = L.length - 1; i >= 0; i--) { if (L[i].Ln.st === 'falsch') continue; if (L[i].eq && K.resultOf(L[i].eq)) resI = i; break; }
     const rowHtml = (x, i) => {
-      const ul = i === resI ? 'border-bottom:3px double #111;padding-bottom:1px' : '', dec = (S.geg || []).some(g => g.u) || /\[/.test(x.Ln.src) || undefined;
+      const ul = i === resI ? `border-bottom:3px double ${BL};padding-bottom:1px` : '', dec = (S.geg || []).some(g => g.u) || /\[/.test(x.Ln.src) || undefined;
       const note = x.Ln.note && !/^(Aufgabe|Ansatz)$/.test(x.Ln.note) ? x.Ln.note : '', bad = x.Ln.st === 'falsch';
       const eqH = x.eq ? `<span class="hx-l" style="display:inline-block;text-align:right"><span style="display:inline-block;${ul}">${K.toHtml(x.eq.l, 'l', { dec })}</span></span><span style="display:inline-block;${ul}">&nbsp;=&nbsp;</span><span style="display:inline-block;${ul}">${K.toHtml(x.eq.r, 'r', { dec })}</span>` : `<span style="display:inline-block">${x.h || '?'}</span>`;
-      return `<div class="hx-row" style="display:flex;align-items:center;gap:16px;min-height:34px;padding:2px 0"><span class="rw-eqn hx-eq" style="font-size:20px;display:inline-flex;align-items:center;overflow:visible;padding:0;flex:none">${eqH}</span><span style="margin-left:auto;white-space:nowrap;font:${/^\|/.test(note) ? '15px' : 'italic 12.5px'} ${SANS};color:${/^\|/.test(note) ? '#333' : '#888'}">${esc(note)}${bad ? ' <span style="color:#b91c1c;font:italic 600 12.5px Helvetica, Arial, sans-serif">falsch</span>' : ''}</span></div>`;
+      return `<div class="hx-row" style="display:flex;align-items:center;gap:16px;min-height:34px;padding:2px 0"><span class="rw-eqn hx-eq" style="font-size:20px;display:inline-flex;align-items:center;overflow:visible;padding:0;flex:none;color:${BL}">${eqH}</span><span style="margin-left:auto;white-space:nowrap;font:${/^\|/.test(note) ? '15px' : 'italic 12.5px'} ${SANS};color:${/^\|/.test(note) ? BL : '#888'}">${esc(note)}${bad ? ' <span style="color:#b91c1c;font:italic 600 12.5px Helvetica, Arial, sans-serif">falsch</span>' : ''}</span></div>`;
     };
     const lab = `<div style="margin-top:10px;font:700 11.5px ${SANS};letter-spacing:.08em;color:#777">RECHENWEG</div>`;
-    const TR = (S.terms || []).map(T => `<div class="hx-row" style="padding:4px 0"><div class="rw-tchain" style="font-size:20px;color:#111">${termChainStatic(T)}</div></div>`);
+    const TR = (S.terms || []).map(T => `<div class="hx-row" style="padding:4px 0"><div class="rw-tchain" style="font-size:20px;color:${BL}">${termChainStatic(T)}</div></div>`);
     if (!L.length && TR.length) { const first = add(head + lab + TR[0]); for (let i = 1; i < TR.length; i++) add(TR[i], true); void first; continue; }
     if (!L.length) { add(head + lab + `<div style="font:italic 14px ${SANS};color:#888;padding:4px 0">Noch kein Rechenweg notiert.</div>`); continue; }
     const first = add(head + lab + rowHtml(L[0], 0)); const mine = [first];
