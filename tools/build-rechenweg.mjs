@@ -540,7 +540,7 @@ const SHELL_JS = String.raw`
   }
   async function heftPdfOffer() {
     const items = heftList(); if (!items.length) return;
-    try { const u8 = await RW.heftPdf({ title: 'Rechenweg', sub: '', items }); post({ action: 'file', cmd: 'offer', blob: new Blob([u8], { type: 'application/pdf' }), name: 'Rechenwege.pdf', title: 'Rechenwege fürs Heft', text: 'Füge das PDF in dein digitales Heft ein.' }); }
+    try { const hand = (() => { try { const b = atob(HAND_B64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; } catch (e) { return null; } })(); const u8 = await RW.heftPdf({ title: 'Rechenweg', sub: '', items, hand }); post({ action: 'file', cmd: 'offer', blob: new Blob([u8], { type: 'application/pdf' }), name: 'Rechenwege.pdf', title: 'Rechenwege fürs Heft', text: 'Füge das PDF in dein digitales Heft ein.' }); }
     catch (e) { console.error(e); }
   }
   function drawZiele() {
@@ -595,7 +595,9 @@ const SHELL_JS = String.raw`
 `;
 
 const coreJs = core.replace(/^export /gm, '');
-const script = `const RWK = (() => {\n'use strict';\n${coreJs}\nreturn { ${names.join(', ')} };\n})();\nconst RW = (() => {\n'use strict';\n${uiJs}\nreturn { openRechenweg, summaryOf, heftPdf };\n})();\n${SHELL_JS}`.replace(/<\/script/gi, '<\\/script');
+const HAND_B64 = fs.readFileSync(new URL('../vendor/pathfinder/fonts/Caveat-Heft.ttf', import.meta.url)).toString('base64'); // Handschrift fürs Heft-PDF (Caveat, OFL)
+const script = `const HAND_B64 = '${HAND_B64}';
+const RWK = (() => {\n'use strict';\n${coreJs}\nreturn { ${names.join(', ')} };\n})();\nconst RW = (() => {\n'use strict';\n${uiJs}\nreturn { openRechenweg, summaryOf, heftPdf };\n})();\n${SHELL_JS}`.replace(/<\/script/gi, '<\\/script');
 const html = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
