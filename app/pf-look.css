@@ -40,9 +40,6 @@ html.probe-look .ed-seg { background: var(--pl-surf2); border-radius: 11px; padd
 html.probe-look .ed-seg button { color: var(--pl-ink2); font-weight: 700; border-radius: 9px; min-height: 34px; padding: 0 14px; }
 html.probe-look .ed-seg button[aria-pressed="true"] { background: var(--pl-surf); color: var(--pl-nav); box-shadow: 0 1px 3px rgba(20, 30, 70, .14); }
 @media (prefers-color-scheme: dark) { html.probe-look .ed-seg button[aria-pressed="true"] { background: var(--pl-a1s); color: #e6ebff; box-shadow: none; } }
-/* „✓ Lösung“ setzt PathFinder selbst – hier ohne Haken, wie die anderen beiden */
-html.probe-look:not(.pf-ro) #modeSeg button[data-mode="solved"] { font-size: 0; }
-html.probe-look:not(.pf-ro) #modeSeg button[data-mode="solved"]::after { content: "Lösung"; font-size: 14px; }
 
 /* ---------- Seite: Auswahl, Bausteinwerkzeuge, Einfügen ---------- */
 html.probe-look .ed-tools { background: var(--pl-nav); box-shadow: 0 4px 12px rgba(20, 30, 70, .25); border-radius: 10px; }
@@ -78,6 +75,13 @@ html.probe-look .ed-pal button:hover, html.probe-look .ed-pal button.hi, html.pr
 html.probe-look .ed-pal button span, html.probe-look body:not(.pf-player) .ed-pal button span { color: var(--pl-ink2); }
 html.probe-look .ed-pal .grp { color: var(--pl-ink2); font-weight: 700; }
 html.probe-look .ed-pal button.pin { border-left: 4px solid var(--pl-a1); }
+html.probe-look .ed-mlist .grp, html.probe-look body:not(.pf-player) .ed-mlist .grp { color: var(--pl-ink2); }
+html.probe-look .ed-mi .tx span, html.probe-look body:not(.pf-player) .ed-mi .tx span { color: var(--pl-ink2); }
+html.probe-look :is(.ed-mi:hover, .ed-mi:focus-visible), html.probe-look body:not(.pf-player) :is(.ed-mi:hover, .ed-mi:focus-visible) { background: var(--pl-surf2); }
+html.probe-look .ed-mi .ic, html.probe-look body:not(.pf-player) .ed-mi .ic { background: var(--pl-surf2); color: var(--pl-a1); }
+html.probe-look .ed-mi.danger, html.probe-look body:not(.pf-player) .ed-mi.danger { color: var(--pl-bad); }
+html.probe-look .ed-mi.danger .ic, html.probe-look body:not(.pf-player) .ed-mi.danger .ic { background: var(--pl-bads); color: var(--pl-bad); }
+html.probe-look .ed-msep, html.probe-look body:not(.pf-player) .ed-msep { background: var(--pl-line); }
 html.probe-look :is(.ed-dlg, .ki-pop), html.probe-look body:not(.pf-player) :is(.ed-dlg, .ki-pop) { background: var(--pl-surf); color: var(--pl-ink); border-radius: 16px; font-family: var(--pl-font); box-shadow: var(--pl-shadow); }
 html.probe-look .ed-dlg header, html.probe-look body:not(.pf-player) .ed-dlg header { background: var(--pl-surf); border-bottom: 1px solid var(--pl-line); }
 html.probe-look .ed-dlg header button, html.probe-look body:not(.pf-player) .ed-dlg header button { background: var(--pl-surf2); color: var(--pl-ink); border-radius: 10px; }
