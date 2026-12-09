@@ -5,7 +5,7 @@
 import { classForm } from './kmodul.js';
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
-const newSid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 10);
+export const newSid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 10);
 const GROSS = new Set(['Schulaufgabe']), KLEIN = new Set(['AKL', 'Kurzarbeit']);
 const UEB = 'Übungsprüfung'; // zählt nicht: Note steht in Klammern und geht in keinen Durchschnitt ein
 const paren = (e, s) => e.art === UEB ? `(${s})` : s;
@@ -69,8 +69,11 @@ export async function saveMarks(H, D, op) {
 /** Namensliste übernehmen: gleiche Namen behalten ihre Kennung */
 export function keepSids(old = [], L = []) {
   const m = new Map(old.map(r => [nkey(r), r]));
-  return L.map(r => { const o = m.get(nkey(r)), nta = ntaClean(r.nta || o?.nta); return { n: r.n, v: r.v, sid: o?.sid || r.sid || newSid(), ...(nta ? { nta } : {}) }; });
+  return L.map(r => { const o = m.get(nkey(r)), nta = ntaClean(r.nta || o?.nta); return { n: r.n, v: r.v, sid: o?.sid || r.sid || newSid(), ...(nta ? { nta } : {}), ...(r.test || o?.test ? { test: true } : {}) }; });
 }
+/** Testschüler (r.test): stehen in der Namensliste des Kurses (verschlüsselt), zählen aber in keiner Statistik und nicht zur Kursgröße */
+export const rosterN = R => (R || []).filter(r => !r.test).length;
+export const testSids = R => new Set((R || []).filter(r => r.test).map(r => r.sid));
 
 /* ---------- Nachteilsausgleich (je Kind in der Namensliste des Kurses, mit ihr verschlüsselt) ----------
    nta = { z: Zeitzuschlag in % (5er-Schritte), seh: Sehbehinderung, notiz: Maßnahmen (keine Diagnosen) } – fehlt, wenn nichts eingetragen ist */
@@ -100,7 +103,7 @@ export async function loadClass(H, id) {
   let roster = r.roster_enc ? await K.open(S.priv, r.roster_enc) : [];
   if (roster.some(x => !x.sid)) { // Liste aus einer Prüfung übernommen: feste Kennungen vergeben (für die eigenen Noten)
     roster = keepSids([], roster); const c = r.class;
-    try { await api('cl_save', { id: c.id, name: c.name, fach_id: c.fach_id || 0, gewicht: c.gewicht, roster_enc: await K.seal(S.keys.pub_key, roster), roster_n: roster.length }); } catch (er) { }
+    try { await api('cl_save', { id: c.id, name: c.name, fach_id: c.fach_id || 0, gewicht: c.gewicht, roster_enc: await K.seal(S.keys.pub_key, roster), roster_n: rosterN(roster) }); } catch (er) { }
   }
   let marks = { v: 1, e: [], map: {}, ov: {}, cols: [] }; try { marks = await openMarks(H, r.marks_enc); } catch (er) { }
   let pp = null; try { if (r.drop?.data_enc) pp = await K.open(S.priv, r.drop.data_enc); } catch (er) { pp = { error: true, items: [] }; }
@@ -149,13 +152,13 @@ function drawClass(H, D) {
   const mk = m => `<span class="k-mk${m.w === 'g' ? ' g' : m.w === '0' ? ' o' : ''}${m.src ? ' pp' : ''}" title="${esc(`${m.art} ${fmtDate(m.d)}${m.t ? ' – ' + m.t : ''}${m.w === 'g' ? ' (groß)' : m.w === '0' ? ' (zählt nicht)' : ''}${m.src ? ' · aus PlanPad' : ''}`)}">${esc(m.n)}</span>`;
   const pend = cols.filter(e => !e.notes && ['beendet', 'veroeffentlicht'].includes(e.status));
   main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a>
-    <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${roster.length} Schüler:innen · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
+    <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${rosterN(roster)} Schüler:innen${roster.length > rosterN(roster) ? ` (+ ${roster.length - rosterN(roster)} Test)` : ''} · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
     <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ Klasse bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
     <section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
       ${!roster.length ? '<p class="help">Noch keine Namen – über „Klasse bearbeiten“ eintragen oder die Klassenliste einlesen.</p>'
         : `<div class="scroll-x"><table class="k-tab"><tr><th>Name</th>${G.order.map(o => o.e ? head(o.e) : ihead(o.c)).join('')}${arts.map(a => `<th class="k-man" title="${esc(a)} (eigene Noten)">${esc(MKURZ[a])}</th>`).join('')}<th class="k-avg">Ø groß</th><th class="k-avg">Ø klein</th><th class="k-avg">Gesamt</th></tr>
-        ${roster.map((r, i) => `<tr><td class="k-who" data-i="${i}" title="Noten von ${esc(r.v)} ${esc(r.n)} ansehen und eintragen"><b>${esc(r.n)}</b>, ${esc(r.v)}${ntaChips(esc, r.nta)}</td>${G.order.map(o => o.e ? `<td>${val(o.e, cell[i][o.e.id])}</td>` : `<td>${ival(o.c, G.icell[i][o.c.id])}</td>`).join('')}${arts.map(a => `<td class="k-man" data-i="${i}">${man[i].filter(m => m.art === a && !m.c).map(mk).join(' ') || '<span class="help">·</span>'}</td>`).join('')}<td class="k-avg">${fmt(G.avgG(i))}</td><td class="k-avg">${fmt(G.avgK(i))}</td><td class="k-avg"><b>${fmt(G.total(i))}</b></td></tr>`).join('')}
-        <tr class="k-foot"><td>Klassen-Ø</td>${G.order.map(o => o.e ? `<td>${o.e.notes ? paren(o.e, fmt(mean(o.e.notes.rows.filter(x => !x.nw).map(x => x.note).filter(x => x != null)), 1)) : ''}</td>` : `<td>${fmt(mean(G.icell.map(r => markVal(r[o.c.id]?.n, pkt)).filter(x => x != null)), 1)}</td>`).join('')}${arts.map(a => `<td>${fmt(mean(man.flatMap(L => L.filter(m => m.art === a && m.w !== '0').map(m => markVal(m.n, pkt))).filter(x => x != null)), 1)}</td>`).join('')}<td class="k-avg"></td><td class="k-avg"></td><td class="k-avg">${fmt(mean(roster.map((_, i) => G.total(i)).filter(x => x != null)))}</td></tr></table></div>
+        ${roster.map((r, i) => `<tr><td class="k-who" data-i="${i}" title="Noten von ${esc(r.v)} ${esc(r.n)} ansehen und eintragen"><b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik">🧪 Test</span>' : ''}${ntaChips(esc, r.nta)}</td>${G.order.map(o => o.e ? `<td>${val(o.e, cell[i][o.e.id])}</td>` : `<td>${ival(o.c, G.icell[i][o.c.id])}</td>`).join('')}${arts.map(a => `<td class="k-man" data-i="${i}">${man[i].filter(m => m.art === a && !m.c).map(mk).join(' ') || '<span class="help">·</span>'}</td>`).join('')}<td class="k-avg">${fmt(G.avgG(i))}</td><td class="k-avg">${fmt(G.avgK(i))}</td><td class="k-avg"><b>${fmt(G.total(i))}</b></td></tr>`).join('')}
+        <tr class="k-foot"><td>Klassen-Ø</td>${G.order.map(o => o.e ? `<td>${o.e.notes ? paren(o.e, fmt(mean(o.e.notes.rows.filter(x => !x.nw).map(x => x.note).filter(x => x != null)), 1)) : ''}</td>` : `<td>${fmt(mean(G.icell.map((r, i) => roster[i].test ? null : markVal(r[o.c.id]?.n, pkt)).filter(x => x != null)), 1)}</td>`).join('')}${arts.map(a => `<td>${fmt(mean(man.flatMap((L, i) => roster[i].test ? [] : L.filter(m => m.art === a && m.w !== '0').map(m => markVal(m.n, pkt))).filter(x => x != null)), 1)}</td>`).join('')}<td class="k-avg"></td><td class="k-avg"></td><td class="k-avg">${fmt(mean(roster.map((r, i) => r.test ? null : G.total(i)).filter(x => x != null)))}</td></tr></table></div>
         <p class="help">Auf einen Namen tippen: alle Noten dieser Person, eigene Noten eintragen oder ändern. ${pkt ? 'Notenpunkte 0–15. ' : skalen.size > 1 ? '⚠ Noten und Notenpunkte gemischt – Durchschnitte nur bedingt sinnvoll. ' : 'Tendenzen zählen ±0,25 (2- = 2,25). '}„–“ nicht teilgenommen · „·“ noch nicht ausgewertet · „?“ ausgewertet, aber die Noten fehlen noch: Auswertung einmal öffnen${pend.length ? ` (${pend.map(e => `<a href="#/p/${e.id}">${esc(KURZ[e.art] || e.art)} ${esc(short(e.datum))}</a>`).join(', ')})` : ''} · * noch nicht alles bewertet · (Note) Übungsprüfung, zählt nicht für den Durchschnitt · <span class="k-mk g">fett</span> groß, <span class="k-mk o">grau</span> zählt nicht${D.drop ? ', <span class="k-mk pp">blau</span> aus PlanPad' : ''}.</p>
         ${extra.length ? `<p class="help">⚠ Nicht in der Namensliste: ${extra.map(x => `${esc(x.row.v)} ${esc(x.row.n)} (${esc(KURZ[x.e.art] || x.e.art)} ${esc(short(x.e.datum))}: ${x.row.note})`).join(', ')} – Name in der Auswertung zuordnen oder in der Klasse ergänzen.</p>` : ''}
         ${D.pp?.items ? `<div class="pp-info${G.PP.odd ? ' odd' : ''}">

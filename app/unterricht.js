@@ -3,7 +3,7 @@
 // (ein Lernpfad, in der Klasse gestartet; läuft über mehrere Stunden, bis die Lehrkraft sie beendet).
 // Verschlüsselung: Lernpfade für die Lehrkraft; gestartete Einheiten mit dem Klassenschlüssel, den die Schüler-Geräte nur aus dem
 // QR-Code kennen; Bearbeitungsstände der Schüler für die Lehrkraft. Der Server kennt keine Namen, nur feste Kennungen (sid).
-import { loadClass } from './klassen.js';
+import { loadClass, rosterN } from './klassen.js';
 import { qrMatrix, qrSvg } from './qr.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap } from './pdf.js';
 import { unzip, zipBlob } from './zip.js';
@@ -28,7 +28,9 @@ const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]
 let LPF = { fach: '', jg: '' }; // Filter in „Lernpakete“
 let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_list
 /** Name in den Tabellen; über den Tafel-QR-Code selbst eingetragene sind markiert */
-const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.self ? ' <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span>' : ''}`;
+const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik und nicht zur Größe des Kurses">🧪 Test</span>' : ''}${r.self ? ` <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span> <button type="button" class="btn sm ghost danger" data-selfdel="${esc(r.sid)}" title="Versehentlich eingetragen? Aus dem Kurs entfernen (iPad abmelden)" aria-label="Selbst eingetragene Person entfernen">✕</button>` : ''}`;
+/** Testschüler (Kurs-Namensliste, r.test): nehmen teil, zählen aber in keiner Statistik */
+const TESTS = new WeakMap(); const isTest = (P, sid) => { let T = TESTS.get(P.base); if (!T) { T = new Set((P.base || []).filter(r => r.test).map(r => r.sid)); TESTS.set(P.base, T); } return T.has(sid); };
 const TAFEL = new Map(); // offener Tafel-Code je Klasse (Geheimnis und PIN nur hier im Browser): cid → { s, pin, until (ms) }
 let POLL = null; // Abfrage des Dashboards (endet von selbst, wenn die Seite gewechselt wird)
 /* Zurück im Tab bzw. in der App (iPad: Safari hält Abfragen im Hintergrund an): Dashboard und Live-Ansichten holen sofort neu */
@@ -781,8 +783,8 @@ function draw(H, P) {
   const paired = P.roster.filter(r => P.dev.get(r.sid)?.paired).length, open = P.base.filter(r => !P.dev.get(r.sid)?.paired).length, T = tafelOn(P);
   const SOL = P.c.kind === 'sol'; // Lernplan einer Klasse (Modul SOL): hier nur die Kopplung der Kinder
   main.innerHTML = `${SOL ? `<a class="back" href="#/sol/${P.cid}">‹ Lernplan ${esc(P.c.name)}</a>
-    <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${P.base.length} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
-    <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${P.base.length} Schüler:innen${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
+    <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
+    <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     <div class="bar">${SOL ? '' : `<button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn sol-btn" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">＋ SOL-Auftrag</button><button class="btn" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">🧩 Apps${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button class="btn" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">📥 Anfragen${shareBadge(P)}</button>`}<span class="sp"></span><span class="u-tafelbtn"><button class="btn" id="uTafel">▣ Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span>
       <button class="btn" id="uQr">▦ QR-Codes zum Koppeln${open ? ` (${open} offen)` : ''}</button></div>
@@ -1046,7 +1048,7 @@ async function watchApp(H, P, uid, sid) {
 }
 /** Kennzahlen einer Einheit über alle, die begonnen haben: Ø und bester Fortschritt, Ø Bearbeitungszeit */
 function agg(P, u) {
-  const L = [...(P.prog.get(u.id) || new Map()).values()].filter(x => x.sum && typeof x.sum.pct === 'number'); if (!L.length) return null;
+  const L = [...(P.prog.get(u.id) || new Map())].filter(([sid, x]) => x.sum && typeof x.sum.pct === 'number' && !isTest(P, sid)).map(([, x]) => x); if (!L.length) return null; // ohne Testschüler
   const pc = L.map(x => x.sum.pct), mi = L.map(x => x.sum.mins || 0);
   return { avg: Math.round(pc.reduce((a, b) => a + b, 0) / L.length), max: Math.max(...pc), n: L.length, mins: Math.round(mi.reduce((a, b) => a + b, 0) / L.length) };
 }
@@ -1129,8 +1131,8 @@ function liveTable(H, P, u, frozen = false) {
   const br = u.form === 'html' ? htmlBridged(H, P, u) : null; // fremde Seite: angebunden (true), nicht (false), noch unbekannt (null)
   const eye = x => u.form !== 'html' || br === true || !!x?.app?.summary; // ohne Anbindung gibt es keine Live-Ansicht
   const st = [...M.values()].find(x => x.sum?.st)?.sum.st || [];
-  const sub = [...M.values()].filter(x => x.submitted).length, act = R.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u);
-  return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${M.size} von ${R.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
+  const RN = R.filter(r => !isTest(P, r.sid)), sub = [...M].filter(([sid, x]) => x.submitted && !isTest(P, sid)).length, act = RN.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u); // Zahlen ohne Testschüler
+  return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${[...M.keys()].filter(sid => !isTest(P, sid)).length} von ${RN.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
     ${br === false ? `<p class="help u-frhint">${ic('info')} Diese HTML-Seite ist nicht an probe angebunden: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das geht mit „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</p>` : ''}
     ${A ? `<p class="help u-leg"><span class="u-pbar"><i style="width:60%"></i><b class="avg" style="left:45%"></b><b class="best" style="left:85%"></b></span> eigener Stand · <span class="u-tick avg"></span> Ø der Klasse · <span class="u-tick best"></span> Beste:r (so sehen es die Schüler, anonym) · <span class="u-key slow"></span> mehr als 20 % hinter dem Ø · <span class="u-key fast"></span> mehr als 20 % vor dem Ø</p>` : ''}
     <div class="scroll-x"><table class="t u-tab"><tr>${sth('live', 'name', 'Name')}${sth('live', 'fok', 'Fokus', ' title="Wie oft der Lernpfad verlassen wurde – sortieren"')}${frozen ? '' : sth('live', 'seen', 'zuletzt')}${sth('live', 'pct', 'Fortschritt')}${appForm(u.form) || [...(P.prog.get(u.id) || new Map()).values()].some(x => x?.apps) ? sth('live', 'app', u.form === 'html' ? 'Seite' : 'App') : ''}${st.map((s, i) => sth('live', 'st:' + s.id, String(i + 1), ` title="${esc(s.t)} – sortieren"`, 'u-st')).join('')}${sth('live', 'tips', 'Tipps')}${sth('live', 'mins', 'Zeit')}${sth('live', 'sub', 'Abgabe')}</tr>
@@ -1190,7 +1192,7 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel]'); if (!b) return;
   if (b.dataset.ustart || b.dataset.upause || b.dataset.uresume) { // vorbereitet → läuft ⇄ pausiert (die angehängte Challenge macht mit)
     const id = +(b.dataset.ustart || b.dataset.upause || b.dataset.uresume), op = b.dataset.ustart ? 'start' : b.dataset.upause ? 'pause' : 'resume', u = P.units.find(x => x.id === id);
     if (op === 'pause' && !confirm('Einheit pausieren?\n\nDie Kinder sehen sie weiter, können aber nicht weiterarbeiten, bis du sie fortsetzt. Abgaben werden erst beim Beenden eingesammelt.')) return;
@@ -1202,6 +1204,8 @@ async function onClick(H, P, ev) {
     return; }
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
   if (b.dataset.utg) return targetsDialog(H, P, +b.dataset.utg);
+  if (b.dataset.selfdel) { const x = P.selfs.find(y => y.sid === b.dataset.selfdel); if (!x || !confirm(`„${x.v} ${x.n}“ aus dem Kurs entfernen?\n\nDie Person hat sich über den Tafel-QR-Code selbst eingetragen. Ihre iPads werden abgemeldet; ihr Stand verschwindet aus der Übersicht.`)) return;
+    try { await api('ut_revoke', { id: P.cid, sid: x.sid }); toast(`✕ ${esc(x.v)} ${esc(x.n)} entfernt`); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);
   if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
   if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
@@ -1274,7 +1278,7 @@ async function mergeDialog(H, P) {
   const pre = i => { const m = M.byPerson.get(i); return m ? P.base[m.idx].sid : P.base.length ? '' : '+'; };
   const d = dialog('⇄ Namen zuordnen', `<p class="help">Links, was die Schüler selbst eingetippt haben; rechts der Name in der Klasse. Fortschritt und Abgaben wandern mit. Gelb = ähnlicher Name, bitte prüfen.</p>
     <div class="m-list">${L.map((x, i) => { const m = M.byPerson.get(i), v = pre(i); return `<label class="m-row${m ? ' fuzzy' : ''}"><span><b>${esc(x.n)}</b>, ${esc(x.v)}${x.at ? ` <small class="help">${new Date(x.at * 1000).toLocaleDateString('de-DE')}</small>` : ''}${m ? '<br><span class="chip warn">ähnlicher Name – bitte prüfen</span>' : ''}</span>
-      <select data-i="${i}"><option value=""${v === '' ? ' selected' : ''}>– später zuordnen –</option><option value="+"${v === '+' ? ' selected' : ''}>＋ in die Namensliste aufnehmen</option>
+      <select data-i="${i}"><option value=""${v === '' ? ' selected' : ''}>– später zuordnen –</option><option value="+"${v === '+' ? ' selected' : ''}>＋ in die Namensliste aufnehmen</option><option value="-">✕ entfernen (versehentlich eingetragen)</option>
       ${P.base.length ? `<optgroup label="Namensliste">${P.base.map(r => `<option value="${esc(r.sid)}"${r.sid === v ? ' selected' : ''}>${esc(r.n)}, ${esc(r.v)}</option>`).join('')}</optgroup>` : ''}</select></label>`; }).join('')}</div>
     <div class="err" id="err"></div><button class="btn pri" id="go">Zuordnung speichern</button>`, { wide: true });
   $('#go', d.el).onclick = async () => {
@@ -1286,10 +1290,10 @@ async function mergeDialog(H, P) {
         const add = sel.filter(([, v]) => v === '+').map(([x]) => ({ sid: x.sid, v: x.v, n: x.n }));
         if (add.length) { // erst die Namensliste (für dich verschlüsselt), dann die Kopplungen
           const c = P.D.c, roster = [...P.base, ...add].sort((a, b) => `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de'));
-          await api('cl_save', { id: c.id, name: c.name, fach_id: c.fach_id || 0, gewicht: c.gewicht, roster_enc: await K.seal(S.keys.pub_key, roster), roster_n: roster.length });
+          await api('cl_save', { id: c.id, name: c.name, fach_id: c.fach_id || 0, gewicht: c.gewicht, roster_enc: await K.seal(S.keys.pub_key, roster), roster_n: rosterN(roster) });
           P.base = P.D.roster = roster;
         }
-        for (const [x, v] of sel) await api('ut_merge', { id: P.cid, from: x.sid, to: v === '+' ? x.sid : v });
+        for (const [x, v] of sel) { if (v === '-') await api('ut_revoke', { id: P.cid, sid: x.sid }); else await api('ut_merge', { id: P.cid, from: x.sid, to: v === '+' ? x.sid : v }); } // entfernen: alle iPads der Person abmelden
       });
       d.close(); toast(`✓ ${sel.length} ${sel.length === 1 ? 'Name' : 'Namen'} zugeordnet`); reload(H, P);
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }

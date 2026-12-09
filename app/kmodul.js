@@ -1,7 +1,7 @@
 // probe – Modul „Kurse“ (früher „Klassen“): Kurse der Lehrkraft (Name + Fach + Namensliste), gruppiert nach Namen (8a Physik und 8a Mathe in einer Zeile),
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
-import { keepSids, loadClass, ntaClean, NTA_Z } from './klassen.js';
+import { keepSids, loadClass, ntaClean, NTA_Z, rosterN, newSid } from './klassen.js';
 import { ic } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -116,18 +116,27 @@ export async function classForm(H, D, preset = {}) {
   const { S, api, K, dialog, esc, field, withBusy, parseNames } = H, c = D?.c;
   const [C, CL] = await Promise.all([api('catalog'), otherClasses(H, c?.id)]), F = [...(C.faecher || [])];
   const fid = c?.fach_id ?? preset.fach_id ?? ''; if (fid && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: c?.fach || preset.fach || '?' });
-  const names = (D?.roster || preset.roster || []).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
+  const names = (D?.roster || preset.roster || []).filter(r => !r.test).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
   const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neuer Kurs', `
     <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<label class="ck kl-ob"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label></div>
     <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege zwei Kurse an.')}
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
     <div class="kl-names">${field('Schüler:innen', `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`)}
       <div class="kl-nt">${namesToolsHtml(H, CL)}<p class="help nm-help">Namen werden verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.</p></div></div>
+    <div class="field tst-f"><label>Testschüler</label><div id="tst"></div><button class="btn sm" type="button" id="tstAdd">＋ Testschüler hinzufügen</button>
+      <p class="help">Für dich selbst oder zum Ausprobieren (z. B. ein zweites iPad): Testschüler nehmen an Unterricht und Prüfungen teil, zählen aber in keiner Noten- oder Gesamtstatistik und nicht zur Größe des Kurses. Prüfungen werten sie automatisch als „nicht gewertet“.</p></div>
     <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
       <p class="help">Nur Maßnahmen, keine Diagnosen. Wird mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p></div>
     ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
+  // Testschüler: eigene Liste (nicht im Namensfeld), Kennung bleibt erhalten
+  const TS = (D?.roster || preset.roster || []).filter(r => r.test).map(r => ({ ...r }));
+  const tstDraw = () => { $('#tst', d.el).innerHTML = TS.length ? `<div class="tst-l">${TS.map((r, i) => `<span class="chip tst-c" data-ti="${i}">🧪 <input type="text" data-tf="n" value="${esc(r.n)}" aria-label="Nachname" placeholder="Nachname" maxlength="40">, <input type="text" data-tf="v" value="${esc(r.v)}" aria-label="Vorname" placeholder="Vorname" maxlength="40"><button class="btn sm ghost" type="button" data-tx title="Testschüler entfernen" aria-label="Testschüler entfernen">✕</button></span>`).join('')}</div>` : '<p class="help" style="margin:0">Kein Testschüler.</p>'; };
+  $('#tst', d.el).addEventListener('input', ev => { const t = ev.target, r = TS[+t.closest('[data-ti]')?.dataset.ti]; if (r && t.dataset.tf) r[t.dataset.tf] = t.value.trim(); });
+  $('#tst', d.el).addEventListener('click', ev => { const b = ev.target.closest('[data-tx]'); if (b) { TS.splice(+b.closest('[data-ti]').dataset.ti, 1); tstDraw(); } });
+  $('#tstAdd', d.el).onclick = () => { TS.push({ n: 'Test', v: 'Schüler' + (TS.length ? ' ' + (TS.length + 1) : ''), sid: newSid(), test: true }); tstDraw(); const L = d.el.querySelectorAll('[data-tf="v"]'); L[L.length - 1]?.select(); };
+  tstDraw();
   // Nachteilsausgleich: nur die betroffenen Kinder als Zeilen (Name aus der Liste im Textfeld)
   const NT = (D?.roster || preset.roster || []).filter(r => r.nta).map(r => ({ k: nkey(r), ...r.nta }));
   const ntaNames = () => parseNames($('#cl', d.el).value);
@@ -156,10 +165,11 @@ export async function classForm(H, D, preset = {}) {
     if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)) { $('#err', d.el).textContent = 'Bitte für die Lernplattform eine Adresse mit https:// eintragen.'; return; }
     try { if (url) { let ukey_enc = c?.ukey_enc || null, k; if (ukey_enc) k = (await K.open(S.priv, ukey_enc)).k; else { k = K.newExamKey(); ukey_enc = await K.seal(S.keys.pub_key, { k }); }
         lx = { link_enc: await K.sealExamDoc(k, { url }), ...(c?.ukey_enc ? {} : { ukey_enc }) }; } else if (c?.link_enc) lx = { link_enc: '' }; } catch (er) { $('#err', d.el).textContent = 'Der Link ließ sich nicht verschlüsseln: ' + er.message; return; }
-    const R = keepSids(D?.roster || [], parseNames($('#cl', d.el).value)), NM = new Map(NT.filter(x => x.k).map(x => [x.k, ntaClean(x)]));
+    const R = keepSids((D?.roster || []).filter(r => !r.test), parseNames($('#cl', d.el).value)), NM = new Map(NT.filter(x => x.k).map(x => [x.k, ntaClean(x)]));
     R.forEach(r => { const nta = NM.get(nkey(r)); if (nta) r.nta = nta; else delete r.nta; });
+    const seen = new Set(R.map(nkey)); for (const t of TS) { if (!t.n && !t.v) continue; const x = { n: t.n || 'Test', v: t.v || 'Schüler', sid: t.sid || newSid(), test: true }; if (seen.has(nkey(x))) { $('#err', d.el).textContent = `„${x.n}, ${x.v}“ steht schon in der Namensliste – gib dem Testschüler einen anderen Namen.`; return; } seen.add(nkey(x)); R.push(x); }
     try {
-      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: R.length , ...lx}));
+      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
     } catch (er) { $('#err', d.el).textContent = er.message; }
   };

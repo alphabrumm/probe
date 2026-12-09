@@ -714,3 +714,7 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .nachinfo { display: flex; gap: 10px; align-items: flex-start; } .nachinfo svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 .nachlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; max-height: 260px; overflow: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
 .resp-nach td:first-child { padding-left: 26px; } .resp-nl { color: var(--a1); } .resp-nach { background: color-mix(in srgb, var(--a1) 4%, transparent); }
+/* Kurs-Dialog: Testschüler (eigene Liste unter der Namensliste) */
+.tst-l { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .tst-c { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; }
+.tst-c input { width: 8.5em; min-height: 32px; padding: 3px 8px; font-size: 14px; } .tst-c .btn { min-height: 30px; padding: 0 8px; }
+.u-test { font-size: 11.5px; }

@@ -2,7 +2,7 @@
 // Steht verschlüsselt in der Bewertung: g.wert[pid] = { s: 'nicht' | 'taeusch', grund }; dazu g.gfb[pid] (Gesamtfeedback, sieht der Schüler)
 // und g.lnotiz (Notiz für Lehrkraft und Respizienz, sieht der Schüler nie).
 
-export const GRUENDE = ['Übung (freiwillige Teilnahme)', 'krank abgebrochen', 'technische Störung', 'schreibt nach'];
+export const GRUENDE = ['Übung (freiwillige Teilnahme)', 'krank abgebrochen', 'technische Störung', 'schreibt nach', 'Testschüler'];
 
 /** Wertung an die Ergebnisse hängen: x.w, x.counts; Täuschungsversuch setzt die Note */
 export function applyWert(RS, g, skala) {

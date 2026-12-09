@@ -211,6 +211,15 @@ function importFile(e) {
 }
 
 /* ---------- Auswertung ---------- */
+/** Testschüler (Kurs-Namensliste, r.test) werden „nicht gewertet“ – zählen in keiner Statistik; eine Wertung der Lehrkraft bleibt unangetastet. true, wenn etwas dazukam */
+async function testWert() {
+  const e = S2.e; if (!e.class_id) return false;
+  const CR = ((await (await import('./klassen.js')).loadClass(X, e.class_id)).roster || []).filter(r => r.test); if (!CR.length) return false;
+  const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), T = new Set(CR.flatMap(r => [r.sid, nk(r)]));
+  const g = S2.g; g.wert = g.wert || {}; let ch = false;
+  for (const p of S2.people) if ((p.sid && T.has(p.sid)) || T.has(nk(p))) { if (!g.wert[p.id]) { g.wert[p.id] = { s: 'nicht', grund: 'Testschüler' }; ch = true; } }
+  return ch;
+}
 let S2 = null; // geladene Auswertung: { e, key, people, g, comments, M, saveT }
 const G0 = skala => ({ v: 1, gkey: skala === 'punkte' ? null : null, manual: {}, override: {}, feedback: {}, accept: {}, drop: [], days: 14 });
 export async function viewEval(e, helpers) {
@@ -219,10 +228,11 @@ export async function viewEval(e, helpers) {
   main.innerHTML = '<p class="help">Auswertung wird entschlüsselt …</p>';
   let D; try { D = await loadEval(e); } catch (er) { main.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
   S2 = D.S2; buildPeople();
+  let wt = false; try { wt = await testWert(); } catch (er) { } // Testschüler des Kurses: automatisch „nicht gewertet“
   try { S2.resp = await respState(S2.e, X); } catch (er) { }
   try { S2.paket = await paketOf(S2.e); } catch (er) { S2.paket = []; }
   drawEval();
-  if (!D.notes && S2.e.class_id) saveGrading(); // Noten für die Klassenübersicht nachtragen
+  if ((!D.notes || wt) && S2.e.class_id) saveGrading(); // Noten für die Klassenübersicht nachtragen (bzw. Testschüler herausnehmen)
   appChecks().catch(er => X.toast('⚠ App-Aufgaben: ' + X.esc(er.message), 6000));
 }
 /** Auswertung einer Prüfung laden und entschlüsseln (ohne Anzeige) */
