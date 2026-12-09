@@ -103,7 +103,15 @@ export function annForReport(ann, mode) {
   if (!ann || !ann.w) return null;
   return { w: ann.w, h: ann.h, ...(rotOf(ann) ? { rot: rotOf(ann) } : {}), ...(ann.col === 'rot' ? { col: 'rot' } : {}), s: ann.s || [], tx: (ann.tx || []).filter(t => t.t).map(t => ({ x: t.x, y: t.y, t: String(t.t).slice(0, 2000), ...(t.at ? { at: t.at } : {}) })), st: (ann.st || []).map(s => ({ k: s.k, x: s.x, y: s.y, v: stampVal(s, mode), ...((ann.tx || []).some(t => t.at === s.id && t.t) ? { id: s.id } : {}) })) };
 }
-export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(sol)}</div></div>` : '';
+/** Musterlösung als Text mit $…$: Rich-Text aus dem Editor (Formeln als pf-tex-Span mit data-tex) wird zurück in Text mit Formeln verwandelt */
+export function solText(sol) {
+  const t = String(sol || ''); if (!/<[a-z][^>]*>/i.test(t)) return t;
+  const d = new DOMParser().parseFromString(`<div>${t}</div>`, 'text/html');
+  d.querySelectorAll('[data-tex]').forEach(n => n.replaceWith(`$${n.getAttribute('data-tex')}$`));
+  d.querySelectorAll('br').forEach(n => n.replaceWith('\n')); d.querySelectorAll('p, div, li').forEach(n => n.append('\n'));
+  return d.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
+}
+export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(solText(sol))}</div></div>` : '';
 let css = false;
 export function ensureCss() {
   if (css) return; css = true;

@@ -12,7 +12,7 @@ import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
 import { openKorrektur } from './handkorr.js';
-import { annViewHtml, annForReport, solutionHtml, ensureCss as hkCss } from './handview.js';
+import { annViewHtml, annForReport, solutionHtml, solText, renderMath, ensureCss as hkCss } from './handview.js';
 
 let X; // Hilfen aus probe.js: S, api, K, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, viewExam
 const $ = (s, r = document) => r.querySelector(s);
@@ -632,7 +632,7 @@ function hkAction(ev, before) {
 }
 const IMG_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const ansHtml = (it, pid) => it.hand ? handHtml(it, pid) : `${it.type === 'app' ? (it.text ? codeAnswerHtml(it.text, S2.key.tasks.find(t => t.id === it.id)?.app) : '<div class="ans">– keine Abgabe –</div>') : `<div class="ans">${X.esc(it.text || '– keine Antwort –')}</div>`}${it.suggest != null && it.pts == null ? `<div class="help">Vorschlag nach den automatischen Prüfungen: ${X.fmtPts(it.suggest)} P.</div>` : ''}`;
-const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<details class="help"><summary>Musterlösung</summary><div class="ans code hl">${highlight(t.solution, langOf(t.app))}</div></details>` : `<div class="help">Musterlösung: ${X.esc(String(t.solution).replace(/<[^>]*>/g, ''))}</div>`;
+const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<details class="help"><summary>Musterlösung</summary><div class="ans code hl">${highlight(t.solution, langOf(t.app))}</div></details>` : `<div class="help">Musterlösung: ${renderMath(solText(t.solution))}</div>`;
 const appBtn = (t, it, pid) => t.type === 'papp' && it.text ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button></div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
 let APPM = null;
 /** Klick auf „In JPad öffnen“: Stand des Schülers nur ansehen (Änderungen gehen nicht zurück) */
