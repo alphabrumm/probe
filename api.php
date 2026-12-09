@@ -1713,7 +1713,8 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
-    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
+    $mn = (int)($m['min'] ?? 0); // geplante Dauer in Minuten (Umfang aus dem KI-Dialog bzw. Einstellungen)
+    $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'min' => $mn >= 5 && $mn <= 600 ? $mn : null, 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
     if ($id) { // Plenum (Präsentation vorhanden, verknüpfte Challenge für Schnellere) bleibt beim Speichern des Lernpfads erhalten
         $om = db()->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $om->execute([$id, $u['id']]); $om = json_decode((string)$om->fetchColumn(), true) ?: [];
         foreach (['pl', 'ch'] as $k) if (isset($om[$k])) $meta[$k] = (int)$om[$k];
@@ -1740,7 +1741,7 @@ case 'lps_save': { // teilen bzw. erneut teilen (gleicher Lernpfad, gleiche Empf
     $doc = str($in, 'doc_enc', 40_000_000, true); $ok = str($in, 'owner_key', 4000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
     if ($form === 'app' && !papp_ok(papp_grants($u), 'own0')) fail('Eigene probe-Apps sind für dich nicht freigegeben – frag deinen Admin.', 403);
-    $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null]), JSON_UNESCAPED_UNICODE) : null;
+    $meta = isset($in['meta']) ? json_encode(array_filter(['fach' => str((array)$in['meta'], 'fach', 60), 'jg' => (int)(((array)$in['meta'])['jg'] ?? 0) ?: null, 'min' => (($n = (int)(((array)$in['meta'])['min'] ?? 0)) >= 5 && $n <= 600) ? $n : null]), JSON_UNESCAPED_UNICODE) : null;
     $allowed = array_map(fn($x) => (int)$x['id'], lps_members($scope, $target, (int)$u['id']));
     $keys = array_values(array_filter((array)($in['keys'] ?? []), fn($k) => is_array($k) && in_array((int)($k['user_id'] ?? 0), $allowed, true) && is_string($k['key_enc'] ?? null) && $k['key_enc'] !== '' && strlen($k['key_enc']) < 4000));
     if (!$keys) fail('Niemand zum Teilen gefunden (Empfänger brauchen ein eingerichtetes Konto).');

@@ -22,7 +22,7 @@ const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', p
 const appForm = f => f === 'papp' || f === 'html';
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
-const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt].filter(Boolean).join(' · ');
+const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
 const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]; return n >= 5 && n <= 13 ? n : 0; };
 let LPF = { fach: '', jg: '' }; // Filter in „Lernpakete“
