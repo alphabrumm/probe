@@ -824,11 +824,12 @@ function unitCard(H, P, u) {
   const when = ready ? `vorbereitet ${day(u.started)}` : live ? `seit ${day(u.started)}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
   const ST = { bereit: 'Startklar', laeuft: 'Läuft', pausiert: 'Pausiert', beendet: 'Beendet' };
   const vw = `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
+  const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgBtn = u.after_id || st === 'beendet' ? '' : `<button class="btn sm" data-utg="${u.id}" title="Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand">👥 ${nT ? `${nT} von ${P.roster.length}` : 'Ganze Klasse'}</button>`;
   const withParent = ready && u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'bereit'); // Challenge startet mit ihrem Lernpfad
-  const btns = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">▶ Starten</button>`}${vw}<button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Vorbereitete Einheit löschen" aria-label="Einheit löschen">🗑</button>`
-    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">▶ Fortsetzen</button>${vw}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+  const btns = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">▶ Starten</button>`}${vw}${tgBtn}<button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Vorbereitete Einheit löschen" aria-label="Einheit löschen">🗑</button>`
+    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">▶ Fortsetzen</button>${vw}${tgBtn}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
-    : live ? `${vw}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+    : live ? `${vw}${tgBtn}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     ${open && (u.form === 'lernpfad' || u.form === 'challenge') ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     ${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">⏸ Pausieren</button>`}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
@@ -1140,7 +1141,7 @@ function liveTable(H, P, u, frozen = false) {
       if (k === 'mins') return s?.mins ?? 0; if (k === 'sub') return x.submitted ? 0 : s && s.total > 0 && s.solved >= s.total ? 1 : 2; // abgegeben, dann fertig (🏁), dann der Rest
       if (k.startsWith('st:')) { const y = s?.st?.find(z => z.id === k.slice(3)); return !y ? 0 : y.of ? y.n / y.of + (y.v ? .001 : 0) : y.v ? 1 : 0; }
       return null; }).sort((a, b) => fokAlarm(P, u, b.sid) - fokAlarm(P, u, a.sid)).map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen, al = fokAlarm(P, u, r.sid);
-      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}"><td>${nameCell(esc, r)} ${eye(x) ? `<button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button>` : ''}</td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
+      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}${forSid(u, r.sid) ? '' : ' u-gone'}"><td>${nameCell(esc, r)}${forSid(u, r.sid) ? '' : ' <span class="chip" title="Aus der Einheit entfernt – der Stand bleibt; mit 👥 wieder ergänzen">entfernt</span>'} ${eye(x) ? `<button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button>` : ''}</td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
         <td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : (x && u.form === 'html' ? '<span class="help" title="Die Seite meldet keinen Fortschritt – mit „Konvertieren → nur anbinden“ geht das">geöffnet</span>' : '<span class="help">nicht begonnen</span>')}</td>
         ${appForm(u.form) ? `<td class="help" title="meldet die ${u.form === 'html' ? 'Seite' : 'App'} selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : [...(P.prog.get(u.id) || new Map()).values()].some(y => y?.apps) ? (() => { const S = x?.appOpen ? x.apps?.[x.appOpen]?.summary : null; // normaler Lernpfad: die gerade geöffnete App
           return `<td class="help" title="die gerade geöffnete App meldet das selbst">${x?.appOpen ? 'offen' + (S ? ': ' + esc(S.text || S.pct + ' %') : '') : ''}</td>`; })() : ''}
@@ -1200,6 +1201,7 @@ async function onClick(H, P, ev) {
     } catch (er) { b.disabled = false; toast('⚠ ' + esc(er.message)); }
     return; }
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
+  if (b.dataset.utg) return targetsDialog(H, P, +b.dataset.utg);
   if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);
   if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
   if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
@@ -1317,6 +1319,30 @@ async function unitPlenum(H, P, uid, { quiet = false } = {}) {
   } catch (er) { h.close(); toast('⚠ ' + esc(er.message), 6000); }
 }
 
+/** Empfänger einer Einheit ändern: ganze Klasse oder ausgewählte Schüler:innen (auch während sie läuft) */
+function targetsDialog(H, P, uid) {
+  const { api, esc, dialog, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  const cur = u.targets ? new Set(JSON.parse(u.targets) || []) : null, M = P.prog.get(u.id) || new Map(), ch = P.units.find(x => +x.after_id === u.id);
+  const R = [...P.roster].sort((a, b) => `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de'));
+  const d = dialog(`👥 Schüler:innen – ${esc(u.title || 'Einheit')}`, `<fieldset class="prefs"><legend>Für wen?</legend><label class="pref"><input type="radio" name="tg" value="all"${cur ? '' : ' checked'}><span><b>ganze Klasse</b><small>auch Kinder, die später dazukommen</small></span></label>
+      <label class="pref"><input type="radio" name="tg" value="sel"${cur ? ' checked' : ''}><span><b>nur ausgewählte Schüler</b></span></label>
+      <div id="tgl" class="u-sel"${cur ? '' : ' hidden'}><div class="btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm" data-tall="1">alle anhaken</button><button type="button" class="btn sm" data-tall="0">keine</button><span class="help" id="tgn"></span></div>
+        ${R.map(r => `<label><input type="checkbox" value="${esc(r.sid)}"${!cur || cur.has(r.sid) ? ' checked' : ''}> ${esc(r.n)}, ${esc(r.v)}${M.has(r.sid) ? ' <span class="help">(hat begonnen)</span>' : ''}</label>`).join('')}</div></fieldset>
+    <p class="help">Neu Ausgewählte bekommen die Einheit beim nächsten Abgleich auf ihr iPad. Entfernte sehen sie nicht mehr – ihr Stand bleibt gespeichert, und wenn du sie wieder ergänzt, arbeiten sie dort weiter.${ch ? ' Die Challenge für Schnellere übernimmt dieselbe Auswahl.' : ''}</p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Übernehmen</button></div>`);
+  const E = s => d.el.querySelector(s), boxes = () => [...d.el.querySelectorAll('#tgl input[type=checkbox]')], some = () => E('[name=tg]:checked').value === 'sel';
+  const upd = () => { E('#tgl').hidden = !some(); E('#tgn').textContent = `${boxes().filter(b => b.checked).length} von ${R.length} ausgewählt`; };
+  upd(); d.el.addEventListener('change', upd);
+  d.el.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-tall]'); if (a) { boxes().forEach(b => { b.checked = a.dataset.tall === '1'; }); upd(); return; }
+    if (!ev.target.closest('#go')) return;
+    const sel = some() ? boxes().filter(b => b.checked).map(b => b.value) : null; if (sel && !sel.length) { E('#err').textContent = 'Bitte mindestens eine Person auswählen.'; return; }
+    const gone = cur ? [...cur].filter(s => !sel || !sel.includes(s)).length : sel ? R.length - sel.length : 0, added = sel ? sel.filter(s => !cur || !cur.has(s)).length : cur ? R.filter(r => !cur.has(r.sid)).length : 0;
+    E('#go').disabled = true;
+    try { await api('ut_unit', { unit: u.id, op: 'targets', targets: sel }); d.close(); toast(`👥 ${sel ? `${sel.length} von ${R.length}` : 'Ganze Klasse'}${added ? ` · ${added} ergänzt` : ''}${gone && sel ? ` · ${gone} entfernt` : ''}`, 4000); await reload(H, P); }
+    catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
+  });
+}
 /* ---------- Lernpfad starten ---------- */
 async function startDialog(H, P) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;

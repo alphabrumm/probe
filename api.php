@@ -2381,7 +2381,10 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
         if ($n['status'] !== 'laeuft' || !in_array($n['form'], ['lernpfad', 'challenge'], true)) fail('Den Fahrplan gibt es nur für laufende Lernpfade und Challenges.');
         $pdo->prepare('UPDATE units SET board_enc = ?, board_v = ? WHERE id = ?')->execute([str($in, 'board_enc', 200_000, true), max(time(), (int)$n['board_v'] + 1), $n['id']]); out(['ok' => true]);
     }
-    elseif ($op === 'targets') $pdo->prepare('UPDATE units SET targets = ? WHERE id = ?')->execute([isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null, $n['id']]);
+    elseif ($op === 'targets') { // Empfänger einer Einheit ändern (null = ganze Klasse); die Challenge für Schnellere (after_id) folgt ihrem Lernpfad. Entfernte behalten ihren Stand (wieder ergänzen: weiterarbeiten)
+        if ($n['status'] === 'beendet') fail('Die Einheit ist beendet – erst wieder aufnehmen.');
+        $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_unique(array_map('strval', $in['targets'])))) : null; if ($t === '[]') fail('Bitte mindestens eine Person auswählen.');
+        $pdo->prepare('UPDATE units SET targets = ? WHERE id = ? OR after_id = ?')->execute([$t, $n['id'], $n['id']]); }
     else fail('Unbekannt');
     out([]);
 }

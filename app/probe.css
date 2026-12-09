@@ -370,6 +370,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-on { color: #1f7a45 !important; font-weight: 600; }
 .u-sel { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; max-height: 240px; overflow: auto; padding: 6px 2px; }
 .u-sel label { display: flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+.u-sel > .btns { grid-column: 1 / -1; } .u-tab tr.u-gone > td:not(:first-child) { opacity: .55; } /* aus der Einheit entfernt (Stand bleibt) */
 .tile.lp-t { cursor: default; } button.tile { font: inherit; text-align: left; color: inherit; cursor: pointer; }
 .u-uhead { cursor: pointer; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
 /* Einheiten im Unterricht: Abstand zwischen den Karten und den großen Bereichen; Knöpfe immer in eigener Zeile unter dem Titel */
