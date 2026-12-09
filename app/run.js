@@ -643,13 +643,13 @@ function hkAction(ev, before) {
 const IMG_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const ansHtml = (it, pid) => it.hand ? handHtml(it, pid) : `${it.type === 'app' ? (it.text ? codeAnswerHtml(it.text, S2.key.tasks.find(t => t.id === it.id)?.app) : '<div class="ans">– keine Abgabe –</div>') : `<div class="ans">${X.esc(it.text || '– keine Antwort –')}</div>`}${it.suggest != null && it.pts == null ? `<div class="help">Vorschlag nach den automatischen Prüfungen: ${X.fmtPts(it.suggest)} P.</div>` : ''}`;
 const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<details class="help"><summary>Musterlösung</summary><div class="ans code hl">${highlight(t.solution, langOf(t.app))}</div></details>` : `<div class="help">Musterlösung: ${renderMath(solText(t.solution))}</div>`;
-const appBtn = (t, it, pid) => t.type === 'papp' && it.text ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button></div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
+const appBtn = (t, it, pid) => t.type === 'papp' && (it.text || t.pruefung || t.loesung) ? `<div class="btns" style="margin:4px 0">${it.text ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button>` : ''}${t.pruefung || t.loesung ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}" data-sol="1">✓ Musterlösung in der App</button>` : ''}</div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
 let APPM = null;
 /** Klick auf „In JPad öffnen“: Stand des Schülers nur ansehen (Änderungen gehen nicht zurück) */
 function appView(ev, p) {
   const b = ev.target.closest('[data-appview]'); if (!b) return false;
   const t = S2.key.tasks.find(x => x.id === b.dataset.appview), who = p || S2.people.find(x => x.id === +b.dataset.pid), a = who?.ans?.[t.id];
-  if (t.type === 'papp') { pappView(t, who, a); return true; }
+  if (t.type === 'papp') { pappView(t, who, a, !!b.dataset.sol); return true; }
   (async () => {
     APPM = APPM || await import('../vendor/pathfinder/core/pfapp.js');
     let apps = {}; try { apps = (await X.api('cfg')).apps || {}; } catch (er) { }
@@ -658,14 +658,24 @@ function appView(ev, p) {
   return true;
 }
 /** Stand eines Schülers in der probe-App ansehen (schreibgeschützt, Prüfungsmodus) */
-async function pappView(t, who, a) {
+async function pappView(t, who, a, sol0 = false) {
   const P = S2.key.papps?.[t.app]; if (!P?.html) { X.toast('Die App ist in dieser Prüfung nicht gespeichert.'); return; }
   const PM = await import('../vendor/pathfinder/core/pfpapp.js'), w = document.createElement('div'); w.className = 'papp-author';
-  const c = S2.g.appcheck?.[who.id]?.[t.id];
-  w.innerHTML = `<div class="pa-bar"><b>${X.esc(P.icon || '🧩')} ${X.esc(t.title)} · ${X.esc(who.v)} ${X.esc(who.n)}</b><span class="help">${c ? `Prüfung der App: ${Math.round(c.score * 100)} %${c.note ? ' – ' + X.esc(c.note) : ''}` : 'nur ansehen'}</span><span class="sp"></span><button class="btn sm pri" data-x>Schließen</button></div><div class="pa-split"><div class="pa-app" style="flex:1"></div></div>`;
+  const c = S2.g.appcheck?.[who.id]?.[t.id], canSol = !!(t.pruefung || t.loesung), hasAns = a?.state != null; let sol = sol0 || !hasAns;
+  w.innerHTML = `<div class="pa-bar"><b>${X.esc(P.icon || '🧩')} ${X.esc(t.title)} · <span data-who></span></b><span class="help" data-info></span><span class="sp"></span>${canSol && hasAns ? '<button class="btn sm" data-tog></button>' : ''}<button class="btn sm pri" data-x>Schließen</button></div><div class="pa-split"><div class="pa-app" style="flex:1"></div></div>`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
-  const A = PM.mountApp($('.pa-app', w), { html: P.html, state: a?.state ?? null, readonly: true, exam: true });
-  w.onclick = ev => { if (ev.target.closest('[data-x]')) { A.destroy(); w.remove(); document.body.style.overflow = ''; } };
+  // Stand des Schülers bzw. Musterlösung (Lösungsansicht der App, nur bei der Lehrkraft) – Umschalten baut die App neu auf
+  let A = null;
+  const show = () => {
+    A?.destroy(); $('.pa-app', w).innerHTML = '';
+    $('[data-who]', w).textContent = sol ? 'Musterlösung' : `${who.v} ${who.n}`;
+    $('[data-info]', w).innerHTML = sol ? 'nur ansehen' : c ? `Prüfung der App: ${Math.round(c.score * 100)} %${c.note ? ' – ' + X.esc(c.note) : ''}` : 'nur ansehen';
+    const tg = $('[data-tog]', w); if (tg) tg.textContent = sol ? `🧩 Stand von ${who.v}` : '✓ Musterlösung in der App';
+    A = PM.mountApp($('.pa-app', w), { html: P.html, state: sol ? null : a?.state ?? null, readonly: true, exam: true,
+      onReady: () => { if (sol) setTimeout(() => PM.showLoesung(A, { id: t.id, title: t.title, vorlage: t.vorlage || '', pruefung: t.pruefung || '', loesung: t.loesung || '' }, m => X.toast(m, 6000)), 60); } });
+  };
+  show();
+  w.onclick = ev => { if (ev.target.closest('[data-tog]')) { sol = !sol; show(); return; } if (ev.target.closest('[data-x]')) { A.destroy(); w.remove(); document.body.style.overflow = ''; } };
 }
 /** eine Freitext-Aufgabe für alle bewerten */
 function essayDialog(tid) {

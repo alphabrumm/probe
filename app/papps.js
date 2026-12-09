@@ -119,14 +119,14 @@ export async function kiApps(H) {
   const C = await loadApps(H);
   return C.apps.filter(a => allowed(C, a)) // nur Apps, die die Lehrkraft sieht – keine, dann bietet der KI-Dialog keine App-Umsetzung an
     .map(a => ({ id: a.id, name: a.name, icon: a.icon, fach: a.own ? (a.fach || '') : fachList(a), jg: a.jg || '', ready: a.ready !== false, label: a.label || `Mit der App „${a.name}“`,
-      hint: a.hint || a.beschreibung || '', rules: a.m ? appPromptRules(a.m) : '', rulesBlock: a.m ? appPromptRules(a.m, { block: true, id: a.id }) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
+      hint: a.hint || a.beschreibung || '', loesungsansicht: !!a.m?.loesungsansicht, loesung: a.m?.loesung || '', rules: a.m ? appPromptRules(a.m) : '', rulesBlock: a.m ? appPromptRules(a.m, { block: true, id: a.id }) : '', ...(a.m?.theme ? { theme: a.m.theme } : {}) }));
 }
 
 /** Apps für Prüfungen: nur mit Prüfungsmodus (keine Rückmeldung in der Prüfung, Bewertung per „check“ bei der Lehrkraft) */
 export async function examApps(H) {
   const C = await loadApps(H);
   return C.apps.filter(a => a.html && a.m?.pruefungsmodus && allowed(C, a)).map(a => ({ id: a.id, name: a.name, icon: a.icon || '🧩', html: a.html, fach: a.own || a.beispiel ? (a.fach || '') : fachList(a), jg: a.jg || '',
-    vorlagen: a.m.vorlagen || '', pruefung: a.m.pruefung || '', events: (a.m.events || []).map(e => e.name), label: `Mit der App „${a.name}“`, hint: a.beschreibung || '', rules: appExamRules({ ...a.m, id: a.id }) }));
+    vorlagen: a.m.vorlagen || '', pruefung: a.m.pruefung || '', loesungsansicht: !!a.m.loesungsansicht, loesung: a.m.loesung || '', events: (a.m.events || []).map(e => e.name), label: `Mit der App „${a.name}“`, hint: a.beschreibung || '', rules: appExamRules({ ...a.m, id: a.id }) }));
 }
 
 /* ---------- Material „Lernpfad + App“ ---------- */
@@ -190,7 +190,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone, unfix 
   const app = mountApp($('#paApp', w), { html: mat.app.html, onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
   const sp = makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: mat.app.m?.name || 'App', appRight: mat.lernpfad?.appSide !== 'links', swap: true });
-  window.pappTask = t => { sp.show('app'); app.task(t); }; // „In der App öffnen“ im Editor bzw. in der Vorschau
+  window.pappTask = (t, o) => { sp.show('app'); if (o?.loesung) app.loesung(t).then(r => r?.ok || toast(r ? 'Die App konnte die Musterlösung nicht zeigen' + (r.note ? ': ' + esc(r.note) : '.') : 'Diese App zeigt keine Musterlösung an (sie kennt die Lösungsansicht noch nicht).', 6000)); else app.task(t); }; // „In der App öffnen“ im Editor bzw. in der Vorschau; o.loesung: Lösungsansicht
   const close = async () => { removeEventListener('hashchange', close); await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
   addEventListener('hashchange', close); // Ansicht gewechselt: speichern und schließen
   const onMsg = ev => {
@@ -219,7 +219,7 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   const app = mountApp($('#paApp', w), { html, onEvent: n => { try { fr?.contentWindow.lvEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr?.contentWindow.lvSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
   const sp = doc ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split', appName: a.name, appRight: doc.appSide !== 'links', swap: true }) : null;
-  window.pappTask = t => { sp?.show('app'); app.task(t); }; window.pappStation = info => sp ? sp.station(info) : false;
+  window.pappTask = (t, o) => { sp?.show('app'); if (o?.loesung) app.loesung(t).then(r => r?.ok || toast(r ? 'Die App konnte die Musterlösung nicht zeigen' + (r.note ? ': ' + esc(r.note) : '.') : 'Diese App zeigt keine Musterlösung an (sie kennt die Lösungsansicht noch nicht).', 6000)); else app.task(t); }; window.pappStation = info => sp ? sp.station(info) : false;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, icon: a.icon || a.m?.icon, vorlagen: a.m?.vorlagen || '' }); };
   addEventListener('message', onMsg);

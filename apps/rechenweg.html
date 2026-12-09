@@ -72,7 +72,10 @@
  "vorlageBeispiel": "führung: halb\nfach: Physik\ntext: Ein Zug fährt mit 25 m/s. Wie lange braucht er für 400 m?\ngesucht: t in s\nformel: Geschwindigkeit :: v = s/t",
  "pruefung": "Bedingungen durch „;“ getrennt, alle müssen erfüllt sein (Teilpunkte nach Anteil). „ergebnis: v = 54 km/h“ – irgendeine Zeile lautet „v = Wert“ und der Wert stimmt (andere Einheit derselben Größe zählt, z. B. 15 m/s); ohne Einheit: „ergebnis: x = 2“. „toleranz: 2 %“ – erlaubte Abweichung des Ergebnisses (ohne Angabe 0,5 %). „zeilen: 3“ – mindestens so viele Zeilen. „gegeben: 2“ – mindestens so viele gegebene Größen notiert. „gesucht“ – die gesuchte Größe ist notiert. „fehlerfrei“ – keine Zeile ist als falsch markiert. „term: 2/3“ – der letzte Schritt eines Terms lautet genau so (gleich viel wert und in dieser Form, also 2/3 und nicht 4/6). „gekürzt“ – der letzte Schritt eines Terms ist ein vollständig gekürzter Bruch. Die Schüler sehen die Bedingungen als Ziele über dem Blatt (ohne den Ergebniswert).",
  "pruefungBeispiel": "ergebnis: t = 16 s; gegeben: 2",
- "pruefungsmodus": false,
+ "pruefungsmodus": true,
+ "loesungsansicht": true,
+ "loesung": "Optional: der Musterweg, eine Zeile je Schritt. „gegeben: s = 400 m; v = 25 m/s“ und „gesucht: t in s“ (sonst aus der Vorlage), danach die Gleichungen in ihrer Reihenfolge, z. B. „v = s/t“, „t = s/v“, „t = 400 m / (25 m/s)“, „t = 16 s“. Bei Term-Aufgaben (Vorlage „term:“) je Zeile ein Term bzw. „12/18 = 6/9 = 2/3“. Leer = die App zeigt Start und Ergebnis aus der Prüfung („ergebnis: …“, „term: …“).",
+ "loesungBeispiel": "gegeben: s = 400 m; v = 25 m/s\ngesucht: t in s\nv = s/t\nt = s/v\nt = 400 m / (25 m/s)\nt = 16 s",
  "theme": {
   "farben": {
    "hell": {
@@ -130,6 +133,7 @@
   #hd h1 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
   #hd .sp { flex: 1; }
   .badge { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.2); white-space: nowrap; }
+  .badge.sol { background: #15803d; color: #fff; }
   .seg { display: inline-flex; border-radius: 999px; background: rgba(255,255,255,.16); padding: 3px; }
   .seg button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: #fff; color: #312e81; }
@@ -3136,7 +3140,7 @@ return { openRechenweg, summaryOf, heftPdf };
   const IC = { waage: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3.2 3.2 0 0 0 6 0z"/><path d="M19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>', eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>', runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>', hare: '<path d="M4 18.5c0-3.6 3-6.5 7-6.5h2.6c2.8 0 5 1.6 5.6 4l1.8.5-.4 2z"/><path d="M14.6 12l-1.4-7.6c1.8.2 3 2.2 3 4.4"/><path d="M17.2 12.6l1.6-6.8c1.5.6 1.8 2.6.9 4.8"/><circle cx="18.2" cy="14.6" r=".6" fill="currentColor"/><path d="M4 18.5l-1.6-.6"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>', reset: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', check: '<path d="m5 12 5 5 9-10"/>', circle: '<circle cx="12" cy="12" r="7"/>' };
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
   const GUIDE = { gefuehrt: 'geführt', halb: 'halb', frei: 'frei' };
-  let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0;
+  let S = fresh(), T = null, readonly = false, exam = false, loaded = false, api = null, saveT = 0, SOL = false; // SOL: Lösungsansicht der Lehrkraft
   function fresh() { return { v: 1, aufg: {}, frei: null, fg: 'halb', gel: {} }; }
   const valid = s => s && typeof s === 'object' && s.v === 1 && s.aufg && typeof s.aufg === 'object';
 
@@ -3208,11 +3212,35 @@ return { openRechenweg, summaryOf, heftPdf };
     return { pct: exam ? 0 : T ? Math.round(bewerte(st, cfgNow(), T.pruefung).score * 100) : n || tc ? 100 : 0, text };
   }
 
+  /* ---------- Lösungsansicht (Lehrkraft, probe v4): Musterweg als schreibgeschütztes Blatt ---------- */
+  function loesungBlatt(t) {
+    const cfg = parseVorlage(t.vorlage), st = { v: 1, geg: [], ges: [], gp: [], lines: [], act: null, terms: [] };
+    const qG = x => { const q = K.parseQuantity(x); return q && q.val ? { s: q.sym, v: K.numText(q.val).replace('−', '-'), u: q.unit ? K.unitText(q.unit) : '' } : null; };
+    const qS = x => { const q = K.parseQuantity(x); return q ? { s: q.sym, u: q.unit ? K.unitText(q.unit) : '' } : null; };
+    const steps = []; let bad = 0;
+    for (const l of String(t.loesung || '').replace(/\r/g, '').split('\n').map(x => x.trim()).filter(Boolean)) {
+      const m = l.match(/^(gegeben|gesucht)\s*:\s*(.*)$/i);
+      if (!m) { steps.push(l); continue; }
+      for (const x of m[2].split(/\s*;\s*/).filter(Boolean)) { const geg = /^gegeben/i.test(m[1]), g = geg ? qG(x) : qS(x); if (g) (geg ? st.geg : st.ges).push(g); else bad++; }
+    }
+    if (!st.geg.length) cfg.geg.forEach(x => { const g = qG(x); if (g) st.geg.push(g); });
+    if (!st.ges.length) cfg.ges.forEach(x => { const g = qS(x); if (g) st.ges.push(g); });
+    if (!steps.length) { // ohne Musterweg: Start aus der Vorlage und Ergebnis aus der Prüfung
+      if (cfg.term) steps.push(cfg.term); else if (cfg.start) steps.push(cfg.start);
+      for (const c of parsePruefung(t.pruefung)) if ((c.k === 'ergebnis' && /=/.test(c.v)) || c.k === 'term') steps.push(c.v);
+    }
+    if (cfg.term) { const T2 = []; for (const x of steps) for (const part of x.split('=').map(y => y.trim()).filter(Boolean)) { try { T2.push({ src: K.toSrc(K.parseExpr(part)), ...(T2.length ? {} : { note: 'Aufgabe' }) }); } catch (e) { bad++; } }
+      if (T2.length) st.terms.push({ id: 'm1', k: 'start', ziel: cfg.ziel || '', steps: T2 }); }
+    else steps.forEach((x, i) => { try { const eq = K.parseEq(x); st.lines.push({ id: 'm' + i, src: K.eqSrc(eq), k: st.lines.length ? 'op' : 'start' }); } catch (e) { bad++; } });
+    if (st.lines.length) st.act = st.lines[st.lines.length - 1].id;
+    return { st, bad, n: st.lines.length + st.terms.reduce((n, x) => n + x.steps.length, 0) };
+  }
+
   /* ---------- Anzeige ---------- */
   function drawHead() {
     const g = cfgNow().guide;
     $('#hd').innerHTML = ic('calc') + '<h1>' + esc(T && T.title ? T.title : api && api.waage && api.waage() ? 'Rechenwaage' : 'Rechenweg') + '</h1>'
-      + (T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
+      + (SOL ? '<span class="badge sol">✓ Musterlösung – nur ansehen</span>' : T || exam ? '<span class="badge" title="Führung: von der Aufgabe festgelegt">' + (exam ? 'frei' : GUIDE[g]) + '</span>' : readonly ? '' : '<span class="seg" role="group" aria-label="Führung">' + ['gefuehrt', 'halb', 'frei'].map(k => '<button data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GUIDE[k] + '</button>').join('') + '</span>')
       + '<span class="sp"></span>' + (readonly ? '' : '<button class="hb ico wb" data-waage aria-pressed="' + !!(api && api.waage && api.waage()) + '" title="Rechenwaage an/aus – Gleichung in den Schalen einer Waage" aria-label="Rechenwaage">' + ic('waage') + '</button><span class="seg spd" role="group" aria-label="Vorschau beim Umformen">' + [['schritt', 'turtle', 'Vorschau Schritt für Schritt (mit „▶ Schritt“)'], ['schnell', 'hare', 'Vorschau schnell durchspielen'], ['aus', 'eyeoff', 'Vorschau aus']].map(([k, i, t]) => '<button data-spd="' + k + '" title="' + t + '" aria-label="' + t + '" aria-pressed="' + (spdNow() === k) + '">' + ic(i) + '</button>').join('') + '</span>'
         + (exam ? '' : '<button class="hb ico" data-pdf title="Rechenwege fürs Heft (PDF)" aria-label="Rechenwege fürs Heft als PDF">' + ic('pdf') + '</button>')
         + '<button class="hb ico" data-reset title="Neu beginnen" aria-label="Neu beginnen">' + ic('reset') + '</button>');
@@ -3273,6 +3301,12 @@ return { openRechenweg, summaryOf, heftPdf };
     if (m.action === 'task' && m.task) { T = m.task; if (!readonly && T.id) { S.titel = S.titel || {}; S.titel[T.id] = { t: String(T.title || '').slice(0, 120), x: String(parseVorlage(T.vorlage).text || '').slice(0, 400) }; } mount(); if (!readonly && api && !S.aufg[T.id]) { S.aufg[T.id] = api.state(); save(true); } }
     if (m.action === 'check') { const tk = m.task || {}, r = S.aufg[tk.id] ? bewerte(S.aufg[tk.id], parseVorlage(tk.vorlage), tk.pruefung) : { ok: false, score: 0, note: 'nicht bearbeitet' }; post({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: String(r.note).slice(0, 300) }); }
     if (m.action === 'flush') post({ action: 'state', state: S, summary: summary(), req: m.req });
+    if (m.action === 'loesung' && m.task) { // Lösungsansicht (nur bei der Lehrkraft): nichts speichern
+      const t = m.task; let r = null; try { r = loesungBlatt(t); } catch (er) { }
+      if (!r || !r.n) { post({ action: 'loesung-ok', task: t.id, ok: false, note: 'kein Musterweg (Lösungsblock bzw. „ergebnis:“ in der Prüfung)' }); return; }
+      SOL = true; readonly = true; clearTimeout(saveT); T = Object.assign({}, t, { pruefung: '' }); S = fresh(); S.aufg[t.id] = r.st; mount();
+      post({ action: 'loesung-ok', task: t.id, ok: !r.bad, note: r.bad ? r.bad + ' Zeile(n) nicht lesbar' : r.n + ' Schritte' });
+    }
   });
   mount();
   post({ action: 'ready', v: 4 });

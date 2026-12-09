@@ -38,7 +38,7 @@
 <script type="module">
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
-import { pappPlugin, createAppHost, mountApp } from './vendor/pathfinder/core/pfpapp.js';
+import { pappPlugin, createAppHost, mountApp, showLoesung } from './vendor/pathfinder/core/pfpapp.js';
 import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in Play)
 let EDSIDE = null; // in der Vorschau mit ⇄ gewählte Seite (Schülersicht ausprobieren)
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
@@ -59,12 +59,12 @@ function withApps(opts) {
   if (!opts.jpad && !opts.kiApps && !opts.papp && !opts.examApps?.length) return {};
   const ah = createAppHost({ events: opts.papp?.events || [], name: opts.papp?.name || 'App', vorlagen: opts.papp?.vorlagen || '', icon: opts.papp?.icon || '' });
   window.pappEvent = n => ah.event(n); window.pappSolved = id => ah.solved(id);
-  if (opts.papp) ah.link(t => parent.pappTask?.(t)); // App-Aufgabe „In der App öffnen“: die App links (im probe-Fenster) lädt die Vorlage
+  if (opts.papp) ah.link((t, o) => parent.pappTask?.(t, o)); // App-Aufgabe „In der App öffnen“: die App links (im probe-Fenster) lädt die Vorlage
   if (opts.examApps) ah.examApps = opts.examApps; // Prüfung: Apps mit Prüfungsmodus für App-Aufgaben
   if (!opts.papp && opts.kiApps) { // normaler Lernpfad: App-Aufgaben mit eigener App – in der Vorschau öffnet sich die App neben dem Lernpfad
     ah.lpApps = opts.kiApps.filter(a => a.id !== 'jpad' && a.ready !== false);
     let api = null; const att = ah.attach; ah.attach = a => { api = a; att(a); };
-    ah.task = b => b.app ? sideApp(b, api, ah) : api?.toast('Diese App-Aufgabe hat noch keine App (⚙ → App).');
+    ah.task = (b, o = {}) => b.app ? sideApp(b, api, ah, o) : api?.toast('Diese App-Aufgabe hat noch keine App (⚙ → App).');
     ah.rwState = b => b.app === 'rechenweg' && ah.lpApps.some(a => a.id === 'rechenweg') ? EDST.rechenweg?.aufg?.[b.id] ?? null : undefined; // „Rechenwege fürs Heft“ auch in der Vorschau (mit dem, was hier gerechnet wurde)
     ah.appSide = () => SIDE?.sp && SIDE.sp.hidden !== 'app' ? (SIDE.sp.right ? 'rechts' : 'links') : null; // Rechenweg legt sich dann über den Lernpfad
   }
@@ -72,19 +72,20 @@ function withApps(opts) {
 };
 /** Vorschau: App einer App-Aufgabe neben dem Lernpfad – geteilte Ansicht wie in Play (Seite wie im Lernpfad eingestellt, Griff zum Verschieben), bis „Erledigt“ */
 let SIDE = null; const EDST = {}; // Stand der Apps in der Vorschau (bis zum Neuladen)
-async function sideApp(b, api, ah) {
-  const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
-  if (SIDE && SIDE.id === b.app) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
+async function sideApp(b, api, ah, o = {}) {
+  const sol = !!o.loesung; // Lösungsansicht: frische App, zeigt die Musterlösung, Stand der Vorschau bleibt unberührt
+  const t = sol ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '', loesung: b.appsol || '' } : (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
+  if (SIDE && SIDE.id === b.app && !sol && !SIDE.sol) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
   SIDE?.close();
   let html = ''; try { html = await parent.probeAppHtml?.(b.app); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
   const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide !== 'links', el = document.createElement('div');
   el.style.cssText = 'background:#fff;display:flex;flex-direction:column;height:100%';
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">Vorschau</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">${sol ? '✓ Musterlösung' : 'Vorschau'}</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
   const wrap = document.getElementById('app'), lpw = wrap.querySelector('.lpwrap');
   wrap.prepend(el); wrap.style.display = 'flex'; // .app ist sonst ein Raster
   const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: a.name || 'App', appRight: EDSIDE ?? right, swap: true, onSide: r => { EDSIDE = r; } }); // ⇄ wie bei Schülern; gilt bis zum Neuladen
-  const x = SIDE = { id: b.app, pend: t, sp };
-  x.app = mountApp(el.lastElementChild, { html, state: EDST[b.app] ?? null, onState: st => { EDST[b.app] = st; }, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
+  const x = SIDE = { id: b.app, pend: t, sp, sol };
+  x.app = mountApp(el.lastElementChild, { html, state: sol ? null : EDST[b.app] ?? null, readonly: sol, onState: st => { if (!sol) EDST[b.app] = st; }, onReady: () => { if (x.pend) setTimeout(() => { if (!x.pend) return; const p = x.pend; x.pend = null; if (sol) showLoesung(x.app, p, m => api?.toast(m, 6000)); else x.app.task(p); }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
   x.close = () => { if (SIDE === x) SIDE = null; x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; window.dispatchEvent(new Event('resize')); };
   el.querySelector('button').onclick = x.close;
 }
