@@ -65,12 +65,13 @@ function withApps(opts) {
     ah.lpApps = opts.kiApps.filter(a => a.id !== 'jpad' && a.ready !== false);
     let api = null; const att = ah.attach; ah.attach = a => { api = a; att(a); };
     ah.task = b => b.app ? sideApp(b, api, ah) : api?.toast('Diese App-Aufgabe hat noch keine App (⚙ → App).');
+    ah.rwState = b => b.app === 'rechenweg' && ah.lpApps.some(a => a.id === 'rechenweg') ? EDST.rechenweg?.aufg?.[b.id] ?? null : undefined; // „Rechenwege fürs Heft“ auch in der Vorschau (mit dem, was hier gerechnet wurde)
     ah.appSide = () => SIDE?.sp && SIDE.sp.hidden !== 'app' ? (SIDE.sp.right ? 'rechts' : 'links') : null; // Rechenweg legt sich dann über den Lernpfad
   }
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
 /** Vorschau: App einer App-Aufgabe neben dem Lernpfad – geteilte Ansicht wie in Play (Seite wie im Lernpfad eingestellt, Griff zum Verschieben), bis „Erledigt“ */
-let SIDE = null;
+let SIDE = null; const EDST = {}; // Stand der Apps in der Vorschau (bis zum Neuladen)
 async function sideApp(b, api, ah) {
   const t = (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
   if (SIDE && SIDE.id === b.app) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
@@ -83,7 +84,7 @@ async function sideApp(b, api, ah) {
   wrap.prepend(el); wrap.style.display = 'flex'; // .app ist sonst ein Raster
   const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: a.name || 'App', appRight: EDSIDE ?? right, swap: true, onSide: r => { EDSIDE = r; } }); // ⇄ wie bei Schülern; gilt bis zum Neuladen
   const x = SIDE = { id: b.app, pend: t, sp };
-  x.app = mountApp(el.lastElementChild, { html, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
+  x.app = mountApp(el.lastElementChild, { html, state: EDST[b.app] ?? null, onState: st => { EDST[b.app] = st; }, onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
   x.close = () => { if (SIDE === x) SIDE = null; x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; window.dispatchEvent(new Event('resize')); };
   el.querySelector('button').onclick = x.close;
 }
