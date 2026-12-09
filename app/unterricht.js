@@ -1118,7 +1118,7 @@ async function viewUnit(H, P, uid) {
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     const apps = Object.entries(d.apps || {}).map(([id, a]) => ({ id, name: a.name || 'App', icon: a.icon || '', ready: true }));
-    fr.contentWindow.probeEdit({ doc: JSON.parse(JSON.stringify(lp)), readOnly: true, forms: [lp.form === 'challenge' ? 'challenge' : 'lernpfad'], readOnlyLabel: label,
+    fr.contentWindow.probeEdit({ doc: JSON.parse(JSON.stringify(lp)), readOnly: true, roExport: true, forms: [lp.form === 'challenge' ? 'challenge' : 'lernpfad'], readOnlyLabel: label,
       readOnlyTitle: '„Ansicht“ zeigt alles mit Lösungen, Tipps und Musterantworten, „Vorschau“ lässt dich die Aufgaben selbst lösen. Ändern: „Für die Klasse korrigieren“.',
       ...(papp ? { papp: { events: d.app?.m?.events || [], name: d.app?.m?.name, icon: d.app?.m?.icon, vorlagen: d.app?.m?.vorlagen || '' } } : apps.length ? { kiApps: apps } : {}),
       host: papp ? { onStation: (info, o) => o?.editing ? false : sp.station(info), done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } : { done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } });
