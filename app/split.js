@@ -2,7 +2,7 @@
 // Genutzt im Schüler-Player, beim Bauen eines App-Lernpfads, in der Demo und in der Live-Ansicht.
 // Aussehen: App randlos links, schmaler Spalt mit Griff, Lernpfad rechts als Karte mit abgerundeten Ecken – für alle Apps gleich.
 // Die Breite wird pro Gerät gemerkt (localStorage, nur eine Zahl). Ein Lernpfad kann die App je Station aus- bzw. einblenden (station()).
-// Seite: Standard App links; appRight = App rechts (Lernpfad-Einstellung „App-Seite“). Mit swapKey zeigt der Griff „⇄“ – die Person tauscht (swap: true = ⇄ ohne Merken, z. B. Lehrer-Vorschau)
+// Seite: appRight = App rechts (Standard, Lernpfad links – für Rechtshänder; Lernpfad-Einstellung „App-Seite: links“ dreht es um) (Lernpfad-Einstellung „App-Seite“). Mit swapKey zeigt der Griff „⇄“ – die Person tauscht (swap: true = ⇄ ohne Merken, z. B. Lehrer-Vorschau)
 // die Seiten selbst, die Wahl gilt auf diesem Gerät für alle Lernpfade. Die Reihenfolge entsteht per CSS-order, iFrames werden nie umgehängt.
 // Der Lernpfad-Bereich bekommt data-pf-stops="links|rechts": seitliche Stationsleisten der PathFinder-Themes stehen gegenüber der App.
 

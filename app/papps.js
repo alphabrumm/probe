@@ -189,7 +189,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone, unfix 
     const snap = JSON.parse(JSON.stringify(mat)); saving = saving.then(async () => { id = await save(id, snap); const s = $('#paSaved', w); if (s) s.textContent = '✓ gespeichert'; }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   const app = mountApp($('#paApp', w), { html: mat.app.html, onEvent: n => { try { fr.contentWindow.pappEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr.contentWindow.pappSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
-  const sp = makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: mat.app.m?.name || 'App', appRight: mat.lernpfad?.appSide === 'rechts', swap: true });
+  const sp = makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-bau', appName: mat.app.m?.name || 'App', appRight: mat.lernpfad?.appSide !== 'links', swap: true });
   window.pappTask = t => { sp.show('app'); app.task(t); }; // „In der App öffnen“ im Editor bzw. in der Vorschau
   const close = async () => { removeEventListener('hashchange', close); await flush(); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; H.cleanLocal?.(); onDone?.(id); };
   addEventListener('hashchange', close); // Ansicht gewechselt: speichern und schließen
@@ -199,7 +199,7 @@ export function authorPapp(H, { id = null, mat, ki = false, save, onDone, unfix 
       ...(ki && typeof ki === 'object' ? { kiPreset: ki } : {}),
       kiApp: (() => { const m = (mat.app.html && readManifest(mat.app.html).m) || mat.app.m; return { id: mat.app.id, name: m?.name || mat.app.m?.name, rules: m ? appPromptRules(m) : '', ...(m?.theme ? { theme: m.theme } : {}) }; })(), // jeder KI-Prompt im Editor kennt die App – und ihr Design
       ...(unfix ? { appFix: { off: async d => { pending = null; clearTimeout(timer); await saving; removeEventListener('hashchange', close); app.destroy(); sp.destroy(); window.pappTask = null; w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg); unfix(id, d); } } } : {}),
-      host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { sp.side(d?.appSide === 'rechts'); pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
+      host: { onStation: (info, o) => o?.editing ? false : sp.station(info), saved: d => { sp.side(d?.appSide !== 'links'); pending = d; const s = $('#paSaved', w); if (s) s.textContent = '…'; clearTimeout(timer); timer = setTimeout(flush, 1500); }, done: d => { pending = d; close(); }, doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Speichern und zurück' } });
   };
   addEventListener('message', onMsg);
   if (!id) { pending = mat.lernpfad || null; if (pending) flush(); else saving = saving.then(async () => { id = await save(null, mat); }); } // neu: gleich anlegen
@@ -218,7 +218,7 @@ export async function demoPapp(H, a, { onBuild } = {}) {
   const fr = $('iframe', w), html = a.html || (a.src ? await fetch(a.src).then(r => r.text()).catch(() => '') : '');
   const app = mountApp($('#paApp', w), { html, onEvent: n => { try { fr?.contentWindow.lvEvent?.(n); } catch (e) { } },
     onSolved: id => { try { fr?.contentWindow.lvSolved?.(id); } catch (e) { } }, onError: m => toast('⚠ App: ' + esc(m), 5000) });
-  const sp = doc ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split', appName: a.name, appRight: doc.appSide === 'rechts', swap: true }) : null;
+  const sp = doc ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split', appName: a.name, appRight: doc.appSide !== 'links', swap: true }) : null;
   window.pappTask = t => { sp?.show('app'); app.task(t); }; window.pappStation = info => sp ? sp.station(info) : false;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg);
     fr.contentWindow.lvStart({ doc, demo: true, progress: {}, events: a.m?.events || [], name: a.name, icon: a.icon || a.m?.icon, vorlagen: a.m?.vorlagen || '' }); };
@@ -538,7 +538,7 @@ export function watchLive(H, { title, live, app, apps, lernpfad, get, comments, 
     if (!id) { el.innerHTML = '<p class="help" style="padding:16px">Gerade ist keine App geöffnet – sobald die Person eine App-Aufgabe öffnet, erscheint die App hier.</p>'; return; }
     A = mountApp(el, { html: side[id].html, state: x?.apps?.[id]?.state ?? null, readonly: true }); };
   showSide(x0);
-  const sp = (app || side) && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app?.m?.name || 'App', appRight: lernpfad?.appSide === 'rechts', swap: true }) : null;
+  const sp = (app || side) && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app?.m?.name || 'App', appRight: lernpfad?.appSide !== 'links', swap: true }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
     const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, icon: app?.m?.icon, follow: true }); };
   addEventListener('message', onMsg);

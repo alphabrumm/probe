@@ -77,7 +77,7 @@ async function sideApp(b, api, ah) {
   if (SIDE && SIDE.id === b.app) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
   SIDE?.close();
   let html = ''; try { html = await parent.probeAppHtml?.(b.app); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
-  const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide === 'rechts', el = document.createElement('div');
+  const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide !== 'links', el = document.createElement('div');
   el.style.cssText = 'background:#fff;display:flex;flex-direction:column;height:100%';
   el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">Vorschau</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
   const wrap = document.getElementById('app'), lpw = wrap.querySelector('.lpwrap');

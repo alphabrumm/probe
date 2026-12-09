@@ -687,7 +687,7 @@ async function openLp(o) {
     ...(data.prog ? { progress: data.prog } : {}), host });
   liveCheck(o);
 }
-/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard links, doc.appSide = 'rechts'; ⇄ tauscht für dieses Gerät), bis „Erledigt“ */
+/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard rechts, doc.appSide = 'links'; ⇄ tauscht für dieses Gerät), bis „Erledigt“ */
 function sideApps(PP, d, D, push, mode) {
   const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
   const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } if (D.appOpen) { delete D.appOpen; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */ x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
@@ -697,7 +697,7 @@ function sideApps(PP, d, D, push, mode) {
     const own = b.app === 'rechenweg', t = (own || (!how?.view && (b.vorlage || b.pruefung))) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
     if (S && S.id === b.app) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); S.sp?.show('app'); return; }
     await close();
-    const A = $('#app'), right = d.appSide === 'rechts', panel = document.createElement('div'); panel.className = 'u-papp u-side';
+    const A = $('#app'), right = d.appSide !== 'links', panel = document.createElement('div'); panel.className = 'u-papp u-side';
     panel.innerHTML = `<div class="u-sidehd"><span class="u-sideic">${esc(a.icon || '')}</span><b>${esc(a.name || 'App')}</b><span class="sp"></span><button type="button" class="u-sidedone">✓ Erledigt</button></div><div class="u-sidebody"></div>`;
     if (right) A.append(panel); else A.prepend(panel); A.classList.add('u-split');
     const x = S = { id: b.app, panel, pend: t }; D.appOpen = b.app; push(); /* Live-Ansicht der Lehrkraft zeigt diese App */
@@ -711,7 +711,7 @@ function sideApps(PP, d, D, push, mode) {
   const rwState = b => b.app === 'rechenweg' && d.apps?.rechenweg ? D.apps?.rechenweg?.state?.aufg?.[b.id] ?? null : undefined; // Rechenwege fürs Heft (PDF am Ende)
   return Object.assign(ah, { task: open, lpApps: null, rwState, appSide: () => S?.sp && S.sp.hidden !== 'app' ? (S.sp.right ? 'rechts' : 'links') : null }); // Rechenweg: neben einer offenen App über dem Lernpfad
 }
-/** Lernpfad + App: App links (bzw. rechts, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
+/** Lernpfad + App: App rechts (bzw. links, lernpfad.appSide; die Person kann mit ⇄ tauschen), daneben der Lernpfad; Ereignisse der App lösen App-Aufgaben */
 async function openPapp(o) {
   const { u, mode } = o, PP = await import('../vendor/pathfinder/core/pfpapp.js'), html = (o.u?.form || o.p?.form) === 'html';
   TOOLS = u && o.k && mode !== 'copy' ? { k: o.k, u, title: u.title || 'App' } : null;
@@ -727,7 +727,7 @@ async function openPapp(o) {
       push(clone(data)); }, onEvent: n => ah.event(n), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
   if (html && mode === 'live' && !data.t0) { data.t0 = Date.now(); push(clone(data)); } // Lehrkraft sieht „geöffnet“, auch wenn die Seite nichts meldet
   if (doc.lernpfad) {
-    const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App', appRight: doc.lernpfad.appSide === 'rechts', swapKey: 'probe-app-seite' });
+    const SP = await import('./split.js'), sp = SP.makeSplit(A, left, $('.lpwrap', A), { key: 'probe-split', appName: m.name || 'App', appRight: doc.lernpfad.appSide !== 'links', swapKey: 'probe-app-seite' });
     ah.link(t => { sp.show('app'); app.task(t); }); // App-Aufgaben mit Vorlage: „In der App öffnen“ zeigt die App und lädt die Vorlage
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
