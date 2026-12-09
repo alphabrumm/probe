@@ -687,7 +687,7 @@ async function solPlans(H, L) {
   return { solKey, solRoster, solName };
 }
 /* ---------- Klasse: laufende Einheiten (live), beendete, Bearbeitungsstatistik, Kopplung ---------- */
-export async function viewUClass(H, cid) {
+export async function viewUClass(H, cid, keep = false) {
   const { main, api, esc, S, K } = H;
   clearInterval(POLL); const gen = ++GEN; main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let D, R;
@@ -698,6 +698,7 @@ export async function viewUClass(H, cid) {
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
   if (gen !== GEN) return; // inzwischen neu geöffnet: die neuere Ansicht zeichnet
+  if (!keep) try { localStorage.removeItem(UOPEN_KEY); } catch (e) { } // frisch geöffnet: alle Einheiten zugeklappt
   draw(H, P);
   // Abfrage: nie zwei gleichzeitig, hängende Anfragen brechen nach 15 s ab; nach Tab-/App-Wechsel sofort neu holen,
   // klappt das nicht oder war die Verbindung lange weg, baut sich die Ansicht von selbst neu auf (wie Verlassen und wieder Hineingehen)
@@ -718,7 +719,7 @@ export async function viewUClass(H, cid) {
     } catch (er) { if (++fails >= 3 || resume) { busy = false; return reinit(); } }
     finally { busy = false; }
   };
-  const reinit = () => { if (!here() || $('.dlg') || $('.papp-author')) return; stop(); const y = scrollY; viewUClass(H, cid).then(() => scrollTo(0, y)).catch(() => { }); };
+  const reinit = () => { if (!here() || $('.dlg') || $('.papp-author')) return; stop(); const y = scrollY; viewUClass(H, cid, true).then(() => scrollTo(0, y)).catch(() => { }); };
   const stop = () => { clearInterval(iv); if (POLL === iv) POLL = null; RESUME.delete(onBack); };
   const onBack = () => tick(true);
   if (gen !== GEN) return; // während des Aufbaus wurde die Ansicht schon neu geöffnet
@@ -811,7 +812,7 @@ function draw(H, P) {
 /** offen/zu je Einheit (nur auf diesem Gerät); Standard: laufende offen, beendete zu – eine Challenge für Schnellere bleibt zu, solange ihr Lernpfad läuft */
 const UOPEN_KEY = 'probe.uopen', uOpenMap = () => { try { return JSON.parse(localStorage.getItem(UOPEN_KEY) || '{}'); } catch (e) { return {}; } };
 const ACTIVE = u => u.status === 'laeuft' || u.status === 'pausiert';
-const uIsOpen = (u, P) => { const v = uOpenMap()[u.id]; if (v != null) return !!v; if (!ACTIVE(u)) return false; return !(u.after_id && P?.units.some(x => x.id === +u.after_id && ACTIVE(x))); };
+const uIsOpen = (u, P) => !!uOpenMap()[u.id]; // beim Öffnen der Kursansicht alles zugeklappt; aufgeklappt bleibt, solange man in der Ansicht ist
 function uToggle(u, P) { const m = uOpenMap(); m[u.id] = uIsOpen(u, P) ? 0 : 1; try { localStorage.setItem(UOPEN_KEY, JSON.stringify(m)); } catch (e) { } }
 const UDONE_MAX = 10; // beendete Einheiten ohne „Ältere anzeigen“
 /** Kurzinfo für die Kopfzeile: Abgaben und Ø-Fortschritt bzw. bei JPad Code und Läufe */
@@ -1200,7 +1201,7 @@ async function onClick(H, P, ev) {
     const id = +(b.dataset.ustart || b.dataset.upause || b.dataset.uresume), op = b.dataset.ustart ? 'start' : b.dataset.upause ? 'pause' : 'resume', u = P.units.find(x => x.id === id);
     if (op === 'pause' && !confirm('Einheit pausieren?\n\nDie Kinder sehen sie weiter, können aber nicht weiterarbeiten, bis du sie fortsetzt. Abgaben werden erst beim Beenden eingesammelt.')) return;
     b.disabled = true;
-    try { await api('ut_unit', { unit: id, op }); const m = uOpenMap(); delete m[id]; try { localStorage.setItem(UOPEN_KEY, JSON.stringify(m)); } catch (e) { }
+    try { await api('ut_unit', { unit: id, op });
       toast(op === 'start' ? '▶ Gestartet – erscheint jetzt auf den iPads' : op === 'pause' ? '⏸ Pausiert' : '▶ Geht weiter', 4000); await reload(H, P);
       if (op === 'start' && u?.form === 'lernpfad' && !u.after_id) unitPlenum(H, P, id, { quiet: true }); // Fahrplan gleich zeigen, wenn es einen gibt – Uhrzeiten ab jetzt
     } catch (er) { b.disabled = false; toast('⚠ ' + esc(er.message)); }
