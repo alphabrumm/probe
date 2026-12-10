@@ -31,6 +31,7 @@ function base_url(): string {
 function pepper(): string { $f = lti_dir() . '/pepper.bin'; if (!is_file($f)) { file_put_contents($f, random_bytes(32)); chmod($f, 0600); } return (string)file_get_contents($f); }
 function app_url(string $f): string { return preg_replace('~lti\.php$~', $f, base_url()); }
 function platforms(): array { $f = lti_dir() . '/plattformen.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
+function auto_on(): bool { return is_file(lti_dir() . '/auto-schuelerkurse.on'); } // neue Kurse einer bekannten Plattform automatisch als Schülerkurs zulassen
 function save_platforms(array $p): void { file_put_contents(lti_dir() . '/plattformen.json', json_encode(array_values($p), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)); }
 
 /** probes eigener RSA-Schlüssel (einmal erzeugt, liegt nur im Datenordner) */
@@ -98,6 +99,13 @@ if ($a === 'login') {
             $p = ['iss' => $iss, 'client_id' => $cid, 'deployment' => (string)($in['lti_deployment_id'] ?? ''), 'jwks' => "$root/mod/lti/certs.php", 'auth' => "$root/mod/lti/auth.php",
                   'token' => "$root/mod/lti/token.php", 'name' => 'übernommen am ' . date('d.m.Y H:i'), 'uebernommen' => time()];
             $P = platforms(); $P[] = $p; save_platforms($P); @unlink($cf);
+        }
+    }
+    if (!$p && $cid !== '' && auto_on()) { // aus probe erzeugte bzw. wiederhergestellte ByCS-Kurse: neue Client-ID, aber bekannte Plattform → als Schülerkurs zulassen
+        foreach (platforms() as $x) if ($x['iss'] === $iss) { // Adressen (Schlüsselsatz, Anmeldung) von der bekannten Plattform; Signatur wird beim Start wie immer geprüft
+            $p = ['iss' => $iss, 'client_id' => $cid, 'deployment' => (string)($in['lti_deployment_id'] ?? ''), 'jwks' => $x['jwks'], 'auth' => $x['auth'], 'token' => $x['token'] ?? '',
+                  'name' => 'automatisch zugelassen am ' . date('d.m.Y H:i'), 'kind' => 'schueler', 'mode' => 'aktiv', 'auto' => time()];
+            $P = platforms(); $P[] = $p; save_platforms($P); break;
         }
     }
     if (!$p) fail_page("Diese Plattform ist in probe nicht eingetragen (iss: $iss, client_id: $cid). Admin: lti.php?a=setup");
@@ -200,6 +208,7 @@ if ($a === 'setup') {
         $new = ['iss' => rtrim($f('iss'), '/'), 'client_id' => $f('client_id'), 'deployment' => $f('deployment'), 'jwks' => $f('jwks'), 'auth' => $f('auth'), 'token' => $f('token'), 'name' => $f('name', 80) ?: 'ByCS'];
         if (!empty($_POST['kind'])) { $P = platforms(); foreach ($P as &$x) if ($x['client_id'] === $_POST['cid']) $x['kind'] = $_POST['kind'] === 'kollegium' ? 'kollegium' : 'schueler'; unset($x); save_platforms($P); $msg = 'Gespeichert.'; }
         elseif (!empty($_POST['mode'])) { $P = platforms(); foreach ($P as &$x) if ($x['client_id'] === $_POST['cid']) $x['mode'] = $_POST['mode'] === 'test' ? 'test' : 'aktiv'; unset($x); save_platforms($P); $msg = 'Gespeichert.'; }
+        elseif (isset($_POST['auto'])) { $af = lti_dir() . '/auto-schuelerkurse.on'; if ($_POST['auto'] === '1') file_put_contents($af, (string)time()); else @unlink($af); $msg = $_POST['auto'] === '1' ? 'Neue Kurse werden jetzt automatisch als Schülerkurs zugelassen.' : 'Automatische Zulassung ausgeschaltet.'; }
         elseif (!empty($_POST['capture'])) { file_put_contents(lti_dir() . '/uebernahme.json', json_encode(['until' => time() + 600, 'by' => (int)$u['id']])); $msg = 'Übernahme ist 10 Minuten lang eingeschaltet: Jetzt im Kurs die Aktivität „probe (Test)“ öffnen.'; }
         elseif (!empty($_POST['del'])) { save_platforms(array_filter(platforms(), fn($x) => $x['client_id'] !== $_POST['del'])); $msg = 'Plattform entfernt.'; }
         elseif ($new['iss'] === '' || $new['client_id'] === '' || !preg_match('~^https://~', $new['jwks']) || !preg_match('~^https://~', $new['auth'])) $msg = 'Bitte Plattform-ID, Client-ID, Schlüssel-URL und Authentifizierungs-URL (https) angeben.';
@@ -224,6 +233,9 @@ if ($a === 'setup') {
         . $in('name', 'Bezeichnung', 'z. B. „ByCS Informatik 9“') . $in('iss', 'Plattform-ID', 'z. B. https://lernplattform.mebis.bycs.de') . $in('client_id', 'Client-ID') . $in('deployment', 'Deployment-ID')
         . $in('jwks', 'Public keyset URL', 'endet meist auf /mod/lti/certs.php') . $in('auth', 'Authentifizierungs-URL (Authentication request URL)', 'endet meist auf /mod/lti/auth.php') . $in('token', 'Access token URL', 'für den Probelauf nicht nötig')
         . '<button>Speichern</button></form></details></div>'
+        . '<div class="box"><h2>3 · Weitere Kurse automatisch zulassen</h2><p>Wird ein Kurs mit probe-Aktivität in ByCS wiederhergestellt oder kopiert (z. B. „ByCS-Kurs aus probe erzeugen“), vergibt ByCS eine <b>neue Client-ID</b>. Eingeschaltet lässt probe solche Kurse einer schon eingetragenen Plattform beim ersten Start automatisch zu – <b>immer als Schülerkurs</b>, nie als Kollegiumskurs. Die Signatur von ByCS wird weiter geprüft.</p>'
+        . '<p>Status: ' . (auto_on() ? '<b class="ok">eingeschaltet</b>' : '<b>ausgeschaltet</b>') . '</p>'
+        . '<form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="auto" value="' . (auto_on() ? '0' : '1') . '"><button>' . (auto_on() ? 'Ausschalten' : 'Einschalten') . '</button></form></div>'
         . ($list ? '<div class="box"><h2>Eingetragene Plattformen</h2><table>' . $list . '</table></div>' : '')
         . '<div class="box"><h2>3 · Betrieb</h2><p><b>aktiv:</b> Lehrkräfte landen auf der probe-Anmeldung, Schüler in Play. Beim ersten Mal scannen sie den QR-Code ihres Unterrichts; danach erkennt probe sie beim Scannen wieder (gleicher Platz, keine Zuordnung). <b>Probelauf:</b> zeigt nur an, was ByCS schickt, speichert nichts.</p><p><b>Kurs „probe Kollegium“</b> (nur Gruppe „Lehrkräfte“, in ByCS mit der Rolle Schüler): Jeder Start gilt als Lehrkraft – bekannte Konten landen auf der Anmeldung mit vorausgefülltem Kürzel, neue können sich ein Konto anlegen (sofort nutzbar; im Admin-Bereich als „über ByCS“ markiert).</p></div>');
 }
