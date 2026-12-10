@@ -50,6 +50,24 @@ jobs:
           # Testinstanz: JPad, QPad und FlowPad in der Test-Fassung (GitHub Pages) statt *.pandapy.de
           if [ "$Z" = "test" ]; then LTK=$(printf '%s' "probe-lasttest|$LTPW" | sha256sum | cut -c1-64); printf "<?php return ['apps' => ['jpad' => '%s'], 'apps_unterricht' => ['jpad' => '%s', 'qpad' => '%s', 'flowpad' => '%s', 'hyperpad' => '%s', 'weos' => '%s'], 'lasttest' => '%s'];\n" "$APPS" "$APPS" "$QPAD" "$FLOWPAD" "$HYPERPAD" "$WEOS" "$LTK" > out/config.deploy.php; php -l out/config.deploy.php; fi
           php -l out/api.php && php -l out/intern/db.php
+      # FlowPad-Kopie für Prüfungen (probe/flowpad/): Das MDM gibt in Prüfungen nur die Domain von probe frei. Prüfungs-Aufgaben laden FlowPad
+      # von hier, abgeschottet im Rahmen (Ursprung „null“) – deshalb CORS für Skripte und Schriften. Live: FlowPad-Zweig live, Testinstanz: main.
+      - name: FlowPad-Kopie für Prüfungen
+        env:
+          Z: ${{ steps.ziel.outputs.ziel }}
+        run: |
+          REF=main; [ "$Z" = "live" ] && REF=live
+          git clone -q --depth 1 -b "$REF" https://github.com/alphabrumm/flowpad.git fp-src
+          node fp-src/tools/build.mjs "$PWD/fp-dist" > /dev/null
+          rm -rf fp-dist/scorm fp-dist/sw.js fp-dist/vendor
+          find fp-dist/learn -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+          find fp-dist -name '*.php' -delete
+          test -f fp-dist/index.html && test -f fp-dist/js/probeapp.js && test -f fp-dist/probe-app.json
+          printf '%s\n' '# FlowPad-Kopie für probe-Prüfungen: läuft abgeschottet (Ursprung „null“) – Skripte, Schriften und JSON brauchen CORS' \
+            '<IfModule mod_headers.c>' '  Header set Access-Control-Allow-Origin "*"' '</IfModule>' > fp-dist/.htaccess
+          git -C fp-src rev-parse --short HEAD > fp-dist/VERSION.txt
+          rm -rf out/flowpad && mv fp-dist out/flowpad
+          echo "FlowPad-Kopie: Zweig $REF, Stand $(cat out/flowpad/VERSION.txt), $(du -sh out/flowpad | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: lftp installieren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
       - name: Per FTP(S) übertragen
@@ -73,3 +91,12 @@ jobs:
           bye
           EOT
           echo "Übertragung abgeschlossen." >> "$GITHUB_STEP_SUMMARY"
+      - name: FlowPad-Kopie prüfen (CORS)
+        continue-on-error: true
+        env:
+          U: ${{ steps.ziel.outputs.ziel == 'test' && (vars.TEST_URL || 'https://coach.pandapy.de/') || 'https://probe.pandapy.de/' }}
+        run: |
+          H=$(curl -sI "${U%/}/flowpad/js/probeapp.js" | tr -d '\r')
+          echo "$H" | head -1
+          if echo "$H" | grep -qi '^access-control-allow-origin: \*'; then echo "FlowPad-Kopie erreichbar, CORS ok" >> "$GITHUB_STEP_SUMMARY"
+          else echo "::warning::FlowPad-Kopie ohne Access-Control-Allow-Origin – FlowPad startet in Prüfungen nicht."; echo "⚠ FlowPad-Kopie ohne CORS-Kopfzeile" >> "$GITHUB_STEP_SUMMARY"; fi

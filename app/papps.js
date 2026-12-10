@@ -2,7 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { readManifest, urlAppHtml, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
+import { readManifest, urlAppHtml, withAppUrl, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -94,7 +94,7 @@ export async function loadApps(H, force = false) {
     }
   } catch (e) { }
   for (const a of out) a.rule = R.rules?.[a.id] || null;
-  CACHE = { admin: !!R.admin, grants: Array.isArray(R.grants) ? R.grants : null, apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
+  CACHE = { local: Array.isArray(L.apps_lokal) ? L.apps_lokal : [], admin: !!R.admin, grants: Array.isArray(R.grants) ? R.grants : null, apps: out, hidden: H.S.user?.prefs?.apps_aus || [], drafts: drafts.sort((a, b) => b.at - a.at), faecher: R.faecher || [], meine: R.meine || [], me: R.me, uid: H.S.user?.id };
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
@@ -125,7 +125,9 @@ export async function kiApps(H) {
 /** Apps für Prüfungen: nur mit Prüfungsmodus (keine Rückmeldung in der Prüfung, Bewertung per „check“ bei der Lehrkraft) */
 export async function examApps(H) {
   const C = await loadApps(H);
-  return C.apps.filter(a => a.html && a.m?.pruefungsmodus && allowed(C, a)).map(a => ({ id: a.id, name: a.name, icon: a.icon || '🧩', html: a.html, fach: a.own || a.beispiel ? (a.fach || '') : fachList(a), jg: a.jg || '',
+  // Apps mit Kopie in probe (flowpad/): Prüfungen laden diese – fremde Domains sperrt das MDM in Prüfungen (und das iPad meldet sonst „Fokus verlassen“)
+  const ex = a => a.builtin && C.local.includes(a.id) ? withAppUrl(a.html, new URL(a.id + '/', location.href).href) : a.html;
+  return C.apps.filter(a => a.html && a.m?.pruefungsmodus && allowed(C, a)).map(a => ({ id: a.id, name: a.name, icon: a.icon || '🧩', html: ex(a), fach: a.own || a.beispiel ? (a.fach || '') : fachList(a), jg: a.jg || '',
     vorlagen: a.m.vorlagen || '', pruefung: a.m.pruefung || '', loesungsansicht: !!a.m.loesungsansicht, loesung: a.m.loesung || '', events: (a.m.events || []).map(e => e.name), label: `Mit der App „${a.name}“`, hint: a.beschreibung || '', rules: appExamRules({ ...a.m, id: a.id }) }));
 }
 

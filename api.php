@@ -120,6 +120,10 @@ function uapps(): array {
     if (is_array($a)) foreach ($a as $k => $v) if (is_string($k) && isset(UAPPS[$k]) && is_string($v) && preg_match('~^(https://|http://(localhost|127\.0\.0\.1)(:\d+)?/)[^\s"<>]*$~', $v)) $o[$k] = $v;
     return $o;
 }
+/** Apps mit eigener Kopie in probe (z. B. flowpad/ – nur diese Domain gibt das MDM in Prüfungen frei); legt der Deploy an (webspace.yml).
+ *  Prüfungs-Aufgaben laden sie von dort, abgeschottet im Rahmen (PathFinder mountApp: gleicher Ursprung → sandbox). */
+const LOCAL_APPS = ['flowpad'];
+function local_apps(): array { return array_values(array_filter(LOCAL_APPS, fn($id) => is_file(__DIR__ . "/$id/index.html"))); }
 function ip(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
 /* Schulweite Einstellungen (nur Unkritisches im Klartext) */
 function setting(string $k): ?string { $st = db()->prepare('SELECT v FROM settings WHERE k = ?'); $st->execute([$k]); $v = $st->fetchColumn(); return $v === false ? null : (string)$v; }
@@ -1716,7 +1720,7 @@ case 'exam_grading': {
 }
 /* ---------- Modul Unterricht (Lehrkraft) ---------- */
 case 'lp_list': { $u = teacher(); $st = db()->prepare('SELECT id, title, form, meta, created, updated FROM lpaths WHERE owner_id = ? ORDER BY updated DESC'); $st->execute([$u['id']]);
-    out(['items' => array_map(fn($x) => ['meta' => json_decode((string)$x['meta'], true) ?: null] + $x, $st->fetchAll()), 'apps' => uapps()]); }
+    out(['items' => array_map(fn($x) => ['meta' => json_decode((string)$x['meta'], true) ?: null] + $x, $st->fetchAll()), 'apps' => uapps(), 'apps_lokal' => local_apps()]); }
 case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT * FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('Lernpfad nicht gefunden', 404)]); }
 case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im Klartext für die Liste
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
