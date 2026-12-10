@@ -969,7 +969,7 @@ async function adminLinks() {
 async function viewAdmin() {
   let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
-  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['by', 'ByCS-Anbindung'], ['si', 'Sicherheit']];
+  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['st', 'Schülerverzeichnis'], ['by', 'ByCS-Anbindung'], ['si', 'Sicherheit']];
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
     <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
@@ -994,6 +994,7 @@ async function viewAdmin() {
   if (adminTab === 'by') h += `<h2>ByCS-Anbindung</h2><p>probe lässt sich als LTI-Tool in ByCS-Kurse einbinden: Schüler starten darüber Play, Lehrkräfte legen ihr Konto an oder setzen ihr Passwort zurück.</p>
     <p>Auf der Einrichtungsseite findest du die Adressen für <b>Mehr → LTI-Tools → Tool hinzufügen</b> in ByCS, den Knopf <b>„Plattform beim nächsten Start übernehmen“</b> (danach innerhalb von 10 Minuten die probe-Aktivität im Kurs öffnen) und je Plattform die Einstellungen <b>Schülerkurs/Kollegiumskurs</b> und <b>aktiv/Probelauf</b>.</p>
     <div class="btns"><a class="btn pri" href="lti.php?a=setup" target="_blank" rel="noopener">ByCS-Anbindung einrichten</a></div>`;
+  if (adminTab === 'st') h += `<h2>Schülerverzeichnis</h2><div id="stbox">lädt …</div>`;
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
@@ -1052,6 +1053,7 @@ async function viewAdmin() {
     }
     if (t.dataset.faakt) { const f = D.faecher.find(x => x.id === +t.dataset.faakt); await api('fach_save', { id: f.id, name: f.name, aktiv: t.checked ? 1 : 0 }); f.aktiv = t.checked ? 1 : 0; S.catalog = null; } };
   if (adminTab === 'si') securityCheck();
+  if (adminTab === 'st') import('./stamm.js').then(m => { if (!document.getElementById('stcss')) { const st = document.createElement('style'); st.id = 'stcss'; st.textContent = m.stammCss; document.head.append(st); } return m.adminStamm(helpers(), $('#stbox')); }).catch(er => { const b = $('#stbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
   if (adminTab === 'ap') adminApps(D);
   if (adminTab === 'bk') backups();
   if (adminTab === 'sk') import('./schulschluessel.js').then(m => m.schoolKeyTab($('#skbox'), { ...helpers(), showPdf }));
