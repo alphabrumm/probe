@@ -96,6 +96,11 @@ export function openKorrektur(ctx, pid, tid) {
   const pt = e => { const r = svg.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * ann.w), Math.round((e.clientY - r.top) / r.height * ann.h)]; };
   const hitStamp = (x0, y0) => { const u = unit(ann); let best = null, d0 = u * 0.9; for (const s of ann.st) { const d = Math.hypot(s.x - x0, s.y - y0); if (d < d0) { d0 = d; best = s; } } return best; };
 
+  // iPad/Apple Pencil: Safari deutet schnelle Striche sonst als Doppeltippen, Wortauswahl oder Lupe – dann bricht es den Strich ab
+  // (pointercancel, „nur jeder zweite Strich“) und markiert Text. Die Touch-Ereignisse des Stifts (und des Fingers, solange nicht vergrößert) selbst abfangen.
+  const noGesture = e => { const t = e.touches?.[0] || e.changedTouches?.[0]; if (ZOOM <= 1 || t?.touchType === 'stylus') e.preventDefault(); };
+  for (const ev of ['touchstart', 'touchmove', 'touchend']) svg.addEventListener(ev, noGesture, { passive: false });
+  svg.addEventListener('dblclick', e => e.preventDefault());
   // Zeichnen, Stempeln, Verschieben, Radieren – Stift, Maus oder Finger
   svg.addEventListener('pointerdown', e => {
     if (!ann.w || (ZOOM > 1 && e.pointerType === 'touch')) return; e.preventDefault(); svg.setPointerCapture(e.pointerId);
@@ -224,6 +229,8 @@ body.hkd-open{overflow:hidden}
 .hkd-st button[aria-pressed=true]{outline:3px solid var(--hkc);outline-offset:-2px;background:color-mix(in srgb,var(--hkc) 12%,#fff)}
 .hkd [data-k=erase][aria-pressed=true]{background:#fde6e6;border-color:#d55}
 .hkd-stage{position:relative;flex:1;min-height:280px}
+.hkd-pic,.hkd-pic img,#hkv,.hkd-col{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* Stift markiert sonst Text bzw. öffnet die Lupe */
+.hkd-pic textarea{-webkit-user-select:text;user-select:text}
 .hkd-main{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
 .hkd-row{display:flex;align-items:flex-start;margin:auto;padding:8px 0}
 .hkd-pic{position:relative;line-height:0;flex:none}
