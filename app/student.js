@@ -202,6 +202,7 @@ function tick() {
   t.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '0:00';
   t.classList.toggle('warn', left <= 300);
   t.title = auto ? 'Bei 0:00 wird automatisch abgegeben.' : 'Bei 0:00 arbeitest du weiter, bis deine Lehrkraft die Prüfung beendet.';
+  for (const c of document.querySelectorAll('[data-pf-clock]')) { c.hidden = false; c.textContent = t.textContent; c.title = t.title; c.classList.toggle('warn', left <= 300); } // Restzeit auch in App-Fenstern (FlowPad, JPad …)
   if (left > 0 || st.autoDone || checking) return;
   if (!auto) { if (!st.zeroNoted) { st.zeroNoted = true; keep(); if (dirty) send(false); note('⏰ Die Zeit ist um. Arbeite weiter, bis deine Lehrkraft die Prüfung beendet.', 8000); } return; }
   // vor der automatischen Abgabe kurz nachfragen: Vielleicht wurde gerade verlängert oder die automatische Abgabe ausgeschaltet
