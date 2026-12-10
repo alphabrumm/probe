@@ -12,6 +12,15 @@ header('Referrer-Policy: same-origin');
 
 function out(array $data, int $code = 200): never { http_response_code($code); echo json_encode(['ok' => $code < 400] + $data, JSON_UNESCAPED_UNICODE); exit; }
 function fail(string $msg, int $code = 400): never { out(['error' => $msg], $code); }
+// Unerwartete Fehler als JSON statt leerer 500-Seite. SQLite „database is locked“ (Datenbank kurz blockiert, z. B. weil der Speicher des Hosters hängt):
+// 503 mit busy – die Oberflächen versuchen es dann selbst noch einmal bzw. behandeln es wie einen kurzen Verbindungsausfall. Ins Fehlerprotokoll des Hosters.
+set_exception_handler(function (Throwable $e): void {
+    $busy = $e instanceof PDOException && (bool)preg_match('~database is locked|database table is locked|SQLITE_BUSY~i', $e->getMessage());
+    error_log('probe ' . ($busy ? '(busy)' : '') . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
+    if (!headers_sent()) { http_response_code($busy ? 503 : 500); header('Content-Type: application/json; charset=utf-8'); if ($busy) header('Retry-After: 1'); }
+    echo json_encode($busy ? ['ok' => false, 'busy' => true, 'error' => 'Der Server ist gerade kurz ausgelastet – bitte gleich noch einmal versuchen.']
+        : ['ok' => false, 'error' => 'Fehler auf dem Server – bitte gleich noch einmal versuchen. Wenn es bleibt, dem Admin Bescheid geben.'], JSON_UNESCAPED_UNICODE);
+});
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name(($_SERVER['HTTP_X_PROBE_TAB'] ?? '') === 'demo' ? 'probe_demo' : 'probe_sid'); // Demo-Fenster: eigene Sitzung, damit das echte Konto im anderen Tab angemeldet bleibt
@@ -2475,7 +2484,7 @@ case 'ut_join': { // Tafel-QR-Code mit PIN einlösen → Geräteschlüssel; der 
 }
 case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn noch nicht vorhanden), öffentlicher Schlüssel der Lehrkraft
     $pdo = db(); $k = ucoupling($in); if ($k['kind'] === 'sol') sol_autoend();
-    $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
+    if (time() - (int)($k['last_seen'] ?? 0) >= 60) $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]); // höchstens 1× je Minute (Dashboard: aktiv bis 120 s)
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
     $hb = (array)($in['have_b'] ?? []); // Fassung des Fahrplans auf dem Gerät
@@ -2561,7 +2570,7 @@ case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); subm
     if ($k['kind'] === 'sol') { $q = $pdo->prepare('SELECT id FROM sol_tasks WHERE unit_id = ?'); $q->execute([$uid]); // SOL-Auftrag: Abgabe = erledigt, erstes Speichern = in Arbeit
         if ($tid = (int)$q->fetchColumn()) { if ($sub) $pdo->prepare("INSERT INTO sol_status (task_id, sid, state, at) VALUES (?,?,'erledigt',?) ON CONFLICT(task_id, sid) DO UPDATE SET state = 'erledigt', at = excluded.at WHERE sol_status.state <> 'erledigt'")->execute([$tid, $k['sid'], $sub]);
             else $pdo->prepare("INSERT OR IGNORE INTO sol_status (task_id, sid, state, at) VALUES (?,?,'arbeit',?)")->execute([$tid, $k['sid'], time()]); } }
-    $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]);
+    if (time() - (int)($k['last_seen'] ?? 0) >= 60) $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]); // höchstens 1× je Minute (Dashboard: aktiv bis 120 s)
     out(['saved' => time(), 'submitted' => $sub]);
 }
 case 'exam_archive_put': { // Lehrkraft hat archiviert: Archiv-Kopie (für sie und den Schulschlüssel verschlüsselt) für das Jahresarchiv des Admins

@@ -40,7 +40,9 @@ function db(): PDO {
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
-    $pdo->exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+    // synchronous = NORMAL: im WAL-Modus wartet nicht jedes Speichern auf die Festplatte (erst beim Checkpoint). Sicher bei Abstürzen von PHP/probe;
+    // nur bei einem Stromausfall des Servers könnten die letzten Sekunden fehlen. Der Speicher des Hosters hängt sonst ab und zu mehrere Sekunden.
+    $pdo->exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     migrate($pdo);
     return $pdo;
 }

@@ -28,12 +28,18 @@ const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', {
 const fmtPts = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
 
 /* ---------- Server ---------- */
+// Datenbank kurz blockiert (503 „busy“): diese Aktionen ändern nichts bzw. lassen sich gefahrlos wiederholen – still bis zu 2× neu versuchen
+const BUSY_RETRY = new Set(['login', 'status', 'unlock_check', 'exam_live', 'ut_status', 'exam_get', 'lp_list', 'exam_student']);
 async function api(a, data = {}, again = false) {
   let r, j;
-  try {
-    r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a, ...data }) });
-    j = await r.json();
-  } catch (e) { throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Läuft PHP?` : 'Keine Verbindung zum Server.'); }
+  for (let n = 0; ; n++) {
+    try {
+      r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a, ...data }) });
+      j = await r.json();
+    } catch (e) { throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Bitte gleich noch einmal versuchen.` : 'Keine Verbindung zum Server.'); }
+    if (!(r.status === 503 && j?.busy && BUSY_RETRY.has(a) && n < 2)) break;
+    await new Promise(ok => setTimeout(ok, 700 + n * 900));
+  }
   if (r.status === 401 && !['login', 'unlock_check', 'change_password'].includes(a)) { S.user = null; S.priv = null; boot(); throw new Error(j.error || 'Bitte anmelden'); }
   if (r.status === 403 && !again && S.user && /Sitzung abgelaufen/.test(j.error || '')) { // in einem anderen Tab neu angemeldet: Schutzschlüssel still abgleichen
     try { const st = await (await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'status' }) })).json();

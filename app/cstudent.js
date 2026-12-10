@@ -22,8 +22,12 @@ const card = html => { main.innerHTML = `<div class="card">${html}</div>`; };
 
 async function api(a, data = {}) {
   let r, j;
-  try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, code, ...data }), cache: 'no-store' }); j = await r.json(); }
-  catch (e) { throw new Error('Keine Verbindung zum Server. Prüfe das WLAN und versuche es noch einmal.'); }
+  for (let n = 0; ; n++) { // Server kurz ausgelastet (503 „busy“): still bis zu 2× neu versuchen – c_submit ersetzt einen früheren Bogen, doppelt schadet nicht
+    try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, code, ...data }), cache: 'no-store' }); j = await r.json(); }
+    catch (e) { throw new Error(r ? 'Der Server antwortet gerade nicht richtig. Bitte gleich noch einmal versuchen.' : 'Keine Verbindung zum Server. Prüfe das WLAN und versuche es noch einmal.'); }
+    if (!(r.status === 503 && j?.busy && n < 2)) break;
+    await new Promise(ok => setTimeout(ok, 700 + n * 900));
+  }
   if (!j.ok) throw new Error(j.error || 'Fehler');
   return j;
 }

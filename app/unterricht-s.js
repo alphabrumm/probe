@@ -22,6 +22,7 @@ async function api(a, data = {}) {
   try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...data }), cache: 'no-store' }); }
   catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
   try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
+  if (!j.ok && r.status === 503 && j.busy) { const er = new Error(j.error || 'Server kurz ausgelastet'); er.offline = true; er.status = 503; throw er; } // wie ein kurzer Verbindungsausfall
   if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; throw er; }
   return j;
 }
