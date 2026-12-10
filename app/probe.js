@@ -704,6 +704,21 @@ async function examKey(e) {
   if (!enc) { const r = await api('exam_skey', { id: e.id, skey_enc: await K.seal(S.keys.pub_key, { k: K.newExamKey() }) }); enc = r.exam.skey_enc; e.skey_enc = enc; }
   const { k } = await K.open(S.priv, enc); EKEYS.set(e.id, k); return k;
 }
+/** Warnung: Die Prüfung lädt bzw. verlinkt fremde Domains (im Prüfungsmodus gibt das MDM nur probe frei) – fremdadressen.js */
+async function fremdLocal(list) { if (!list.some(f => f.kind === 'App')) return []; try { return (await api('lp_list')).apps_lokal || []; } catch (er) { return []; } }
+async function fremdDialog(list) {
+  const F = await import('./fremdadressen.js'), html = F.foreignHtml(list, esc, await fremdLocal(list)).replace(/^<section class="card fremd-card" role="alert"><h2>[\s\S]*?<\/h2>/, '<div class="fremd-card fremd-in">').replace(/<\/section>$/, '</div>');
+  const d = dialog('Fremde Adressen in dieser Prüfung', html + '<div class="btns"><button class="btn pri" data-ok>Verstanden</button></div>', { wide: true });
+  d.el.querySelector('[data-ok]').onclick = () => d.close();
+}
+async function fremdCard(e) {
+  try {
+    const r = await api('exam_student', { id: e.id }), doc = await K.openExamDoc(await examKey(e), r.student_enc);
+    const F = await import('./fremdadressen.js'), list = F.foreignRefs(doc); if (!list.length) return;
+    const html = F.foreignHtml(list, esc, await fremdLocal(list)), col = main.querySelector('.grid2 .cards'); if (!col || col.querySelector('.fremd-card')) return;
+    col.insertAdjacentHTML('afterbegin', html);
+  } catch (er) { }
+}
 async function loadExam(id) {
   const { exam } = await api('exam_get', { id });
   exam.draft = exam.draft_enc ? await K.open(S.priv, exam.draft_enc) : null;
@@ -755,6 +770,7 @@ async function viewExam(id) {
       ${e.draft ? `<section class="card"><h2>Duplizieren</h2><p class="help">Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin.</p><button class="btn" id="dup">${ic('copy')} Prüfung duplizieren</button></section>` : ''}
       <section class="card"><h2>Löschen</h2><p class="help">Löscht die Prüfung mit Inhalt und Klassenliste endgültig.</p><button class="btn danger" id="del">Prüfung löschen</button></section>
     </div></div>`;
+  if (e.fertig) fremdCard(e); // fremde Domains (MDM) – Warnkarte oben
   $('#edit').onclick = () => openEditor(e, e.draft);
   // Kopplung Prüfung ↔ Nachholprüfung(en): gegenseitig verlinken
   api('exam_list', { schuljahr: e.schuljahr }).then(r => { const L = r.exams || [], el = $('#nachInfo'); if (!el) return;
@@ -858,6 +874,7 @@ async function saveRoster(e, L) {
 /* ---------- Inhalt: PathFinder eingebettet ---------- */
 const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
 const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
+let lastFremd = [];
 async function saveDraft(e, d, fertig = false, EA = []) {
   if (fertig) (await import('./operatoren.js')).pfadiOperatoren(d, e); // Jgst. 5–10: „Pfadi sagt“ mit den Operatoren der Aufgaben oben in der Prüfung
   const data = { id: e.id, draft_enc: await K.seal(S.keys.pub_key, d), titel: (d.title || '').replace(/<[^>]*>/g, '').trim(), ...countTasks(d) };
@@ -867,6 +884,7 @@ async function saveDraft(e, d, fertig = false, EA = []) {
     // probe-Apps der App-Aufgaben: in die Schülerfassung (läuft offline) und in den Schlüssel (Bewertung mit genau dieser Fassung)
     const used = [...new Set(key.tasks.filter(t => t.type === 'papp').map(t => t.app))];
     if (used.length) { student.papps = {}; key.papps = {}; for (const id of used) { const a = EA.find(x => x.id === id || (x.name || '').toLowerCase() === String(id || '').trim().toLowerCase()); if (!a) throw new Error(`Die App zu einer App-Aufgabe ist nicht verfügbar (${id || 'keine gewählt'}) – im Editor eine App wählen.`); student.papps[id] = key.papps[id] = { name: a.name, icon: a.icon, html: a.html }; } }
+    try { lastFremd = (await import('./fremdadressen.js')).foreignRefs(student); } catch (er) { lastFremd = []; } // fremde Domains: Warnung nach „Fertig“
     Object.assign(data, { fertig: 1, key_enc: await K.seal(S.keys.pub_key, key), student_enc: await K.sealExamDoc(await examKey(e), student) });
   }
   return api('exam_draft', data);
@@ -901,7 +919,7 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
         saved: d => { pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); },
         done: async d => {
           clearTimeout(timer); pending = null;
-          try { await saving; await withBusy('Prüfung wird fertiggestellt …', () => saveDraft(e, d, true, EA)); toast('✓ Prüfung gespeichert und bereit'); close(); }
+          try { lastFremd = []; await saving; await withBusy('Prüfung wird fertiggestellt …', () => saveDraft(e, d, true, EA)); toast('✓ Prüfung gespeichert und bereit'); close(); if (lastFremd.length) fremdDialog(lastFremd); }
           catch (er) { toast('⚠ ' + esc(er.message), 5000); }
         },
         doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Prüfung speichern und zurück zur Übersicht',
