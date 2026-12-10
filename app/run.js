@@ -304,26 +304,40 @@ export async function absentOf(e, helpers) {
  * neu geprüft wird nur, was sich geändert hat (sig = Prüfsumme des Stands und der Prüfung). */
 const sigOf = s => { let h = 5381; const t = JSON.stringify(s ?? null); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 async function appChecks() {
-  const { key, g } = S2, T = key.tasks.filter(t => t.type === 'papp' && t.pruefung); if (!T.length) return;
-  const todo = []; g.appcheck = g.appcheck || {};
-  for (const p of S2.people) for (const t of T) { const a = p.ans?.[t.id]; if (a?.state == null) continue; const sig = sigOf([a.state, t.vorlage, t.pruefung]); if (g.appcheck[p.id]?.[t.id]?.sig !== sig) todo.push({ p, t, a, sig }); }
+  // App-Aufgaben bei der Lehrkraft auswerten: Prüfung der App (bei „Prüfung:“) und – für die KI-Korrektur – den Stand als Text (Protokoll v5 „text“).
+  // Beides liegt verschlüsselt in der Bewertung (g.appcheck, g.apptext); neu nur, wenn sich Stand, Vorlage oder Prüfung geändert haben.
+  const { key, g } = S2, T = key.tasks.filter(t => t.type === 'papp'); if (!T.length) return;
+  const todo = []; g.appcheck = g.appcheck || {}; g.apptext = g.apptext || {};
+  const PM = await import('../vendor/pathfinder/core/pfpapp.js'), canText = {}; // Text nur von Apps, die ihn kennen (bzw. ältere Steckbriefe von Apps mit eigener Adresse)
+  for (const t of T) { const h = key.papps?.[t.app]?.html; let m = null; try { m = h && PM.readManifest(h).m; } catch (er) { } canText[t.app] = !!h && (m?.korrekturtext === true || (m?.korrekturtext !== false && !!PM.appUrlOf(h))); }
+  for (const p of S2.people) for (const t of T) {
+    const a = p.ans?.[t.id]; if (a?.state == null) continue;
+    const sig = sigOf([a.state, t.vorlage, t.pruefung]), tsig = sigOf([a.state, t.vorlage]);
+    const needC = !!t.pruefung && g.appcheck[p.id]?.[t.id]?.sig !== sig, needT = canText[t.app] && g.apptext[p.id]?.[t.id]?.sig !== tsig;
+    if (needC || needT) todo.push({ p, t, a, sig, tsig, needC, needT });
+  }
   if (!todo.length) return;
-  const PM = await import('../vendor/pathfinder/core/pfpapp.js'), box = document.createElement('div');
+  const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:-4000px;top:0;width:1024px;height:768px;opacity:0;pointer-events:none'; document.body.appendChild(box);
-  X.toast(`🧩 App-Aufgaben werden bewertet (${todo.length}) …`, 4000);
-  const apps = {}, ready = (A, ms) => new Promise(ok => { const t0 = Date.now(), iv = setInterval(() => { if (A.ready || Date.now() - t0 > ms) { clearInterval(iv); ok(A.ready); } }, 100); });
-  let n = 0;
+  const nc = todo.filter(x => x.needC).length; if (nc) X.toast(`🧩 App-Aufgaben werden bewertet (${nc}) …`, 4000);
+  const apps = {}, noText = {}, ready = (A, ms) => new Promise(ok => { const t0 = Date.now(), iv = setInterval(() => { if (A.ready || Date.now() - t0 > ms) { clearInterval(iv); ok(A.ready); } }, 100); });
+  let n = 0, nt = 0;
   try {
     for (const x of todo) {
+      if (!x.needC && noText[x.t.app]) continue; // App kann keinen Text liefern (älter) – nicht für jedes Kind neu warten
       const html = key.papps?.[x.t.app]?.html; if (!html) continue;
       let A = apps[x.t.app]; if (!A) { A = apps[x.t.app] = PM.mountApp(box, { html, readonly: true, exam: true }); await ready(A, 8000); }
       A.load(x.a.state, true); await new Promise(r => setTimeout(r, 350));
-      const c = await A.check({ id: x.t.id, vorlage: x.t.vorlage, pruefung: x.t.pruefung });
-      if (!c) continue;
-      (g.appcheck[x.p.id] = g.appcheck[x.p.id] || {})[x.t.id] = { ok: c.ok, score: c.score, note: c.note, sig: x.sig }; n++;
+      const task = { id: x.t.id, vorlage: x.t.vorlage, pruefung: x.t.pruefung };
+      if (x.needC) { const c = await A.check(task); if (c) { (g.appcheck[x.p.id] = g.appcheck[x.p.id] || {})[x.t.id] = { ok: c.ok, score: c.score, note: c.note, sig: x.sig }; n++; } }
+      if (x.needT && !noText[x.t.app] && A.text) {
+        const txt = await A.text(task); if (txt == null) { noText[x.t.app] = true; continue; }
+        (g.apptext[x.p.id] = g.apptext[x.p.id] || {})[x.t.id] = { text: txt, sig: x.tsig }; nt++;
+      }
     }
   } finally { Object.values(apps).forEach(A => A.destroy()); box.remove(); }
-  if (n) { saveGrading(); drawEval(); X.toast(`✓ ${n} App-Aufgabe${n === 1 ? '' : 'n'} bewertet`); }
+  if (n || nt) saveGrading();
+  if (n) { drawEval(); X.toast(`✓ ${n} App-Aufgabe${n === 1 ? '' : 'n'} bewertet`); }
 }
 /* ---------- Namen: Klassenliste zuordnen, doppelte Anmeldungen zusammenführen ----------
  * Alles steht in der (verschlüsselten) Bewertung g und lässt sich jederzeit ändern – an den Abgaben selbst ändert sich nichts.
@@ -781,7 +795,9 @@ function kiAction(ev, reopen) {
  * Wortbank), 'opt' wählbar (Satzpuzzle, Reihenfolge – es kann weitere richtige Reihenfolgen geben), 'fix' eindeutig automatisch
  * bewertet (Quiz, Zuordnen, Sortieren, Markieren, Lückentext mit Wortbank – nur ausgewählt bzw. gezogen, die KI bringt nichts).
  */
-const kiKind = t => t.type === 'essay' || t.type === 'app' || t.type === 'task' || (t.type === 'gap' && !t.bank) ? 'rec' : t.type === 'order' ? 'opt' : 'fix';
+// probe-App-Aufgaben (FlowPad …): empfohlen, wenn die Lehrkraft ohnehin selbst bewertet (Erwartungshorizont oder keine Prüfung der App), sonst wählbar
+const kiKind = t => t.type === 'essay' || t.type === 'app' || t.type === 'task' || (t.type === 'gap' && !t.bank) ? 'rec'
+  : t.type === 'papp' ? ((t.rubric || []).length || !t.pruefung ? 'rec' : 'opt') : t.type === 'order' ? 'opt' : 'fix';
 const kiFree = t => kiKind(t) === 'rec';
 /**
  * KI-Korrektur als Assistent in drei Schritten: 1 Aufgaben wählen und Export erstellen, 2 an die KI geben (Datei oder Text),
@@ -792,10 +808,10 @@ function kiWizard(start = 1) {
   const tasks = key.tasks.map((t, i) => ({ t, i })).filter(x => !g.drop.includes(x.t.id) && !x.t.hand); // Handschrift bewertest du immer selbst
   const pre = new Set((Array.isArray(g.kiSel) && g.kiSel.some(id => tasks.some(x => x.t.id === id)) ? g.kiSel : tasks.filter(x => kiFree(x.t)).map(x => x.t.id))
     .filter(id => kiKind(key.tasks.find(t => t.id === id) || {}) !== 'fix'));
-  const typ = t => ({ quiz: 'Quiz', gap: 'Lückentext', match: 'Zuordnen', mark: 'Markieren', sort: 'Sortieren', order: t.words ? 'Satzpuzzle' : 'Reihenfolge', essay: 'Freitext', app: S2.M.appName(t.app) })[t.type] || (t.short ? 'kurze Antwort' : 'Freitext');
+  const typ = t => ({ quiz: 'Quiz', gap: 'Lückentext', match: 'Zuordnen', mark: 'Markieren', sort: 'Sortieren', order: t.words ? 'Satzpuzzle' : 'Reihenfolge', essay: 'Freitext', app: S2.M.appName(t.app), papp: `App ${S2.key.papps?.[t.app]?.name || t.app}` })[t.type] || (t.short ? 'kurze Antwort' : 'Freitext');
   const row = ({ t, i }) => {
     const its = RS.map(x => x.R.items[i]), open = its.filter(x => x.pts == null).length, notFull = its.filter(x => x.pts != null && x.pts < t.pts).length;
-    const fix = kiKind(t) === 'fix', why = fix ? ' · eindeutig automatisch bewertet' : kiKind(t) === 'opt' ? ' · falls es weitere richtige Reihenfolgen gibt' : '';
+    const fix = kiKind(t) === 'fix', why = fix ? ' · eindeutig automatisch bewertet' : kiKind(t) === 'opt' ? (t.type === 'papp' ? ' · die App prüft schon automatisch' : ' · falls es weitere richtige Reihenfolgen gibt') : '';
     return `<label class="ck ki-pick${fix ? ' off' : ''}"${fix ? ' title="Hier wird nur ausgewählt oder gezogen – probe bewertet eindeutig, die KI bringt nichts dazu."' : ''}><input type="checkbox" data-kisel="${esc(t.id)}"${pre.has(t.id) ? ' checked' : ''}${fix ? ' disabled' : ''}><span><b>${i + 1}. ${esc(t.title)}</b> <span class="help">${esc(typ(t))}${t.type === 'gap' ? (t.bank ? ' mit Wortbank' : ' zum Eintippen') : ''} · ${fmtPts(t.pts)} P.${open ? ` · ${open} noch nicht bewertet` : ''}${notFull ? ` · ${notFull}× nicht volle Punkte` : ''}${why}</span></span></label>`;
   };
   let step = start, txt = '', pasted = '';
@@ -835,6 +851,8 @@ function kiWizard(start = 1) {
     if (ev.target.closest('[data-kigo]')) {
       const ids = sel(); if (!ids.length) return;
       g.kiSel = ids; saveGrading();
+      const miss = key.tasks.filter(t => t.type === 'papp' && ids.includes(t.id)).reduce((m, t) => m + S2.people.filter(p => p.ans?.[t.id]?.state != null && !g.apptext?.[p.id]?.[t.id]?.text).length, 0);
+      if (miss) X.toast(`Bei ${miss} App-Abgabe${miss === 1 ? '' : 'n'} fehlt noch der Text der App – die KI sieht dort nur eine Zusammenfassung. Auswertung kurz geöffnet lassen und den Export neu erstellen.`, 8000);
       try { txt = await X.withBusy('Export wird erstellt …', async () => buildExport(S2, RS, ids)); } catch (er) { X.toast('⚠ ' + esc(er.message), 5000); return; }
       step = 2; draw(); return;
     }
