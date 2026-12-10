@@ -2302,7 +2302,8 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
     if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
         set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40)));
         if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
-    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? ''] + pp_rules());
+    if (isset($in['bycs_play'])) { $b = trim(str($in, 'bycs_play', 300)); if ($b !== '' && !preg_match('~^https://[A-Za-z0-9.-]+/[^\s"<>]*$~', $b)) fail('Bitte die Adresse der probe-Aktivität mit https:// eintragen.'); set_setting('bycs_play', $b === '' ? null : $b); }
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? ''] + pp_rules());
 }
 case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/remove (mehrere Lehrkräfte, nur die genannten Apps) oder set (eine Lehrkraft, genau diese Apps)
     admin(); $pdo = db(); $mode = in_array($in['mode'] ?? '', ['add', 'remove', 'set'], true) ? $in['mode'] : fail('Ungültige Aktion');
@@ -2659,7 +2660,9 @@ case 'comment_read': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     db()->prepare('UPDATE report_comments SET gelesen = 1 WHERE id = ? AND exam_id = ?')->execute([(int)($in['cid'] ?? 0), $e['id']]); out([]);
 }
-case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
+case 'st_pub': out(['bycs' => setting('bycs_play') ?? '']); // Adresse der probe-Aktivität in ByCS (für „Weiter mit ByCS“)
+case 'st_link': require_once __DIR__ . '/intern/stamm.php'; stamm_link($in); // Kärtchen + ByCS: ohne Konto (Schüler)
+case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': case 'st_cards': case 'st_unlink': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
 case 'lt_setup': case 'lt_login': case 'lt_clean': require_once __DIR__ . '/intern/lasttest.php'; lasttest($a, $in); // Lasttest, nur Testinstanz (Schlüssel in config.deploy.php)
 default: fail('Unbekannte Aktion', 404);
 }

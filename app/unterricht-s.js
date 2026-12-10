@@ -452,7 +452,8 @@ async function drawHome(msg = '') {
 const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
-const INSTALL_ON = () => !standalone && !DEMO && !TEST;
+let STFLOW = false; // Kärtchen-Ablauf läuft (Coaching-Tag, auch geteilte iPads 5–7): kein Hinweis „auf den Home-Bildschirm“
+const INSTALL_ON = () => !standalone && !DEMO && !TEST && !STFLOW;
 const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
   <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege Play auf deinen Home-Bildschirm.</b></div>
   <ol class="u-inst-s">
@@ -469,7 +470,7 @@ function drawClass(k, msg = '') {
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
-      ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
+      ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-card">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
     ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">Liegen nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
@@ -477,7 +478,7 @@ function drawClass(k, msg = '') {
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
     ${LEGEND}`;
 }
-const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
+const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-card"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
 /** neueste Anfrage zu einem Projekt und was sie bedeutet */
 function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id && s.status !== 'ersetzt').sort((a, b) => b.id - a.id)[0] || null; }
 function projRow(k, I, p) {
@@ -487,7 +488,7 @@ function projRow(k, I, p) {
     : s.status === 'offen' ? `⏳ ${p.kind === 'copy' ? 'an die Lehrkraft geschickt' : 'mit der Lehrkraft geteilt'}${changed ? ' · seitdem geändert' : ''}`
     : s.status === 'uebernommen' ? '✓ Lehrkraft hat eine frühere Fassung übernommen'
     : s.status === 'abgelehnt' ? '✗ Lehrkraft hat abgelehnt' : `👁 Lehrkraft hat es angesehen${changed ? ' · seitdem geändert' : ''}`;
-  return `<div class="u-pr"><button class="u-un" data-p="${esc(p.id)}"${lock ? ' disabled' : ''}><span class="u-st">${what}</span><b>${esc(p.title)}</b><span class="help">${esc(st)}</span></button>
+  return `<div class="u-pr"><button class="u-un" data-p="${esc(p.id)}"${lock ? ' disabled' : ''}><span class="u-card">${what}</span><b>${esc(p.title)}</b><span class="help">${esc(st)}</span></button>
     <span class="u-pb"><button class="alt" data-psend="${esc(p.id)}" title="${p.kind === 'copy' ? 'An Lehrkraft schicken (bitte übernehmen)' : 'Mit Lehrkraft teilen'}"${lock || (s && !changed && s.status === 'offen') ? ' disabled' : ''}>📤</button><button class="alt" data-pdel="${esc(p.id)}" title="Löschen">🗑</button></span>
     ${cm.length ? `<div class="u-cm">${cm.map(c => `<div>💬 ${esc(c.t)}</div>`).join('')}</div>` : ''}</div>`;
 }
@@ -1066,6 +1067,31 @@ async function mappeDialog(c, uid, auto) {
 }
 function mappeAuto(c, uid) { const I = INFO.get(c), u = [...(I?.units || []), ...(I?.ended || [])].find(x => x.id === uid); if (!u || u.form === 'jpad' || u.form === 'html' || u.form === 'app') return; mappeDialog(c, uid, true); }
 
+/* ---------- Persönliches Kärtchen aus dem Schülerverzeichnis: Kärtchen scannen → „Weiter mit ByCS“ → verknüpft ----------
+   Das Kärtchen trägt play.html#st=<Schüler-ID>.<Geheimnis>. Play merkt es sich kurz (2 Stunden) und schickt es zusammen mit der
+   ByCS-Sitzung an probe; probe speichert nur „ByCS-Konto (HMAC) = Schüler-ID“. Auf dem Gerät bleibt danach nichts zurück. */
+async function stCardFromHash() {
+  const m = location.hash.match(/^#st=([0-9a-f]{16})\.([A-Za-z0-9_-]{16,40})$/); history.replaceState(null, '', location.pathname + TESTQ);
+  if (m && !DEMO) await putS({ id: 'stcard', sid: m[1], sec: m[2], at: Date.now() }).catch(() => { });
+}
+async function stCardFlow() {
+  if (DEMO) return ''; const c = await getS('stcard').catch(() => null); if (!c) return '';
+  if (Date.now() - c.at > 2 * 3600e3) { await delS('stcard').catch(() => { }); return ''; }
+  const tok = await ltiTok();
+  if (!tok) { // noch keine ByCS-Sitzung: zuerst über ByCS starten
+    let url = ''; try { url = (await api('st_pub')).bycs || ''; } catch (e) { }
+    return `<section class="u-card"><div class="u-card-h">Fast geschafft!</div><p>Dein Kärtchen ist erkannt. Melde dich jetzt einmal über ByCS an – dann weiß probe, dass das wirklich du bist.</p>
+      ${/^https:\/\//.test(url) ? `<a class="u-card-b" href="${esc(url)}">Weiter mit ByCS</a>` : '<p><b>Öffne jetzt den Kurs „probe plattform“ in ByCS und tippe dort auf Play.</b></p>'}</section>`;
+  }
+  try {
+    const r = await api('st_link', { sid: c.sid, sec: c.sec, lti: tok }); await delS('stcard').catch(() => { });
+    return `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${r.klasse ? ` (Klasse ${esc(r.klasse)})` : ''}. Dein Kärtchen brauchst du nicht mehr – bewahre es trotzdem auf.</p></section>`;
+  } catch (er) {
+    if (/ungültig|benutzt|verknüpft/.test(er.message || '')) await delS('stcard').catch(() => { });
+    return `<section class="u-card err"><div class="u-card-h">Das hat nicht geklappt</div><p>${esc(er.message || 'Fehler')}</p></section>`;
+  }
+}
+
 /* ---------- Start ---------- */
 (async () => {
   let msg = '', next = null;
@@ -1073,11 +1099,13 @@ function mappeAuto(c, uid) { const I = INFO.get(c), u = [...(I?.units || []), ..
   if (location.hash.startsWith('#demo=')) msg = await demoStart();
   else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
   if (DEMO) demoBand();
+  if (location.hash.startsWith('#st=')) await stCardFromHash();
   if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = standalone ? '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>' : '';
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();
   else if (location.hash) history.replaceState(null, '', location.pathname + TESTQ);
+  { const c = await stCardFlow(); if (c) { msg = c + msg; STFLOW = true; } } // persönliches Kärtchen (Schülerverzeichnis) mit dem ByCS-Konto verknüpfen
   if (TEST) await testBand(); // nach dem Koppeln: Name des Testschülers ist dann bekannt
   if (await lockAtStart()) return;
   await prepMove();

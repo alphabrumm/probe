@@ -993,7 +993,10 @@ async function viewAdmin() {
     <div class="btns" style="margin-top:12px"><button class="btn danger" data-cpurge>Coaching-Daten aller Lehrkräfte löschen</button></div>`;
   if (adminTab === 'by') h += `<h2>ByCS-Anbindung</h2><p>probe lässt sich als LTI-Tool in ByCS-Kurse einbinden: Schüler starten darüber Play, Lehrkräfte legen ihr Konto an oder setzen ihr Passwort zurück.</p>
     <p>Auf der Einrichtungsseite findest du die Adressen für <b>Mehr → LTI-Tools → Tool hinzufügen</b> in ByCS, den Knopf <b>„Plattform beim nächsten Start übernehmen“</b> (danach innerhalb von 10 Minuten die probe-Aktivität im Kurs öffnen) und je Plattform die Einstellungen <b>Schülerkurs/Kollegiumskurs</b> und <b>aktiv/Probelauf</b>.</p>
-    <div class="btns"><a class="btn pri" href="lti.php?a=setup" target="_blank" rel="noopener">ByCS-Anbindung einrichten</a></div>`;
+    <div class="btns"><a class="btn pri" href="lti.php?a=setup" target="_blank" rel="noopener">ByCS-Anbindung einrichten</a></div>
+    <h3 style="margin-top:22px">Adresse der probe-Aktivität für Schüler</h3><p class="help">Der Link zur probe-Aktivität im Kurs „probe plattform“ (z. B. https://lernplattform.bycs.de/mod/lti/view.php?id=…). Play zeigt ihn als Knopf „Weiter mit ByCS“, wenn ein Kind sein persönliches Kärtchen scannt.</p>
+    <div class="row">${field('Adresse', '<input id="bycsurl" type="url" maxlength="300" inputmode="url" autocapitalize="off" placeholder="https://lernplattform.bycs.de/mod/lti/view.php?id=…">')}</div>
+    <div class="err" id="bycserr"></div><div class="btns"><button class="btn" id="bycssave">Speichern</button></div>`;
   if (adminTab === 'st') h += `<h2>Schülerverzeichnis</h2><div id="stbox">lädt …</div>`;
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
@@ -1053,6 +1056,8 @@ async function viewAdmin() {
     }
     if (t.dataset.faakt) { const f = D.faecher.find(x => x.id === +t.dataset.faakt); await api('fach_save', { id: f.id, name: f.name, aktiv: t.checked ? 1 : 0 }); f.aktiv = t.checked ? 1 : 0; S.catalog = null; } };
   if (adminTab === 'si') securityCheck();
+  if (adminTab === 'by') { api('adm_links').then(r => { const i = $('#bycsurl'); if (i) i.value = r.bycs_play || ''; }).catch(() => { });
+    $('#bycssave').onclick = async () => { $('#bycserr').textContent = ''; try { await api('adm_links', { bycs_play: $('#bycsurl').value.trim() }); toast('✓ Gespeichert'); } catch (er) { $('#bycserr').textContent = er.message; } }; }
   if (adminTab === 'st') import('./stamm.js').then(m => { if (!document.getElementById('stcss')) { const st = document.createElement('style'); st.id = 'stcss'; st.textContent = m.stammCss; document.head.append(st); } return m.adminStamm(helpers(), $('#stbox')); }).catch(er => { const b = $('#stbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
   if (adminTab === 'ap') adminApps(D);
   if (adminTab === 'bk') backups();

@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 10. Dezember 2026 · Datenbank v59 (KI-Korrektur mit App-Aufgaben; Testinstanz)
+Stand: 10. Dezember 2026 · Datenbank v60 (Kärtchen und ByCS-Verknüpfung im Schülerverzeichnis; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -69,6 +69,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | S | Umfragen: Teilnehmende, Antworten | surveys.roster_enc, survey_answers | V | Lk | persönlich |
 | S-pseud | Kennung, Kopplungszeiten, Gerätegruppe | ucouplings | P | Lk | – |
 | S-pseud | Schüler-ID je Stammklasse, Anlage-/Änderungszeit | st_schueler | P | Koll | – |
+| S-pseud | Kärtchen: Hash des Geheimnisses, Druckdatum; Verknüpfung ByCS-Konto ↔ Schüler-ID mit Datum | st_schueler.card_hash, card_at, lti_uid, linked | H/P | Koll (nur „verknüpft am“, nie die Kennung) | HMAC wie lti_sessions |
 | S-pseud | ByCS-Kennung | lti_sessions, lti_links | H | – | HMAC (pepper.bin) |
 | S-pseud | Prüfung: Status, Zeiten, Fokus-Verluste, Zuschlag (Minuten) | participants | P | Lk | – |
 | S-pseud | Fokus-Zeitpunkte Unterricht | ufokus | P | Lk | – |
@@ -96,6 +97,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlü
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v60 (10.12.2026): Schülerverzeichnis – persönliche Kärtchen (Server speichert nur SHA-256 des Geheimnisses) und Verknüpfung mit dem ByCS-Konto (nur HMAC). Neu: pseudonyme Zuordnung ByCS-Konto ↔ Schüler-ID beim Server; Name bleibt verschlüsselt. Kein neuer Klartext-Personenbezug.
 - 10.12.2026 (ohne DB-Änderung, Testinstanz): KI-Korrektur auch für App-Aufgaben (FlowPad). In der Auswertung holt der Browser der Lehrkraft den Stand jeder App-Abgabe als Text (Tabelle mit Formeln/Werten, Diagramme) und legt ihn verschlüsselt in exams.grading_enc ab (g.apptext, nur die Lehrkraft kann ihn lesen). In den Export der KI-Korrektur kommt er nur, wenn die Lehrkraft die Aufgabe ankreuzt – wie Freitext und Code ohne Namen (Kennung S-XXXXXX, Namen im Text werden zu [Name]); die Datei entsteht im Browser und geht nur an eine KI, wenn die Lehrkraft sie dort hochlädt. Kein neuer Klartext auf dem Server. Außerdem (live seit 10.12.): Prüfungen laden FlowPad aus der Kopie probe/flowpad/ (abgeschottet, sieht den Browserspeicher von probe nicht); Warnung bei fremden Domains – beides ohne Personendaten.
 - v59 (9.12.2026, Testinstanz): Fortschrittsbalken im Live-Dashboard einer Prüfung. Das Schülergerät schickt mit jeder Speicherung den Bearbeitungsstand (beantwortete Aufgaben, Anteil, Punkteanteil) in participants.prog_enc, wie die Antworten mit dem öffentlichen Schlüssel der Lehrkraft verschlüsselt (nur sie kann ihn lesen). Kein neuer Klartext. Ohne DB-Änderung dazu: „Schülersicht“ einer Prüfung (Vorschau im Browser der Lehrkraft ohne Serverkontakt, nichts wird gespeichert; während der Prüfung optional als Testschüler über dessen persönlichen Link) und „Play-Vorschau“ im Unterricht: legt bei Bedarf den erfundenen Testschüler „Test, Schüler“ in der verschlüsselten Namensliste an (classes.roster_enc, persönlich) und koppelt ihn einmal wie per QR-Code; sein Play-Speicher liegt nur im Browser der Lehrkraft (IndexedDB probe-unterricht-test-<Kennung>), getrennt vom echten Play.
 - v58 (8.12.2026, Testinstanz): Freitext und Handschrift auch in Lernpfaden und Challenges (ohne XP, die Lehrkraft sieht die Lösung an). Antworten und Schwarz-Weiß-Fotos liegen in uprogress.hand_enc, wie der Stand mit dem öffentlichen Schlüssel der Lehrkraft verschlüsselt (nur sie kann sie lesen), dazu hand_at (Zeitpunkt). Kein neuer Klartext. Auf dem Schülergerät liegen sie im lokalen Speicher von probe; die Geräte-Sicherung (mine_enc) enthält die Fotos nicht. Gelöscht wie der übrige Stand mit der Einheit.

@@ -3,6 +3,8 @@
 // Lehrkräfte-Schlüssel der Schule (wie SOL, sol.js teacherKey) – der Server sieht nur Klassenname, Schuljahr und zufällige Schüler-IDs.
 // Format der Klassenlisten aus der Schulverwaltung: Nachname; Vorname; Klasse; Geschlecht (W/M) – mit oder ohne Kopfzeile.
 import { teacherKey } from './sol.js';
+import { qrMatrix } from './qr.js';
+import { Pdf, PAGE_W, PAGE_H, fit, showPdf } from './pdf.js';
 
 const norm = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 const keyOf = p => norm(p.n) + '|' + norm(p.v);
@@ -54,7 +56,8 @@ export async function adminStamm(H, box) {
         <div class="btns"><button class="btn pri" id="stf">Dateien wählen …</button><button class="btn" id="stp">Text einfügen …</button></div>
         <div id="stv"></div></div>
       ${L.length ? Object.keys(by).sort().reverse().map(sj => `<h3>Schuljahr ${esc(sj)} · ${by[sj].length} Klassen · ${by[sj].reduce((a, k) => a + +k.n, 0)} Kinder</h3>
-        <div class="st-grid">${by[sj].sort((a, b) => klSort(a.name, b.name)).map(k => `<button class="st-kl" data-stk="${+k.id}"><b>${esc(k.name)}</b><span>${+k.n} Kinder</span><span class="help">${k.kl_kuerzel ? 'Klassleitung ' + esc(k.kl_kuerzel) : 'keine Klassleitung eingetragen'}</span></button>`).join('')}</div>`).join('')
+        <div class="btns"><button class="btn" data-allcards="${esc(sj)}">Kärtchen für alle Klassen ${esc(sj)} drucken</button></div>
+        <div class="st-grid">${by[sj].sort((a, b) => klSort(a.name, b.name)).map(k => `<button class="st-kl" data-stk="${+k.id}"><b>${esc(k.name)}</b><span>${+k.n} Kinder${+k.nl ? ` · ${+k.nl} mit ByCS` : ''}</span><span class="help">${k.kl_kuerzel ? 'Klassleitung ' + esc(k.kl_kuerzel) : 'keine Klassleitung eingetragen'}</span></button>`).join('')}</div>`).join('')
         : '<p class="help">Noch keine Klassen im Verzeichnis.</p>'}`;
     box.querySelector('#stf').onclick = () => pickMany('.csv,.txt,text/csv,text/plain', async fs => { const all = { rows: [], skipped: 0, files: [] }; for (const f of fs) { const r = parseSchool(await readText(f), (f.name.match(/^\s*(\d{1,2}\s*[a-zA-Z]{0,3}|Q\s*1[123])\b/) || [])[1] || ''); all.rows.push(...r.rows); all.skipped += r.skipped; all.files.push(f.name); } preview(all); });
     box.querySelector('#stp').onclick = () => { const d = H.dialog('Klassenliste einfügen', `${H.field('Eine Zeile pro Kind', '<textarea id="t" rows="10" placeholder="Muster;Max;8a;M&#10;Beispiel;Erika;8a;W"></textarea>')}<div class="btns"><button class="btn pri" id="ok">Weiter</button></div>`); d.el.querySelector('#ok').onclick = () => { const r = parseSchool(d.el.querySelector('#t').value); d.close(); preview({ ...r, files: ['eingefügt'] }); }; };
@@ -78,7 +81,11 @@ export async function adminStamm(H, box) {
       catch (er) { prog.innerHTML = `<span class="err">${esc(er.message)}</span>`; e.target.disabled = false; }
     };
   };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-stk]'); if (b) openKlasse(H, +b.dataset.stk); });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-stk]'); if (b) return openKlasse(H, +b.dataset.stk).catch(er => toast('⚠ ' + esc(er.message), 6000));
+    const a = e.target.closest('[data-allcards]'); if (a) { if (!confirm('Kärtchen für alle Kinder ohne ByCS-Verknüpfung drucken? Ältere Kärtchen dieser Kinder werden ungültig.')) return; a.disabled = true;
+      try { const L = (await api('st_list')).klassen.filter(k => k.schuljahr === a.dataset.allcards); await printAll(H, L); draw(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); } a.disabled = false; }
+  });
   await draw();
 }
 
@@ -102,14 +109,73 @@ async function importAll(H, sj, by, prog) {
   return { neu, da, kl: ks.length };
 }
 
-/** Eine Klasse ansehen (lesend; Pflege durch Klassleitungen folgt) */
-async function openKlasse(H, id) {
-  const { api, K, esc, dialog } = H;
-  const tk = await teacherKey(H, false); const g = await api('st_get', { id });
-  const L = []; for (const s of g.schueler) { let p = null; try { p = await K.openExamDoc(tk, s.data_enc); } catch (e) { } L.push(p || { n: '(nicht lesbar)', v: '' }); }
+/** Klasse entschlüsseln: [{ id, n, v, g, card_at, linked }] alphabetisch */
+async function loadKlasse(H, id) {
+  const { api, K } = H; const tk = await teacherKey(H, false); const g = await api('st_get', { id });
+  const L = []; for (const s of g.schueler) { let p = null; try { p = await K.openExamDoc(tk, s.data_enc); } catch (e) { } L.push({ id: s.id, card_at: s.card_at, linked: s.linked, ...(p || { n: '(nicht lesbar)', v: '' }) }); }
   L.sort((a, b) => String(a.n).localeCompare(b.n, 'de') || String(a.v).localeCompare(b.v, 'de'));
-  dialog(`Klasse ${esc(g.klasse.name)} · ${esc(g.klasse.schuljahr)}`, `<p class="help">${L.length} Kinder${g.klasse.kl_kuerzel ? ' · Klassleitung ' + esc(g.klasse.kl_kuerzel) : ''}</p>
-    <div class="scroll"><table class="t"><tr><th>Nachname</th><th>Vorname</th><th>Geschlecht</th></tr>${L.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(p.v)}</td><td>${gTxt(p.g)}</td></tr>`).join('')}</table></div>`);
+  return { k: g.klasse, L };
+}
+
+/** Eine Klasse ansehen: Namen, Kärtchen, Verknüpfung mit ByCS */
+async function openKlasse(H, id) {
+  const { api, esc, dialog, toast, fmtDate } = H;
+  let { k, L } = await loadKlasse(H, id);
+  const dt = t => t ? new Date(t * 1000).toLocaleDateString('de-DE') : '';
+  const d = dialog(`Klasse ${esc(k.name)} · ${esc(k.schuljahr)}`, '<div id="stk"></div>');
+  const draw = () => {
+    const nl = L.filter(p => p.linked).length;
+    d.el.querySelector('#stk').innerHTML = `<p class="help">${L.length} Kinder · ${nl} mit ByCS verknüpft${k.kl_kuerzel ? ' · Klassleitung ' + esc(k.kl_kuerzel) : ''}</p>
+      <div class="btns"><button class="btn pri" data-cards="neu">Kärtchen drucken (${L.filter(p => !p.linked).length} ohne Verknüpfung)</button></div>
+      <p class="help">Neu gedruckte Kärtchen machen ältere Kärtchen derselben Kinder ungültig.</p>
+      <div class="scroll"><table class="t"><tr><th>Nachname</th><th>Vorname</th><th>Geschl.</th><th>Kärtchen</th><th>ByCS</th><th></th></tr>${L.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(p.v)}</td><td>${gTxt(p.g)}</td><td>${p.card_at ? dt(p.card_at) : '–'}</td><td>${p.linked ? `<span class="chip good">✓ ${dt(p.linked)}</span>` : '–'}</td><td>${p.linked || p.card_at ? `<button class="btn sm ghost" data-unl="${esc(p.id)}" title="Verknüpfung lösen und Kärtchen ungültig machen (z. B. wenn ein anderes Kind es benutzt hat)">lösen</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  };
+  draw();
+  d.el.addEventListener('click', async e => {
+    const c = e.target.closest('[data-cards]'), u = e.target.closest('[data-unl]');
+    try {
+      if (c) { const R = L.filter(p => !p.linked); if (!R.length) return toast('Alle Kinder sind schon verknüpft.'); await printCards(H, [{ k, R }]); ({ k, L } = await loadKlasse(H, id)); draw(); }
+      if (u) { if (!confirm('Verknüpfung mit ByCS lösen und das Kärtchen ungültig machen? Danach ein neues Kärtchen drucken.')) return; await api('st_unlink', { id, sid: u.dataset.unl }); ({ k, L } = await loadKlasse(H, id)); draw(); }
+    } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
+  });
+}
+
+const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sha256hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), x => x.toString(16).padStart(2, '0')).join('');
+
+/** Kärtchen drucken: je Kind neues Geheimnis (nur der Hash geht an den Server), 10 Visitenkarten je A4-Seite, jede Klasse auf eigenen Seiten */
+async function printCards(H, groups) {
+  const { api } = H, base = new URL('play.html', location.href).href.replace(/[?#].*$/, ''), out = [];
+  for (const { k, R } of groups) {
+    const cards = []; for (const p of R) { const sec = b64u(crypto.getRandomValues(new Uint8Array(18))); cards.push({ id: p.id, sec, hash: await sha256hex(sec) }); }
+    for (let i = 0; i < cards.length; i += 300) await api('st_cards', { id: +k.id, cards: cards.slice(i, i + 300).map(c => ({ id: c.id, hash: c.hash })) });
+    out.push({ k, R: R.map((p, i) => ({ ...p, url: `${base}#st=${p.id}.${cards[i].sec}` })) });
+  }
+  const pdf = new Pdf('probe-Kärtchen'), MM = 72 / 25.4, CW = 85 * MM, CH = 55 * MM, mx = (PAGE_W - 2 * CW) / 2, my = (PAGE_H - 5 * CH) / 2, Q = 30 * MM;
+  let first = true;
+  for (const { k, R } of out) R.forEach((p, i) => {
+    if (i % 10 === 0) { if (!first) pdf.addPage(); first = false; }
+    const x = mx + (i % 2) * CW, y = my + Math.floor((i % 10) / 2) * CH;
+    pdf.rect(x, y, CW, CH, null, '#c8ccd4', 0.4);
+    pdf.rect(x, y, 6 * MM, CH, '#ffc94d');
+    const tx = x + 9 * MM, tw = CW - Q - 18 * MM;
+    pdf.text(fit(`${p.v} ${p.n}`, 12, true, tw), tx, y + 9 * MM, 12, { bold: true, col: '#141c44' });
+    pdf.text(`Klasse ${k.name} · probe`, tx, y + 14 * MM, 8.5, { col: '#555555' });
+    const steps = ['1  Mit der Kamera scannen', '2  „Weiter mit ByCS“ tippen', '    und anmelden', '3  Kärtchen aufbewahren'];
+    steps.forEach((t, j) => pdf.text(fit(t, 8, false, tw), tx, y + 23 * MM + j * 4.4 * MM, 8, { col: '#222222' }));
+    pdf.text('Nur für dich – nicht weitergeben.', tx, y + CH - 4.5 * MM, 6.5, { col: '#888888' });
+    const QM = qrMatrix(p.url), c = Q / QM.length, qx = x + CW - Q - 4 * MM, qy = y + (CH - Q) / 2;
+    pdf.color('#000000');
+    QM.forEach((row, yy) => { let s0 = -1; for (let xx = 0; xx <= row.length; xx++) { const on = xx < row.length && row[xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { pdf.ops.push(`${(qx + s0 * c).toFixed(2)} ${(PAGE_H - qy - (yy + 1) * c).toFixed(2)} ${((xx - s0) * c).toFixed(2)} ${c.toFixed(2)} re f`); s0 = -1; } } });
+  });
+  showPdf(pdf.bytes(), groups.length === 1 ? `Kaertchen_${groups[0].k.name}.pdf` : 'Kaertchen_alle_Klassen.pdf');
+}
+
+/** Kärtchen für alle Klassen eines Schuljahres (nur Kinder ohne Verknüpfung) */
+async function printAll(H, L) {
+  const groups = []; for (const k of L.sort((a, b) => klSort(a.name, b.name))) { const { k: kk, L: R } = await loadKlasse(H, +k.id); const r = R.filter(p => !p.linked); if (r.length) groups.push({ k: kk, R: r }); }
+  if (!groups.length) return H.toast('Alle Kinder sind schon verknüpft.');
+  await printCards(H, groups);
 }
 
 export const stammCss = `.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 18px}

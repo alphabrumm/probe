@@ -26,7 +26,7 @@ function stamm(string $a, array $in): never {
 
     case 'st_list': {
         $st = $pdo->prepare('SELECT k.id, k.schuljahr, k.name, k.art, k.kl_user, k.kl_since, k.created, k.updated, u.kuerzel AS kl_kuerzel, u.name AS kl_name,
-            (SELECT COUNT(*) FROM st_schueler s WHERE s.klasse_id = k.id) AS n
+            (SELECT COUNT(*) FROM st_schueler s WHERE s.klasse_id = k.id) AS n, (SELECT COUNT(*) FROM st_schueler s WHERE s.klasse_id = k.id AND s.linked IS NOT NULL) AS nl
             FROM st_klassen k LEFT JOIN users u ON u.id = k.kl_user WHERE k.scope = ? ORDER BY k.schuljahr DESC, k.name');
         $st->execute([$sc]);
         out(['klassen' => $st->fetchAll(), 'nta_nur_kl' => $nurKl, 'me' => $me, 'admin' => (bool)$u['is_admin']]);
@@ -35,7 +35,7 @@ function stamm(string $a, array $in): never {
     case 'st_get': {
         $k = $klasse((int)($in['id'] ?? 0));
         $l = $pdo->prepare('SELECT kuerzel, name FROM users WHERE id = ?'); $l->execute([(int)$k['kl_user']]); $kl = $l->fetch() ?: null; $l->closeCursor();
-        $st = $pdo->prepare('SELECT id, data_enc, nta_enc, kid, updated FROM st_schueler WHERE klasse_id = ? ORDER BY created, id'); $st->execute([$k['id']]);
+        $st = $pdo->prepare('SELECT id, data_enc, nta_enc, kid, updated, card_at, linked FROM st_schueler WHERE klasse_id = ? ORDER BY created, id'); $st->execute([$k['id']]);
         out(['klasse' => $k + ['kl_kuerzel' => $kl['kuerzel'] ?? null, 'kl_name' => $kl['name'] ?? null, 'darf_nta' => $mayNta($k)], 'schueler' => $st->fetchAll(), 'nta_nur_kl' => $nurKl]);
     }
 
@@ -84,6 +84,19 @@ function stamm(string $a, array $in): never {
         out(['kl_user' => $to]);
     }
 
+    case 'st_cards': { // persönliche Kärtchen: Hash des neuen Geheimnisses je Kind (das Geheimnis selbst steht nur auf dem Kärtchen)
+        $k = $klasse((int)($in['id'] ?? 0)); $C = (array)($in['cards'] ?? []); if (count($C) > 400) fail('Zu viele auf einmal');
+        $q = $pdo->prepare('UPDATE st_schueler SET card_hash = ?, card_at = ? WHERE id = ? AND klasse_id = ?'); $n = 0;
+        foreach ($C as $c) { $c = (array)$c; $h = (string)($c['hash'] ?? ''); if (!preg_match('~^[0-9a-f]{64}$~', $h)) fail('Kärtchen ungültig'); $q->execute([$h, $now, (string)($c['id'] ?? ''), $k['id']]); $n += $q->rowCount(); }
+        out(['n' => $n]);
+    }
+
+    case 'st_unlink': { // Verknüpfung mit ByCS lösen (z. B. falsches Kind hat das Kärtchen benutzt) – Kärtchen danach neu drucken
+        $k = $klasse((int)($in['id'] ?? 0));
+        $pdo->prepare('UPDATE st_schueler SET lti_uid = NULL, linked = NULL, card_hash = NULL, card_at = NULL WHERE id = ? AND klasse_id = ?')->execute([(string)($in['sid'] ?? ''), $k['id']]);
+        out(['ok' => true]);
+    }
+
     case 'st_del': { // ganze Stammklasse löschen: Admin, oder wer sie angelegt hat, solange sie leer ist
         $k = $klasse((int)($in['id'] ?? 0));
         $n = $pdo->prepare('SELECT COUNT(*) FROM st_schueler WHERE klasse_id = ?'); $n->execute([$k['id']]); $n = (int)$n->fetchColumn();
@@ -93,4 +106,19 @@ function stamm(string $a, array $in): never {
     }
     }
     fail('Unbekannte Aktion', 404);
+}
+
+/** Kärtchen gescannt und über ByCS gestartet: ByCS-Konto (HMAC) mit dem Kind verknüpfen. Kein Konto nötig; Name bleibt verschlüsselt. */
+function stamm_link(array $in): never {
+    throttle('stl', 30); $pdo = db(); $now = time();
+    $uid = lti_uid($in) ?: fail('Bitte Play über den ByCS-Kurs öffnen (Knopf „Weiter mit ByCS“).', 401);
+    $sid = (string)($in['sid'] ?? ''); $sec = (string)($in['sec'] ?? '');
+    if (!preg_match('~^[0-9a-f]{16}$~', $sid) || !preg_match('~^[A-Za-z0-9_-]{16,40}$~', $sec)) fail('Dieses Kärtchen ist ungültig.', 400);
+    $st = $pdo->prepare('SELECT s.id, s.card_hash, s.lti_uid, k.name, k.schuljahr FROM st_schueler s JOIN st_klassen k ON k.id = s.klasse_id WHERE s.id = ?'); $st->execute([$sid]); $r = $st->fetch(); $st->closeCursor();
+    if (!$r || !$r['card_hash'] || !hash_equals((string)$r['card_hash'], hash('sha256', $sec))) { throttle_fail('stl'); fail('Dieses Kärtchen ist nicht mehr gültig. Bitte deine Klassleitung um ein neues.', 403); }
+    if ($r['lti_uid'] && !hash_equals((string)$r['lti_uid'], $uid)) fail('Dieses Kärtchen wurde schon mit einem anderen ByCS-Konto benutzt. Bitte melde das deiner Klassleitung.', 409);
+    $o = $pdo->prepare('SELECT id FROM st_schueler WHERE lti_uid = ? AND id <> ?'); $o->execute([$uid, $sid]);
+    if ($o->fetchColumn()) fail('Dein ByCS-Konto ist schon mit einem anderen Kärtchen verknüpft. Bitte melde das deiner Klassleitung.', 409);
+    if (!$r['lti_uid']) $pdo->prepare('UPDATE st_schueler SET lti_uid = ?, linked = ? WHERE id = ? AND lti_uid IS NULL')->execute([$uid, $now, $sid]);
+    out(['ok' => true, 'klasse' => $r['name'], 'schuljahr' => $r['schuljahr']]);
 }

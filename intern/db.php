@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 59;
+const DB_VERSION = 60;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -801,6 +801,16 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE participants ADD COLUMN prog_enc TEXT;
         PRAGMA user_version = 59;
+        SQL);
+    }
+    if ($v < 60) { // Schülerverzeichnis: persönliches Kärtchen (nur Hash des Geheimnisses) und Verknüpfung mit dem ByCS-Konto (nur HMAC, wie lti_sessions)
+        $pdo->exec(<<<SQL
+        ALTER TABLE st_schueler ADD COLUMN card_hash TEXT;
+        ALTER TABLE st_schueler ADD COLUMN card_at INTEGER;
+        ALTER TABLE st_schueler ADD COLUMN lti_uid TEXT;
+        ALTER TABLE st_schueler ADD COLUMN linked INTEGER;
+        CREATE UNIQUE INDEX st_schueler_lti ON st_schueler(lti_uid) WHERE lti_uid IS NOT NULL;
+        PRAGMA user_version = 60;
         SQL);
     }
 }
