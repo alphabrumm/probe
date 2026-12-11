@@ -2,6 +2,7 @@
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
 import { keepSids, loadClass, ntaClean, NTA_Z, rosterN, newSid } from './klassen.js';
+import { stKlassen, stKinder, stMatch, stKey } from './stammkurs.js';
 import { ic } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -122,7 +123,9 @@ export async function classForm(H, D, preset = {}) {
     <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege zwei Kurse an.')}
       ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
     <div class="kl-names">${field('Schüler:innen', `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`)}
-      <div class="kl-nt">${namesToolsHtml(H, CL)}<p class="help nm-help">Namen werden verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.</p></div></div>
+      <div class="kl-nt">${namesToolsHtml(H, CL)}<p class="help nm-help">Namen werden verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.</p>
+        <div class="st-link" id="stl" hidden><b>Schülerverzeichnis</b><div class="nm-tools"><select id="stFrom" aria-label="Kinder aus dem Schülerverzeichnis übernehmen"><option value="">Aus Klasse …</option></select><button class="btn sm" type="button" id="stGo" title="Sucht die Namen dieses Kurses im Schülerverzeichnis der Schule">Verbinden</button></div>
+          <p class="help" id="stInfo"></p></div></div></div>
     <div class="field tst-f"><label>Testschüler</label><div id="tst"></div><button class="btn sm" type="button" id="tstAdd">＋ Testschüler hinzufügen</button>
       <p class="help">Für dich selbst oder zum Ausprobieren (z. B. ein zweites iPad): Testschüler nehmen an Unterricht und Prüfungen teil, zählen aber in keiner Noten- oder Gesamtstatistik und nicht zur Größe des Kurses. Prüfungen werten sie automatisch als „nicht gewertet“.</p></div>
     <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
@@ -130,6 +133,24 @@ export async function classForm(H, D, preset = {}) {
     ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
+  // Schülerverzeichnis: Kinder einer Stammklasse übernehmen bzw. die Namen des Kurses verbinden. STM: Name → Schüler-ID, kommt beim Speichern
+  // in die verschlüsselte Namensliste (r.st). Die Kennung im Kurs (sid) bleibt – QR-Codes, Kopplungen und Prüfungen gelten weiter.
+  const STM = new Map((D?.roster || []).filter(r => r.st && !r.test).map(r => [stKey(r), r.st])), sjK = c?.schuljahr || preset.schuljahr || S.sj;
+  const stInfo = (extra = '') => { const L = parseNames($('#cl', d.el).value), n = L.filter(r => STM.has(stKey(r))).length;
+    $('#stInfo', d.el).innerHTML = (L.length ? `${n} von ${L.length} mit dem Schülerverzeichnis verbunden${n < L.length && !extra ? ' – „Verbinden“ sucht die übrigen.' : '.'}` : 'Übernimm die Kinder einer Klasse – ganz oder mit Auswahl.') + (extra ? `<br>${extra}` : ''); };
+  stKlassen(H, sjK).then(KL => { if (!KL.length || !d.el.isConnected) return; $('#stl', d.el).hidden = false;
+    $('#stFrom', d.el).insertAdjacentHTML('beforeend', KL.map(k => `<option value="${k.id}">${esc(k.name)} (${k.n})</option>`).join('')); stInfo();
+    $('#stFrom', d.el).onchange = async ev => { const k = KL.find(x => x.id === +ev.target.value); ev.target.value = ''; if (!k) return;
+      try { const all = await withBusy(`Klasse ${k.name} wird entschlüsselt …`, () => stKinder(H, k)), L = await pickNames(H, all.map(p => ({ n: p.n, v: p.v })), parseNames($('#cl', d.el).value), `Klasse ${k.name}`);
+        if (!L?.length) return; const m = new Map(all.map(p => [stKey(p), p.st])); L.forEach(r => m.has(stKey(r)) && STM.set(stKey(r), m.get(stKey(r))));
+        const ta = $('#cl', d.el); ta.value = [...parseNames(ta.value), ...L].map(r => `${r.n}, ${r.v}`).join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true })); stInfo(); H.toast(`✓ ${plural(L.length, 'Kind', 'Kinder')} aus ${esc(k.name)} übernommen`);
+      } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); } };
+    $('#stGo', d.el).onclick = async () => { const L = parseNames($('#cl', d.el).value); if (!L.length) return; const b = $('#stGo', d.el); b.disabled = true;
+      try { const r = await withBusy('Schülerverzeichnis wird durchsucht …', () => stMatch(H, sjK, L, $('#cn', d.el).value)); for (const [k, st] of r.map) STM.set(k, st);
+        stInfo([r.fehlt.length ? `Nicht gefunden: ${esc(r.fehlt.join(' · '))}` : '', r.doppelt.length ? `Mehrdeutig (über „Aus Klasse …“ wählen): ${esc(r.doppelt.join(' · '))}` : '', 'Mit „Speichern“ wird die Verbindung übernommen.'].filter(Boolean).join('<br>'));
+      } catch (er) { stInfo(esc(er.message)); } b.disabled = false; };
+    $('#cl', d.el).addEventListener('input', () => stInfo());
+  });
   // Testschüler: eigene Liste (nicht im Namensfeld), Kennung bleibt erhalten
   const TS = (D?.roster || preset.roster || []).filter(r => r.test).map(r => ({ ...r }));
   const tstDraw = () => { $('#tst', d.el).innerHTML = TS.length ? `<div class="tst-l">${TS.map((r, i) => `<span class="chip tst-c" data-ti="${i}">🧪 <input type="text" data-tf="n" value="${esc(r.n)}" aria-label="Nachname" placeholder="Nachname" maxlength="40">, <input type="text" data-tf="v" value="${esc(r.v)}" aria-label="Vorname" placeholder="Vorname" maxlength="40"><button class="btn sm ghost" type="button" data-tx title="Testschüler entfernen" aria-label="Testschüler entfernen">✕</button></span>`).join('')}</div>` : '<p class="help" style="margin:0">Kein Testschüler.</p>'; };
@@ -167,6 +188,7 @@ export async function classForm(H, D, preset = {}) {
         lx = { link_enc: await K.sealExamDoc(k, { url }), ...(c?.ukey_enc ? {} : { ukey_enc }) }; } else if (c?.link_enc) lx = { link_enc: '' }; } catch (er) { $('#err', d.el).textContent = 'Der Link ließ sich nicht verschlüsseln: ' + er.message; return; }
     const R = keepSids((D?.roster || []).filter(r => !r.test), parseNames($('#cl', d.el).value)), NM = new Map(NT.filter(x => x.k).map(x => [x.k, ntaClean(x)]));
     R.forEach(r => { const nta = NM.get(nkey(r)); if (nta) r.nta = nta; else delete r.nta; });
+    R.forEach(r => { const st = STM.get(stKey(r)); if (st) r.st = st; }); // Schülerverzeichnis: Schüler-ID je Kind (nur in der verschlüsselten Liste)
     const seen = new Set(R.map(nkey)); for (const t of TS) { if (!t.n && !t.v) continue; const x = { n: t.n || 'Test', v: t.v || 'Schüler', sid: t.sid || newSid(), test: true }; if (seen.has(nkey(x))) { $('#err', d.el).textContent = `„${x.n}, ${x.v}“ steht schon in der Namensliste – gib dem Testschüler einen anderen Namen.`; return; } seen.add(nkey(x)); R.push(x); }
     try {
       const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));

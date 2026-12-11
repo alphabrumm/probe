@@ -69,7 +69,7 @@ export async function saveMarks(H, D, op) {
 /** Namensliste übernehmen: gleiche Namen behalten ihre Kennung */
 export function keepSids(old = [], L = []) {
   const m = new Map(old.map(r => [nkey(r), r]));
-  return L.map(r => { const o = m.get(nkey(r)), nta = ntaClean(r.nta || o?.nta); return { n: r.n, v: r.v, sid: o?.sid || r.sid || newSid(), ...(nta ? { nta } : {}), ...(r.test || o?.test ? { test: true } : {}) }; });
+  return L.map(r => { const o = m.get(nkey(r)), nta = ntaClean(r.nta || o?.nta); const st = r.st || o?.st; return { n: r.n, v: r.v, sid: o?.sid || r.sid || newSid(), ...(st ? { st } : {}), ...(nta ? { nta } : {}), ...(r.test || o?.test ? { test: true } : {}) }; }); // st: Schüler-ID aus dem Schülerverzeichnis (stammkurs.js)
 }
 /** Testschüler (r.test): stehen in der Namensliste des Kurses (verschlüsselt), zählen aber in keiner Statistik und nicht zur Kursgröße */
 export const rosterN = R => (R || []).filter(r => !r.test).length;

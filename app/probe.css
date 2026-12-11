@@ -750,3 +750,5 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .u-sched .f { display: block; margin-bottom: 8px; }
 .u-sched input[type=datetime-local] { display: block; margin-top: 4px; min-height: 40px; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .u-schq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+/* Kursformular: Verbindung mit dem Schülerverzeichnis */
+.st-link { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); } .st-link b { display: block; font-size: 14px; margin-bottom: 6px; } .st-link .help { margin: 0; }
