@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 60;
+const DB_VERSION = 61;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -811,6 +811,24 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE st_schueler ADD COLUMN linked INTEGER;
         CREATE UNIQUE INDEX st_schueler_lti ON st_schueler(lti_uid) WHERE lti_uid IS NOT NULL;
         PRAGMA user_version = 60;
+        SQL);
+    }
+    if ($v < 61) { // KollaBoard: Kärtchen einer gemeinsamen Pinnwand (Einheit der Form „board“) – Inhalt mit dem Klassenschlüssel verschlüsselt,
+                   // sid = Platz der Person in der Klasse (pseudonym, wie uprogress); seq = fortlaufend je Board, damit Geräte nur Neues holen
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS ub_items (
+            unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+            iid TEXT NOT NULL,
+            seq INTEGER NOT NULL,
+            sid TEXT NOT NULL,
+            data_enc TEXT,
+            deleted INTEGER NOT NULL DEFAULT 0,
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL,
+            PRIMARY KEY (unit_id, iid)
+        );
+        CREATE INDEX IF NOT EXISTS ub_items_seq ON ub_items(unit_id, seq);
+        PRAGMA user_version = 61;
         SQL);
     }
 }

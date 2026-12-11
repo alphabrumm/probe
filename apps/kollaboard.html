@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KollaBoard</title>
+<!-- Läuft in einem abgeschotteten Rahmen ohne „allow-forms“: deshalb Knöpfe statt Formular-Absenden.
+     KollaBoard: gemeinsame Pinnwand mit Spalten. Die Seite kennt weder Schlüssel noch Server: Sie spricht nur per postMessage
+     (type „probe-collab“) mit ihrem Gastgeber (Play bzw. Ansicht der Lehrkraft), der verschlüsselt, abschickt und Neues holt.
+     Gastgeber → Seite: init {role, title, cols, hint, me, status} · items {items:[{iid, data, mine, real, deleted}], status} · error {text}
+     Seite → Gastgeber: ready · put {iid, data:{col, text, color, by, t0}} · del {iid} -->
+<style>
+:root{color-scheme:light dark;--bg:#f3f1ec;--ink:#17191f;--mut:#5a5f6b;--col:#e6e3dc;--line:#cfcac0;--acc:#2a46b8;--warn:#9b2412;--pan:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12151d;--ink:#eceef4;--mut:#a3a9b8;--col:#1c2130;--line:#30374a;--acc:#9db0ff;--warn:#ff8f7a;--pan:#1f2535}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px 8px}
+header h1{font-size:20px;margin:0;font-weight:800}
+.hint{color:var(--mut);font-size:14.5px;margin:0;flex-basis:100%}
+.state{font-size:13.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--col)}
+.state.lock{background:#ffe1d9;color:#6b1a10}.state.end{background:var(--col);color:var(--mut)}
+.board{flex:1;display:flex;gap:12px;overflow-x:auto;padding:6px 16px 20px;align-items:flex-start;-webkit-overflow-scrolling:touch}
+.col{flex:0 0 min(300px,82vw);background:var(--col);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:100%;overflow-y:auto}
+.col h2{font-size:16px;margin:2px 4px 2px;display:flex;justify-content:space-between;gap:8px}
+.col h2 small{color:var(--mut);font-weight:600}
+.add{border:2px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:10px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.add:disabled{opacity:.45;cursor:default}
+.card{border-radius:8px;padding:10px 12px 8px;color:#17191f;box-shadow:0 1px 3px rgba(0,0,0,.18);position:relative;word-wrap:break-word;overflow-wrap:anywhere}
+.card p{margin:0 0 6px;white-space:pre-wrap}
+.card .by{font-size:13px;color:#3d4250;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card .by b{font-weight:700}
+.card .real{font-size:12.5px;background:rgba(0,0,0,.08);border-radius:4px;padding:0 5px}
+.card .real.diff{background:#9b2412;color:#fff}
+.card .acts{display:flex;gap:6px;margin-top:6px}
+.card button{font:inherit;font-size:13.5px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.65);color:#17191f;border-radius:6px;padding:5px 10px;min-height:34px;cursor:pointer}
+.card button.del{color:#7a1a0c}
+.card.pending{opacity:.7}
+.c0{background:#fff3b0}.c1{background:#cdeccf}.c2{background:#cfe0ff}.c3{background:#ffd6e0}.c4{background:#e8dcff}
+.empty{color:var(--mut);font-size:14px;margin:2px 4px}
+dialog{border:none;border-radius:14px;padding:18px;background:var(--pan);color:var(--ink);width:min(460px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 10px}
+textarea{width:100%;min-height:120px;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+label.f{display:block;margin:10px 0 0;font-weight:600;font-size:14px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px;width:100%;margin-top:4px}
+.colors{display:flex;gap:8px;margin-top:6px}
+.colors button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.cnt{font-size:12.5px;color:var(--mut);text-align:right}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btns button{font:inherit;font-weight:700;border-radius:8px;padding:9px 16px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btns .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media (prefers-color-scheme:dark){.btns .pri{color:#10142a}}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#17191f;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;max-width:90vw;z-index:9}
+</style>
+</head>
+<body>
+<header><h1 id="t">KollaBoard</h1><span class="state" id="st" hidden></span><p class="hint" id="hint" hidden></p></header>
+<main class="board" id="b"><p class="empty">wird geladen …</p></main>
+<dialog id="dlg"><div id="frm">
+  <h3 id="dh">Neues Kärtchen</h3>
+  <textarea id="tx" maxlength="500" placeholder="Dein Beitrag …" aria-label="Text des Kärtchens"></textarea><div class="cnt" id="cnt">0/500</div>
+  <label class="f">Spalte<select id="cs"></select></label>
+  <label class="f" id="cl">Farbe</label><div class="colors" id="cc"></div>
+  <div class="btns"><button type="button" id="cancel">Abbrechen</button><button class="pri" type="button" id="ok">Anheften</button></div>
+</div></dialog>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NCOL = 5, MAX = 500;
+let ROLE = 'student', COLS = [], ME = { name: '' }, STATUS = 'laeuft';
+const ITEMS = new Map(); // iid → { data, mine, real, deleted, pending }
+const send = m => parent.postMessage({ type: 'probe-collab', ...m }, '*');
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]).join('');
+const canWrite = () => STATUS === 'laeuft' || ROLE === 'teacher' && STATUS !== 'beendet';
+function toast(t) { const n = document.createElement('div'); n.className = 'toast'; n.textContent = t; document.body.appendChild(n); setTimeout(() => n.remove(), 4000); }
+
+function draw() {
+  const st = $('#st'); st.hidden = STATUS === 'laeuft'; st.className = 'state ' + (STATUS === 'pausiert' ? 'lock' : 'end');
+  st.textContent = STATUS === 'pausiert' ? (ROLE === 'teacher' ? 'gesperrt – Schüler können nichts ändern' : 'gesperrt – gerade keine Änderungen') : STATUS === 'beendet' ? 'beendet – nur ansehen' : '';
+  const live = [...ITEMS.entries()].filter(([, x]) => !x.deleted && x.data);
+  $('#b').innerHTML = COLS.map(c => {
+    const L = live.filter(([, x]) => x.data.col === c.id || (!COLS.some(k => k.id === x.data.col) && c === COLS[0])).sort((a, b) => (a[1].data.t0 || 0) - (b[1].data.t0 || 0));
+    return `<section class="col" aria-label="${esc(c.name)}"><h2>${esc(c.name)}<small>${L.length || ''}</small></h2>
+      ${L.map(([iid, x]) => card(iid, x)).join('') || '<p class="empty">Noch nichts angeheftet.</p>'}
+      <button class="add" data-add="${esc(c.id)}"${canWrite() ? '' : ' disabled'}>＋ Kärtchen</button></section>`;
+  }).join('') || '<p class="empty">Dieses Board hat keine Spalten.</p>';
+}
+function card(iid, x) {
+  const d = x.data, mine = x.mine, teacher = ROLE === 'teacher';
+  const real = teacher && x.real ? `<span class="real${x.real !== d.by && !x.realOk ? ' diff' : ''}" title="Name laut Klassenliste">${esc(x.real)}</span>` : '';
+  const acts = canWrite() ? (mine ? `<button data-ed="${iid}">Bearbeiten</button><button class="del" data-del="${iid}">Löschen</button>` : teacher ? `<button class="del" data-del="${iid}">Entfernen</button>` : '') : '';
+  return `<article class="card c${(d.color | 0) % NCOL}${x.pending ? ' pending' : ''}"><p>${esc(d.text)}</p><div class="by">— <b>${esc(d.by || '?')}</b>${real}${mine ? ' (du)' : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
+}
+
+let EDIT = null, COLOR = 0;
+function editor(iid, col) {
+  if (!canWrite()) return; const x = iid && ITEMS.get(iid); EDIT = iid || null;
+  $('#dh').textContent = x ? 'Kärtchen bearbeiten' : 'Neues Kärtchen'; $('#ok').textContent = x ? 'Speichern' : 'Anheften';
+  $('#tx').value = x ? x.data.text : ''; COLOR = x ? x.data.color | 0 : COLOR;
+  $('#cs').innerHTML = COLS.map(c => `<option value="${esc(c.id)}"${(x ? x.data.col : col) === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  $('#cc').innerHTML = Array.from({ length: NCOL }, (_, i) => `<button type="button" class="c${i}" data-c="${i}" aria-label="Farbe ${i + 1}" aria-pressed="${i === COLOR}"></button>`).join('');
+  $('#cnt').textContent = $('#tx').value.length + '/' + MAX; $('#dlg').showModal(); $('#tx').focus();
+}
+$('#cc').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; COLOR = +b.dataset.c; $('#cc').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+$('#tx').oninput = () => { $('#cnt').textContent = $('#tx').value.length + '/' + MAX; };
+$('#cancel').onclick = () => $('#dlg').close();
+$('#ok').onclick = () => {
+  const text = $('#tx').value.trim().slice(0, MAX); if (!text) { $('#tx').focus(); return; }
+  const old = EDIT && ITEMS.get(EDIT), iid = EDIT || rid();
+  const data = { col: $('#cs').value, text, color: COLOR, by: old ? old.data.by : ME.name, t0: old ? old.data.t0 : Date.now() };
+  ITEMS.set(iid, { ...(old || {}), data, mine: true, pending: true }); $('#dlg').close(); draw();
+  send({ action: 'put', iid, data });
+};
+$('#b').onclick = e => {
+  const a = e.target.closest('[data-add]'); if (a) return editor(null, a.dataset.add);
+  const ed = e.target.closest('[data-ed]'); if (ed) return editor(ed.dataset.ed);
+  const dl = e.target.closest('[data-del]'); if (dl) {
+    const x = ITEMS.get(dl.dataset.del); if (!x) return;
+    if (!confirm(x.mine ? 'Dein Kärtchen löschen?' : `Kärtchen von ${x.real || x.data.by} entfernen?`)) return;
+    x.deleted = 1; draw(); send({ action: 'del', iid: dl.dataset.del });
+  }
+};
+
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.type !== 'probe-collab' || e.source !== parent) return;
+  if (m.action === 'init') {
+    ROLE = m.role === 'teacher' ? 'teacher' : 'student'; COLS = Array.isArray(m.cols) ? m.cols : []; ME = m.me || ME; STATUS = m.status || STATUS;
+    $('#t').textContent = m.title || 'KollaBoard'; document.title = m.title || 'KollaBoard';
+    if (m.hint) { $('#hint').textContent = m.hint; $('#hint').hidden = false; }
+    ITEMS.clear(); draw();
+  } else if (m.action === 'items') {
+    if (m.full) ITEMS.clear();
+    for (const x of m.items || []) ITEMS.set(x.iid, { data: x.data, mine: !!x.mine, real: x.real || '', realOk: !!x.realOk, deleted: x.deleted ? 1 : 0 });
+    if (m.status) STATUS = m.status;
+    if (!$('#dlg').open) draw();
+  } else if (m.action === 'error') { toast(m.text || 'Fehler'); }
+});
+$('#dlg').addEventListener('close', draw);
+send({ action: 'ready' });
+</script>
+</body>
+</html>

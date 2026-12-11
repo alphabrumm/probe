@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 10. Dezember 2026 · Datenbank v60 (Kärtchen und ByCS-Verknüpfung im Schülerverzeichnis; Testinstanz)
+Stand: 11. Dezember 2026 · Datenbank v61 (KollaBoard: gemeinsame Pinnwand im Unterricht; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -61,6 +61,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | S | JPad-Code, Kommentare | uedit | V | Lk, Kind | persönlich / Kursschlüssel |
 | S | geteilte Projekte inkl. Titel (seit v51) | ushare.data_enc, reply_enc | V | Lk, Kind | persönlich / Kursschlüssel |
 | S | Ansagen, Kurs-Links, Apps je Kurs, Prüfungslink in Sperre | uannounce, classes.link_enc, capps, exam_locks.enc | V | Lk, Kind | Kursschlüssel |
+| S | KollaBoard-Kärtchen (Text, Farbe, Spalte, angezeigter Name „Vorname N.“) und Spalten des Boards (v61) | ub_items.data_enc, units.doc_enc | V | Lk, alle Kinder des Kurses (Mitschüler sehen Beitrag mit Namen) | Kursschlüssel |
 | S | SOL-Aufträge, Prüfungsplan | sol_tasks.data_enc, pdates | V | Lk, Koll, Kind | SOL-Kursschlüssel |
 | S | Coaching: Liste, Fragebögen | coachings.roster_enc, coaching_subs | V | Coaching-Team | Coaching-Schlüssel |
 | S | Coaching-Notizen | coaching_notes | V | Coach | persönlich |
@@ -75,6 +76,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | S-pseud | Fokus-Zeitpunkte Unterricht | ufokus | P | Lk | – |
 | S-pseud | SOL: Empfänger, Fälligkeit, Minuten, Status | sol_tasks, sol_status | P | Lk, Koll | – |
 | S-pseud | Ansage gesehen, Sonderrollen, Prüfungssperren | uannounce_seen, uroles, exam_locks | P | Lk | – |
+| S-pseud | KollaBoard: wer welches Kärtchen angeheftet hat, Zeitpunkte, gelöscht ja/nein (v61) | ub_items.sid, created, updated, deleted | P | Lk (Name nur im Browser über die Klassenliste); Mitschüler sehen keine Kennung, nur „eigenes Kärtchen ja/nein“ | – |
 | S-pseud | Coach ↔ Kind | coaching_assign | P | Lk | – |
 | S-pseud | geteiltes Projekt: Art, App | ushare.kind, app | P | Lk | – |
 | ohne | Kursname, Schuljahr, Fach | classes | K | alle | – |
@@ -97,6 +99,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlü
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- v61 (11.12.2026, Testinstanz): KollaBoard – gemeinsame Pinnwand mit Spalten als Unterrichtseinheit. Kärtchen mit dem Kursschlüssel verschlüsselt (ub_items.data_enc), Server kennt nur den pseudonymen Platz (sid). Neu gegenüber bisher: Beiträge eines Kindes sind für alle Kinder des Kurses sichtbar, immer mit Namen (Vorname + Anfangsbuchstabe, verschlüsselt); die Lehrkraft sieht zusätzlich den Namen laut Klassenliste, kann jedes Kärtchen entfernen (Inhalt wird auf dem Server gelöscht) und das Board sperren. Kein neuer Klartext-Personenbezug.
 - v60 (10.12.2026): Schülerverzeichnis – persönliche Kärtchen (Server speichert nur SHA-256 des Geheimnisses) und Verknüpfung mit dem ByCS-Konto (nur HMAC). Neu: pseudonyme Zuordnung ByCS-Konto ↔ Schüler-ID beim Server; Name bleibt verschlüsselt. Kein neuer Klartext-Personenbezug.
 - 10.12.2026 (ohne DB-Änderung, Testinstanz): KI-Korrektur auch für App-Aufgaben (FlowPad). In der Auswertung holt der Browser der Lehrkraft den Stand jeder App-Abgabe als Text (Tabelle mit Formeln/Werten, Diagramme) und legt ihn verschlüsselt in exams.grading_enc ab (g.apptext, nur die Lehrkraft kann ihn lesen). In den Export der KI-Korrektur kommt er nur, wenn die Lehrkraft die Aufgabe ankreuzt – wie Freitext und Code ohne Namen (Kennung S-XXXXXX, Namen im Text werden zu [Name]); die Datei entsteht im Browser und geht nur an eine KI, wenn die Lehrkraft sie dort hochlädt. Kein neuer Klartext auf dem Server. Außerdem (live seit 10.12.): Prüfungen laden FlowPad aus der Kopie probe/flowpad/ (abgeschottet, sieht den Browserspeicher von probe nicht); Warnung bei fremden Domains – beides ohne Personendaten.
 - v59 (9.12.2026, Testinstanz): Fortschrittsbalken im Live-Dashboard einer Prüfung. Das Schülergerät schickt mit jeder Speicherung den Bearbeitungsstand (beantwortete Aufgaben, Anteil, Punkteanteil) in participants.prog_enc, wie die Antworten mit dem öffentlichen Schlüssel der Lehrkraft verschlüsselt (nur sie kann ihn lesen). Kein neuer Klartext. Ohne DB-Änderung dazu: „Schülersicht“ einer Prüfung (Vorschau im Browser der Lehrkraft ohne Serverkontakt, nichts wird gespeichert; während der Prüfung optional als Testschüler über dessen persönlichen Link) und „Play-Vorschau“ im Unterricht: legt bei Bedarf den erfundenen Testschüler „Test, Schüler“ in der verschlüsselten Namensliste an (classes.roster_enc, persönlich) und koppelt ihn einmal wie per QR-Code; sein Play-Speicher liegt nur im Browser der Lehrkraft (IndexedDB probe-unterricht-test-<Kennung>), getrennt vom echten Play.

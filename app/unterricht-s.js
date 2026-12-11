@@ -245,7 +245,7 @@ async function joinFromHash() {
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
 const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
-const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄' };
+const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const LEGEND = '<p class="u-legend"><i class="u-dot d-on"></i> läuft – deine Lehrkraft sieht deinen Stand · <i class="u-dot d-pause"></i> pausiert – nur ansehen, weiter geht es später · <i class="u-dot d-end"></i> beendet – nur ansehen · <i class="u-dot d-copy"></i> private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
@@ -576,6 +576,7 @@ async function openUnit(c, id, mode = 'live') {
   if (mode === 'live' && (!ru || ru.paused)) mode = 'ro';
   if (PAUSED) pauseWatch(k, id);
   if (u.form === 'jpad') return mode === 'live' ? openJPad(k, u, doc, I) : openEnded(k, u, doc, I);
+  if (u.form === 'board') return openBoard({ k, u, doc, mode });
   const key = `${c}:${id}`, U = (await getU(key).catch(() => null)) || await restoreU(k, id, key);
   if (u.form === 'papp' || u.form === 'html') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
   openLp({ k, I, u, doc, mode, data: U || {}, key });
@@ -739,6 +740,36 @@ async function openPapp(o) {
       host: Object.assign(ah, { rwState: b => (doc.app?.id === 'rechenweg' || m.id === 'rechenweg') && (!b.app || b.app === 'rechenweg') ? data.app?.state?.aufg?.[b.id] ?? null : undefined, appSide: () => sp.hidden === 'app' ? null : (sp.right ? 'rechts' : 'links'), onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
+}
+/* ---------- KollaBoard: gemeinsame Pinnwand der Klasse ----------
+   Die Seite apps/kollaboard.html läuft abgeschottet (sandbox, Ursprung „null“) und kennt weder Schlüssel noch Server. Play verschließt
+   jedes Kärtchen mit dem Klassenschlüssel, schickt es ab und holt alle 2,5 s nur Neues (seit „seq“). Der Name auf dem Kärtchen ist der
+   Name dieser Kopplung (Vorname + Anfangsbuchstabe); die Lehrkraft sieht zusätzlich den Namen laut Klassenliste. */
+async function openBoard({ k, u, doc, mode }) {
+  bar(u.title || 'KollaBoard', mode); $('#sbSub').hidden = true;
+  const A = $('#app'); A.innerHTML = ''; A.classList.add('u-kb');
+  const f = document.createElement('iframe'); f.src = 'apps/kollaboard.html'; f.setAttribute('sandbox', 'allow-scripts allow-modals'); f.title = 'KollaBoard'; A.appendChild(f);
+  const me = [String(k.v || '').trim(), String(k.n || '').trim().slice(0, 1) + (k.n ? '.' : '')].filter(Boolean).join(' ') || 'ohne Namen';
+  let since = 0, status = mode === 'live' ? 'laeuft' : 'beendet', ready = false, busy = false, dead = false;
+  const post = m => f.contentWindow?.postMessage({ type: 'probe-collab', ...m }, '*');
+  const conv = L => Promise.all(L.map(async x => ({ iid: x.iid, mine: !!x.mine, deleted: x.deleted, data: x.data_enc ? await K.openExamDoc(k.k, x.data_enc).catch(() => null) : null })));
+  const sync = async (extra = {}, full = false) => {
+    if (dead || busy && !extra.put && !extra.del && !full) return; busy = true;
+    try { const r = await api('ut_bd', { token: k.token, unit: u.id, since: full ? 0 : since, ...extra });
+      for (const x of r.items) since = Math.max(since, x.seq); status = r.status;
+      post({ action: 'items', items: await conv(r.items), status, full });
+    } catch (er) { if (er.status === 404 || er.status === 401) dead = true; if (!er.offline) post({ action: 'error', text: er.message }); if (!dead && (extra.put || extra.del)) { busy = false; return sync({}, true); } } // abgelehnt: Stand vom Server neu holen
+    finally { busy = false; }
+  };
+  addEventListener('message', async e => {
+    if (e.source !== f.contentWindow || e.data?.type !== 'probe-collab') return; const m = e.data;
+    if (m.action === 'ready') { post({ action: 'init', role: 'student', title: u.title || 'KollaBoard', cols: doc.cols || [], hint: doc.hint || '', me: { name: me }, status }); ready = true; await sync({}, true); }
+    else if (m.action === 'put' && m.data && typeof m.iid === 'string') {
+      const d = { col: String(m.data.col || ''), text: String(m.data.text || '').slice(0, 500), color: (m.data.color | 0) % 5, by: me, t0: +m.data.t0 || Date.now() };
+      await sync({ put: { iid: m.iid, data_enc: await K.sealExamDoc(k.k, d) } });
+    } else if (m.action === 'del' && typeof m.iid === 'string') await sync({ del: m.iid });
+  });
+  setInterval(() => { if (ready && document.visibilityState === 'visible') sync(); }, 2500);
 }
 /** beendete Einheit → private Kopie (gelb) mit dem eigenen Stand; danach gleich öffnen */
 async function makeCopy(o) {

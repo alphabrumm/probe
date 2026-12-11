@@ -2377,7 +2377,7 @@ case 'ut_revoke': { // alle Geräte eines Schülers sperren (und offene QR-Codes
 case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschlüssel verschlüsselt; targets = Liste von Kennungen oder null (alle); prepare = nur vorbereiten (status 'bereit', die Geräte sehen nichts)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $t = isset($in['targets']) && is_array($in['targets']) ? json_encode(array_values(array_map('strval', $in['targets']))) : null;
-    $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
+    $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html', 'board'], true) ? $in['form'] : 'lernpfad';
     $after = (int)($in['after_id'] ?? 0); // Challenge für Schnellere: erst nach Abgabe dieser Einheit sichtbar
     if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
     $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id) VALUES (?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) ? 'laeuft' : 'bereit', time(), $after ?: null]);
@@ -2412,6 +2412,25 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
         $pdo->prepare('UPDATE units SET targets = ? WHERE id = ? OR after_id = ?')->execute([$t, $n['id'], $n['id']]); }
     else fail('Unbekannt');
     out([]);
+}
+case 'ut_bd_t': { // KollaBoard (Lehrkraft): alle Kärtchen mit Platz (sid → Name nur im Browser der Lehrkraft); put = eigenes Kärtchen (sid „L“), del = jedes Kärtchen löschen (Moderation)
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND n.form = 'board' AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
+    $n = $st->fetch() ?: fail('Board nicht gefunden', 404); $st->closeCursor();
+    if (isset($in['put']) || isset($in['del'])) {
+        $iid = (string)($in['put']['iid'] ?? $in['del'] ?? ''); if (!preg_match('~^[A-Za-z0-9_-]{8,24}$~', $iid)) fail('Kärtchen ungültig');
+        $o = $pdo->prepare('SELECT sid FROM ub_items WHERE unit_id = ? AND iid = ?'); $o->execute([$n['id'], $iid]); $old = $o->fetch(); $o->closeCursor();
+        if (isset($in['put']) && $old && $old['sid'] !== 'L') fail('Kärtchen der Schüler kannst du löschen, aber nicht ändern.', 403);
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $seq = $pdo->prepare('SELECT COALESCE(MAX(seq), 0) + 1 FROM ub_items WHERE unit_id = ?'); $seq->execute([$n['id']]); $q = (int)$seq->fetchColumn(); $seq->closeCursor();
+            if (isset($in['put'])) $pdo->prepare('INSERT INTO ub_items (unit_id, iid, seq, sid, data_enc, created, updated) VALUES (?,?,?,?,?,?,?) ON CONFLICT(unit_id, iid) DO UPDATE SET seq = excluded.seq, data_enc = excluded.data_enc, updated = excluded.updated')
+                ->execute([$n['id'], $iid, $q, 'L', str($in['put'], 'data_enc', 20000, true), time(), time()]);
+            elseif ($old) $pdo->prepare('UPDATE ub_items SET seq = ?, data_enc = NULL, deleted = 1, updated = ? WHERE unit_id = ? AND iid = ?')->execute([$q, time(), $n['id'], $iid]);
+            $pdo->exec('COMMIT');
+        } catch (Throwable $e) { $pdo->exec('ROLLBACK'); throw $e; }
+    }
+    $it = $pdo->prepare('SELECT iid, seq, sid, data_enc, deleted FROM ub_items WHERE unit_id = ? AND seq > ? ORDER BY seq LIMIT 2000'); $it->execute([$n['id'], max(0, (int)($in['since'] ?? 0))]);
+    out(['status' => $n['status'], 'items' => array_map(fn($x) => ['iid' => $x['iid'], 'seq' => (int)$x['seq'], 'sid' => $x['sid'], 'data_enc' => $x['data_enc'], 'deleted' => (int)$x['deleted']], $it->fetchAll())]);
 }
 case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearbeitungsstände seit „since“
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $since = max(0, (int)($in['since'] ?? 0));
@@ -2530,6 +2549,33 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         'exams' => array_values(array_map(fn($x) => array_diff_key($x, ['sids' => 1]), array_filter(pp_exams((int)$k['class_id']), fn($x) => $x['sids'] === null || in_array((string)$k['sid'], $x['sids'], true)))),
         'rules' => pp_rules(), 'role' => in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)] : null;
     out(['sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+}
+case 'ut_bd': { // KollaBoard (Schüler-Gerät): Kärtchen seit „since“ holen; put = eigenes Kärtchen anlegen/ändern, del = eigenes löschen.
+                // Schreiben nur, solange das Board läuft (pausiert = von der Lehrkraft gesperrt); Inhalt kennt der Server nicht (Klassenschlüssel)
+    $pdo = db(); $k = ucoupling($in);
+    $st = $pdo->prepare("SELECT * FROM units WHERE id = ? AND class_id = ? AND form = 'board' AND status IN ('laeuft', 'pausiert', 'beendet')"); $st->execute([(int)($in['unit'] ?? 0), $k['class_id']]); $n = $st->fetch() ?: fail('Dieses Board gibt es nicht (mehr).', 404); $st->closeCursor();
+    if ($n['targets'] !== null && !in_array($k['sid'], json_decode($n['targets'], true) ?: [], true)) fail('Dieses Board ist nicht für dich.', 403);
+    if (isset($in['put']) || isset($in['del'])) {
+        if ($n['status'] !== 'laeuft') fail($n['status'] === 'pausiert' ? 'Das Board ist gerade gesperrt.' : 'Das Board ist beendet.', 423);
+        throttle('bd', 240); $iid = (string)($in['put']['iid'] ?? $in['del'] ?? '');
+        if (!preg_match('~^[A-Za-z0-9_-]{8,24}$~', $iid)) fail('Kärtchen ungültig');
+        $o = $pdo->prepare('SELECT sid, deleted FROM ub_items WHERE unit_id = ? AND iid = ?'); $o->execute([$n['id'], $iid]); $old = $o->fetch(); $o->closeCursor();
+        if ($old && $old['sid'] !== $k['sid']) fail('Das ist nicht dein Kärtchen.', 403);
+        if ($old && (int)$old['deleted']) fail('Dieses Kärtchen wurde gelöscht.', 409);
+        if (isset($in['put']) && !$old) { $c = $pdo->prepare('SELECT COUNT(*) FROM ub_items WHERE unit_id = ? AND sid = ? AND deleted = 0'); $c->execute([$n['id'], $k['sid']]);
+            if ((int)$c->fetchColumn() >= 60) fail('Du hast schon sehr viele Kärtchen auf diesem Board.', 429); }
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $seq = $pdo->prepare('SELECT COALESCE(MAX(seq), 0) + 1 FROM ub_items WHERE unit_id = ?'); $seq->execute([$n['id']]); $q = (int)$seq->fetchColumn(); $seq->closeCursor();
+            if (isset($in['put'])) {
+                $pdo->prepare('INSERT INTO ub_items (unit_id, iid, seq, sid, data_enc, created, updated) VALUES (?,?,?,?,?,?,?) ON CONFLICT(unit_id, iid) DO UPDATE SET seq = excluded.seq, data_enc = excluded.data_enc, updated = excluded.updated')
+                    ->execute([$n['id'], $iid, $q, $k['sid'], str($in['put'], 'data_enc', 20000, true), time(), time()]);
+            } elseif ($old) $pdo->prepare('UPDATE ub_items SET seq = ?, data_enc = NULL, deleted = 1, updated = ? WHERE unit_id = ? AND iid = ?')->execute([$q, time(), $n['id'], $iid]);
+            $pdo->exec('COMMIT');
+        } catch (Throwable $e) { $pdo->exec('ROLLBACK'); throw $e; }
+    }
+    $it = $pdo->prepare('SELECT iid, seq, sid, data_enc, deleted FROM ub_items WHERE unit_id = ? AND seq > ? ORDER BY seq LIMIT 500'); $it->execute([$n['id'], max(0, (int)($in['since'] ?? 0))]);
+    out(['status' => $n['status'], 'items' => array_map(fn($x) => ['iid' => $x['iid'], 'seq' => (int)$x['seq'], 'data_enc' => $x['data_enc'], 'deleted' => (int)$x['deleted'], 'mine' => $x['sid'] === $k['sid'] ? 1 : 0], $it->fetchAll())]); // andere Kärtchen ohne Kennung: der Name steht verschlüsselt im Kärtchen
 }
 case 'ut_fokus': { // Gerät: Lernpfad verlassen (Seite verborgen) – die Lehrkraft sieht es im Dashboard
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0);

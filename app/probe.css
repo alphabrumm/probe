@@ -741,3 +741,8 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .fremd-in { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
 .fremd-list { margin: 8px 0; padding-left: 20px; } .fremd-list li { margin: 6px 0; } .fremd-list .help { display: block; margin-top: 2px; }
 @media (prefers-color-scheme: dark) { .fremd-card h2 { color: var(--a2); } }
+/* KollaBoard: Ansicht der Lehrkraft (ganzer Bildschirm, Board als abgeschottete Seite) */
+.u-bdov { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--bg); }
+.u-bdbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: calc(env(safe-area-inset-top) + 8px) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); color: var(--ink); }
+.u-bdbar .sp { flex: 1; }
+.u-bdov iframe { flex: 1; width: 100%; border: 0; display: block; }

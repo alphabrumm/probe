@@ -17,7 +17,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
-const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)' };
+const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
 /** läuft in Play als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
@@ -789,7 +789,7 @@ function draw(H, P) {
   main.innerHTML = `${SOL ? `<a class="back" href="#/sol/${P.cid}">‹ Lernplan ${esc(P.c.name)}</a>
     <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
-    ${SOL ? '' : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn sol-btn" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">＋ SOL-Auftrag</button><span class="sp"></span><button class="btn yel" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button></div>`}
+    ${SOL ? '' : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uBoard" title="Gemeinsame Pinnwand für die Klasse: Spalten vorgeben, die Kinder heften Kärtchen an – verschlüsselt mit dem Klassenschlüssel">📌 KollaBoard</button><button class="btn sol-btn" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">＋ SOL-Auftrag</button><span class="sp"></span><button class="btn yel" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button></div>`}
     <div class="bar u-bar2"><button class="btn" id="uQr">▦ Persönliche QR-Codes${open ? ` (${open} offen)` : ''}</button><span class="u-tafelbtn"><button class="btn" id="uTafel">▣ Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span><span class="sp"></span>${SOL ? '' : `<button class="btn" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">🧩 Apps${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button class="btn" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">📥 Anfragen${shareBadge(P)}</button>`}</div>
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
@@ -801,6 +801,7 @@ function draw(H, P) {
       <div id="uCpl">${couplingHtml(H, P)}</div></section>`;
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
+  if (!SOL) $('#uBoard').onclick = () => boardDialog(H, P);
   if (!SOL) { $('#uStart').onclick = () => startDialog(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uReq').onclick = () => sharesDialog(H, P); }
   $('#uQr').onclick = () => qrDialog(H, P, P.base.filter(r => !P.dev.get(r.sid)?.paired).map(r => r.sid));
   $('#uPlay') && ($('#uPlay').onclick = () => playPreview(H, P));
@@ -830,7 +831,7 @@ function unitCard(H, P, u) {
   const day = t => new Date(t * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
   const when = ready ? `vorbereitet ${day(u.started)}` : live ? `seit ${day(u.started)}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
   const ST = { bereit: 'Startklar', laeuft: 'Läuft', pausiert: 'Pausiert', beendet: 'Beendet' };
-  const vw = `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
+  const vw = u.form === 'board' ? `<button class="btn sm pri" data-uboard="${u.id}" title="Board ansehen, selbst Kärtchen anheften, Kärtchen entfernen, sperren">📌 Board öffnen</button>` : `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
   const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgBtn = u.after_id || st === 'beendet' ? '' : `<button class="btn sm" data-utg="${u.id}" title="Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand">👥 ${nT ? `${nT} von ${P.roster.length}` : 'Ganze Klasse'}</button>`;
   const withParent = ready && u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'bereit'); // Challenge startet mit ihrem Lernpfad
   const btns = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">▶ Starten</button>`}${vw}${tgBtn}<button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Vorbereitete Einheit löschen" aria-label="Einheit löschen">🗑</button>`
@@ -845,7 +846,7 @@ function unitCard(H, P, u) {
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
     <h2><i class="u-dot" aria-hidden="true"></i>${esc(u.title || 'ohne Titel')}</h2><span class="u-stc">${ST[st]}</span>${u.after_id ? `<span class="chip" title="Erscheint bei jedem Kind erst, wenn es diesen Lernpfad abgegeben hat">für Schnellere · nach „${esc(P.units.find(x => x.id === +u.after_id)?.title || 'Lernpfad')}“</span>` : ''}${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''}${ready ? '' : ` · <b>${unitInfo(P, u)}</b>`}</span></div>
     <div class="u-btns">${btns}</div>
-    ${open ? ready ? '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>' : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : ''}</section>`;
+    ${open ? ready ? '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>' : u.form === 'board' ? `${annList(H, P, u)}<p class="help" style="margin:12px 0 0 40px">KollaBoard – „📌 Board öffnen“ zeigt alle Kärtchen mit dem Namen laut Klassenliste. Dort entfernst du Kärtchen; „⏸ Pausieren“ sperrt das Board.</p>` : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : ''}</section>`;
 }
 function runHtml(H, P) {
   const run = P.units.filter(ACTIVE), ready = P.units.filter(u => u.status === 'bereit').sort((a, b) => a.started - b.started || a.id - b.id), done = P.units.filter(u => !ACTIVE(u) && u.status !== 'bereit').sort((a, b) => (b.ended || b.started) - (a.ended || a.started));
@@ -1167,7 +1168,7 @@ function zeitDev(P, U, r) {
   return ` <span class="u-dt" title="Bearbeitungszeit im Schnitt im Vergleich zum Ø der Klasse">⏱ ${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)} %</span>`;
 }
 function statHtml(H, P) {
-  const { esc } = H, U = P.units.filter(u => !u.sol && u.status !== 'bereit').slice().reverse();
+  const { esc } = H, U = P.units.filter(u => !u.sol && u.status !== 'bereit' && u.form !== 'board').slice().reverse();
   const jpLp = (u, r) => typeof P.prog.get(u.id)?.get(r.sid)?.sum?.pct === 'number'; // JPad-Einheit, deren Lernpfad Fortschritt meldet
   const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' && !jpLp(u, r) ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
   const avgOf = r => { const v = U.filter(u => (u.form !== 'jpad' || jpLp(u, r)) && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -1197,7 +1198,8 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard]'); if (!b) return;
+  if (b.dataset.uboard) return boardView(H, P, +b.dataset.uboard);
   if (b.dataset.ustart || b.dataset.upause || b.dataset.uresume) { // vorbereitet → läuft ⇄ pausiert (die angehängte Challenge macht mit)
     const id = +(b.dataset.ustart || b.dataset.upause || b.dataset.uresume), op = b.dataset.ustart ? 'start' : b.dataset.upause ? 'pause' : 'resume', u = P.units.find(x => x.id === id);
     if (op === 'pause' && !confirm('Einheit pausieren?\n\nDie Kinder sehen sie weiter, können aber nicht weiterarbeiten, bis du sie fortsetzt. Abgaben werden erst beim Beenden eingesammelt.')) return;
@@ -1428,6 +1430,62 @@ async function startDialog(H, P) {
     try { await go(); d.close(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = $('#goNow', d.el).disabled = false; }
   };
   $('#go', d.el).onclick = () => run(false); $('#goNow', d.el).onclick = () => run(true);
+}
+/* ---------- KollaBoard: gemeinsame Pinnwand (Einheit der Form „board“) ----------
+   Spalten und Hinweis liegen mit dem Klassenschlüssel verschlüsselt in der Einheit; die Kärtchen in ub_items (je Kärtchen verschlüsselt,
+   Platz sid pseudonym). Die Lehrkraft sieht sie über ut_bd_t, entschlüsselt sie hier und setzt den Namen laut Klassenliste dazu. */
+async function boardDialog(H, P) {
+  const { api, esc, dialog, toast, withBusy, K } = H;
+  const d = dialog('📌 KollaBoard', `<label class="f">Titel<input type="text" id="bdT" maxlength="120" value="KollaBoard"></label>
+    <label class="f">Spalten <span class="help">(eine je Zeile, höchstens 8)</span><textarea id="bdC" rows="4">Ideen\nFragen\nWas wir schon wissen</textarea></label>
+    <label class="f">Hinweis für die Kinder <span class="help">(optional)</span><input type="text" id="bdH" maxlength="300" placeholder="z. B. Heftet je eine Idee pro Kärtchen an."></label>
+    <p class="help">Alle Kinder des Kurses sehen alle Kärtchen – mit Namen (Vorname und Anfangsbuchstabe). Du siehst zusätzlich den Namen laut Klassenliste, entfernst Kärtchen und sperrst das Board mit „⏸ Pausieren“. Inhalt verschlüsselt mit dem Klassenschlüssel, der Server kann ihn nicht lesen.</p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" id="bdPrep">Vorbereiten</button><button class="btn pri" id="bdGo">▶ Gleich starten</button></div>`);
+  const run = async prepare => {
+    const title = $('#bdT', d.el).value.trim() || 'KollaBoard', names = $('#bdC', d.el).value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8);
+    if (!names.length) { $('#err', d.el).textContent = 'Bitte mindestens eine Spalte angeben.'; return; }
+    const doc = { v: 1, form: 'board', id: 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))), title, hint: $('#bdH', d.el).value.trim(), cols: names.map((n, i) => ({ id: 'c' + i, name: n.slice(0, 60) })) };
+    $('#bdGo', d.el).disabled = $('#bdPrep', d.el).disabled = true;
+    try { let id = 0; await withBusy('KollaBoard wird angelegt …', async () => { id = (await api('ut_start', { id: P.cid, title, form: 'board', doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(prepare ? { prepare: 1 } : {}) })).id; });
+      d.close(); toast(prepare ? 'Startklar – in der Stunde mit „▶ Starten“ losschicken' : '▶ Das Board erscheint jetzt auf den iPads', 5000); await reload(H, P); if (!prepare) boardView(H, P, id);
+    } catch (er) { $('#err', d.el).textContent = er.message; $('#bdGo', d.el).disabled = $('#bdPrep', d.el).disabled = false; }
+  };
+  $('#bdGo', d.el).onclick = () => run(false); $('#bdPrep', d.el).onclick = () => run(true);
+}
+async function boardView(H, P, uid) {
+  const { api, esc, toast, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  let doc; const ck = await classKey(H, P);
+  try { doc = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  const who = new Map([...(P.roster || []), ...(P.selfs || [])].map(r => [r.sid, r])), short = r => [r.v, r.n ? String(r.n).trim()[0] + '.' : ''].filter(Boolean).join(' ');
+  const ov = document.createElement('div'); ov.className = 'u-bdov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'KollaBoard');
+  ov.innerHTML = `<div class="u-bdbar"><b>📌 ${esc(u.title || 'KollaBoard')}</b><span class="help" id="bdN"></span><span class="sp"></span><button class="btn sm" id="bdLock"></button><button class="btn sm" id="bdX">Schließen</button></div><iframe sandbox="allow-scripts allow-modals" title="KollaBoard" src="apps/kollaboard.html"></iframe>`;
+  document.body.appendChild(ov); const f = $('iframe', ov);
+  let since = 0, status = u.status, busy = false, closed = false; const N = new Map();
+  const post = m => f.contentWindow?.postMessage({ type: 'probe-collab', ...m }, '*');
+  const lockBtn = () => { const b = $('#bdLock', ov); b.hidden = status === 'beendet' || status === 'bereit'; b.textContent = status === 'pausiert' ? '🔓 Entsperren' : '🔒 Sperren'; };
+  const sync = async (extra = {}, full = false) => {
+    if (closed || busy && !extra.put && !extra.del && !full) return; busy = true;
+    try { const r = await api('ut_bd_t', { unit: uid, since: full ? 0 : since, ...extra }); status = r.status; lockBtn();
+      const items = await Promise.all(r.items.map(async x => { since = Math.max(since, x.seq); const data = x.data_enc ? await K.openExamDoc(ck, x.data_enc).catch(() => null) : null, rr = who.get(x.sid);
+        const real = x.sid === 'L' ? 'Lehrkraft' : rr ? `${rr.v} ${rr.n}` : 'unbekannt'; if (x.deleted) N.delete(x.iid); else N.set(x.iid, x.sid);
+        return { iid: x.iid, deleted: x.deleted, data, mine: x.sid === 'L', real, realOk: x.sid === 'L' || !!rr && data?.by === short(rr) }; }));
+      $('#bdN', ov).textContent = `${N.size} Kärtchen von ${new Set([...N.values()].filter(s => s !== 'L')).size} Kindern`;
+      post({ action: 'items', items, status, full });
+    } catch (er) { post({ action: 'error', text: er.message }); if (extra.put || extra.del) { busy = false; return sync({}, true); } }
+    finally { busy = false; }
+  };
+  const onMsg = async e => {
+    if (e.source !== f.contentWindow || e.data?.type !== 'probe-collab') return; const m = e.data;
+    if (m.action === 'ready') { post({ action: 'init', role: 'teacher', title: u.title || 'KollaBoard', cols: doc.cols || [], hint: doc.hint || '', me: { name: 'Lehrkraft' }, status }); await sync({}, true); }
+    else if (m.action === 'put' && m.data && typeof m.iid === 'string') { const d = { col: String(m.data.col || ''), text: String(m.data.text || '').slice(0, 500), color: (m.data.color | 0) % 5, by: 'Lehrkraft', t0: +m.data.t0 || Date.now() }; await sync({ put: { iid: m.iid, data_enc: await K.sealExamDoc(ck, d) } }); }
+    else if (m.action === 'del' && typeof m.iid === 'string') await sync({ del: m.iid });
+  };
+  addEventListener('message', onMsg);
+  const T = setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 2500);
+  const close = () => { closed = true; clearInterval(T); removeEventListener('message', onMsg); ov.remove(); reload(H, P); };
+  $('#bdX', ov).onclick = close; lockBtn();
+  $('#bdLock', ov).onclick = async () => { const op = status === 'pausiert' ? 'resume' : 'pause';
+    try { await api('ut_unit', { unit: uid, op }); toast(op === 'pause' ? '🔒 Gesperrt – die Kinder sehen das Board, können aber nichts ändern' : '🔓 Die Kinder können wieder anheften', 4000); await sync(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
 }
 /** Lernpfad bzw. Challenge der Lehrkraft im Kurs starten (after: Einheit, nach deren Abgabe sie erscheint) → Kennung der Einheit */
 async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false } = {}) {
