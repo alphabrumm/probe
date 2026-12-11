@@ -1,6 +1,6 @@
 # probe · Datenschutz-Landkarte (Arbeitsfassung für Claude)
 
-Stand: 11. Dezember 2026 · Datenbank v62 (geplante Unterrichtseinheiten: Start und Ende; Testinstanz)
+Stand: 11. Dezember 2026 · Datenbank v62 (individuelle Challenge nach Prüfungen ohne DB-Änderung; Testinstanz)
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
 Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
 
@@ -87,6 +87,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | ohne | Kopplung Nachholprüfung → Originalprüfung, Respizienz-Paket | exams.nach_of, respizienz.grp | K | Lk, FL | – |
 | ohne | Schülerfassung (nach Ende gelöscht) | exams.student_enc | V | Lk, Kind | Prüfungsschlüssel |
 | ohne | Lernpfad-Inhalt | lpaths.doc_enc, units.doc_enc | V | Lk, Kind | persönlich / Freigabe / Kursschlüssel |
+| S-pseud | Individuelle Challenge: Zuteilung Kennung → Stationen (wer bei welcher Prüfungsaufgabe unter 50 % lag), Herkunft (Prüfungs-ID, Aufgabennummern) | units.doc_enc (assign, verb) | V | Lk (mit Namen), Kinder des Kurses (nur Kennungen; Play zeigt jedem nur die eigenen Stationen) | Kursschlüssel |
 | ohne | Plenumstafel (nur Unterrichtsinhalt) | lpaths.plenum_enc | V | Lk | persönlich |
 | ohne | Fahrplan einer laufenden Einheit (Tafel mit Startzeit, nur Unterrichtsinhalt) | units.board_enc, board_v | V | Lk, Kind | Kursschlüssel |
 | ohne | Challenge für Schnellere: erscheint nach Einheit X | units.after_id | K | Lk | – |
@@ -100,6 +101,7 @@ Außerhalb der DB: Hoster-Logs (IP), `data/sicherungen` (volle Kopien, verschlü
 Gesamt: hoch geschützt. Hoch: manipulierter Code auf Server/Repo (Gegenmittel 2FA, Deploy nur per Workflow). Mittel: schwache Lehrkraft-Passwörter (Offline-Angriff nach DB-Diebstahl), entschlüsselte Daten/Exporte im Browser, gemeinsamer Lehrkräfte-Schlüssel (DSB-Freigabe, jährlich neu). Niedrig: Weitergabe des Lehrkräfte-Schlüssels (seit v53 nur an vom Admin unterschriebene Konten; Restrisiko: der Admin unterschreibt, was der Server anzeigt – nur bekannte Konten bestätigen; ein manipulierter Server könnte neuen Lehrkräften einen falschen Namens-Schlüssel geben und so deren Namen erfahren), Metadaten (Zuschlag, Fokus; bei Stammklassen der Zeitpunkt einer Änderung am Nachteilsausgleich, nicht der Inhalt), verlorenes Schülergerät, Schul-Passphrase, Sicherungen/Logs.
 
 ## Änderungsprotokoll
+- 11.12.2026 (ohne DB-Änderung, Testinstanz): Individuelle Challenge nach einer Prüfung („Verbesserung …“). Der Browser der Lehrkraft rechnet je Kind die Aufgaben unter 50 % aus und legt die Zuteilung Kennung → Stationen im Lernpfad der Challenge ab (mit dem Kursschlüssel verschlüsselt; der Server sieht weder Zuteilung noch Empfänger, die Einheit gilt für ihn der ganzen Klasse). Kinder können die Zuteilung technisch entschlüsseln, sehen darin aber nur Kennungen, keine Namen; Play zeigt jedem nur die eigenen Stationen. Neu: ut_poll nennt dem Gerät seine eigene Kennung. An die KI gehen nur die Prüfungsaufgaben mit Lösungen – keine Namen, keine Antworten, keine Punkte. Der Bezug Prüfung → Challenge liegt in der verschlüsselten Bewertung (g.indch). Kein neuer Klartext.
 - v62 (11.12.2026, Testinstanz): geplante Unterrichtseinheiten – Start- und Endzeit je Einheit (units.start_at, end_at) im Klartext, ohne Personenbezug. Der Server startet und beendet die Einheit zur geplanten Zeit (Prüfung bei jeder Unterrichts-Anfrage). Kein neuer Personenbezug.
 - v61 (11.12.2026, Testinstanz): KollaBoard – gemeinsame Pinnwand mit Spalten als Unterrichtseinheit. Kärtchen mit dem Kursschlüssel verschlüsselt (ub_items.data_enc), Server kennt nur den pseudonymen Platz (sid). Neu gegenüber bisher: Beiträge eines Kindes sind für alle Kinder des Kurses sichtbar, immer mit Namen (Vorname + Anfangsbuchstabe, verschlüsselt); die Lehrkraft sieht zusätzlich den Namen laut Klassenliste, kann jedes Kärtchen entfernen (Inhalt wird auf dem Server gelöscht) und das Board sperren. Kein neuer Klartext-Personenbezug.
 - v60 (10.12.2026): Schülerverzeichnis – persönliche Kärtchen (Server speichert nur SHA-256 des Geheimnisses) und Verknüpfung mit dem ByCS-Konto (nur HMAC). Neu: pseudonyme Zuordnung ByCS-Konto ↔ Schüler-ID beim Server; Name bleibt verschlüsselt. Kein neuer Klartext-Personenbezug.

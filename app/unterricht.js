@@ -748,7 +748,19 @@ async function loadSelfs(H, P, R, auto = true) {
   P.selfs = S; P.roster = [...P.base, ...S];
 }
 /** neue Bearbeitungsstände holen und entschlüsseln; true, wenn sich etwas geändert hat */
+/** Individuelle Challenges: Zuteilung „Kennung → Stationen“ aus dem verschlüsselten Lernpfad (nur hier im Browser), je Einheit und Fassung einmal laden */
+async function loadAssign(H, P) {
+  P.asg = P.asg || new Map(); let ck = null;
+  for (const u of P.units.filter((x, i) => x.form === 'challenge' && (x.status !== 'beendet' || P.showOld || i < 40))) {
+    const c = P.asg.get(u.id); if (c && c.v === +u.doc_v) continue;
+    try { ck = ck || await classKey(H, P); const d = await H.K.openExamDoc(ck, (await H.api('ut_unit', { unit: u.id, op: 'doc' })).doc_enc);
+      P.asg.set(u.id, { v: +u.doc_v, a: d.assign || null, t: Object.fromEntries((d.stations || []).map(st => [st.id, d.verb?.nr?.[st.id] ? 'A' + d.verb.nr[st.id] : st.title])) });
+    } catch (er) { P.asg.set(u.id, { v: +u.doc_v, a: null }); }
+  }
+}
+const asgOf = (P, u) => P.asg?.get(u.id)?.a || null;
 async function pull(H, P) {
+  await loadAssign(H, P);
   const r = await H.api('ut_status', { id: P.cid, since: P.since }); P.now = r.now; let ch = false;
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired }]));
   for (const x of r.progress) {
@@ -821,7 +833,7 @@ const UDONE_MAX = 10; // beendete Einheiten ohne „Ältere anzeigen“
 function unitInfo(P, u) {
   const M = P.prog.get(u.id) || new Map();
   if (u.form === 'jpad') return `${M.size} mit Code · ${[...M.values()].filter(x => x.run).length} ausgeführt`;
-  const n = rosterOf(P, u).filter(r => forSid(u, r.sid)).length || M.size, sub = [...M.values()].filter(x => x.submitted).length, A = agg(P, u);
+  const AS = asgOf(P, u), n = AS ? Object.values(AS).filter(x => x.length).length : rosterOf(P, u).filter(r => forSid(u, r.sid)).length || M.size, sub = [...M.values()].filter(x => x.submitted).length, A = agg(P, u);
   return `${sub}/${n} abgegeben${A ? ` · Ø ${A.avg} %` : ''}`;
 }
 const dShort = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
@@ -1135,10 +1147,12 @@ async function viewUnit(H, P, uid) {
 }
 function liveTable(H, P, u, frozen = false) {
   if (u.form === 'jpad') return jpadTable(H, P, u, frozen);
-  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => forSid(u, r.sid) || M.has(r.sid));
+  const AS = asgOf(P, u); // individuelle Challenge: nur die zugeteilten Kinder, je Kind andere Stationen
+  const { esc } = H, M = P.prog.get(u.id) || new Map(), R = rosterOf(P, u).filter(r => AS ? (AS[r.sid] || []).length : forSid(u, r.sid) || M.has(r.sid));
   const br = u.form === 'html' ? htmlBridged(H, P, u) : null; // fremde Seite: angebunden (true), nicht (false), noch unbekannt (null)
   const eye = x => u.form !== 'html' || br === true || !!x?.app?.summary; // ohne Anbindung gibt es keine Live-Ansicht
-  const st = [...M.values()].find(x => x.sum?.st)?.sum.st || [];
+  const st = AS ? [] : [...M.values()].find(x => x.sum?.st)?.sum.st || [];
+  const ueb = sid => (AS?.[sid] || []).map(id => P.asg.get(u.id).t[id] || '?').join(', ');
   const RN = R.filter(r => !isTest(P, r.sid)), sub = [...M].filter(([sid, x]) => x.submitted && !isTest(P, sid)).length, act = RN.filter(r => P.now - (P.dev.get(r.sid)?.seen || 0) < 120).length, A = agg(P, u); // Zahlen ohne Testschüler
   return `<p class="help" style="margin:6px 0">${frozen ? '' : `${act} gerade aktiv · `}${[...M.keys()].filter(sid => !isTest(P, sid)).length} von ${RN.length} haben begonnen · ${sub} abgegeben${A ? ` · Ø Fortschritt <b>${A.avg} %</b> · Beste:r ${A.max} % · Ø Zeit ${A.mins} min` : ''}</p>
     ${br === false ? `<p class="help u-frhint">${ic('info')} Diese HTML-Seite ist nicht an probe angebunden: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das geht mit „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</p>` : ''}
@@ -1151,7 +1165,7 @@ function liveTable(H, P, u, frozen = false) {
       if (k === 'mins') return s?.mins ?? 0; if (k === 'sub') return x.submitted ? 0 : s && s.total > 0 && s.solved >= s.total ? 1 : 2; // abgegeben, dann fertig (🏁), dann der Rest
       if (k.startsWith('st:')) { const y = s?.st?.find(z => z.id === k.slice(3)); return !y ? 0 : y.of ? y.n / y.of + (y.v ? .001 : 0) : y.v ? 1 : 0; }
       return null; }).sort((a, b) => fokAlarm(P, u, b.sid) - fokAlarm(P, u, a.sid)).map(r => { const x = M.get(r.sid), s = x?.sum, seen = P.dev.get(r.sid)?.seen, al = fokAlarm(P, u, r.sid);
-      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}${forSid(u, r.sid) ? '' : ' u-gone'}"><td>${nameCell(esc, r)}${forSid(u, r.sid) ? '' : ' <span class="chip" title="Aus der Einheit entfernt – der Stand bleibt; mit 👥 wieder ergänzen">entfernt</span>'} ${eye(x) ? `<button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button>` : ''}</td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
+      return `<tr class="${s ? rowCls(A, s.pct).replace(/^ class="|"$/g, '') : ''}${al ? ' u-fokalarm' : ''}${forSid(u, r.sid) ? '' : ' u-gone'}"><td>${nameCell(esc, r)}${AS ? ` <span class="chip" title="Übt die Stationen zu diesen Prüfungsaufgaben">übt ${esc(ueb(r.sid))}</span>` : ''}${forSid(u, r.sid) ? '' : ' <span class="chip" title="Aus der Einheit entfernt – der Stand bleibt; mit 👥 wieder ergänzen">entfernt</span>'} ${eye(x) ? `<button class="btn sm ghost u-eye" data-pwatch="${u.id}|${esc(r.sid)}" title="${frozen ? 'Stand ansehen' : u.form === 'html' ? 'Seite mit dem Stand der Person ansehen' : 'Live ansehen: Lernpfad' + (u.form === 'papp' ? ' und App' : '') + ' so, wie die Person ihn gerade sieht'}"${x ? '' : ' disabled'}>👁</button>` : ''}</td>${fokCell(H, P, u, r.sid)}${frozen ? '' : `<td class="help${P.now - (seen || 0) < 120 ? ' u-on' : ''}">${P.dev.get(r.sid)?.paired ? esc(ago(P.now, seen)) : '<span title="noch nicht gekoppelt">nicht gekoppelt</span>'}</td>`}
         <td class="nowrap">${s ? `${pbar(s.pct, A)} ${s.pct} %${s.total ? ` <span class="help">(${s.solved}/${s.total})</span>` : ''}` : (x && u.form === 'html' ? '<span class="help" title="Die Seite meldet keinen Fortschritt – mit „Konvertieren → nur anbinden“ geht das">geöffnet</span>' : '<span class="help">nicht begonnen</span>')}</td>
         ${appForm(u.form) ? `<td class="help" title="meldet die ${u.form === 'html' ? 'Seite' : 'App'} selbst">${x?.app?.summary ? esc(x.app.summary.text || x.app.summary.pct + ' %') : ''}</td>` : [...(P.prog.get(u.id) || new Map()).values()].some(y => y?.apps) ? (() => { const S = x?.appOpen ? x.apps?.[x.appOpen]?.summary : null; // normaler Lernpfad: die gerade geöffnete App
           return `<td class="help" title="die gerade geöffnete App meldet das selbst">${x?.appOpen ? 'offen' + (S ? ': ' + esc(S.text || S.pct + ' %') : '') : ''}</td>`; })() : ''}
@@ -1170,7 +1184,7 @@ function zeitDev(P, U, r) {
   return ` <span class="u-dt" title="Bearbeitungszeit im Schnitt im Vergleich zum Ø der Klasse">⏱ ${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)} %</span>`;
 }
 function statHtml(H, P) {
-  const { esc } = H, U = P.units.filter(u => !u.sol && u.status !== 'bereit' && u.form !== 'board').slice().reverse();
+  const { esc } = H, U = P.units.filter(u => !u.sol && u.status !== 'bereit' && u.form !== 'board' && !asgOf(P, u)).slice().reverse();
   const jpLp = (u, r) => typeof P.prog.get(u.id)?.get(r.sid)?.sum?.pct === 'number'; // JPad-Einheit, deren Lernpfad Fortschritt meldet
   const pctOf = (u, r) => { if (!forSid(u, r.sid)) return null; const x = P.prog.get(u.id)?.get(r.sid); return u.form === 'jpad' && !jpLp(u, r) ? (x ? (x.run ? 2 : 1) : null) : x ? x.sum?.pct ?? 0 : null; };
   const avgOf = r => { const v = U.filter(u => (u.form !== 'jpad' || jpLp(u, r)) && forSid(u, r.sid)).map(u => P.prog.get(u.id)?.get(r.sid)?.sum?.pct ?? 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };

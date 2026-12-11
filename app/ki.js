@@ -40,7 +40,7 @@ function scrubber(people) {
 }
 
 const TYP = { quiz: 'Quiz (Multiple Choice)', gap: 'Lückentext', match: 'Zuordnen', essay: 'Freitext', mark: 'Markieren', sort: 'Sortieren', order: 'Reihenfolge', app: 'Programmieraufgabe' };
-const typName = (t, K) => t.type === 'order' && t.words ? 'Satzpuzzle' : t.type === 'task' ? (t.short ? 'Aufgabe mit kurzer Antwort' : 'Freitext') : t.type === 'papp' ? `App-Aufgabe (${K?.papps?.[t.app]?.name || t.app})` : TYP[t.type] || t.type;
+export const typName = (t, K) => t.type === 'order' && t.words ? 'Satzpuzzle' : t.type === 'task' ? (t.short ? 'Aufgabe mit kurzer Antwort' : 'Freitext') : t.type === 'papp' ? `App-Aufgabe (${K?.papps?.[t.app]?.name || t.app})` : TYP[t.type] || t.type;
 const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const block = s => { const t = String(s ?? '').replace(/\s+$/, ''); const f = t.includes('```') ? '~~~~' : '```'; return `${f}\n${t || '(leer)'}\n${f}`; };
 
@@ -48,7 +48,7 @@ const block = s => { const t = String(s ?? '').replace(/\s+$/, ''); const f = t.
  * Prüfungstext für die KI: PathFinder-Text ohne Anhang (Bilder) und ohne Gestaltungszeilen – nur die gewählten Aufgaben
  * (sel: Set der Aufgaben-IDs) und das Material, das in ihrer Station davor steht (Text, Tabellen, Code, Abbildungen).
  */
-async function examText(doc, sel, taskIds) {
+export async function examText(doc, sel, taskIds) {
   if (!doc) return '';
   try {
     const T = await import('../vendor/pathfinder/core/pftext.js');

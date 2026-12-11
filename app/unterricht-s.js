@@ -520,6 +520,7 @@ async function pollAll() {
       LINKS.common = r.links || LINKS.common; // Cloud-Speicher der Schule (für alle gleich), Name der Lernplattform
       if (r.class?.link_enc) { if (LINKS.enc.get(k.c) !== r.class.link_enc) try { const u = (await K.openExamDoc(k.k, r.class.link_enc)).url; if (/^https:\/\//i.test(u || '')) LINKS.course.set(k.c, u); LINKS.enc.set(k.c, r.class.link_enc); } catch (er) { } }
       else { LINKS.course.delete(k.c); LINKS.enc.delete(k.c); }
+      await hideUnassigned(k, r);
       INFO.set(k.c, r);
       await mergeTaken(k, r);
     } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, units: [] }); }
@@ -560,11 +561,25 @@ const backHome = () => goNext({ c: VIEW.c ?? cur?.k?.c ?? J?.k?.c ?? null });
 
 /* ---------- Einheit öffnen: live (grün), nur ansehen (rot) oder private Kopie (gelb) ---------- */
 let cur = null, sendT = null, last = null, dirty = false, sending = false, subWanted = false, gen = 0; // gen: zählt Änderungen (eine während des Sendens bleibt „dirty“); subWanted: Abgabe gewünscht – geht nie verloren, auch wenn gerade gespeichert wird
+/* Individuelle Challenge (z. B. „Verbesserung der 2. Schulaufgabe“): Die Zuteilung „Kennung → Stationen“ steht verschlüsselt im Lernpfad
+   (doc.assign, Klassenschlüssel) – der Server kennt sie nicht. Play zeigt die Challenge nur, wenn ihm Stationen zugeteilt sind, und dann nur diese. */
+async function hideUnassigned(k, r) {
+  const keep = async u => {
+    if (u.form !== 'challenge') return true; const D = DOCS.get(`${k.c}:${u.id}`); if (!D) return true;
+    try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { return true; }
+    return !D.doc.assign || !!(D.doc.assign[r.me] || []).length;
+  };
+  for (const f of ['units', 'ended']) if (Array.isArray(r[f])) { const ok = await Promise.all(r[f].map(keep)); r[f] = r[f].filter((_, i) => ok[i]); }
+}
+function mineOnly(doc, me) {
+  if (!doc?.assign) return doc; const mine = new Set(doc.assign[me] || []);
+  return { ...doc, stations: (doc.stations || []).filter(s => mine.has(s.id)) };
+}
 async function unitCtx(c, id) {
   const k = KL.find(x => x.c === c), I = INFO.get(c), u = I?.units?.find(x => x.id === id) || I?.ended?.find(x => x.id === id), D = DOCS.get(`${c}:${id}`);
   if (!k || !u || !D) return null;
   try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { alert('Die Einheit lässt sich mit deiner Kopplung nicht öffnen. Bitte deine Lehrkraft um einen neuen QR-Code.'); return null; }
-  return { k, I, u, doc: D.doc };
+  return { k, I, u, doc: mineOnly(D.doc, I.me) };
 }
 /** Kein eigener Stand auf diesem iPad (z. B. Symbol gelöscht, neu gekoppelt): Sicherung vom Server holen (mit dem Klassenschlüssel verschlüsselt) */
 async function restoreU(k, uid, key) {
@@ -638,7 +653,7 @@ function liveCheck(o) {
       if (uu.paused) { pausedNow(o.k, o.u.id); return; }
       if (uu.doc_enc && (o.u.form === 'lernpfad' || o.u.form === 'challenge')) try { // die Lehrkraft hat den Lernpfad für die Klasse korrigiert – Stand bleibt
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
-        PF?.replaceDoc?.(nd); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
+        PF?.replaceDoc?.(mineOnly(nd, o.I.me)); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
       setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }

@@ -10,6 +10,7 @@ import { matchRoster } from './names.js';
 import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
 import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
+import { indivDialog, startOnPublish } from './indch.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
 import { openKorrektur } from './handkorr.js';
 import { annViewHtml, annForReport, solutionHtml, solText, renderMath, mathTx, ensureCss as hkCss } from './handview.js';
@@ -480,7 +481,7 @@ function drawEval() {
       ${pending ? `<span class="chip warn">${pending} Freitext-Antwort${pending === 1 ? '' : 'en'} noch zu bewerten</span>` : '<span class="chip good">alles bewertet</span>'}
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
       <div class="btns" style="margin-top:12px"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button>${pub ? '<button class="btn" id="unpub">Veröffentlichung zurückziehen</button>' : ''}<button class="btn" id="prot">📄 Prüfungsprotokoll</button><button class="btn" id="csv">⇩ Notenliste (CSV)</button><button class="btn" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">📦 Archivieren</button><button class="btn" id="ansehen">👁 Prüfung ansehen</button><button class="btn" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">⇩ Prüfung laden</button></div>
-      <div class="btns ki-bar"><button class="btn ki" id="kiGo">${KI} KI-Korrektur</button><button class="btn" id="indCh" title="Wer bei einer Aufgabe mehr als die Hälfte der Punkte verloren hat, bekommt dazu eine passende Übung (kommt bald)">${ic('trophy')} Individuelle Challenges</button>${kiSummary()}</div>
+      <div class="btns ki-bar"><button class="btn ki" id="kiGo">${KI} KI-Korrektur</button><button class="btn" id="indCh" title="Wer bei einer Aufgabe weniger als die Hälfte der Punkte hat, bekommt dazu Übungen – eine Challenge im Kurs, jedes Kind sieht nur seine Aufgaben">${ic('trophy')} Individuelle Challenges</button>${kiSummary()}</div>
       <p class="help">${pub ? 'Änderungen an der Bewertung sehen die Schüler erst nach „Neu veröffentlichen“.' : 'Beim Veröffentlichen bekommt jeder Schüler eine eigene Ergebnisseite (mit seinem Ergebniscode), standardmäßig 14 Tage lang.'}</p></section>
     ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
@@ -507,7 +508,7 @@ function drawEval() {
     a.download = `${(e.titel || 'Pruefung').slice(0, 60)}_${e.klasse}_${e.datum}.probe.json`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
   $('#kiGo').onclick = () => kiWizard();
-  $('#indCh').onclick = () => X.toast('Individuelle Challenges kommen bald: Wer bei einer Aufgabe mehr als die Hälfte der Punkte verloren hat, bekommt dazu eine passende Übung (über den SOL-Lernplan bzw. den Kurs).', 7000);
+  $('#indCh').onclick = () => indivDialog(X, S2, results(), { save: saveGrading, redraw: drawEval });
   $('#unpub') && ($('#unpub').onclick = async () => { if (!confirm('Ergebnisseiten der Schüler sofort sperren?')) return; await X.api('exam_state', { id: e.id, to: 'beendet' }); S2.e.status = 'beendet'; drawEval(); });
   $('#prot').onclick = async () => { // Übersicht, die Prüfung mit Musterlösung, je Prüfling eine Seite; entsteht hier im Browser
     try { showPdf(await X.withBusy('Protokoll wird erstellt …', () => protokollPdf(S2, byWert(results()), X)), `Pruefungsprotokoll_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_')); }
@@ -936,7 +937,8 @@ async function publish() {
       S2.e = { ...S2.e, ...r.exam };
       const rg = await X.api('exam_grading', { id: e.id, grading_enc: await X.K.seal(X.S.keys.pub_key, g), ghash: await X.K.gradingHash(g) }); if (rg.exam) S2.e = { ...S2.e, ...rg.exam };
     });
-    X.toast(`✓ ${RS.filter(x => x.p.rc).length} Ergebnisseiten veröffentlicht`); drawEval();
+    const ic2 = await startOnPublish(X, S2).catch(() => null); if (ic2 && ic2 !== 'schon') saveGrading(); // vorbereitete individuelle Challenge startet mit der Freigabe
+    X.toast(`✓ ${RS.filter(x => x.p.rc).length} Ergebnisseiten veröffentlicht${ic2 && ic2 !== 'schon' ? ` · 🏆 Challenge läuft bis ${new Date(ic2 * 1000).toLocaleDateString('de-DE')}` : ''}`, 6000); drawEval();
   } catch (er) { X.toast('⚠ ' + esc(er.message), 5000); }
 }
 /** Vorschau: Ergebnisseite eines Schülers öffnen (nur nach dem Veröffentlichen) */
