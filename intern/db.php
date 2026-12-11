@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 61;
+const DB_VERSION = 62;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -829,6 +829,13 @@ function migrate_steps(PDO $pdo, int $v): void {
         );
         CREATE INDEX IF NOT EXISTS ub_items_seq ON ub_items(unit_id, seq);
         PRAGMA user_version = 61;
+        SQL);
+    }
+    if ($v < 62) { // geplante Unterrichtseinheiten: startet/endet von selbst (Unix-Zeit; ohne Personenbezug)
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN start_at INTEGER;
+        ALTER TABLE units ADD COLUMN end_at INTEGER;
+        PRAGMA user_version = 62;
         SQL);
     }
 }

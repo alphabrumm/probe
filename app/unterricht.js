@@ -829,24 +829,26 @@ function unitCard(H, P, u) {
   const { esc } = H, st = u.status === 'bereit' ? 'bereit' : u.status === 'pausiert' ? 'pausiert' : u.status === 'laeuft' ? 'laeuft' : 'beendet', live = st === 'laeuft' || st === 'pausiert', ready = st === 'bereit';
   const grpOf = x => x.status === 'bereit' ? 0 : ACTIVE(x) ? 1 : 2, open = uIsOpen(u, P), child = !!u.after_id && P.units.some(x => x.id === +u.after_id && grpOf(x) === grpOf(u));
   const day = t => new Date(t * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
-  const when = ready ? `vorbereitet ${day(u.started)}` : live ? `seit ${day(u.started)}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
-  const ST = { bereit: 'Startklar', laeuft: 'Läuft', pausiert: 'Pausiert', beendet: 'Beendet' };
+  const planned = ready && !!u.start_at, endAt = live && u.end_at ? +u.end_at : 0;
+  const when = planned ? `geplant ab ${schedT(u.start_at)}${u.end_at ? ` bis ${schedT(u.end_at)}` : ''}` : ready ? `vorbereitet ${day(u.started)}` : live ? `seit ${day(u.started)}${endAt ? ` · <b>läuft bis ${schedT(endAt)}</b>` : ''}` : `${dShort(u.started)}–${u.ended ? dShort(u.ended) : ''}`;
+  const ST = { bereit: planned ? 'Geplant' : 'Startklar', laeuft: 'Läuft', pausiert: 'Pausiert', beendet: 'Beendet' };
+  const schB = u.after_id ? '' : `<button class="btn sm" data-usched="${u.id}" title="${ready ? 'Start und Ende festlegen – die Einheit startet und endet dann von selbst' : st === 'beendet' ? 'Mit neuem Ende wieder öffnen' : 'Ende festlegen oder verlängern – die Einheit endet dann von selbst'}">${ic('alarm')} ${ready ? 'Zeitplan' : st === 'beendet' ? 'Verlängern' : endAt ? 'Ende ändern' : 'Ende planen'}</button>${endAt ? `<button class="btn sm" data-uext="${u.id}" title="Ende um einen Tag verschieben (${esc(schedT(endAt + 86400))})">+1 Tag</button>` : ''}`;
   const vw = u.form === 'board' ? `<button class="btn sm pri" data-uboard="${u.id}" title="Board ansehen, selbst Kärtchen anheften, Kärtchen entfernen, sperren">📌 Board öffnen</button>` : `<button class="btn sm" data-uview="${u.id}" title="${u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)'}">${ic('eye')} Vorlage ansehen</button>`;
   const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgBtn = u.after_id || st === 'beendet' ? '' : `<button class="btn sm" data-utg="${u.id}" title="Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand">👥 ${nT ? `${nT} von ${P.roster.length}` : 'Ganze Klasse'}</button>`;
   const withParent = ready && u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'bereit'); // Challenge startet mit ihrem Lernpfad
-  const btns = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">▶ Starten</button>`}${vw}${tgBtn}<button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Vorbereitete Einheit löschen" aria-label="Einheit löschen">🗑</button>`
-    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">▶ Fortsetzen</button>${vw}${tgBtn}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+  const btns = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">▶ ${planned ? 'Jetzt' : 'Starten'}</button>`}${schB}${vw}${tgBtn}<button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Vorbereitete Einheit löschen" aria-label="Einheit löschen">🗑</button>`
+    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">▶ Fortsetzen</button>${schB}${vw}${tgBtn}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
-    : live ? `${vw}${tgBtn}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
+    : live ? `${schB}${vw}${tgBtn}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">📣 Ansage</button>
     ${open && (u.form === 'lernpfad' || u.form === 'challenge') ? `<button class="btn sm" data-ufix="${u.id}" title="Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt">✎ Für die Klasse korrigieren</button>${+u.has_prev ? `<button class="btn sm ghost" data-uundo="${u.id}" title="Die vorige Fassung wiederherstellen">↶ Vorige Fassung</button>` : ''}` : ''}
     ${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">⏸ Pausieren</button>`}
     <button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">■ Beenden</button>`
-    : `${vw}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
+    : `${vw}${schB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">▶ Wieder aufnehmen</button><button type="button" class="btn sm ghost danger u-del" data-udel="${u.id}" title="Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik" aria-label="Einheit löschen">🗑</button>`;
   return `<section class="card u-unit u-st-${st}${live ? ' u-live' : ready ? '' : ' u-done'}${open ? '' : ' u-closed'}${child ? ' u-child' : ''}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
-    <h2><i class="u-dot" aria-hidden="true"></i>${esc(u.title || 'ohne Titel')}</h2><span class="u-stc">${ST[st]}</span>${u.after_id ? `<span class="chip" title="Erscheint bei jedem Kind erst, wenn es diesen Lernpfad abgegeben hat">für Schnellere · nach „${esc(P.units.find(x => x.id === +u.after_id)?.title || 'Lernpfad')}“</span>` : ''}${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''}${ready ? '' : ` · <b>${unitInfo(P, u)}</b>`}</span></div>
+    <h2><i class="u-dot" aria-hidden="true"></i>${esc(u.title || 'ohne Titel')}</h2><span class="u-stc">${ST[st]}</span>${u.after_id ? `<span class="chip" title="Erscheint bei jedem Kind erst, wenn es diesen Lernpfad abgegeben hat">für Schnellere · nach „${esc(P.units.find(x => x.id === +u.after_id)?.title || 'Lernpfad')}“</span>` : ''}${u.form === 'html' ? `<button type="button" class="chip fr-chip fr-info" data-frinfo="${u.id}" title="Was ein fremder Lernpfad kann und was nicht – antippen">Fremder Lernpfad ${ic('info')}</button>` : ''}${u.sol ? `<span class="chip sol-chip" title="SOL-Auftrag im Lernplan ${esc(P.solName?.get(u.sol.plan) || '')}${u.sol.late_ok ? ' – Nachreichen erlaubt' : ''}">SOL · fällig ${esc(new Date(u.sol.due * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}<span class="help">${esc(FORM[u.form] || '')} · ${when}${u.targets ? ` · für ${JSON.parse(u.targets).length} Schüler` : ''}${ready || u.form === 'board' ? '' : ` · <b>${unitInfo(P, u)}</b>`}</span></div>
     <div class="u-btns">${btns}</div>
-    ${open ? ready ? '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>' : u.form === 'board' ? `${annList(H, P, u)}<p class="help" style="margin:12px 0 0 40px">KollaBoard – „📌 Board öffnen“ zeigt alle Kärtchen mit dem Namen laut Klassenliste. Dort entfernst du Kärtchen; „⏸ Pausieren“ sperrt das Board.</p>` : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : ''}</section>`;
+    ${open ? ready ? (planned ? `<p class="help" style="margin:12px 0 0 40px">Geplant – startet ${esc(schedT(u.start_at))} von selbst auf den iPads${u.end_at ? ` und endet ${esc(schedT(u.end_at))}` : ''}. „▶ Jetzt“ startet sofort.</p>` : '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>') : u.form === 'board' ? `${annList(H, P, u)}<p class="help" style="margin:12px 0 0 40px">KollaBoard – „📌 Board öffnen“ zeigt alle Kärtchen mit dem Namen laut Klassenliste. Dort entfernst du Kärtchen; „⏸ Pausieren“ sperrt das Board.</p>` : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : ''}</section>`;
 }
 function runHtml(H, P) {
   const run = P.units.filter(ACTIVE), ready = P.units.filter(u => u.status === 'bereit').sort((a, b) => a.started - b.started || a.id - b.id), done = P.units.filter(u => !ACTIVE(u) && u.status !== 'bereit').sort((a, b) => (b.ended || b.started) - (a.ended || a.started));
@@ -855,7 +857,7 @@ function runHtml(H, P) {
   const grp = L => { const ids = new Set(L.map(u => u.id)), kids = u => L.filter(x => +x.after_id === u.id);
     return L.filter(u => !(u.after_id && ids.has(+u.after_id))).map(u => { const k = kids(u); return k.length ? `<div class="u-grp">${unitCard(H, P, u)}${k.map(x => unitCard(H, P, x)).join('')}</div>` : unitCard(H, P, u); }).join(''); };
   // Startklar oben (kompakt, mit „▶ Starten“), darunter was läuft oder pausiert, dann die beendeten
-  return (ready.length ? `<h2 class="u-sec u-sec1">Startklar <span class="help">(${ready.length})</span></h2>${grp(ready)}${run.length ? '<h2 class="u-sec">Läuft</h2>' : ''}` : '')
+  return (ready.length ? `<h2 class="u-sec u-sec1">${ready.some(u => u.start_at) ? 'Startklar und geplant' : 'Startklar'} <span class="help">(${ready.length})</span></h2>${grp(ready)}${run.length ? '<h2 class="u-sec">Läuft</h2>' : ''}` : '')
     + (run.length ? grp(run) : ready.length ? '' : '<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. „Unterricht vorbereiten“ legt ein Lernpaket an; in der Stunde startest du es mit „▶ Starten“ – es erscheint dann auf den gekoppelten iPads von selbst.</p></section>')
     + (done.length ? `<h2 class="u-sec">Beendete Einheiten <span class="help">(${done.length})</span></h2>${grp(shown)}
       ${done.length > UDONE_MAX ? `<button class="btn sm ghost" data-uold="1">${P.showOld ? 'Nur die neuesten anzeigen' : `Ältere anzeigen (${done.length - UDONE_MAX})`}</button>` : ''}` : '');
@@ -1198,8 +1200,11 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext]'); if (!b) return;
   if (b.dataset.uboard) return boardView(H, P, +b.dataset.uboard);
+  if (b.dataset.usched) return schedDialog(H, P, +b.dataset.usched);
+  if (b.dataset.uext) { const u = P.units.find(x => x.id === +b.dataset.uext); if (!u?.end_at) return; b.disabled = true;
+    try { await api('ut_unit', { unit: u.id, op: 'sched', end_at: +u.end_at + 86400 }); toast(`Verlängert – läuft jetzt bis ${schedT(+u.end_at + 86400)}`, 4000); await reload(H, P); } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; } return; }
   if (b.dataset.ustart || b.dataset.upause || b.dataset.uresume) { // vorbereitet → läuft ⇄ pausiert (die angehängte Challenge macht mit)
     const id = +(b.dataset.ustart || b.dataset.upause || b.dataset.uresume), op = b.dataset.ustart ? 'start' : b.dataset.upause ? 'pause' : 'resume', u = P.units.find(x => x.id === id);
     if (op === 'pause' && !confirm('Einheit pausieren?\n\nDie Kinder sehen sie weiter, können aber nicht weiterarbeiten, bis du sie fortsetzt. Abgaben werden erst beim Beenden eingesammelt.')) return;
@@ -1396,6 +1401,42 @@ function targetsDialog(H, P, uid) {
   });
 }
 /* ---------- Lernpfad starten ---------- */
+/* ---------- Geplante Einheiten: startet/endet von selbst (Server prüft die Uhrzeit bei jeder Anfrage) ---------- */
+const schedT = t => new Date(t * 1000).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).replaceAll(',', '');
+const dtLocal = t => { const d = new Date(t * 1000), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const fromLocal = v => { if (!v) return null; const t = new Date(v).getTime(); return Number.isFinite(t) ? Math.round(t / 1000) : null; };
+/** Felder „startet“ und „endet“ (optional); start = false blendet den Start aus (laufende Einheit) */
+function schedFields(H, { start = true, s = null, e = null } = {}) {
+  const now = Math.floor(Date.now() / 1000), eve = t => { const d = new Date(t * 1000); d.setHours(23, 59, 0, 0); return Math.floor(d / 1000); };
+  return `<fieldset class="prefs u-sched"><legend>Zeitplan <span class="help">(optional)</span></legend>
+    ${start ? `<label class="f">Startet von selbst<input type="datetime-local" id="scS" value="${s ? dtLocal(s) : ''}"><span class="help">leer = mit „▶ Starten“</span></label>` : ''}
+    <label class="f">Endet von selbst<input type="datetime-local" id="scE" value="${e ? dtLocal(e) : ''}"><span class="help">leer = wenn du beendest</span></label>
+    <div class="u-schq">${[['+1 Tag', 1], ['+3 Tage', 3], ['+1 Woche', 7], ['+2 Wochen', 14]].map(([l, n]) => `<button type="button" class="btn sm" data-scq="${n}">${l}</button>`).join('')}<button type="button" class="btn sm ghost" data-scq="0">Kein Ende</button></div></fieldset>`;
+}
+function schedWire(el) { // Schnellwahl: Ende = (Start oder jetzt bzw. bisheriges Ende) + n Tage, 23:59
+  el.querySelectorAll('[data-scq]').forEach(b => b.onclick = () => { const n = +b.dataset.scq, E = el.querySelector('#scE'); if (!n) { E.value = ''; return; }
+    const base = fromLocal(E.value) || fromLocal(el.querySelector('#scS')?.value) || Math.floor(Date.now() / 1000), d = new Date((base + n * 86400) * 1000); d.setHours(23, 59, 0, 0); E.value = dtLocal(Math.floor(d / 1000)); E.dispatchEvent(new Event('input', { bubbles: true })); });
+}
+function schedRead(el) { // → { start_at, end_at } (null = nicht gesetzt) oder wirft mit verständlichem Text
+  const S = el.querySelector('#scS'), s = S ? fromLocal(S.value) : undefined, e = fromLocal(el.querySelector('#scE')?.value), now = Date.now() / 1000;
+  if (e && e <= now) throw new Error('Das Ende liegt in der Vergangenheit.');
+  if (e && s && e <= s) throw new Error('Das Ende muss nach dem Start liegen.');
+  return { ...(S ? { start_at: s && s > now + 30 ? s : null } : {}), end_at: e || null };
+}
+async function schedDialog(H, P, id) {
+  const { api, esc, dialog, toast } = H, u = P.units.find(x => x.id === id); if (!u) return;
+  const ready = u.status === 'bereit', done = u.status === 'beendet';
+  const d = dialog(`${esc(u.title || 'Einheit')}: ${ready ? 'Zeitplan' : done ? 'Verlängern' : 'Ende planen'}`, `${done ? '<p class="help">Mit einem neuen Ende läuft die Einheit wieder – die Kinder arbeiten mit ihrem Stand weiter.</p>' : ''}${schedFields(H, { start: ready, s: u.start_at, e: done ? null : u.end_at })}
+    <p class="help">${ready ? 'Mit Startzeit erscheint die Einheit zu diesem Zeitpunkt von selbst auf den iPads – du musst dafür nicht online sein.' : 'Zum Ende wird die Einheit von selbst beendet: Stand eingefroren, Abgaben eingesammelt – wie mit „■ Beenden“.'}</p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" id="scX">Abbrechen</button><button class="btn pri" id="scOk">Speichern</button></div>`);
+  schedWire(d.el); $('#scX', d.el).onclick = () => d.close();
+  $('#scOk', d.el).onclick = async () => {
+    let v; try { v = schedRead(d.el); if (done && !v.end_at) throw new Error('Bitte ein neues Ende angeben.'); } catch (er) { $('#err', d.el).textContent = er.message; return; }
+    $('#scOk', d.el).disabled = true;
+    try { await api('ut_unit', { unit: id, op: 'sched', ...v }); d.close(); toast(ready && v.start_at ? `Geplant – startet ${schedT(v.start_at)}` : v.end_at ? `Endet ${schedT(v.end_at)}` : 'Zeitplan entfernt', 4500); await reload(H, P); }
+    catch (er) { $('#err', d.el).textContent = er.message; $('#scOk', d.el).disabled = false; }
+  };
+}
 async function startDialog(H, P) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;
   let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
@@ -1408,7 +1449,7 @@ async function startDialog(H, P) {
     <fieldset class="prefs"><legend>Für wen?</legend><label class="pref"><input type="radio" name="tg" value="all" checked><span><b>ganze Klasse</b></span></label>
       <label class="pref"><input type="radio" name="tg" value="sel"><span><b>nur ausgewählte Schüler</b><small>z. B. zum Nachholen oder als Zusatzaufgabe</small></span></label>
       <div id="tgl" hidden class="u-sel">${P.roster.map(r => `<label><input type="checkbox" value="${esc(r.sid)}"> ${esc(r.n)}, ${esc(r.v)}</label>`).join('')}</div></fieldset>
-    <div id="plOpt"></div>
+    <div id="plOpt"></div>${schedFields(H)}
     <p class="help">„Vorbereiten“ legt das Lernpaket startklar in die Klasse – die Kinder sehen noch nichts. In der Stunde tippst du an der Karte auf „▶ Starten“: dann erscheint es auf den gekoppelten iPads und bleibt offen, bis du es beendest – pausieren bis zur nächsten Stunde geht auch.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn" id="goNow" title="Ohne Vorbereiten: sofort an die Klasse schicken">▶ Gleich starten</button><button class="btn pri" id="go">Vorbereiten</button></div>`);
   // Plenum: Challenge für Schnellere mitstarten (erscheint nach der Abgabe); die Plenumstafel öffnest du danach an der laufenden Einheit
@@ -1418,14 +1459,17 @@ async function startDialog(H, P) {
       <label class="f">Challenge für Schnellere<select id="plCh"><option value="">– keine –</option>${CH.map(c => `<option value="${c.id}"${c.id === x.meta?.ch ? ' selected' : ''}>${esc(c.title || 'ohne Titel')}</option>`).join('')}</select><span class="help">Erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label></fieldset>`; };
   plOpt(); $('#lp', d.el).addEventListener('change', plOpt);
   d.el.onchange = () => { $('#tgl', d.el).hidden = $('[name=tg]:checked', d.el).value !== 'sel'; };
+  schedWire(d.el); const planLbl = () => { const pl = !!fromLocal($('#scS', d.el).value); $('#goNow', d.el).hidden = pl; $('#go', d.el).textContent = pl ? 'Planen' : 'Vorbereiten'; };
+  d.el.addEventListener('input', planLbl); d.el.addEventListener('change', planLbl);
   const run = async now => {
+    let sch; try { sch = schedRead(d.el); } catch (er) { $('#err', d.el).textContent = er.message; return; }
     const sel = $('[name=tg]:checked', d.el).value === 'sel' ? $$('#tgl input:checked', d.el).map(x => x.value) : null;
     if (sel && !sel.length) { $('#err', d.el).textContent = 'Bitte mindestens eine Person auswählen.'; return; }
     const lpId = +$('#lp', d.el).value, chId = +($('#plCh', d.el)?.value || 0);
     let uid = 0; const prepare = !now;
-    const go = async () => { await withBusy(prepare ? 'Lernpaket wird vorbereitet …' : 'Lernpfad wird gestartet …', async () => { uid = await startLp(H, P, lpId, { sel, prepare }); if (chId) await startLp(H, P, chId, { sel, after: uid, prepare }); });
-      toast(prepare ? 'Startklar – in der Stunde mit „▶ Starten“ an der Karte losschicken' : chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); await reload(H, P);
-      if (!prepare && P.units.find(x => x.id === uid)?.form === 'lernpfad') unitPlenum(H, P, uid, { quiet: true }); };
+    const go = async () => { await withBusy(prepare ? 'Lernpaket wird vorbereitet …' : 'Lernpfad wird gestartet …', async () => { uid = await startLp(H, P, lpId, { sel, prepare, sch }); if (chId) await startLp(H, P, chId, { sel, after: uid, prepare: prepare || !!sch.start_at, sch: { end_at: sch.end_at } }); });
+      toast(sch.start_at ? `Geplant – startet ${schedT(sch.start_at)} von selbst` : prepare ? 'Startklar – in der Stunde mit „▶ Starten“ an der Karte losschicken' : chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); await reload(H, P);
+      if (!prepare && !sch.start_at && P.units.find(x => x.id === uid)?.form === 'lernpfad') unitPlenum(H, P, uid, { quiet: true }); };
     $('#go', d.el).disabled = $('#goNow', d.el).disabled = true;
     try { await go(); d.close(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = $('#goNow', d.el).disabled = false; }
   };
@@ -1488,14 +1532,14 @@ async function boardView(H, P, uid) {
     try { await api('ut_unit', { unit: uid, op }); toast(op === 'pause' ? '🔒 Gesperrt – die Kinder sehen das Board, können aber nichts ändern' : '🔓 Die Kinder können wieder anheften', 4000); await sync(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
 }
 /** Lernpfad bzw. Challenge der Lehrkraft im Kurs starten (after: Einheit, nach deren Abgabe sie erscheint) → Kennung der Einheit */
-async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false } = {}) {
+async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch = null } = {}) {
   const { api, esc, toast, S, K } = H;
   const { item } = await api('lp_get', { id: lpId }), doc = await K.open(S.priv, item.doc_enc);
   doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
   doc.srcLp = item.id; // Herkunft unter „Lernpakete“ (Korrektur für die Klasse auch dort übernehmen)
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
   if (doc.form !== 'papp' && doc.form !== 'jpad' && doc.form !== 'html') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
-  return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}) })).id;
+  return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}) })).id;
 }
 
 /* ---------- Persönliche QR-Codes zum Koppeln (je Person ein Einmal-Code; Inhalt nur im Teil hinter „#“) ---------- */

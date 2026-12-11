@@ -580,6 +580,35 @@ function student_state(array $e, array $p): array {
 // Sitzung nur lesen: ohne Sperre der Sitzungsdatei laufen Anfragen aus mehreren Tabs (Live-Ansicht, zweiter Tab) parallel
 if (!in_array($a, ['status', 'setup_admin', 'login', 'logout', 'demo_start', 'demo_end', 'lt_login', 'lti_register', 'lti_reset'], true)) session_write_close(); // diese schreiben die Sitzung (Anmeldung)
 
+/** Geplante Unterrichtseinheiten: Ohne Zeitplaner auf dem Server prüft jede Unterrichts-Anfrage, ob eine geplante Einheit fällig ist –
+ *  „bereit“ mit start_at ≤ jetzt startet (wie op „start“, samt Challenge für Schnellere), „läuft“/„pausiert“ mit end_at ≤ jetzt endet (wie op „end“).
+ *  Erst lesen, nur bei Fälligkeit schreiben (keine Schreibsperre bei jeder Abfrage der Geräte). */
+function units_tick(): void {
+    static $done = false; if ($done) return; $done = true;
+    $pdo = db(); $now = time();
+    $q = $pdo->prepare("SELECT 1 FROM units WHERE (status = 'bereit' AND start_at IS NOT NULL AND start_at <= ?) OR (status IN ('laeuft', 'pausiert') AND end_at IS NOT NULL AND end_at <= ?) LIMIT 1");
+    $q->execute([$now, $now]); $due = $q->fetchColumn(); $q->closeCursor(); if (!$due) return;
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $s = $pdo->prepare("SELECT id, start_at FROM units WHERE status = 'bereit' AND start_at IS NOT NULL AND start_at <= ?"); $s->execute([$now]); $S = $s->fetchAll(); $s->closeCursor();
+        foreach ($S as $x) {
+            $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE id = ?")->execute([(int)$x['start_at'], $x['id']]);
+            $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE after_id = ? AND status = 'bereit' AND start_at IS NULL")->execute([(int)$x['start_at'], $x['id']]);
+        }
+        $pdo->prepare("UPDATE units SET status = 'beendet', ended = end_at WHERE status IN ('laeuft', 'pausiert') AND end_at IS NOT NULL AND end_at <= ?")->execute([$now]);
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) { $pdo->exec('ROLLBACK'); error_log('units_tick: ' . $e->getMessage()); }
+}
+if (str_starts_with($a, 'ut_') || in_array($a, ['cl_overview', 'sol_board', 'sol_tasks'], true)) units_tick();
+/** Zeitplan aus der Anfrage: start_at/end_at als Unix-Zeit (oder fehlend/null); Ende nach Start und höchstens ein Jahr voraus */
+function sched_in(array $in, ?int $start0 = null): array {
+    $t = fn($k) => isset($in[$k]) && $in[$k] !== null && $in[$k] !== '' ? (int)$in[$k] : null;
+    $s = array_key_exists('start_at', $in) ? $t('start_at') : $start0; $e = $t('end_at');
+    foreach ([$s, $e] as $x) if ($x !== null && ($x < 1_600_000_000 || $x > time() + 366 * 86400)) fail('Zeitpunkt ungültig');
+    if ($e !== null && $e <= max(time(), $s ?? 0)) fail('Das Ende muss nach dem Start und in der Zukunft liegen.');
+    return [$s, $e];
+}
+
 /* ---------- Anmeldung und Schlüssel ---------- */
 switch ($a) {
 case 'status': {
@@ -2178,8 +2207,8 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
-    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
-    $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
+    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, start_at, end_at, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
+    $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.start_at, n.end_at, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
     $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
     $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
@@ -2388,7 +2417,8 @@ case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschl�
     $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html', 'board'], true) ? $in['form'] : 'lernpfad';
     $after = (int)($in['after_id'] ?? 0); // Challenge für Schnellere: erst nach Abgabe dieser Einheit sichtbar
     if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
-    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id) VALUES (?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) ? 'laeuft' : 'bereit', time(), $after ?: null]);
+    [$sa, $ea] = sched_in($in); $later = $sa !== null && $sa > time(); // geplant: startet später von selbst (status „bereit“ bis start_at)
+    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id, start_at, end_at) VALUES (?,?,?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) && !$later ? 'laeuft' : 'bereit', $later ? $sa : time(), $after ?: null, $later ? $sa : null, $ea]);
     out(['id' => (int)$pdo->lastInsertId()]);
 }
 case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wieder öffnen, Empfänger ändern, löschen
@@ -2401,7 +2431,14 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
     elseif ($op === 'pause') { if ($n['status'] !== 'laeuft') fail('Nur laufende Einheiten lassen sich pausieren.'); $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE id = ?")->execute([$n['id']]); $kids('laeuft', 'pausiert'); }
     elseif ($op === 'resume') { if ($n['status'] !== 'pausiert') fail('Die Einheit ist nicht pausiert.'); $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE id = ?")->execute([$n['id']]); $kids('pausiert', 'laeuft'); }
     elseif ($op === 'end') $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]);
-    elseif ($op === 'reopen') $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL WHERE id = ?")->execute([$n['id']]);
+    elseif ($op === 'reopen') $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL, end_at = CASE WHEN end_at <= ? THEN NULL ELSE end_at END WHERE id = ?")->execute([time(), $n['id']]);
+    elseif ($op === 'sched') { // Zeitplan ändern: Start (nur solange vorbereitet) und Ende; ein neues Ende nach „beendet“ öffnet die Einheit wieder (Verlängern)
+        if ($n['status'] !== 'bereit' && array_key_exists('start_at', $in)) unset($in['start_at']);
+        [$sa, $ea] = sched_in($in, $n['status'] === 'bereit' && $n['start_at'] !== null ? (int)$n['start_at'] : null);
+        if ($n['status'] === 'bereit') $pdo->prepare('UPDATE units SET start_at = ?, end_at = ?, started = COALESCE(?, started) WHERE id = ?')->execute([$sa, $ea, $sa, $n['id']]);
+        elseif ($n['status'] === 'beendet') { if ($ea === null) fail('Bitte ein neues Ende angeben.'); $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL, end_at = ? WHERE id = ?")->execute([$ea, $n['id']]); }
+        else $pdo->prepare('UPDATE units SET end_at = ? WHERE id = ?')->execute([$ea, $n['id']]);
+    }
     elseif ($op === 'del') $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$n['id']]);
     elseif ($op === 'doc') out(['doc_enc' => $n['doc_enc'], 'doc_v' => (int)$n['doc_v'], 'has_prev' => $n['prev_doc_enc'] !== null]); // Material der Einheit (mit dem Klassenschlüssel verschlüsselt), z. B. für die Live-Ansicht
     elseif ($op === 'docupd' || $op === 'docundo') { // laufende Einheit für die Klasse korrigieren – nur Lernpfad/Challenge, nie Prüfungen; die Geräte holen die neue Fassung beim nächsten Abgleich
@@ -2516,7 +2553,7 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
     $hb = (array)($in['have_b'] ?? []); // Fassung des Fahrplans auf dem Gerät
-    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.status, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
+    $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.status, n.end_at, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
         n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st, (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
         FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status IN ('laeuft', 'pausiert') ORDER BY n.started DESC");
     $n->execute([$k['sid'], $k['sid'], $k['sid'], $k['class_id']]); $L = [];
@@ -2524,7 +2561,7 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
         if ($x['after_id'] && !$x['after_sub'] && in_array($x['after_st'], ['laeuft', 'pausiert', 'bereit'], true)) continue; // Challenge für Schnellere: erst nach Abgabe des Lernpfads
         $sx = $x['stats'] ? json_decode($x['stats'], true) : null; // Ø und Bester erst ab 3 Personen (sonst ließe sich zurückrechnen)
-        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']] + ($x['status'] === 'pausiert' ? ['paused' => 1] : [])
+        $L[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'started' => (int)$x['started'], 'end_at' => $x['end_at'] ? (int)$x['end_at'] : null, 'pub' => $x['apub'], 'submitted' => $x['submitted'] ? (int)$x['submitted'] : null, 'stats' => $sx && ($sx['n'] ?? 0) >= 3 ? $sx : null, 'doc_v' => (int)$x['doc_v'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']] + ($x['status'] === 'pausiert' ? ['paused' => 1] : [])
             + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
             + (in_array((int)$x['id'], $have, true) && (int)($hv[$x['id']] ?? $x['doc_v']) === (int)$x['doc_v'] ? [] : ['doc_enc' => $x['doc_enc']])
             + ($x['e_v'] !== null ? ['edit' => ['lock' => (int)$x['e_lock'], 'v' => (int)$x['e_v'], 'files_enc' => $x['e_files'], 'comments_enc' => $x['e_cm'], 'cupd' => (int)$x['e_cupd']]] : []);

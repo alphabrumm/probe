@@ -27,6 +27,7 @@
   .u-cl h2 { margin: 0 0 2px; font-size: 18px; } .u-cl .help { color: #667; font-size: 14px; }
   .u-un { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid #d6dbe8; background: #f6f8fd; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font: inherit; font-size: 16px; cursor: pointer; color: inherit; }
   .u-un b { flex: 1; } .u-un .ok { color: #2f9e5b; font-size: 14px; }
+  .u-un .help.u-due { font-size: 13.5px; font-weight: 600; color: #8a4b00; white-space: nowrap; } /* geplantes Ende */
   .u-hint { background: #fff7d6; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
   /* Kärtchen aus dem Schülerverzeichnis: Schritt „Weiter mit ByCS“ bzw. Ergebnis */
   .u-card { box-sizing: border-box; width: 100%; flex: 1 1 100%; align-self: stretch; max-width: 760px; margin: 14px 0 18px; padding: 18px 20px; border-radius: 18px; background: #ffc94d; color: #141c44; box-shadow: 0 6px 22px rgba(0,0,0,.18); }
@@ -163,6 +164,7 @@
   @media (prefers-color-scheme: dark) {
     body.pf-player:has(> #home:not([hidden])) { background: #0e1222; }
     .u-home { color: #eef0fa; }
+    .u-un .help.u-due, .u-pr .u-un .help.u-due { color: #ffc36b; }
     .u-home .help, .u-home .u-legend, .u-tile .u-tk, .u-tile .help, .u-app .help, .u-pr .u-un .help, .u-join label, .u-old summary { color: #a9b0cc; }
     .u-home .u-hint { color: #f6e7b8; } .u-home .u-hint.u-err, .u-home .u-err { color: #ff9b8f; }
     .u-un, .u-tile, .u-app, .u-cl h2, .u-home h1 { color: #eef0fa; }
