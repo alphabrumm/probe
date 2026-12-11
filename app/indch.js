@@ -13,10 +13,10 @@ const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const uid = () => Math.random().toString(36).slice(2, 10);
 /** Umgebung für den PathFinder-Text (wie pfpapp: ohne Editor) */
 async function textEnv() {
-  const T = await import('../vendor/pathfinder/core/pftext.js'), CC = new Set(T.CHECK_TYPES);
+  const T = await import('../vendor/pathfinder/core/pftext.js'), PM = await import('../vendor/pathfinder/core/pfpapp.js'), CC = new Set(T.CHECK_TYPES);
   const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat die Challenge mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
-  return { T, env: { palettes: [{ n: 'Standard' }], figures: {}, plugins: [], uid, emptyDoc, isCheck: b => !b.hide && CC.has(b.type), appName: 'probe', attachments: {}, files: {} } };
+  return { T, PM, env: { palettes: [{ n: 'Standard' }], figures: {}, plugins: [PM.pappPlugin], uid, emptyDoc, isCheck: b => !b.hide && CC.has(b.type), appName: 'probe', attachments: {}, files: {} } };
 }
 const fenced = t => { const f = String(t).includes('```') ? '~~~~' : '```'; return [f, t, f]; };
 const eod = t => { const d = new Date(t * 1000); d.setHours(23, 59, 0, 0); return Math.floor(d / 1000); };
@@ -45,10 +45,19 @@ async function analyse(X, S2, RS) {
   return { tasks, kids, ohne, offen: [...offen].sort((a, b) => a - b), per };
 }
 
+/** probe-Apps (z. B. FlowPad) der Prüfungsaufgaben, zu denen geübt wird: Kennung → { id, name, icon, html, m (Steckbrief) } – aus der Kopie in der Prüfung */
+export async function examApps(S2, nrs) {
+  const { PM } = await textEnv(), out = {};
+  for (const nr of nrs) { const t = S2.key.tasks[nr - 1]; if (t?.type !== 'papp' || !t.app || out[t.app]) continue;
+    const P = S2.key.papps?.[t.app]; if (!P?.html) continue; let m = null; try { m = PM.readManifest(P.html).m; } catch (er) { }
+    out[t.app] = { id: t.app, name: P.name || m?.name || t.app, icon: P.icon || '', html: P.html, m }; }
+  return out;
+}
 /** Prompt für die KI: zu jeder Aufgabe mit schwachen Kindern eine Station mit 2–3 sehr ähnlichen Aufgaben */
 export async function buildPrompt(S2, A, title) {
-  const { e, key } = S2, { T, env } = await textEnv(), nrs = [...A.per.keys()].sort((a, b) => a - b);
-  const sel = new Set(nrs.map(nr => key.tasks[nr - 1].id)), text = await examText(e.draft, sel, new Set(key.tasks.map(t => t.id)));
+  const { e, key } = S2, { T, PM, env } = await textEnv(), nrs = [...A.per.keys()].sort((a, b) => a - b);
+  const sel = new Set(nrs.map(nr => key.tasks[nr - 1].id)), text = await examText(e.draft, sel, new Set(key.tasks.map(t => t.id)), [PM.pappPlugin]);
+  const APPS = Object.values(await examApps(S2, nrs)), appNr = nrs.filter(nr => key.tasks[nr - 1].type === 'papp');
   const L = [`# Übungs-Challenge zur Verbesserung · ${e.fach} · ${e.klasse} · ${e.art}`, '',
     'Du hilfst einer Lehrkraft (Plattform probe). Nach einer Prüfung sollen Schülerinnen und Schüler die Aufgaben üben, bei denen sie weniger als die Hälfte der Punkte hatten. Unten stehen diese Prüfungsaufgaben mit Musterlösungen. Erstelle daraus EINE Challenge im PathFinder-Textformat.', '',
     '## Deine Aufgabe', '',
@@ -56,11 +65,13 @@ export async function buildPrompt(S2, A, title) {
     '- In jede Station kommen 2 bis 3 neue Aufgaben, die der Prüfungsaufgabe sehr ähnlich sind: gleicher Aufgabentyp (Quiz bleibt Quiz, Lückentext bleibt Lückentext, Freitext bleibt Freitext, Rechnung bleibt Rechnung), gleiche Anforderung und gleicher Schwierigkeitsgrad – aber mit anderen Zahlen, Beispielen, Texten oder Begriffen. Freitext-Aufgaben sind ausdrücklich erlaubt.',
     '- Jede Aufgabe bekommt eine Musterlösung („Lösung:“) und ein bis zwei gestufte Tipps („Tipp:“); bei Rechnungen mit eindeutigem Ergebnis zusätzlich „Antwort:“.',
     '- Vor den Aufgaben einer Station darf ein kurzer Merksatz oder Hinweis stehen, der beim Lösen hilft – ohne die Lösung zu verraten.',
+    ...(appNr.length ? [`- Aufgabe ${appNr.join(', ')} ${appNr.length === 1 ? 'ist eine App-Aufgabe' : 'sind App-Aufgaben'}: Die Übungen dazu sind ebenfalls „### App-Aufgabe“-Abschnitte für dieselbe App. Jede bekommt die Zeile „App: <Kennung>“ (genau wie in der Prüfungsaufgabe: ${APPS.map(a => `„App: ${a.id}“`).join(' bzw. ')}), einen Arbeitsauftrag, eine neue Vorlage (\`\`\`vorlage-Block, ohne Lösung) und eine dazu passende „Prüfung:“-Zeile – Format wie in der Prüfungsaufgabe und in den Regeln der App unten. Anders als in der Prüfung sind hier „Tipp:“, „Lösung:“ und „XP:“ erwünscht, „Punkte:“ und „Erwartung:“ nicht.`] : []),
     '- Keine Namen, keine Bezüge auf einzelne Schüler, keine Noten oder Punkte.', '',
     '## Antwortformat', '',
     'Antworte mit GENAU EINEM Codeblock mit dem vollständigen PathFinder-Text (enthält er selbst ```, dann den Block mit ~~~~ einfassen), beginnend mit:', '',
     '```', `# ${title}`, 'Art: Challenge', '', `## Station: Aufgabe ${nrs[0] ?? 1} – … | Übung zu Aufgabe ${nrs[0] ?? 1}`, '…', '```', '',
-    '## Formatbeschreibung (PathFinder-Text)', '', T.formatHelp(env, 'challenge'), '',
+    ...APPS.filter(a => a.m).flatMap(a => [`## Regeln der App „${a.name}“ (Kennung: ${a.id})`, '', PM.appPromptRules({ ...a.m, id: a.id }).trim(), '', 'Hinweis: In dieser Challenge öffnet sich die App neben der Aufgabe; jede App-Aufgabe nennt ihre App mit „App: ' + a.id + '“.', '']),
+    '## Formatbeschreibung (PathFinder-Text)', '', T.formatHelp({ ...env, withApp: APPS.length > 0 }, 'challenge'), '',
     '## Die Prüfungsaufgaben (mit Lösungen)', '', ...fenced(text || '(Text der Prüfung nicht verfügbar – nutze die Übersicht unten)'), '',
     '## Aufgabenübersicht', ''];
   for (const nr of nrs) { const t = key.tasks[nr - 1]; L.push(`- Aufgabe ${nr}: „${t.title}“ – ${typName(t, key)}, ${fmt(t.pts)} P.`); }
@@ -68,7 +79,7 @@ export async function buildPrompt(S2, A, title) {
 }
 
 /** Text (KI-Antwort) → Challenge; Station „Aufgabe N …“ → Prüfungsaufgabe N */
-async function parseChallenge(src, nrMax) {
+export async function parseChallenge(src, nrMax, apps = {}) {
   const { T, env } = await textEnv();
   // Antwort der KI: ab der ersten Titelzeile („# …“) bzw. Station bis zur letzten Zaunzeile (``` oder ~~~~) – Code in Aufgaben darf eigene Zäune haben
   let L = String(src || '').replace(/\r/g, '').split('\n'), a = L.findIndex(l => /^#\s/.test(l)); if (a < 0) a = L.findIndex(l => /^##\s*Station/i.test(l)); if (a < 0) a = 0;
@@ -79,9 +90,19 @@ async function parseChallenge(src, nrMax) {
   const r = T.parseText(t, env); const doc = r.doc; if (!doc) return { err: 'Der Text ließ sich nicht lesen.' };
   doc.form = 'challenge';
   const nr = {}; for (const st of doc.stations || []) { const m = String(st.title || '').match(/Aufgabe\s*(\d+)/i); if (m && +m[1] >= 1 && +m[1] <= nrMax) nr[st.id] = +m[1]; }
-  return { doc, nr, errors: (r.errors || []).map(x => `Zeile ${x.n}: ${x.m}`), warnings: (r.warnings || []).length };
+  const errors = (r.errors || []).map(x => `Zeile ${x.n}: ${x.m}`);
+  appFix(doc, apps, errors);
+  return { doc, nr, errors, warnings: (r.warnings || []).length };
 }
 
+/** App-Aufgaben der Challenge: Kennung der App prüfen (Kennung oder Name aus der Prüfung; fehlt sie und gibt es nur eine App, diese) */
+function appFix(doc, apps, errors) {
+  const L = Object.values(apps), find = v => { const k = String(v || '').trim().toLowerCase(); return L.find(a => a.id.toLowerCase() === k || String(a.name || '').toLowerCase() === k); };
+  for (const st of doc.stations || []) for (const b of st.blocks || []) if (b.type === 'apptask') {
+    const a = find(b.app) || (!b.app && L.length === 1 ? L[0] : null);
+    if (a) b.app = a.id; else errors.push(`App-Aufgabe „${b.title || ''}“: ${b.app ? `Die App „${b.app}“ kommt in der Prüfung nicht vor` : 'Die Zeile „App: …“ fehlt'}${L.length ? ` (möglich: ${L.map(x => x.id).join(', ')})` : ' – in dieser Prüfung gibt es keine App-Aufgaben'}.`);
+  }
+}
 /** Dialog in der Auswertung */
 export async function indivDialog(X, S2, RS, { save, redraw }) {
   const { esc } = X, { e, key, g } = S2;
@@ -89,6 +110,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
   const A = await X.withBusy('Ergebnisse werden ausgewertet …', () => analyse(X, S2, RS));
   const title0 = `Verbesserung: ${e.titel || e.art}`;
   let step = 1, prompt = '', pasted = '', src = 'ki', lib = [], made = null; // made = { doc, nr }
+  const APPS = await examApps(S2, [...A.per.keys()]); // probe-Apps der Aufgaben, zu denen geübt wird (kommen mit in die Challenge)
   const d = X.dialog(`🏆 Individuelle Challenge`, '<div data-isteps></div><div data-ibody></div>', { wide: true });
   const STEPS = ['Wer übt was?', 'Übungen holen', 'Prüfen und austeilen'];
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht';
@@ -148,7 +170,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     }
     if (ev.target.closest('[data-ifile]')) { X.pickFile('.txt,.md,text/plain', async f => { pasted = await f.text(); $('#iT', d.el).value = pasted; }); return; }
     if (ev.target.closest('[data-iread]')) {
-      const r = await parseChallenge($('#iT', d.el).value, key.tasks.length);
+      const r = await parseChallenge($('#iT', d.el).value, key.tasks.length, APPS);
       if (r.err || !r.doc.stations?.length) { $('#iErr', d.el).textContent = r.err || 'Keine Stationen gefunden. Hast du die ganze Antwort der KI eingefügt?'; return; }
       if (r.errors.length) { $('#iErr', d.el).innerHTML = `Der Text hat Fehler – bitte die KI um eine korrigierte Fassung bitten:<br>${r.errors.slice(0, 6).map(esc).join('<br>')}`; return; }
       made = { doc: r.doc, nr: r.nr }; step = 3; draw(); return;
@@ -157,7 +179,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
       const id = +$('#iLib', d.el).value; if (!id) return;
       try { const { item } = await X.api('lp_get', { id }), doc = await X.K.open(X.S.priv, item.doc_enc); delete doc.versions;
         const nr = {}; for (const s of doc.stations || []) { const m = String(s.title || '').match(/Aufgabe\s*(\d+)/i); if (m && +m[1] <= key.tasks.length) nr[s.id] = +m[1]; }
-        made = { doc: { ...doc, form: 'challenge' }, nr }; step = 3; draw();
+        made = { doc: { ...doc, form: 'challenge' }, nr, own: true }; step = 3; draw();
       } catch (er) { $('#iErr', d.el).textContent = er.message; } return;
     }
     if (ev.target.closest('[data-igo]')) {
@@ -182,6 +204,14 @@ async function austeilen(X, S2, A, made, title) {
   const assign = {}; for (const k of A.kids) { const st = k.weak.flatMap(nr => byNr.get(nr) || []); if (st.length) assign[k.sid] = st; }
   const n = Object.keys(assign).length; if (!n) throw new Error('Keinem Kind ist eine Station zugeordnet.');
   const doc = { ...made.doc, id: 'u-' + uid() + uid(), title, form: 'challenge', assign, verb: { exam: e.id, nr: made.nr } };
+  // probe-Apps der App-Aufgaben mitgeben (wie beim Starten eines Lernpfads): eigene Challenge → aus der App-Liste der Lehrkraft, sonst die Kopie aus der Prüfung
+  const used = [...new Set((doc.stations || []).flatMap(st => st.blocks || []).filter(b => b.type === 'apptask' && b.app).map(b => String(b.app)))];
+  if (used.length) {
+    const EA = await examApps(S2, [...A.per.keys()]); doc.apps = { ...(made.own ? doc.apps || {} : {}) };
+    for (const id of used) if (!doc.apps[id] && EA[id]) { const { lernpfad, lernpfadText, ...m } = EA[id].m || {}; doc.apps[id] = { id, name: EA[id].name, icon: EA[id].icon, m, html: EA[id].html }; }
+    if (made.own) { const miss = await (await import('./papps.js')).bundleApps(X, doc); if (miss.length) throw new Error(`Diese Apps fehlen in deiner App-Liste: ${miss.join(', ')}`); }
+    else { const miss = used.filter(id => !doc.apps[id]); if (miss.length) throw new Error(`Die App „${miss.join(', ')}“ ist in der Prüfung nicht gespeichert.`); }
+  } else delete doc.apps;
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht', end = eod((rel || Date.now() / 1000) + 7 * 86400);
   const r = await X.api('ut_start', { id: e.class_id, title, form: 'challenge', doc_enc: await X.K.sealExamDoc(ck, doc), ...(pub && end > Date.now() / 1000 ? { end_at: end } : { prepare: 1 }) });
   g.indch = { ...(g.indch || {}), title, unit: r.id, n, ...(pub ? { rel: rel || Math.floor(Date.now() / 1000) } : {}) };

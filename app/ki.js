@@ -48,11 +48,11 @@ const block = s => { const t = String(s ?? '').replace(/\s+$/, ''); const f = t.
  * Prüfungstext für die KI: PathFinder-Text ohne Anhang (Bilder) und ohne Gestaltungszeilen – nur die gewählten Aufgaben
  * (sel: Set der Aufgaben-IDs) und das Material, das in ihrer Station davor steht (Text, Tabellen, Code, Abbildungen).
  */
-export async function examText(doc, sel, taskIds) {
+export async function examText(doc, sel, taskIds, plugins = []) { // plugins: z. B. pappPlugin, damit App-Aufgaben mit Vorlage und Prüfung im Text stehen
   if (!doc) return '';
   try {
     const T = await import('../vendor/pathfinder/core/pftext.js');
-    const env = { palettes: [{ n: 'Pastell' }], figures: {}, plugins: [] };
+    const env = { palettes: [{ n: 'Pastell' }], figures: {}, plugins };
     if (sel) {
       const stations = [];
       for (const st of doc.stations || []) {
