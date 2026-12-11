@@ -235,6 +235,8 @@ function drawWho() {
   };
 }
 addEventListener('hashchange', () => { if (S.user && S.priv) { drawNav(); route(); } });
+// Inbox: beim Arbeiten in probe im Hintergrund die Geräte verbundener Kinder versorgen (neues Gerät, geleerter Safari-Speicher) – höchstens alle 10 Minuten
+setInterval(() => { if (S.user && S.priv && document.visibilityState === 'visible') import('./inbox.js').then(M => M.inboxAll(helpers())).catch(() => { }); }, 45000);
 function route() {
   if (S.user && S.priv && !S.user.is_demo && S.namesFor !== S.user.id) { // nach dem Anmelden: verschlüsselte Namen der Kolleg:innen einmal öffnen, dann anzeigen
     S.namesFor = S.user.id; S.names = null;

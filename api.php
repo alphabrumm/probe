@@ -2228,6 +2228,16 @@ case 'ut_qr': { // neue QR-Codes: je Schüler ein Einmal-Geheimnis (nur der Hash
     }
     $pdo->commit(); out([]);
 }
+case 'ut_qr_add': { // Inbox: zusätzliche Einmal-Geheimnisse je Kennung (für jedes Gerät eines Kindes eins) – ältere, auch gedruckte QR-Codes bleiben gültig
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $pdo->beginTransaction();
+    foreach (array_slice((array)($in['items'] ?? []), 0, 300) as $x) {
+        $sid = str($x, 'sid', 40, true); $h = (string)($x['qr_hash'] ?? ''); if (!preg_match('~^[0-9a-f]{64}$~', $h)) fail('Code ungültig');
+        $n = $pdo->prepare('SELECT COUNT(*) FROM ucouplings WHERE class_id = ? AND sid = ? AND token_hash IS NULL'); $n->execute([$c['id'], $sid]);
+        if ((int)$n->fetchColumn() >= 8) $pdo->prepare('DELETE FROM ucouplings WHERE id = (SELECT MIN(id) FROM ucouplings WHERE class_id = ? AND sid = ? AND token_hash IS NULL)')->execute([$c['id'], $sid]);
+        $pdo->prepare('INSERT INTO ucouplings (class_id, sid, qr_hash, created) VALUES (?,?,?,?)')->execute([$c['id'], $sid, $h, time()]);
+    }
+    $pdo->commit(); out([]);
+}
 case 'ut_tafel': { // Tafel-QR-Code öffnen (15 Minuten, neues Geheimnis und neue PIN – beide kennt der Server nur als Hash) oder beenden
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     if (($in['op'] ?? '') === 'end') { $pdo->prepare('UPDATE classes SET tafel_hash = NULL, tafel_pin = NULL, tafel_until = NULL, tafel_fails = 0 WHERE id = ?')->execute([$c['id']]); out([]); }
@@ -2753,7 +2763,8 @@ case 'comment_read': {
 }
 case 'st_pub': out(['bycs' => setting('bycs_play') ?? '']); // Adresse der probe-Aktivität in ByCS (für „Weiter mit ByCS“)
 case 'st_link': require_once __DIR__ . '/intern/stamm.php'; stamm_link($in); // Kärtchen + ByCS: ohne Konto (Schüler)
-case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': case 'st_cards': case 'st_unlink': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
+case 'st_dev': case 'st_dev_ack': case 'stx_keys': case 'stx_put': case 'stx_revoke': require_once __DIR__ . '/intern/stamm.php'; stamm_inbox($a, $in); // Inbox: Geräte der Kinder (ByCS-Sitzung) und anonymer Einwurf der Lehrkräfte
+case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': case 'st_cards': case 'st_unlink': case 'st_gate': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
 case 'lt_setup': case 'lt_login': case 'lt_clean': require_once __DIR__ . '/intern/lasttest.php'; lasttest($a, $in); // Lasttest, nur Testinstanz (Schlüssel in config.deploy.php)
 default: fail('Unbekannte Aktion', 404);
 }

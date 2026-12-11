@@ -94,7 +94,13 @@ function stamm(string $a, array $in): never {
     case 'st_unlink': { // Verknüpfung mit ByCS lösen (z. B. falsches Kind hat das Kärtchen benutzt) – Kärtchen danach neu drucken
         $k = $klasse((int)($in['id'] ?? 0));
         $pdo->prepare('UPDATE st_schueler SET lti_uid = NULL, linked = NULL, card_hash = NULL, card_at = NULL WHERE id = ? AND klasse_id = ?')->execute([(string)($in['sid'] ?? ''), $k['id']]);
+        $pdo->prepare('DELETE FROM st_keys WHERE st_id = ? AND st_id IN (SELECT id FROM st_schueler WHERE klasse_id = ?)')->execute([(string)($in['sid'] ?? ''), $k['id']]); // Geräte-Schlüssel und Inbox des Kindes
         out(['ok' => true]);
+    }
+
+    case 'st_gate': { // Inbox: Einwurf-Ausweis „irgendeine Lehrkraft dieser Schule“ hinterlegen (Hash eines Werts aus dem Lehrkräfte-Schlüssel)
+        $h = (string)($in['hash'] ?? ''); if (!preg_match('~^[0-9a-f]{64}$~', $h)) fail('Ausweis ungültig');
+        $pdo->prepare('INSERT OR IGNORE INTO st_gates (hash, scope, created) VALUES (?,?,?)')->execute([$h, $sc, $now]); out(['ok' => true]);
     }
 
     case 'st_del': { // ganze Stammklasse löschen: Admin, oder wer sie angelegt hat, solange sie leer ist
@@ -121,4 +127,72 @@ function stamm_link(array $in): never {
     if ($o->fetchColumn()) fail('Dein ByCS-Konto ist schon mit einem anderen Kärtchen verknüpft. Bitte melde das deiner Klassleitung.', 409);
     if (!$r['lti_uid']) $pdo->prepare('UPDATE st_schueler SET lti_uid = ?, linked = ? WHERE id = ? AND lti_uid IS NULL')->execute([$uid, $now, $sid]);
     out(['ok' => true, 'klasse' => $r['name'], 'schuljahr' => $r['schuljahr']]);
+}
+
+/* ---------- Inbox (v63): Kursschlüssel ohne Scan ----------
+   Gerät eines verknüpften Kindes (ByCS-Sitzung): hinterlegt seinen öffentlichen Schlüssel an der Schüler-ID und holt Päckchen ab.
+   Lehrkraft: wirft Päckchen OHNE Anmeldung ein (Browser sendet keine Sitzung) und weist sich nur als „eine Lehrkraft dieser Schule“
+   aus (gate = Wert aus dem Lehrkräfte-Schlüssel, hier nur als Hash) – die Datenbank kennt keinen Absender; „day“ ist nur der Tag.
+   Der Inhalt ist für den Geräteschlüssel verschlossen; hinein darf nur ein Kopplungs-Code für einen Unterrichtskurs (app/inbox.js).
+   Jahrgang 5–7 (geteilte iPads): keine Geräteschlüssel, keine Inbox. */
+function stamm_inbox(string $a, array $in): never {
+    $pdo = db(); $now = time();
+    $shared = fn(string $kl): bool => (bool)preg_match('~^0?[5-7](\D|$)~', trim($kl));
+    if ($a === 'st_dev' || $a === 'st_dev_ack') {
+        throttle('std', 120); $uid = lti_uid($in) ?? fail('Bitte Play über ByCS starten.', 401);
+        $st = $pdo->prepare('SELECT s.id, k.name FROM st_schueler s JOIN st_klassen k ON k.id = s.klasse_id WHERE s.lti_uid = ?'); $st->execute([$uid]); $s = $st->fetch(); $st->closeCursor();
+        if (!$s) out(['linked' => false]);
+        if ($shared((string)$s['name'])) out(['linked' => true, 'allowed' => false]);
+        $kid = (string)($in['kid'] ?? ''); if ($kid === '') out(['linked' => true, 'allowed' => true, 'known' => false, 'items' => []]);
+        if (!preg_match('~^[A-Za-z0-9_-]{16,32}$~', $kid)) fail('Geräteschlüssel ungültig');
+        $q = $pdo->prepare('SELECT id, revoked FROM st_keys WHERE st_id = ? AND kid = ?'); $q->execute([$s['id'], $kid]); $key = $q->fetch(); $q->closeCursor();
+        if (!$key && isset($in['pub'])) {
+            $pub = (string)$in['pub']; if (strlen($pub) < 80 || strlen($pub) > 400 || !preg_match('~^[A-Za-z0-9+/=]+$~', $pub)) fail('Geräteschlüssel ungültig');
+            $n = $pdo->prepare('SELECT COUNT(*) FROM st_keys WHERE st_id = ? AND created > ?'); $n->execute([$s['id'], $now - 30 * 86400]);
+            if ((int)$n->fetchColumn() >= 12) fail('Zu viele neue Geräte – bitte deine Lehrkraft ansprechen.', 429);
+            $pdo->prepare('INSERT INTO st_keys (st_id, kid, pub, created, seen) VALUES (?,?,?,?,?)')->execute([$s['id'], $kid, $pub, $now, $now]);
+            $key = ['id' => (int)$pdo->lastInsertId(), 'revoked' => 0];
+        }
+        if (!$key) out(['linked' => true, 'allowed' => true, 'known' => false, 'items' => []]);
+        if ((int)$key['revoked']) out(['linked' => true, 'allowed' => true, 'known' => true, 'revoked' => true, 'items' => []]);
+        if ($a === 'st_dev_ack') {
+            $ack = $pdo->prepare('UPDATE st_inbox SET fetched = 1, box = NULL WHERE id = ? AND key_id = ?');
+            foreach (array_slice((array)($in['ids'] ?? []), 0, 100) as $id) $ack->execute([(int)$id, $key['id']]);
+            out(['ok' => true]);
+        }
+        $pdo->prepare('UPDATE st_keys SET seen = ? WHERE id = ? AND (seen IS NULL OR seen < ?)')->execute([$now, $key['id'], $now - 3600]);
+        $it = $pdo->prepare('SELECT id, box FROM st_inbox WHERE key_id = ? AND fetched = 0 AND box IS NOT NULL ORDER BY id LIMIT 50'); $it->execute([$key['id']]);
+        out(['linked' => true, 'allowed' => true, 'known' => true, 'items' => $it->fetchAll()]);
+    }
+    // Einwurf der Lehrkräfte: ohne Sitzung, nur mit dem Ausweis der Schule
+    throttle('stx', 400); $g = (string)($in['gate'] ?? '');
+    $q = $pdo->prepare('SELECT scope FROM st_gates WHERE hash = ?'); $q->execute([hash('sha256', $g)]); $sc = $q->fetchColumn(); $q->closeCursor();
+    if ($g === '' || $sc === false) { throttle_fail('stx'); fail('Kein Zugang zur Inbox.', 403); }
+    $own = 'SELECT k.id FROM st_keys k JOIN st_schueler s ON s.id = k.st_id JOIN st_klassen c ON c.id = s.klasse_id WHERE c.scope = ?';
+    if ($a === 'stx_keys') { // Geräteschlüssel zu Schüler-IDs + welche Päckchen (tag) es dafür schon gibt
+        $ids = array_values(array_filter(array_map('strval', array_slice((array)($in['ids'] ?? []), 0, 400)), fn($x) => (bool)preg_match('~^[0-9a-f]{16}$~', $x))); if (!$ids) out(['keys' => []]);
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $k = $pdo->prepare("SELECT k.id, k.st_id AS st, k.pub, k.created FROM st_keys k JOIN st_schueler s ON s.id = k.st_id JOIN st_klassen c ON c.id = s.klasse_id WHERE c.scope = ? AND k.revoked = 0 AND k.st_id IN ($ph) ORDER BY k.id");
+        $k->execute([$sc, ...$ids]); $K = $k->fetchAll(); $t = $pdo->prepare('SELECT tag FROM st_inbox WHERE key_id = ?');
+        foreach ($K as &$x) { $t->execute([$x['id']]); $x['tags'] = $t->fetchAll(PDO::FETCH_COLUMN); $x['id'] = (int)$x['id']; $x['created'] = (int)$x['created']; }
+        out(['keys' => $K]);
+    }
+    if ($a === 'stx_put') {
+        $ok = $pdo->prepare("SELECT 1 FROM ($own AND k.revoked = 0) WHERE id = ?"); $ins = $pdo->prepare('INSERT OR IGNORE INTO st_inbox (key_id, tag, box, day) VALUES (?,?,?,?)'); $n = 0;
+        foreach (array_slice((array)($in['items'] ?? []), 0, 300) as $x) {
+            $kid = (int)($x['key'] ?? 0); $tag = (string)($x['tag'] ?? ''); $box = (string)($x['box'] ?? '');
+            if (!preg_match('~^[0-9a-f]{32,64}$~', $tag) || strlen($box) < 50 || strlen($box) > 4000 || !str_starts_with($box, '{"v":1,') || json_decode($box) === null) fail('Päckchen ungültig'); // Format von K.seal (crypto.js)
+            $ok->execute([$sc, $kid]); $has = $ok->fetchColumn(); $ok->closeCursor(); if (!$has) continue;
+            $c = $pdo->prepare('SELECT COUNT(*) FROM st_inbox WHERE key_id = ? AND fetched = 0'); $c->execute([$kid]); if ((int)$c->fetchColumn() >= 60) continue; // voller Briefkasten
+            $ins->execute([$kid, $tag, $box, intdiv($now, 86400)]); $n += $ins->rowCount();
+        }
+        $pdo->prepare('DELETE FROM st_inbox WHERE fetched = 0 AND day < ?')->execute([intdiv($now, 86400) - 120]); // nie abgeholt: nach 120 Tagen weg
+        out(['n' => $n]);
+    }
+    if ($a === 'stx_revoke') { // Gerät sperren: Schlüssel ungültig, offene Päckchen weg
+        $kid = (int)($in['key'] ?? 0); $ok = $pdo->prepare("SELECT 1 FROM ($own) WHERE id = ?"); $ok->execute([$sc, $kid]); if (!$ok->fetchColumn()) fail('Gerät nicht gefunden', 404); $ok->closeCursor();
+        $pdo->prepare('UPDATE st_keys SET revoked = 1 WHERE id = ?')->execute([$kid]); $pdo->prepare('DELETE FROM st_inbox WHERE key_id = ? AND fetched = 0')->execute([$kid]);
+        out(['ok' => true]);
+    }
+    fail('Unbekannt', 404);
 }

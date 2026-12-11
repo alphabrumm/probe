@@ -11,6 +11,7 @@ import * as PA from './papps.js';
 import * as FR from './fremd.js';
 import { speaksProbe } from './fremdrt.js';
 import { ic } from './icons.js';
+import { inboxSync, inboxMark } from './inbox.js';
 import * as PL from './plenum.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -697,6 +698,7 @@ export async function viewUClass(H, cid, keep = false) {
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
+  inboxRefresh(H, P); // Inbox im Hintergrund
   if (gen !== GEN) return; // inzwischen neu geöffnet: die neuere Ansicht zeichnet
   if (!keep) try { localStorage.removeItem(UOPEN_KEY); } catch (e) { } // frisch geöffnet: alle Einheiten zugeklappt
   draw(H, P);
@@ -713,7 +715,7 @@ export async function viewUClass(H, cid, keep = false) {
     busy = true;
     try {
       const ch = await withTimeout(pull(H, P), 15000); P.okAt = Date.now(); fails = 0;
-      if (!(++P.tick % 3)) loadShares(H, P); if (ch) pubStats(H, P);
+      if (!(++P.tick % 3)) loadShares(H, P); if (ch) pubStats(H, P); if (!(P.tick % 12)) inboxRefresh(H, P);
       if ([...P.dev].some(([s, d]) => s[0] === 'T' && d.paired && !P.roster.some(r => r.sid === s))) { await reload(H, P); boardCount(P); } // neu über den Tafel-Code
       else if (ch) drawLive(H, P); else drawSeen(H, P);
     } catch (er) { if (++fails >= 3 || resume) { busy = false; return reinit(); } }
@@ -748,6 +750,19 @@ async function loadSelfs(H, P, R, auto = true) {
   P.selfs = S; P.roster = [...P.base, ...S];
 }
 /** neue Bearbeitungsstände holen und entschlüsseln; true, wenn sich etwas geändert hat */
+/* Inbox: Geräte der mit dem Schülerverzeichnis verbundenen Kinder mit dem Kursschlüssel versorgen (inbox.js) – beim Öffnen des Kurses und
+   danach etwa jede Minute. Weitere Geräte eines Kindes stehen oben im Kurs, bis du sie gesehen hast („Neu seit deinem letzten Besuch“). */
+async function inboxRefresh(H, P) {
+  if (P.c.kind === 'sol' || P.inboxBusy) return; P.inboxBusy = true;
+  try { const r = await inboxSync(H, P.cid, { D: P.D, ukey: P.ukey }), sig = JSON.stringify([r.neu, r.held, r.n]); if (sig !== P.inboxSig) { P.inbox = r; P.inboxSig = sig; const el = $('#uInbox'); if (el) el.innerHTML = inboxHtml(H, P); } }
+  catch (er) { } finally { P.inboxBusy = false; }
+}
+function inboxHtml(H, P) {
+  const { esc } = H, I = P.inbox; if (!I || (!I.neu.length && !I.held.length)) return '';
+  const row = (x, held) => `<div class="u-inbrow"><span>${ic('phone')} <b>${esc(x.name)}</b> – ${held ? 'auffällig viele neue Geräte, dieses ist noch nicht versorgt' : 'weiteres Gerät'} <span class="help">(${esc(schedT(x.at))})</span></span><span class="sp"></span>
+    <button class="btn sm" data-ib="${held ? 'frei' : 'ok'}" data-sid="${esc(x.sid)}" data-k="${x.k}">${held ? 'Freigeben' : 'In Ordnung'}</button><button class="btn sm ghost danger" data-ib="${held ? 'ablehnen' : 'sperren'}" data-sid="${esc(x.sid)}" data-k="${x.k}" title="${held ? 'Dieses Gerät bekommt keine Kurse über die Inbox' : 'Dieses Gerät bekommt keine Kurse mehr; alle Geräte des Kindes werden in diesem Kurs abgemeldet (neu koppeln mit QR-Code)'}">${held ? 'Ablehnen' : 'Gerät sperren'}</button></div>`;
+  return `<div class="u-inb"><b>Neu seit deinem letzten Besuch</b><span class="help"> – Geräte, die über das Schülerverzeichnis ohne Scan in den Kurs gekommen sind</span>${I.neu.map(x => row(x, false)).join('')}${I.held.map(x => row(x, true)).join('')}</div>`;
+}
 /** Individuelle Challenges: Zuteilung „Kennung → Stationen“ aus dem verschlüsselten Lernpfad (nur hier im Browser), je Einheit und Fassung einmal laden */
 async function loadAssign(H, P) {
   P.asg = P.asg || new Map(); let ck = null;
@@ -806,6 +821,7 @@ function draw(H, P) {
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span><span class="sp"></span>${SOL ? '' : `<button class="btn" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">🧩 Apps${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button class="btn" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">📥 Anfragen${shareBadge(P)}</button>`}</div>
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
+    <div id="uInbox">${inboxHtml(H, P)}</div>
     ${SOL ? '' : `<div id="uRun">${runHtml(H, P)}</div>
     ${P.units.length ? `<section class="card"><h2>Bearbeitungsstatistik</h2><div id="uStat">${statHtml(H, P)}</div></section>` : ''}`}
     ${SOL ? '' : '<div id="uSolStat"></div>'}
@@ -1214,7 +1230,9 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext],[data-ib]'); if (!b) return;
+  if (b.dataset.ib) { const was = b.dataset.ib; if (was === 'sperren' && !confirm('Gerät sperren?\n\nEs bekommt keine Kurse mehr über die Inbox. Alle Geräte dieses Kindes werden in diesem Kurs abgemeldet – das Kind koppelt sich danach neu mit einem QR-Code.')) return; b.disabled = true;
+    try { await inboxMark(H, P.cid, P.D, b.dataset.sid, +b.dataset.k, was); P.inboxSig = ''; await inboxRefresh(H, P); if (was === 'sperren') { toast('Gerät gesperrt'); await reload(H, P); } else if (was === 'ablehnen') toast('Gerät abgelehnt'); } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; } return; }
   if (b.dataset.uboard) return boardView(H, P, +b.dataset.uboard);
   if (b.dataset.usched) return schedDialog(H, P, +b.dataset.usched);
   if (b.dataset.uext) { const u = P.units.find(x => x.id === +b.dataset.uext); if (!u?.end_at) return; b.disabled = true;

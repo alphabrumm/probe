@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 62;
+const DB_VERSION = 63;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -836,6 +836,19 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE units ADD COLUMN start_at INTEGER;
         ALTER TABLE units ADD COLUMN end_at INTEGER;
         PRAGMA user_version = 62;
+        SQL);
+    }
+    if ($v < 63) { // Inbox: Geräte verknüpfter Kinder hinterlegen einen öffentlichen Schlüssel an der Schüler-ID; Lehrkräfte legen dafür
+                   // verschlossene Päckchen ab (nur der Kursschlüssel als Kopplungs-Code, siehe app/inbox.js). Kein Absender, Tag nur tagesgenau.
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS st_keys (
+            id INTEGER PRIMARY KEY, st_id TEXT NOT NULL REFERENCES st_schueler(id) ON DELETE CASCADE, kid TEXT NOT NULL, pub TEXT NOT NULL,
+            created INTEGER NOT NULL, seen INTEGER, revoked INTEGER NOT NULL DEFAULT 0, UNIQUE(st_id, kid));
+        CREATE TABLE IF NOT EXISTS st_inbox (
+            id INTEGER PRIMARY KEY, key_id INTEGER NOT NULL REFERENCES st_keys(id) ON DELETE CASCADE, tag TEXT NOT NULL, box TEXT,
+            day INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, UNIQUE(key_id, tag));
+        CREATE TABLE IF NOT EXISTS st_gates (hash TEXT PRIMARY KEY, scope TEXT NOT NULL, created INTEGER NOT NULL);
+        PRAGMA user_version = 63;
         SQL);
     }
 }

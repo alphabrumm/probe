@@ -192,6 +192,7 @@ export async function classForm(H, D, preset = {}) {
     const seen = new Set(R.map(nkey)); for (const t of TS) { if (!t.n && !t.v) continue; const x = { n: t.n || 'Test', v: t.v || 'Schüler', sid: t.sid || newSid(), test: true }; if (seen.has(nkey(x))) { $('#err', d.el).textContent = `„${x.n}, ${x.v}“ steht schon in der Namensliste – gib dem Testschüler einen anderen Namen.`; return; } seen.add(nkey(x)); R.push(x); }
     try {
       const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));
+      if (R.some(x => x.st)) import('./inbox.js').then(M => M.inboxSync(H, r.class.id)).catch(() => { }); // Inbox: Geräte der verbundenen Kinder gleich versorgen
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
     } catch (er) { $('#err', d.el).textContent = er.message; }
   };

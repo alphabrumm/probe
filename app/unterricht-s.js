@@ -1160,6 +1160,38 @@ async function stCardCheck() {
 setInterval(() => { if (document.visibilityState === 'visible') stCardCheck(); }, 3000);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stCardCheck(); });
 
+/* ---------- Inbox: Kurse ohne Scan (nur für Kinder, die per Kärtchen mit ByCS verknüpft sind; nicht Jahrgang 5–7) ----------
+   Play erzeugt je Gerät ein Schlüsselpaar (privater Teil nicht auslesbar, bleibt in IndexedDB), hinterlegt den öffentlichen Teil an der
+   Schüler-ID und holt Päckchen ab, die der Browser einer Lehrkraft dafür verschlossen hat. TRENNUNG: Ein Päckchen darf nur ein
+   Kopplungs-Code für einen Unterrichtskurs sein (t === 'kurs', wie ein persönlicher QR-Code) – alles andere wird verworfen.
+   Prüfungen und Coaching kommen nie über diesen Weg. */
+let INBOX_AT = 0;
+async function inboxRun(force = false) {
+  if (DEMO || TEST || (!force && Date.now() - INBOX_AT < 60e3)) return 0; INBOX_AT = Date.now();
+  const tok = await ltiTok(); if (!tok) return 0;
+  try {
+    let dk = await getS('devkey').catch(() => null), r = await api('st_dev', { lti: tok, ...(dk ? { kid: dk.kid } : {}) });
+    if (!r.linked || !r.allowed || r.revoked) return 0;
+    if (!dk) { // privater Schlüssel: nicht exportierbar
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+      dk = { id: 'devkey', kid: K.b64(crypto.getRandomValues(new Uint8Array(15))).replace(/\+/g, '-').replace(/\//g, '_'), pub: K.b64(await crypto.subtle.exportKey('spki', kp.publicKey)), priv: kp.privateKey, at: Date.now() }; await putS(dk);
+    }
+    if (!r.known) r = await api('st_dev', { lti: tok, kid: dk.kid, pub: dk.pub });
+    let n = 0; const done = [];
+    for (const it of r.items || []) {
+      let x = null; try { x = await K.open(dk.priv, it.box); } catch (er) { }
+      const ok = x && x.t === 'kurs' && Number.isInteger(x.c) && /^[A-Za-z0-9_-]{22}$/.test(x.s || '') && /^[A-Za-z0-9_-]{22}$/.test(x.k || ''); // nur Unterrichtskurse
+      if (ok && !(await allK()).some(k => k.c === x.c)) {
+        try { const p = await api('ut_pair', { class: x.c, secret: x.s, lti: tok }); await putK({ c: x.c, token: p.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now(), inbox: 1 }); n++; }
+        catch (er) { if (er.offline) continue; } // verbrauchter Code: Päckchen ist erledigt
+      }
+      done.push(it.id);
+    }
+    if (done.length) await api('st_dev_ack', { lti: tok, kid: dk.kid, ids: done });
+    return n;
+  } catch (er) { return 0; }
+}
+
 /* ---------- Start ---------- */
 (async () => {
   let msg = '', next = null;
@@ -1174,6 +1206,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'v
   else if (location.hash.startsWith('#m=')) msg = await takeMove();
   else if (location.hash) history.replaceState(null, '', location.pathname + TESTQ);
   { CARD = await stCardFlow(); if (CARD) STFLOW = true; } // persönliches Kärtchen (Schülerverzeichnis) mit dem ByCS-Konto verknüpfen
+  { const n = await inboxRun(true); if (n) msg += `<div class="u-hint">✓ ${n === 1 ? 'Ein neuer Kurs ist' : n + ' neue Kurse sind'} dazugekommen.</div>`; } // Inbox: Kurse ohne Scan
   if (TEST) await testBand(); // nach dem Koppeln: Name des Testschülers ist dann bekannt
   if (await lockAtStart()) return;
   await prepMove();
@@ -1183,5 +1216,5 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'v
   if (next?.p) openProject(next.p);
 })();
 function startPoll() {
-  homeT = setInterval(async () => { if (document.visibilityState === 'visible' && home.hidden === false) { await pollAll(); drawHome(); } }, 10000);
+  homeT = setInterval(async () => { if (document.visibilityState === 'visible' && home.hidden === false) { const n = await inboxRun(); await pollAll(); drawHome(n ? `<div class="u-hint">✓ ${n === 1 ? 'Ein neuer Kurs ist' : n + ' neue Kurse sind'} dazugekommen.</div>` : ''); } }, 10000);
 }
