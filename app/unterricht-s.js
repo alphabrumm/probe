@@ -23,7 +23,7 @@ async function api(a, data = {}) {
   catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
   try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
   if (!j.ok && r.status === 503 && j.busy) { const er = new Error(j.error || 'Server kurz ausgelastet'); er.offline = true; er.status = 503; throw er; } // wie ein kurzer Verbindungsausfall
-  if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; throw er; }
+  if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; if (j.moved) er.moved = true; throw er; }
   return j;
 }
 
@@ -436,10 +436,12 @@ async function drawHome(msg = '') {
   msg = CARD + msg; // Kärtchen-Hinweis bleibt stehen, bis die Verknüpfung geklappt hat
   KL = await allK(); PL = await allP().catch(() => []);
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
+  // In Safari: Kurse, die das Symbol „Play“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
+  const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
-  home.innerHTML = `${TITLE}${msg}${INSTALL()}
-    ${!KL.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
+  home.innerHTML = `${TITLE}${msg}${MV.length ? '' : INSTALL()}
+    ${!KL.length && !MV.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
       return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
@@ -453,6 +455,9 @@ async function drawHome(msg = '') {
 const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const MOVED_HINT = all => `<section class="u-inst u-moved" aria-label="Play auf dem Home-Bildschirm"><div class="u-inst-h"><b>${all ? 'Dein Unterricht ist' : 'Ein Teil deines Unterrichts ist'} im Symbol „Play“ auf deinem Home-Bildschirm.</b></div>
+  <p>Öffne Play bitte dort – auch für neue Kurse. Hier in Safari ${all ? 'bleibt Play leer' : 'fehlt dieser Teil'}.</p>
+  <p class="help">Symbol gelöscht? Dann bitte deine Lehrkraft um einen neuen QR-Code.</p></section>`;
 let STFLOW = false; // Kärtchen-Ablauf läuft (Coaching-Tag, auch geteilte iPads 5–7): kein Hinweis „auf den Home-Bildschirm“
 const INSTALL_ON = () => !standalone && !DEMO && !TEST && !STFLOW;
 const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
@@ -523,7 +528,7 @@ async function pollAll() {
       await hideUnassigned(k, r);
       INFO.set(k.c, r);
       await mergeTaken(k, r);
-    } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, units: [] }); }
+    } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, moved: !!er.moved, units: [] }); if (er.moved && !standalone) await putS({ id: 'moved', at: Date.now() }).catch(() => { }); }
   }
 }
 /** Lehrkraft hat eine Kopie übernommen: ist sie seitdem unverändert, wird sie der eigene Stand der Einheit (grün bzw. rot), die Kopie verschwindet */
@@ -1169,6 +1174,7 @@ let INBOX_AT = 0;
 async function inboxRun(force = false) {
   if (DEMO || TEST || (!force && Date.now() - INBOX_AT < 60e3)) return 0; INBOX_AT = Date.now();
   const tok = await ltiTok(); if (!tok) return 0;
+  if (!standalone && await getS('moved').catch(() => null)) return 0; // das Symbol „Play“ hat übernommen: neue Kurse nur dorthin, nicht zusätzlich in Safari
   try {
     let dk = await getS('devkey').catch(() => null), r = await api('st_dev', { lti: tok, ...(dk ? { kid: dk.kid } : {}) });
     if (!r.linked || !r.allowed || r.revoked) return 0;

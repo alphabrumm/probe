@@ -246,7 +246,7 @@ function ucoupling(array $in): array {
     $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
     $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind, c.link_enc FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
-        if ($m->fetchColumn()) fail('Diese Kopplung ist jetzt im Symbol „PathFinder“ auf dem Home-Bildschirm. Öffne den Player bitte nur noch dort.', 401);
+        if ($m->fetchColumn()) out(['error' => 'Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 'moved' => true], 401); // an das Symbol übergeben (ut_take)
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
     if ((int)$k['revoked']) fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401);
     $dev = (string)($in['dev'] ?? ''); // Geräte-Gruppe: alle Kopplungen eines Play-Speichers (für die Prüfungssperre über alle Klassen)
