@@ -164,7 +164,8 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
       const b = ev.target.closest('[data-igo]'); b.disabled = true;
       try { const r = await X.withBusy('Challenge wird ausgeteilt …', () => austeilen(X, S2, A, made, g.indch?.title || title0));
         save(); d.close(); redraw();
-        X.toast(r.started ? `🏆 Ausgeteilt an ${r.n} Kinder – läuft bis ${new Date(r.end * 1000).toLocaleDateString('de-DE')}` : `🏆 Startklar für ${r.n} Kinder – startet mit der Veröffentlichung`, 7000);
+        X.toast((r.started ? `🏆 Ausgeteilt an ${r.n} Kinder – läuft bis ${new Date(r.end * 1000).toLocaleDateString('de-DE')}` : `🏆 Startklar für ${r.n} Kinder – startet mit der Veröffentlichung`)
+          + (r.ohnePlay ? `<br>⚠ ${r.ohnePlay === r.n ? 'Noch kein Kind' : r.ohnePlay + ' davon noch nicht'} in Play mit dem Kurs gekoppelt – unter „Unterricht“ QR-Codes austeilen, dann erscheint die Challenge.` : ''), r.ohnePlay ? 12000 : 7000);
       } catch (er) { $('#iErr', d.el).textContent = er.message; b.disabled = false; }
     }
   };
@@ -174,8 +175,9 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
 /** Challenge im Kurs anlegen: Zuteilung verschlüsselt im Lernpfad, Empfänger für den Server „ganze Klasse“ */
 async function austeilen(X, S2, A, made, title) {
   const { e, g } = S2, c = await X.api('ut_class', { id: e.class_id });
-  if (!c.ukey_enc) throw new Error('Im Kurs gibt es noch keinen Unterricht (Klassenschlüssel fehlt). Öffne den Kurs einmal unter „Unterricht“ und koppele die Kinder.');
-  const ck = (await X.K.open(X.S.priv, c.ukey_enc)).k;
+  // Kurs noch nie im Unterricht benutzt: Klassenschlüssel jetzt anlegen (wie beim ersten Öffnen unter „Unterricht“)
+  const ukey = c.ukey_enc || (await X.api('ut_key', { id: e.class_id, ukey_enc: await X.K.seal(X.S.keys.pub_key, { k: X.K.newExamKey() }) })).ukey_enc;
+  const ck = (await X.K.open(X.S.priv, ukey)).k;
   const byNr = new Map(); for (const [stId, nr] of Object.entries(made.nr)) { if (!byNr.has(nr)) byNr.set(nr, []); byNr.get(nr).push(stId); }
   const assign = {}; for (const k of A.kids) { const st = k.weak.flatMap(nr => byNr.get(nr) || []); if (st.length) assign[k.sid] = st; }
   const n = Object.keys(assign).length; if (!n) throw new Error('Keinem Kind ist eine Station zugeordnet.');
@@ -183,7 +185,8 @@ async function austeilen(X, S2, A, made, title) {
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht', end = eod((rel || Date.now() / 1000) + 7 * 86400);
   const r = await X.api('ut_start', { id: e.class_id, title, form: 'challenge', doc_enc: await X.K.sealExamDoc(ck, doc), ...(pub && end > Date.now() / 1000 ? { end_at: end } : { prepare: 1 }) });
   g.indch = { ...(g.indch || {}), title, unit: r.id, n, ...(pub ? { rel: rel || Math.floor(Date.now() / 1000) } : {}) };
-  return { n, started: pub, end };
+  const gek = new Set((c.couplings || []).filter(k => k.paired && !+k.revoked).map(k => k.sid)); // wer Play schon mit dem Kurs gekoppelt hat
+  return { n, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length };
 }
 
 /** Nach dem Veröffentlichen: vorbereitete Challenge starten, Ende = Tag der Freigabe + 7, 23:59 */
