@@ -41,11 +41,11 @@ const saveRoster = (H, cid, R) => H.K.seal(H.S.keys.pub_key, R).then(roster_enc 
  */
 export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   const { api, K, S } = H; D = D || await loadClass(H, cid);
-  const R = D.roster || [], L = R.filter(r => r.st && !r.test); if (!L.length) return { sent: 0, neu: [], held: [], n: 0 };
-  const g = await gate(H); if (!g) return { sent: 0, neu: [], held: [], n: L.length, nokey: true };
+  const R = D.roster || [], L = R.filter(r => r.st && !r.test); if (!L.length) return { sent: 0, neu: [], held: [], jung: [], n: 0 };
+  const g = await gate(H); if (!g) return { sent: 0, neu: [], held: [], jung: [], n: L.length, nokey: true };
   if (!ukey) { const c = await api('ut_class', { id: cid }); ukey = c.ukey_enc || (await api('ut_key', { id: cid, ukey_enc: await K.seal(S.keys.pub_key, { k: K.newExamKey() }) })).ukey_enc; }
   const ck = (await K.open(S.priv, ukey)).k, now = Math.floor(Date.now() / 1000);
-  const { keys } = await anon('stx_keys', { gate: g, ids: L.map(r => r.st) });
+  const { keys, shared = [] } = await anon('stx_keys', { gate: g, ids: L.map(r => r.st) }), SH = new Set(shared); // shared: Jahrgang 5–7 (geteilte iPads) – bekommt nie etwas über die Inbox
   const bySt = new Map(); for (const k of keys) { if (!bySt.has(k.st)) bySt.set(k.st, []); bySt.get(k.st).push(k); }
   const add = [], put = [], held = []; let ch = false;
   for (const r of L) {
@@ -64,7 +64,8 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   }
   if (put.length) { await api('ut_qr_add', { id: cid, items: add }); await anon('stx_put', { gate: g, items: put }); }
   if (ch) await saveRoster(H, cid, R);
-  return { sent: put.length, held, n: L.length, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at }))) };
+  const jung = L.filter(r => SH.has(r.st)).map(r => `${r.v} ${r.n}`);
+  return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at }))) };
 }
 /** „In Ordnung“ (ok), „Freigeben“ trotz Bremse (frei), „Ablehnen“ (ablehnen) oder „Gerät sperren“ (sperren: Schlüssel ungültig, alle Geräte des Kindes im Kurs abgemeldet) */
 export async function inboxMark(H, cid, D, sid, k, was) {

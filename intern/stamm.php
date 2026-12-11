@@ -175,7 +175,9 @@ function stamm_inbox(string $a, array $in): never {
         $k = $pdo->prepare("SELECT k.id, k.st_id AS st, k.pub, k.created FROM st_keys k JOIN st_schueler s ON s.id = k.st_id JOIN st_klassen c ON c.id = s.klasse_id WHERE c.scope = ? AND k.revoked = 0 AND k.st_id IN ($ph) ORDER BY k.id");
         $k->execute([$sc, ...$ids]); $K = $k->fetchAll(); $t = $pdo->prepare('SELECT tag FROM st_inbox WHERE key_id = ?');
         foreach ($K as &$x) { $t->execute([$x['id']]); $x['tags'] = $t->fetchAll(PDO::FETCH_COLUMN); $x['id'] = (int)$x['id']; $x['created'] = (int)$x['created']; }
-        out(['keys' => $K]);
+        unset($x); $j = $pdo->prepare("SELECT s.id, c.name FROM st_schueler s JOIN st_klassen c ON c.id = s.klasse_id WHERE c.scope = ? AND s.id IN ($ph)"); $j->execute([$sc, ...$ids]);
+        $shared5_7 = array_values(array_map(fn($r) => $r['id'], array_filter($j->fetchAll(), fn($r) => $shared((string)$r['name'])))); // Jahrgang 5–7: bewusst keine Inbox
+        out(['keys' => $K, 'shared' => $shared5_7]);
     }
     if ($a === 'stx_put') {
         $ok = $pdo->prepare("SELECT 1 FROM ($own AND k.revoked = 0) WHERE id = ?"); $ins = $pdo->prepare('INSERT OR IGNORE INTO st_inbox (key_id, tag, box, day) VALUES (?,?,?,?)'); $n = 0;

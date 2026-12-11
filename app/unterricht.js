@@ -754,14 +754,16 @@ async function loadSelfs(H, P, R, auto = true) {
    danach etwa jede Minute. Weitere Geräte eines Kindes stehen oben im Kurs, bis du sie gesehen hast („Neu seit deinem letzten Besuch“). */
 async function inboxRefresh(H, P) {
   if (P.c.kind === 'sol' || P.inboxBusy) return; P.inboxBusy = true;
-  try { const r = await inboxSync(H, P.cid, { D: P.D, ukey: P.ukey }), sig = JSON.stringify([r.neu, r.held, r.n]); if (sig !== P.inboxSig) { P.inbox = r; P.inboxSig = sig; const el = $('#uInbox'); if (el) el.innerHTML = inboxHtml(H, P); } }
+  try { const r = await inboxSync(H, P.cid, { D: P.D, ukey: P.ukey }), sig = JSON.stringify([r.neu, r.held, r.n, r.jung]); if (sig !== P.inboxSig) { P.inbox = r; P.inboxSig = sig; const el = $('#uInbox'); if (el) el.innerHTML = inboxHtml(H, P); } }
   catch (er) { } finally { P.inboxBusy = false; }
 }
 function inboxHtml(H, P) {
-  const { esc } = H, I = P.inbox; if (!I || (!I.neu.length && !I.held.length)) return '';
+  const { esc } = H, I = P.inbox; if (!I) return '';
+  const jung = I.jung?.length ? `<p class="help u-inbjung">${ic('info')} ${I.jung.length === 1 ? `${esc(I.jung[0])} steht` : `${I.jung.length} verbundene Kinder stehen`} im Schülerverzeichnis in Jahrgang 5–7: Dort sind die iPads geteilt, deshalb kommt der Kurs nicht von selbst – ${I.jung.length === 1 ? 'es koppelt' : 'sie koppeln'} sich per QR-Code.${I.jung.length > 1 ? ` <span title="${esc(I.jung.join(', '))}">(wer?)</span>` : ''}</p>` : '';
+  if (!I.neu.length && !I.held.length) return jung;
   const row = (x, held) => `<div class="u-inbrow"><span>${ic('phone')} <b>${esc(x.name)}</b> – ${held ? 'auffällig viele neue Geräte, dieses ist noch nicht versorgt' : 'weiteres Gerät'} <span class="help">(${esc(schedT(x.at))})</span></span><span class="sp"></span>
     <button class="btn sm" data-ib="${held ? 'frei' : 'ok'}" data-sid="${esc(x.sid)}" data-k="${x.k}">${held ? 'Freigeben' : 'In Ordnung'}</button><button class="btn sm ghost danger" data-ib="${held ? 'ablehnen' : 'sperren'}" data-sid="${esc(x.sid)}" data-k="${x.k}" title="${held ? 'Dieses Gerät bekommt keine Kurse über die Inbox' : 'Dieses Gerät bekommt keine Kurse mehr; alle Geräte des Kindes werden in diesem Kurs abgemeldet (neu koppeln mit QR-Code)'}">${held ? 'Ablehnen' : 'Gerät sperren'}</button></div>`;
-  return `<div class="u-inb"><b>Neu seit deinem letzten Besuch</b><span class="help"> – Geräte, die über das Schülerverzeichnis ohne Scan in den Kurs gekommen sind</span>${I.neu.map(x => row(x, false)).join('')}${I.held.map(x => row(x, true)).join('')}</div>`;
+  return `<div class="u-inb"><b>Neu seit deinem letzten Besuch</b><span class="help"> – Geräte, die über das Schülerverzeichnis ohne Scan in den Kurs gekommen sind</span>${I.neu.map(x => row(x, false)).join('')}${I.held.map(x => row(x, true)).join('')}</div>${jung}`;
 }
 /** Individuelle Challenges: Zuteilung „Kennung → Stationen“ aus dem verschlüsselten Lernpfad (nur hier im Browser), je Einheit und Fassung einmal laden */
 async function loadAssign(H, P) {

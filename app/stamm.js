@@ -122,13 +122,13 @@ async function openKlasse(H, id) {
   const { api, esc, dialog, toast, fmtDate } = H;
   let { k, L } = await loadKlasse(H, id);
   const dt = t => t ? new Date(t * 1000).toLocaleDateString('de-DE') : '';
-  const d = dialog(`Klasse ${esc(k.name)} · ${esc(k.schuljahr)}`, '<div id="stk"></div>');
+  const d = dialog(`Klasse ${esc(k.name)} · ${esc(k.schuljahr)}`, '<div id="stk"></div>', { wide: true });
   const draw = () => {
     const nl = L.filter(p => p.linked).length;
     d.el.querySelector('#stk').innerHTML = `<p class="help">${L.length} Kinder · ${nl} mit ByCS verknüpft${k.kl_kuerzel ? ' · Klassleitung ' + esc(k.kl_kuerzel) : ''}</p>
       <div class="btns"><button class="btn pri" data-cards="neu">Kärtchen drucken (${L.filter(p => !p.linked).length} ohne Verknüpfung)</button></div>
       <p class="help">Neu gedruckte Kärtchen machen ältere Kärtchen derselben Kinder ungültig.</p>
-      <div class="scroll"><table class="t"><tr><th>Nachname</th><th>Vorname</th><th>Geschl.</th><th>Kärtchen</th><th>ByCS</th><th></th></tr>${L.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(p.v)}</td><td>${gTxt(p.g)}</td><td>${p.card_at ? dt(p.card_at) : '–'}</td><td>${p.linked ? `<span class="chip good">✓ ${dt(p.linked)}</span>` : '–'}</td><td>${p.linked || p.card_at ? `<button class="btn sm ghost" data-unl="${esc(p.id)}" title="Verknüpfung lösen und Kärtchen ungültig machen (z. B. wenn ein anderes Kind es benutzt hat)">lösen</button>` : ''}</td></tr>`).join('')}</table></div>`;
+      <div class="scroll"><table class="t st-kt"><tr><th>Name</th><th>ByCS</th><th>Kärtchen</th><th>Geschl.</th></tr>${L.map(p => `<tr><td><b>${esc(p.n)}</b>, ${esc(p.v)}</td><td class="nowrap">${p.linked ? `<span class="chip good">✓ ${dt(p.linked)}</span>` : '–'}${p.linked || p.card_at ? ` <button class="btn sm ghost" data-unl="${esc(p.id)}" title="Verknüpfung lösen und Kärtchen ungültig machen (z. B. wenn ein anderes Kind es benutzt hat)">lösen</button>` : ''}</td><td>${p.card_at ? dt(p.card_at) : '–'}</td><td>${gTxt(p.g)}</td></tr>`).join('')}</table></div>`;
   };
   draw();
   d.el.addEventListener('click', async e => {
