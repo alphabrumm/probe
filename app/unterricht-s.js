@@ -138,7 +138,55 @@ const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.t
 const stable = d => { const x = clone(d) || {}; if (x.prog) { delete x.prog.active; delete x.prog.start; delete x.prog.here; } if (x.sum) delete x.sum.mins; delete x.at; return x; };
 async function hashOf(x) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(stable(x)))); return Array.from(new Uint8Array(b).slice(0, 12), v => v.toString(16).padStart(2, '0')).join(''); }
 /** Projekt sichern (mit Prüfsumme: so sieht das Gerät, ob sich seit dem Schicken etwas geändert hat) */
-async function saveP(p) { p.updated = Date.now(); p.hash = await hashOf(p.data); await putP(p); }
+async function saveP(p) { p.updated = Date.now(); p.hash = await hashOf(p.data); await putP(p); if (projOk(p)) projSoon(p.c); }
+
+/* ---------- Projekt-Sicherung: eigene Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS ----------
+   Jedes eigene Projekt dieser Apps liegt zusätzlich verschlüsselt (Kursschlüssel) am eigenen Platz im Kurs auf dem Server – so ist es auf
+   jedem Gerät des Kindes da (Symbol, Safari über ByCS, neues iPad, Leih-iPad) und geht mit einem Gerät nicht verloren. Der Server sieht
+   weder Titel noch Inhalt. Immer nur die neueste Fassung; wurde auf zwei Geräten geändert, bleibt die ältere als „Kopie“ erhalten.
+   Abgleich: beim Start, etwa jede Minute und nach dem Speichern. ps:<id> im Speicher „s“ merkt, welche Fassung zuletzt abgeglichen wurde. */
+const PROJ_APPS = new Set(['jpad', 'qpad', 'flowpad', 'hyperpad', 'weos']);
+const projOk = p => !!p && p.kind === 'own' && PROJ_APPS.has(p.app) && !DEMO && !TEST;
+const projSig = p => (p.hash || '') + '|' + (p.title || '');
+let PROJ_BUSY = false, PROJ_OPEN = null, PROJ_T = null; const PROJ_AT = new Map(), PSM = new Map();
+function projSoon(c) { if (PROJ_T) return; PROJ_T = setTimeout(async () => { PROJ_T = null; const k = (await allK().catch(() => [])).find(x => x.c === c); if (k) projSync(k, true); }, 60e3); }
+async function projGone(p) { // auf diesem Gerät gelöscht: auch aus der Sicherung (und damit von den anderen Geräten) entfernen
+  const id = 'projdel:' + p.c, L = (await getS(id).catch(() => null))?.l || []; L.push(p.id); await putS({ id, l: L }); await delS('ps:' + p.id).catch(() => { });
+  const k = (await allK()).find(x => x.c === p.c); if (k) await projSync(k, true);
+}
+async function projSync(k, force = false) {
+  if (DEMO || TEST || PROJ_BUSY || LEIH_DONE || (!force && Date.now() - (PROJ_AT.get(k.c) || 0) < 60e3)) return false;
+  PROJ_BUSY = true; PROJ_AT.set(k.c, Date.now()); let ch = false; const call = d => api('ut_proj', { token: k.token, ...d });
+  try {
+    const gone = (await getS('projdel:' + k.c).catch(() => null))?.l || [];
+    for (const pid of gone) await call({ op: 'del', pid });
+    if (gone.length) await delS('projdel:' + k.c);
+    const r = await call({ op: 'list' }), SV = new Map(r.items.map(x => [x.pid, x])), loc = (await allP()).filter(p => p.c === k.c && projOk(p));
+    for (const x of r.items) { // vom Server holen, was neuer ist oder hier fehlt
+      const p = loc.find(y => y.id === x.pid), m = await getS('ps:' + x.pid).catch(() => null), dirty = !!p && (!m || m.sig !== projSig(p));
+      if (x.deleted) { if (p && m && !dirty && x.pid !== PROJ_OPEN) { await delP(p.id); await delS('ps:' + p.id); ch = true; } continue; }
+      if ((p && m && m.srv === x.updated) || x.pid === PROJ_OPEN || !PROJ_APPS.has(x.app)) continue;
+      let d; try { const g = await call({ op: 'get', pid: x.pid }); d = await K.openExamDoc(k.k, g.data_enc); d.srv = g.updated; } catch (er) { if (er.offline) throw er; continue; }
+      if (p && dirty) await putP({ ...p, id: 'p' + rid(), title: (p.title + ' (Kopie von diesem Gerät)').slice(0, 80) }); // auf beiden Geräten geändert: nichts geht verloren
+      const np = { id: x.pid, c: k.c, kind: 'own', app: x.app, title: String(d.title || 'Projekt').slice(0, 80), data: d.data || {}, created: +d.created || Date.now(), updated: +d.at || Date.now() };
+      np.hash = await hashOf(np.data); await putP(np); await putS({ id: 'ps:' + x.pid, srv: d.srv, sig: projSig(np) }); ch = true;
+    }
+    for (const p of (await allP()).filter(p => p.c === k.c && projOk(p))) { // hochladen, was sich hier geändert hat
+      const m = await getS('ps:' + p.id).catch(() => null), sig = projSig(p), sv = SV.get(p.id); if (m && m.sig === sig) continue;
+      if (sv && !sv.deleted && (!m || m.srv !== sv.updated)) continue; // gerade offen und woanders geändert: klärt der nächste Abgleich
+      const enc = await K.sealExamDoc(k.k, { title: p.title, app: p.app, data: p.data, created: p.created, at: p.updated });
+      if (enc.length > (r.max || 400000)) { await putS({ id: 'ps:' + p.id, srv: m?.srv || 0, sig, big: 1 }); ch = true; continue; }
+      try { const u = await call({ op: 'put', pid: p.id, app: p.app, data_enc: enc, base: sv ? sv.updated : 0 }); if (u.updated) { await putS({ id: 'ps:' + p.id, srv: u.updated, sig }); ch = true; } }
+      catch (er) { if (er.status === 413) { await putS({ id: 'ps:' + p.id, srv: m?.srv || 0, sig, big: 1, why: er.message }); ch = true; } else if (er.offline) throw er; }
+    }
+  } catch (er) { } finally { PROJ_BUSY = false; }
+  return ch;
+}
+async function projSyncAll(force) { let ch = false; for (const k of await allK().catch(() => [])) if (!isSol(k) && INFO.get(k.c) && !INFO.get(k.c).error) ch = (await projSync(k, force)) || ch; return ch; }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && PROJ_T) { clearTimeout(PROJ_T); PROJ_T = null; projSyncAll(true); } });
+/** Stand der Sicherung je Projekt (für die Liste „Meine Projekte“) */
+async function projMeta() { PSM.clear(); for (const p of PL) if (projOk(p)) { const m = await getS('ps:' + p.id).catch(() => null); PSM.set(p.id, !m ? 'neu' : m.big ? 'big' : m.sig === projSig(p) ? 'ok' : 'neu'); } }
+const projSt = p => !projOk(p) ? (LEIH ? 'nur bis zum Abmelden – wird nicht gesichert' : 'nur auf diesem iPad') : PSM.get(p.id) === 'ok' ? '☁ gesichert – auf allen deinen Geräten' : PSM.get(p.id) === 'big' ? '⚠ zu groß für die Sicherung – nur auf diesem iPad' : '☁ wird gesichert …';
 
 /* ---------- Leih-iPads: Sitzung beginnen, beenden, aufräumen ---------- */
 const leihList = () => { try { const x = JSON.parse(localStorage.getItem(LEIH_LS) || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } };
@@ -168,6 +216,7 @@ const leihTouch = () => { LACT = Date.now(); };
 /** Abmelden: Speicher löschen, nichts mehr schreiben, Hinweis zum Wiederanmelden */
 async function leihEnd(text, why) {
   if (!LEIH || LEIH_DONE || LEIH_ENDING) return; LEIH_ENDING = true; clearInterval(LEIH_T); try { clearInterval(homeT); } catch (e) { }
+  if (why === 'fertig') await projSyncAll(true).catch(() => { }); // eigene Projekte noch sichern
   if (why) for (const k of await allK().catch(() => [])) try { await api('ut_leave', { token: k.token, why }); } catch (er) { }
   LEIH_DONE = true;
   const id = LEIH; try { sessionStorage.removeItem(LEIH_SS); } catch (e) { }
@@ -519,7 +568,7 @@ function tileLinks(c, big = false) {
 }
 async function drawHome(msg = '') {
   msg = CARD + msg; // Kärtchen-Hinweis bleibt stehen, bis die Verknüpfung geklappt hat
-  KL = await allK(); PL = await allP().catch(() => []);
+  KL = await allK(); PL = await allP().catch(() => []); await projMeta().catch(() => { });
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
   // In Safari: Kurse, die das Symbol „Play“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
   const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
@@ -565,7 +614,7 @@ function drawClass(k, msg = '') {
       ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.end_at && !u.submitted ? `<span class="help u-due">${dueTxt(u.end_at)}</span>` : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
     ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
-    ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">Liegen nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
+    ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">☁ Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden verschlüsselt gesichert und sind auf allen deinen Geräten da. Alles andere liegt nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
     ${ended.length ? `<div class="u-cl"><h2>Beendet</h2>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
     ${LEGEND}`;
@@ -582,7 +631,7 @@ function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id
 function projRow(k, I, p) {
   const s = shareOf(I, p), changed = s && s.hash !== p.hash, cm = s ? REPLY.get(+s.id) || [] : [], lock = I.exam && p.kind !== 'copy';
   const what = p.kind === 'copy' ? '🟡' : esc(APPD.get(`${k.c}:${p.app}`)?.icon || (p.app === 'jpad' ? '☕' : '🧩'));
-  const st = !s ? (p.kind === 'copy' ? 'private Kopie – deine Lehrkraft sieht Änderungen nicht' : 'nur auf diesem iPad')
+  const st = !s ? (p.kind === 'copy' ? 'private Kopie – deine Lehrkraft sieht Änderungen nicht' : projSt(p))
     : s.status === 'offen' ? `⏳ ${p.kind === 'copy' ? 'an die Lehrkraft geschickt' : 'mit der Lehrkraft geteilt'}${changed ? ' · seitdem geändert' : ''}`
     : s.status === 'uebernommen' ? '✓ Lehrkraft hat eine frühere Fassung übernommen'
     : s.status === 'abgelehnt' ? '✗ Lehrkraft hat abgelehnt' : `👁 Lehrkraft hat es angesehen${changed ? ' · seitdem geändert' : ''}`;
@@ -626,7 +675,7 @@ async function pollAll(again = false) {
 async function relink(k) {
   const tok = await ltiTok(); if (!tok) return false;
   try { const r = await api('ut_relink', { token: k.token, lti: tok }); await putK({ ...k, token: r.token, at: Date.now() }); await putS({ id: 'hasicon', at: Date.now() }).catch(() => { }); HASICON = true;
-    NOTE.set(k.c, '✓ Du kannst hier in Safari weiterarbeiten – deine Arbeit in den Einheiten kommt vom Server. Notizblätter und eigene Projekte aus dem Symbol „Play“ findest du nur dort.'); return true; }
+    NOTE.set(k.c, '✓ Du kannst hier in Safari weiterarbeiten – deine Arbeit in den Einheiten und deine gesicherten Projekte sind auch hier. Notizblätter aus dem Symbol „Play“ findest du nur dort.'); return true; }
   catch (er) { return false; }
 }
 /** Lehrkraft hat eine Kopie übernommen: ist sie seitdem unverändert, wird sie der eigene Stand der Einheit (grün bzw. rot), die Kopie verschwindet */
@@ -655,7 +704,7 @@ home.onclick = async ev => {
   if (D.open) { const [c, id, mode] = D.open.split(':'); openUnit(+c, +id, mode); return; }
   if (D.p) { openProject(D.p); return; }
   if (D.psend) { const p = PL.find(x => x.id === D.psend); if (p) sendProject(p); return; }
-  if (D.pdel) { const p = PL.find(x => x.id === D.pdel); if (p && confirm(`„${p.title}“ von diesem iPad löschen?${p.kind === 'copy' ? ' Dein Stand in der Einheit bleibt.' : ''}`)) { await delP(p.id); drawHome(); } return; }
+  if (D.pdel) { const p = PL.find(x => x.id === D.pdel); if (p && confirm(projOk(p) ? `„${p.title}“ löschen?\n\nDas Projekt wird auch aus der Sicherung gelöscht – auf allen deinen Geräten.` : `„${p.title}“ von diesem iPad löschen?${p.kind === 'copy' ? ' Dein Stand in der Einheit bleibt.' : ''}`)) { await delP(p.id); if (projOk(p)) await projGone(p).catch(() => { }); drawHome(); } return; }
   if (D.newp) { const [c, app] = D.newp.split(':'); newProject(+c, app); }
 };
 addEventListener('popstate', () => { if (cur || J || !$('#app').hidden) { location.reload(); return; } VIEW.c = history.state?.c ?? null; drawHome(); });
@@ -924,13 +973,14 @@ async function openProject(id) {
     if (p.form === 'jpad') return openJCopy(o); if (p.form === 'papp' || p.form === 'html') return openPapp(o); return openLp(o);
   }
   if (I.exam) { alert('🔒 Während einer Prüfung sind die Apps gesperrt.'); return; }
+  PROJ_OPEN = p.id; // offenes Projekt: der Abgleich ersetzt es nicht unter den Händen
   const a = APPD.get(`${p.c}:${p.app}`); if (!a) { alert('Deine Lehrkraft hat diese App gerade nicht freigegeben.'); return; }
   const o = { k, I, mode: 'copy', p, a };
   if (a.kind === 'jpad') return openJCopy(o);
   const PP = await import('../vendor/pathfinder/core/pfpapp.js');
   bar(p.title, 'own', actions(o)); $('#app').classList.add('u-split', 'u-only');
   const left = document.createElement('div'); left.className = 'u-papp'; $('#app').prepend(left);
-  PP.mountApp(left, { html: a.html || '', state: p.data?.state ?? null, onState: (state, summary) => { p.data = { state, summary }; saveP(p).catch(() => { }); label('✓ auf dem iPad'); } });
+  PP.mountApp(left, { html: a.html || '', state: p.data?.state ?? null, onState: (state, summary) => { p.data = { state, summary }; saveP(p).catch(() => { }); label(projOk(p) ? '✓ gespeichert · ☁ wird gesichert' : '✓ auf dem iPad'); } });
 }
 async function newProject(c, appId) {
   const a = APPD.get(`${c}:${appId}`); if (!a) return;
@@ -1088,7 +1138,7 @@ async function openJCopy(o) {
     extra: { ...(doc?.jcode ? { jcode: doc.jcode } : {}), ...(doc?.project ? { project: doc.project, projectKey: p.id } : {}) },
     onState: st => { p.data = { files: st.files, run: st.run || p.data?.run || null }; saveP(p).catch(() => { }); },
     onClose: async () => { await A.flushApp(600).catch(() => { }); goNext({ c: k.c }); } });
-  A.appStatus(copy ? 'private Kopie – deine Lehrkraft sieht Änderungen nicht' : 'nur auf diesem iPad');
+  A.appStatus(copy ? 'private Kopie – deine Lehrkraft sieht Änderungen nicht' : projOk(p) ? '☁ wird verschlüsselt gesichert – auf allen deinen Geräten' : 'nur auf diesem iPad');
   jButtons(A, `<button class="alt" data-x="send">📤 ${copy ? 'An Lehrkraft schicken' : 'Mit Lehrkraft teilen'}</button>`, async () => { await A.flushApp(600).catch(() => { }); sendProject(p); });
 }
 async function sendJ(ack) {
@@ -1332,8 +1382,9 @@ async function inboxRun(force = false) {
   if (next?.c != null) { VIEW.c = next.c; history.replaceState(null, '', here()); history.pushState({ c: next.c }, '', here()); }
   else if ((await allK()).length === 1 && !isSol((await allK())[0])) { /* eine Klasse: gleich hinein */ VIEW.c = (await allK())[0].c; history.replaceState(null, '', here()); history.pushState({ c: VIEW.c }, '', here()); }
   await drawHome(msg); await pollAll(); await drawHome(msg); startPoll();
+  projSyncAll(true).then(ch => { if (ch && !home.hidden) drawHome(msg); }).catch(() => { }); // Projekt-Sicherung: auf diesem Gerät fehlende Projekte holen
   if (next?.p) openProject(next.p);
 })();
 function startPoll() {
-  homeT = setInterval(async () => { if (document.visibilityState === 'visible' && home.hidden === false) { const n = await inboxRun(); await pollAll(); drawHome(n ? `<div class="u-hint">✓ ${n === 1 ? 'Ein neuer Kurs ist' : n + ' neue Kurse sind'} dazugekommen.</div>` : ''); } }, 10000);
+  homeT = setInterval(async () => { if (document.visibilityState === 'visible' && home.hidden === false) { const n = await inboxRun(); await pollAll(); await projSyncAll(false).catch(() => { }); drawHome(n ? `<div class="u-hint">✓ ${n === 1 ? 'Ein neuer Kurs ist' : n + ' neue Kurse sind'} dazugekommen.</div>` : ''); } }, 10000);
 }

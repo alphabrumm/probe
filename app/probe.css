@@ -759,3 +759,6 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .u-inbjung { margin: 8px 0; font-size: 13.5px; }
 .u-inbh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .u-inbh .sp { flex: 1; } .u-leihout .u-inbrow > span:first-child, .u-inb .u-inbrow > span:first-child { flex: 1; min-width: 220px; }
 .st-kt td { vertical-align: middle; }
+
+/* Admin: Speicherplatz (Projekt-Sicherung je App) */
+.adm-sp td.num, .adm-sp th.num { text-align: right; white-space: nowrap; } .adm-sp tr.adm-sum td { font-weight: 700; border-top: 2px solid var(--line); } .adm-spl { margin-top: 10px; }

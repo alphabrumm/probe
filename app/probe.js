@@ -164,6 +164,19 @@ const ADM_T = {
   notfall: [n => 'Ein Notfall-Reset wurde ausgeführt (Datei notfall.log) – bitte prüfen, ob das gewollt war.', 'si'],
   jahresende: [n => 'Schuljahresende: Jahresarchiv erstellen, dann Prüfungen und Coaching-Daten des abgelaufenen Schuljahres löschen.', 'je'],
 };
+/** Speicherplatz auf dem Webspace: Projekt-Sicherung der Kinder je App, Datenbank, Sicherungen – nur Anzahlen und Größen */
+const SP_APP = { jpad: '☕ JPad', qpad: '🗄 QPad', flowpad: '🔀 FlowPad', hyperpad: '🌐 HyperPad', weos: '🐢 wEOS' };
+function spaceHtml(sp) {
+  if (!sp) return '';
+  const mb = n => n >= 1073741824 ? (n / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : n >= 1048576 ? (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : n ? Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE') + ' KB' : '0 KB';
+  const n = sp.apps.reduce((a, x) => a + x.n, 0);
+  return `<div class="scroll-x"><table class="t adm-sp"><tr><th>Projekt-Sicherung der Kinder</th><th class="num">Projekte</th><th class="num">Kinder</th><th class="num">Größe</th><th class="num">größtes</th></tr>
+    ${sp.apps.length ? sp.apps.map(x => `<tr><td>${esc(SP_APP[x.app] || x.app)}</td><td class="num">${x.n.toLocaleString('de-DE')}</td><td class="num">${x.kids.toLocaleString('de-DE')}</td><td class="num">${mb(x.bytes)}</td><td class="num">${mb(x.big)}</td></tr>`).join('') : '<tr><td colspan="5" class="help">Noch keine gesicherten Projekte.</td></tr>'}
+    ${sp.apps.length > 1 ? `<tr class="adm-sum"><td>Summe</td><td class="num">${n.toLocaleString('de-DE')}</td><td></td><td class="num">${mb(sp.bytes)}</td><td></td></tr>` : ''}</table></div>
+    <ul class="adm-tasks adm-spl"><li>Datei der Projekt-Sicherung: <b>${mb(sp.file)}</b>${sp.proj_backups ? ` · ihre Sicherungskopien (die letzten 3): <b>${mb(sp.proj_backups)}</b>` : ''}</li>
+      <li>Datenbank von probe: <b>${mb(sp.db)}</b> · ihre Sicherungen: <b>${mb(sp.backups)}</b></li>${sp.free != null ? `<li>Frei laut Server: <b>${mb(sp.free)}</b> <span class="help">(bei geteiltem Webspace oft nicht dein Paket)</span></li>` : ''}</ul>
+    <p class="help">Eigene Projekte der Kinder aus Play, verschlüsselt mit dem Kursschlüssel – höchstens ${Math.round(sp.max / 1000)} KB je Projekt, immer nur die neueste Fassung. Nur Anzahlen und Größen, keine Namen, Kennungen oder Kurse.</p>`;
+}
 async function admNotify() {
   try { const r = await api('adm_tasks'); if (r.adm) S.user.adm = r.adm; drawNav(); } catch (e) { }
   const A = S.user.adm || { tasks: [], exams: [] }, by = new Map(); for (const d of A.exams) by.set(d, (by.get(d) || 0) + 1);
@@ -176,6 +189,7 @@ async function admNotify() {
     ${(A.vergangen || []).length ? `<ul class="adm-tasks">${A.vergangen.map(x => `<li><b>${esc(fmtDate(x.datum))}</b> · ${x.n} Prüfung${x.n === 1 ? '' : 'en'}${x.nie ? ` · <span class="chip warn">${x.nie} nie gestartet</span>` : ''}</li>`).join('')}</ul>` : '<p class="help">Keine.</p>'}
     ${(A.vergangen || []).some(x => x.nie) ? '<p class="help">„Nie gestartet“: Das Datum liegt in der Vergangenheit, die Prüfung wurde aber nicht geöffnet – oft ein falsch eingetragenes Datum.</p>' : ''}
     <p class="help">Nur Termine und Anzahlen – ohne Lehrkraft, Klasse und Fach. Wichtig für Wartung und Updates: an Prüfungstagen nichts umbauen.</p>
+    ${A.speicher ? `<h3 style="margin:18px 0 6px">Speicherplatz</h3>${spaceHtml(A.speicher)}` : ''}
     ${S.user.is_admin ? '' : '<p class="help">Erledigen kannst du das nur mit deinem Admin-Konto – bitte dort anmelden.</p>'}`);
   d.el.onclick = async ev => {
     const g = ev.target.closest('[data-admgo]'); if (g) { adminTab = g.dataset.admgo; d.close(); if (location.hash === '#/admin') viewAdmin(); else location.hash = '#/admin'; return; }
@@ -1007,7 +1021,8 @@ async function viewAdmin() {
     <div id="lnbox">lädt …</div>`;
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut, und einmal am Tag, wenn sich ein Admin anmeldet (nie während einer Prüfung). Es bleiben die letzten 10 Sicherungen vor Updates bzw. von Hand und die letzten 7 täglichen; ältere werden gelöscht. Jede Sicherung ist eine vollständige Kopie.
-    Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>`;
+    Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>
+    <h2 style="margin-top:26px">Speicherplatz</h2><div id="spbox">wird geladen …</div>`;
   main.innerHTML = h + '</section>' + (adminTab === 'lk' ? '<section class="card" id="accCard"><p class="help">Konten und Namen werden geprüft …</p></section>' : ''); drawPruefbetrieb();
   if (adminTab === 'lk') import('./lknamen.js').then(M => M.adminCard(helpers(), D, $('#accCard'), viewAdmin)).catch(e => { const c = $('#accCard'); if (c) c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); if (adminTab === 'ln') adminLinks(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
   main.onclick = async ev => {
@@ -1119,6 +1134,7 @@ async function adminApps(D) {
   };
 }
 async function backups() {
+  api('adm_space').then(r => { const b = $('#spbox'); if (b) b.innerHTML = spaceHtml(r.speicher); }).catch(e => { const b = $('#spbox'); if (b) b.innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   const box = $('#bk'); if (!box) return; let r;
   try { r = await api('bk_list'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const kb = n => n > 1048576 ? (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';

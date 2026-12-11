@@ -3,7 +3,8 @@
 // Der Server sieht nie Passwörter, Schülernamen, Antworten oder Lösungen im Klartext: Diese verschlüsselt der Browser.
 
 declare(strict_types=1);
-require __DIR__ . '/intern/db.php'; // nicht „lib“: manche Webspaces erlauben keinen Ordner dieses Namens
+require __DIR__ . '/intern/db.php'; require __DIR__ . '/intern/proj.php'; // Projekt-Sicherung der Kinder (eigene Datei)
+// nicht „lib“: manche Webspaces erlauben keinen Ordner dieses Namens
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -157,7 +158,7 @@ function auto_backup(array $u): void {
         if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
         try { // eigene Verbindung: die der Anfrage hat evtl. noch offene Lese-Cursor („SQL statements in progress“)
             $c = new PDO('sqlite:' . data_dir() . '/probe.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $c->exec('PRAGMA busy_timeout = 5000');
-            db_snapshot($c, 'auto'); $c = null;
+            db_snapshot($c, 'auto'); proj_daily($c); $c = null;
         } catch (Throwable $e) { backup_log('FEHLER (auto): ' . $e->getMessage()); } finally { flock($h, LOCK_UN); fclose($h); }
     });
 }
@@ -186,7 +187,7 @@ function admin_tasks(): array {
     $d1 = (new DateTime('+13 days', $tz))->format('Y-m-d');
     $ex = $pdo->prepare("SELECT e.datum FROM exams e $real WHERE e.datum BETWEEN ? AND ? AND e.status = 'entwurf' ORDER BY e.datum"); $ex->execute([$d0, $d1]); // alle der nächsten 14 Tage
     $run = (int)$pdo->query("SELECT COUNT(*) FROM exams e $real WHERE e.status IN ('offen', 'geschlossen')")->fetchColumn();
-    return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run, 'vergangen' => adm_past()];
+    return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run, 'vergangen' => adm_past(), 'speicher' => proj_usage()];
 }
 /** Admin: Prüfungen der letzten 14 Tage (vor heute) je Tag – durchgeführt bzw. nie gestartet; nur Anzahlen, ohne Lehrkraft, Klasse, Fach */
 function adm_past(): array {
@@ -2306,7 +2307,7 @@ case 'ut_merge': { // selbst eingetragene Person (Tafel-QR-Code) einem Namen der
     $n = $pdo->prepare('SELECT id, targets FROM units WHERE class_id = ? AND targets IS NOT NULL'); $n->execute([$c['id']]);
     foreach ($n->fetchAll() as $x) { $t = json_decode($x['targets'], true) ?: []; if (!in_array($from, $t, true)) continue;
         $t = array_values(array_unique(array_map(fn($s) => $s === $from ? $to : $s, $t))); $pdo->prepare('UPDATE units SET targets = ? WHERE id = ?')->execute([json_encode($t), $x['id']]); }
-    $pdo->commit(); out([]);
+    $pdo->commit(); proj_merge((int)$c['id'], $from, $to); out([]);
 }
 case 'ut_edit': { // JPad: Lehrkraft übernimmt den Code einer Person (lock → Gerät sperrt und bestätigt mit ack), schickt ihren Stand (files),
                  // gibt zurück (release, mit Dateien) oder verwirft (cancel); comments = Kommentare. Inhalte mit dem Klassenschlüssel verschlüsselt.
@@ -2842,6 +2843,8 @@ case 'comment_read': {
     db()->prepare('UPDATE report_comments SET gelesen = 1 WHERE id = ? AND exam_id = ?')->execute([(int)($in['cid'] ?? 0), $e['id']]); out([]);
 }
 case 'st_pub': out(['bycs' => setting('bycs_play') ?? '']); // Adresse der probe-Aktivität in ByCS (für „Weiter mit ByCS“)
+case 'ut_proj': proj_api($in); // Projekt-Sicherung: eigene Projekte der Kinder, verschlüsselt (intern/proj.php)
+case 'adm_space': { admin(); out(['speicher' => proj_usage()]); }
 case 'st_link': require_once __DIR__ . '/intern/stamm.php'; stamm_link($in); // Kärtchen + ByCS: ohne Konto (Schüler)
 case 'st_dev': case 'st_dev_ack': case 'stx_keys': case 'stx_put': case 'stx_revoke': require_once __DIR__ . '/intern/stamm.php'; stamm_inbox($a, $in); // Inbox: Geräte der Kinder (ByCS-Sitzung) und anonymer Einwurf der Lehrkräfte
 case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': case 'st_cards': case 'st_unlink': case 'st_gate': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
