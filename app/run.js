@@ -257,7 +257,7 @@ async function loadEval(e) {
     let who = { v: '?', n: '(unlesbar)', rc: '' }, ans = {};
     try { who = await K.open(S.priv, p.identity_enc); } catch (er) { }
     try { if (p.answers_enc) ans = (await K.open(S.priv, p.answers_enc)).answers || {}; } catch (er) { }
-    people.push({ id: p.id, v: who.v, n: who.n, rc: who.rc, t: who.t || null, ans, status: p.status, imported: +p.imported, fokus: +p.fokus, saved: +p.saved || 0, rid: who.rc ? (await K.reportKeys(who.rc)).rid : '' });
+    people.push({ id: p.id, enc: p.answers_enc || '', v: who.v, n: who.n, rc: who.rc, t: who.t || null, ans, status: p.status, imported: +p.imported, fokus: +p.fokus, saved: +p.saved || 0, rid: who.rc ? (await K.reportKeys(who.rc)).rid : '' });
   }
   const comments = [];
   for (const c of r.comments) { try { comments.push({ ...c, ...(await K.open(S.priv, c.comment_enc)) }); } catch (er) { } }
@@ -601,7 +601,7 @@ function personDialog(pid) {
     const it = x.R.items[i], free = !it.auto;
     return `<div class="pt"><div class="bar" style="margin:0"><b>${i + 1}. ${esc(t.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `<input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" data-pp="${t.id}" value="${it.pts ?? ''}" placeholder="?" style="width:5.5em"> / ${fmtPts(t.pts)} P.`}</div>
       ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}${p.w != null ? ` <span class="help">· ${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.</span>` : ''}</div>`).join('')}${it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${String(+(it.abzug).toFixed(2)).replace('.', ',')} P.</div>` : ''}
-      ${free || it.text != null ? `${ansHtml(it, pid)}${t.rubric?.length ? `<div class="help">Erwartung: ${t.rubric.map(r => `${mathTx(r.t)} (${fmtPts(r.p)})`).join(' · ')}</div>` : ''}${t.solution ? solHtml(t) : ''}` : ''}${appBtn(t, it, pid)}
+      ${free || it.text != null ? `${ansHtml(it, pid)}${t.rubric?.length ? `<div class="help">Erwartung: ${t.rubric.map(r => `${mathTx(r.t)} (${fmtPts(r.p)})`).join(' · ')}</div>` : ''}${t.solution ? solHtml(t) : ''}` : ''}${appBtn(t, it, pid)}${paperBar(t, it, pid)}
       ${it.overridden ? '<div class="help">Punkte von dir geändert (automatisch wären es anders).</div>' : ''}${only ? '' : kiBox(x.p, t, it)}
       <textarea data-fb="${t.id}" rows="2" placeholder="Rückmeldung zu dieser Aufgabe (sieht der Schüler)">${esc(fbk[t.id] || '')}</textarea></div>`;
   }).join('') + (kiStats(x).open > 1 ? `<div class="btns"><button class="btn ki" data-kiall="${pid}">${KI} Alle ${kiStats(x).open} offenen KI-Vorschläge übernehmen</button></div>` : '')
@@ -609,9 +609,15 @@ function personDialog(pid) {
   const reopen = () => { d.close(); personDialog(pid); };
   d.el.onchange = ev => { if (ev.target.matches('[data-kionly]')) { kiOnly = ev.target.checked; reopen(); return; }
     if (ev.target.matches('[data-wert]')) { $('[data-wgrund]', d.el).hidden = ev.target.value !== 'nicht'; return; }
+    if (ev.target.matches('[data-paper]') && ev.target.files?.length) { const f = ev.target.files, tid = ev.target.dataset.paper; save();
+      X.withBusy('Papierlösung wird gescannt …', async () => paperSet(pid, tid, await paperImage(f)))
+        .then(() => { X.toast('✓ Papierlösung ergänzt – zum Korrigieren das Foto antippen'); d.close(); drawEval(); personDialog(pid); }, er => X.toast('⚠ ' + X.esc(er.message), 6000)); return; }
     nameAction(ev, x.p, reopen); };
   d.el.onclick = ev => {
     if (appView(ev, x.p)) return;
+    const pd = ev.target.closest('[data-paperdel]');
+    if (pd) { if (!confirm('Papierlösung entfernen? Die Aufgabe wird dann wieder nach der digitalen Antwort bewertet; Korrekturen am Foto gehen verloren.')) return; save();
+      X.withBusy('wird entfernt …', () => paperSet(pid, pd.dataset.paperdel, null)).then(() => { d.close(); drawEval(); personDialog(pid); }, er => X.toast('⚠ ' + X.esc(er.message), 6000)); return; }
     if (hkAction(ev, () => { save(); d.close(); })) return;
     if (nameAction(ev, x.p, reopen)) return;
     if (kiAction(ev, reopen)) return;
@@ -656,6 +662,39 @@ function hkAction(ev, before) {
   return true;
 }
 const IMG_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+/* ---------- Papierlösung ergänzen (Kind hat auf Papier weitergearbeitet): Foto(s) → Schwarz-Weiß-Scan → in die Abgabe (answers.__paper[Aufgabe]).
+   Die Aufgabe zählt dann wie eine handschriftliche (pfsplit gradeExam): Korrektur mit dem Stift, Punkte von Hand, nie KI. Erst nach dem Ende der Prüfung. */
+const PAPER_OK = () => ['beendet', 'veroeffentlicht'].includes(S2.e.status);
+const paperBar = (t, it, pid) => !PAPER_OK() || it.dropped ? '' : `<div class="btns paper-bar"><label class="btn sm">${ic('camera')} ${it.paper ? 'Papierlösung ersetzen' : 'Papierlösung ergänzen'}<input type="file" accept="image/*" multiple hidden data-paper="${X.esc(t.id)}" data-pid="${pid}"></label>${it.paper ? `<button type="button" class="btn sm" data-paperdel="${X.esc(t.id)}" data-pid="${pid}">${ic('trash')} entfernen</button>` : ''}<span class="help">${it.paper ? 'Auf Papier ergänzt – zählt wie eine handschriftliche Lösung.' : 'Foto der Lösung auf Papier, bis zu 4 Seiten'}</span></div>${it.digital ? `<details class="help"><summary>Digitale Antwort (vorher)</summary><div class="ans">${X.esc(it.digital)}</div></details>` : ''}`;
+/** bis zu 4 Fotos → Schwarz-Weiß-Scans, untereinander zu einem Bild */
+async function paperImage(files) {
+  const { scanPhoto } = await import('../vendor/pathfinder/core/pfscan.js');
+  const pages = []; for (const f of [...files].slice(0, 4)) pages.push(await scanPhoto(f, { mode: 'bw', max: 1400 }));
+  if (pages.length === 1) return pages[0].img;
+  const W = Math.min(1400, Math.max(...pages.map(p => p.w))), gap = 28, hs = pages.map(p => Math.round(p.h * W / p.w)), H = hs.reduce((s, h) => s + h, 0) + gap * (pages.length - 1);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  let y = 0;
+  for (let i = 0; i < pages.length; i++) {
+    const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = pages[i].img; });
+    g.drawImage(im, 0, y, W, hs[i]); y += hs[i];
+    if (i < pages.length - 1) { g.fillStyle = '#9a9a9a'; g.fillRect(0, y + gap / 2 - 1, W, 2); y += gap; }
+  }
+  return c.toDataURL('image/png');
+}
+/** Foto in die Abgabe schreiben (img) bzw. entfernen (null) – Abgabe neu verschlüsselt mit dem eigenen Schlüssel */
+async function paperSet(pid, tid, img) {
+  const raw = S2.raw.find(r => r.id === pid); if (!raw) throw new Error('Abgabe nicht gefunden');
+  let obj = {}; if (raw.enc) { try { obj = await X.K.open(X.S.priv, raw.enc); } catch (er) { throw new Error('Die Abgabe ließ sich nicht öffnen.'); } }
+  obj = obj && typeof obj === 'object' ? obj : {}; const a = obj.answers = obj.answers && typeof obj.answers === 'object' ? obj.answers : {};
+  const had = !!a.__paper?.[tid], pp = { ...(a.__paper || {}) }; if (img) pp[tid] = img; else delete pp[tid];
+  if (Object.keys(pp).length) a.__paper = pp; else delete a.__paper;
+  const enc = await X.K.seal(X.S.keys.pub_key, obj);
+  await X.api('exam_paper', { id: S2.e.id, pid, answers_enc: enc });
+  raw.enc = enc; raw.ans = { ...raw.ans }; if (Object.keys(pp).length) raw.ans.__paper = pp; else delete raw.ans.__paper;
+  if (S2.g.hk?.[pid]?.[tid]) delete S2.g.hk[pid][tid]; // alte Anmerkungen passen nicht zum neuen Foto
+  if (!!img !== had) { if (S2.g.override?.[pid]) delete S2.g.override[pid][tid]; if (S2.g.manual?.[pid]) delete S2.g.manual[pid][tid]; } // Wechsel digital ↔ Papier: Punkte neu vergeben
+  buildPeople(); saveGrading();
+}
 const ansHtml = (it, pid) => it.hand ? handHtml(it, pid) : `${it.type === 'app' ? (it.text ? codeAnswerHtml(it.text, S2.key.tasks.find(t => t.id === it.id)?.app) : '<div class="ans">– keine Abgabe –</div>') : `<div class="ans">${X.esc(it.text || '– keine Antwort –')}</div>`}${it.suggest != null && it.pts == null ? `<div class="help">Vorschlag nach den automatischen Prüfungen: ${X.fmtPts(it.suggest)} P.</div>` : ''}`;
 const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<details class="help"><summary>Musterlösung</summary><div class="ans code hl">${highlight(t.solution, langOf(t.app))}</div></details>` : `<div class="help">Musterlösung: ${renderMath(solText(t.solution))}</div>`;
 const appBtn = (t, it, pid) => t.type === 'papp' && (it.text || t.pruefung || t.loesung) ? `<div class="btns" style="margin:4px 0">${it.text ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button>` : ''}${t.pruefung || t.loesung ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}" data-sol="1">✓ Musterlösung in der App</button>` : ''}</div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
@@ -733,7 +772,7 @@ function acceptDialog(tid) {
 /** KI-Symbol (Funkelsterne) wie in PathFinder */
 const KI = '<svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9L19 11.5l-5.4 1.8a3 3 0 0 0-1.9 1.9L10 20.5l-1.7-5.3a3 3 0 0 0-1.9-1.9L1 11.5l5.4-1.8a3 3 0 0 0 1.9-1.9z"/><path fill="currentColor" d="M19 1.5l.8 2.2a1.4 1.4 0 0 0 .8.8l2.2.8-2.2.8a1.4 1.4 0 0 0-.8.8l-.8 2.2-.8-2.2a1.4 1.4 0 0 0-.8-.8l-2.2-.8 2.2-.8a1.4 1.4 0 0 0 .8-.8z"/></svg>';
 /* ---------- KI-gestützte Korrektur (app/ki.js): Export ohne Namen, Vorschläge einlesen, je Aufgabe übernehmen oder ablehnen ---------- */
-const kiOf = (pid, tid) => S2.key.tasks.find(t => t.id === tid)?.hand ? null : S2.g.ki?.[pid]?.[tid] || null; // Handschrift: nie KI-Vorschläge
+const kiOf = (pid, tid) => S2.key.tasks.find(t => t.id === tid)?.hand || S2.people.find(p => p.id === pid)?.ans?.__paper?.[tid] ? null : S2.g.ki?.[pid]?.[tid] || null; // Handschrift und Papierlösungen: nie KI-Vorschläge
 /** offen = noch nicht entschieden und anders als die jetzige Bewertung; diff = davon weicht von bereits vergebenen Punkten ab */
 function kiStats(x) {
   let open = 0, diff = 0, any = 0;

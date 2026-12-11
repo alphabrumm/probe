@@ -1704,6 +1704,14 @@ case 'exam_participant_delete': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     db()->prepare('DELETE FROM participants WHERE id = ? AND exam_id = ?')->execute([(int)($in['pid'] ?? 0), $e['id']]); out([]);
 }
+case 'exam_paper': { // Auswertung: Lösung auf Papier ergänzen – die Lehrkraft schreibt die Abgabe neu (verschlüsselt mit ihrem Schlüssel, Fotos in answers.__paper)
+    $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $pid = (int)($in['pid'] ?? 0);
+    if (!in_array($e['status'], ['beendet', 'veroeffentlicht'], true)) fail('Papierlösungen lassen sich erst ergänzen, wenn die Prüfung beendet ist.', 409); // sonst überschriebe das Gerät des Kindes die Abgabe
+    $ans = str($in, 'answers_enc', 5_000_000, true);
+    $st = db()->prepare('UPDATE participants SET answers_enc = ? WHERE id = ? AND exam_id = ?'); $st->execute([$ans, $pid, $e['id']]);
+    if (!$st->rowCount()) fail('Teilnehmer nicht gefunden', 404);
+    out([]);
+}
 case 'exam_import': { // Notfall: Abgabe per Datei (AirDrop) – die Lehrkraft entscheidet
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $pid = (int)($in['pid'] ?? 0);
     $ans = str($in, 'answers_enc', 5_000_000, true); $idn = str($in, 'identity_enc', 4000, true);

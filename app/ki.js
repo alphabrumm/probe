@@ -121,6 +121,7 @@ export async function buildExport(S2, RS, selIds = null) {
     L.push(`### ${ids.get(x.p.id)}`, '');
     for (const { t, nr } of tasks) {
       const it = x.R.items[nr - 1];
+      if (it.paper) { L.push(`#### Aufgabe ${nr} · auf Papier gelöst – bewertet die Lehrkraft (bitte nicht bewerten)`, ''); continue; } // Papierlösung: Foto, nie an die KI
       const pr = it.pts == null ? 'noch nicht bewertet' : !it.auto ? `bisher ${fmt(it.pts)} P. (Lehrkraft)` : `probe: ${fmt(it.pts)} P.${it.overridden ? ' (von der Lehrkraft geändert)' : ''}`;
       L.push(`#### Aufgabe ${nr} · ${typName(t, key)} · höchstens ${fmt(t.pts)} P. · ${pr}`);
       if (t.type === 'papp') {
@@ -193,7 +194,7 @@ export async function applyImport(S2, parsed) {
     const pid = byKid.get(String(r?.schueler || '').trim().toUpperCase());
     const nr = parseInt(r?.aufgabe, 10), t = key.tasks[nr - 1];
     if (pid == null) { if (r?.schueler) out.unknown.add(String(r.schueler)); continue; }
-    if (!t || g.drop.includes(t.id) || t.hand) { out.bad++; continue; } // Handschrift bewertet nie die KI
+    if (!t || g.drop.includes(t.id) || t.hand || S2.people.find(p => p.id === pid)?.ans?.__paper?.[t.id]) { out.bad++; continue; } // Handschrift und Papierlösungen bewertet nie die KI
     let pts = +String(r.punkte ?? '').replace(',', '.');
     if (!isFinite(pts)) { out.bad++; continue; }
     pts = Math.max(0, Math.min(t.pts, Math.round(pts * 2) / 2));
