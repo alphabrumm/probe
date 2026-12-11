@@ -244,15 +244,49 @@ function exam_fachschaft(array $e): string {
 /** Schüler-Gerät im Modul Unterricht: Geräteschlüssel prüfen (gesperrte Geräte abweisen) */
 function ucoupling(array $in): array {
     $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
-    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind, c.link_enc FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch();
+    $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind, c.link_enc, c.leih FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch(); $st->closeCursor();
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
         if ($m->fetchColumn()) out(['error' => 'Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 'moved' => true], 401); // an das Symbol übergeben (ut_take)
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
-    if ((int)$k['revoked']) fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401);
+    if ((int)$k['revoked']) { if ($k['out_reason']) leih_fail((string)$k['out_reason']); fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401); }
+    if ((int)$k['leih']) { // Leih-iPads: abgelaufene Anmeldung beenden; Eingaben (act) und Speichern halten sie offen
+        if ($why = leih_why($k)) { leih_out([(int)$k['id']], $why, $why === 'inaktiv' ? (int)($k['act'] ?: $k['paired']) + LEIH_IDLE : time()); leih_fail($why); }
+        if (!empty($in['act']) || ($GLOBALS['a'] ?? '') === 'ut_save') db()->prepare('UPDATE ucouplings SET act = ? WHERE id = ?')->execute([time(), $k['id']]);
+    }
     $dev = (string)($in['dev'] ?? ''); // Geräte-Gruppe: alle Kopplungen eines Play-Speichers (für die Prüfungssperre über alle Klassen)
     if (preg_match('~^[0-9a-f]{32}$~', $dev) && $dev !== (string)($k['dev'] ?? '')) { db()->prepare('UPDATE ucouplings SET dev = ? WHERE id = ?')->execute([$dev, $k['id']]); $k['dev'] = $dev; }
     if ($L = play_lock($k)) out(['error' => 'Du schreibst gerade eine Prüfung – Play ist so lange gesperrt.', 'lock' => $L], 423);
     return $k;
+}
+/* ---------- Leih-iPads (Kurs-Schalter „leih“): nichts bleibt auf dem iPad, Anmeldung nur über den Tafel-QR-Code ----------
+   Abgemeldet wird nach 15 Minuten ohne Eingabe, spätestens nach 100 Minuten, wenn eine Einheit endet und keine mehr läuft, oder mit „Fertig“.
+   Der Stand liegt verschlüsselt auf dem Server; mit demselben Namen (Kennzeichen name_tag) geht es auf jedem iPad weiter. */
+const LEIH_IDLE = 15 * 60, LEIH_MAX = 100 * 60;
+/** Grund, warum eine Leih-Anmeldung jetzt endet (oder null) */
+function leih_why(array $k): ?string {
+    $now = time(); $p = (int)($k['paired'] ?: $k['created']);
+    if ($now - $p > LEIH_MAX) return 'zeit';
+    if ($now - (int)($k['act'] ?: $p) > LEIH_IDLE) return 'inaktiv';
+    $q = db()->prepare("SELECT (SELECT COUNT(*) FROM units WHERE class_id = ? AND status IN ('laeuft', 'pausiert')) AS run, (SELECT MAX(ended) FROM units WHERE class_id = ? AND status = 'beendet') AS ended");
+    $q->execute([$k['class_id'], $k['class_id']]); $r = $q->fetch(); $q->closeCursor();
+    return !(int)$r['run'] && (int)$r['ended'] > $p ? 'ende' : null;
+}
+function leih_out(array $ids, string $why, ?int $at = null): void {
+    if (!$ids) return; $st = db()->prepare('UPDATE ucouplings SET revoked = 1, out_reason = ?, out_at = ? WHERE id = ? AND revoked = 0');
+    foreach ($ids as $id) $st->execute([$why, $at ?? time(), $id]);
+}
+function leih_fail(string $why): never {
+    $m = ['inaktiv' => 'Du warst 15 Minuten nicht aktiv und wurdest abgemeldet. Deine Arbeit ist gespeichert – scanne den Tafel-QR-Code und gib deinen Namen wieder ein, dann geht es weiter.',
+        'zeit' => 'Nach 100 Minuten wirst du von selbst abgemeldet. Deine Arbeit ist gespeichert – scanne den Tafel-QR-Code, um weiterzumachen.',
+        'ende' => 'Deine Lehrkraft hat die Einheit beendet. Du wurdest abgemeldet – deine Arbeit ist gespeichert.',
+        'fertig' => 'Du hast dich abgemeldet.',
+        'anderes' => 'Du hast dich auf einem anderen iPad angemeldet – hier wurdest du abgemeldet.'][$why] ?? 'Du wurdest abgemeldet.';
+    out(['error' => $m, 'logout' => $why], 401);
+}
+/** alle Leih-Anmeldungen eines Kurses prüfen (Dashboard: auch iPads, die gerade schlafen, gelten nach 15 Minuten als abgemeldet) */
+function leih_sweep(int $cid): void {
+    $st = db()->prepare('SELECT * FROM ucouplings WHERE class_id = ? AND revoked = 0 AND token_hash IS NOT NULL'); $st->execute([$cid]); $L = $st->fetchAll();
+    foreach ($L as $k) if ($why = leih_why($k)) leih_out([(int)$k['id']], $why, $why === 'inaktiv' ? (int)($k['act'] ?: $k['paired']) + LEIH_IDLE : time());
 }
 /* ---------- ByCS (LTI): Schüler-Sitzung → Verknüpfung mit der Kennung im Kurs ---------- */
 /** uid_hash der ByCS-Sitzung aus $in['lti'] (Play schickt sie beim Einlösen eines QR-Codes mit); null ohne gültige Sitzung */
@@ -412,7 +446,7 @@ function ensure_classes(array $u, int $examId = 0): void {
 function class_meta(array $c): array {
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]);
     return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'name' => $c['name'], 'fach_id' => $c['fach_id'] ? (int)$c['fach_id'] : null, 'fach' => $c['fach'],
-        'oberstufe' => !empty($c['oberstufe']), 'has_roster' => !empty($c['roster_enc']),
+        'oberstufe' => !empty($c['oberstufe']), 'leih' => !empty($c['leih']), 'has_roster' => !empty($c['roster_enc']),
         'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'link_enc' => $c['link_enc'] ?? null, 'ukey_enc' => $c['ukey_enc'] ?? null, 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
 }
 const STATES = ['entwurf', 'offen', 'geschlossen', 'beendet', 'veroeffentlicht'];
@@ -1137,6 +1171,7 @@ case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
         $c = own_class($u, $id); $ob = array_key_exists('oberstufe', $in) ? (!empty($in['oberstufe']) ? 1 : 0) : (int)$c['oberstufe'];
         $pdo->prepare('UPDATE classes SET name = ?, fach_id = ?, fach = ?, roster_enc = COALESCE(?, roster_enc), roster_n = ?, gewicht = ?, oberstufe = ?, updated = ? WHERE id = ?')
             ->execute([$name, $fid ?: null, $fach, $roster, $roster !== null ? $n : (int)$c['roster_n'], $gw, $ob, $now, $id]);
+        if (array_key_exists('leih', $in)) $pdo->prepare('UPDATE classes SET leih = ? WHERE id = ?')->execute([!empty($in['leih']) ? 1 : 0, $id]); // Leih-iPads
         if (array_key_exists('link_enc', $in)) { // Link zum Kurs der Lernplattform: nur verschlüsselt (Klassenschlüssel); leer = entfernen
             if (!empty($in['ukey_enc']) && empty($c['ukey_enc'])) $pdo->prepare('UPDATE classes SET ukey_enc = ? WHERE id = ? AND ukey_enc IS NULL')->execute([str($in, 'ukey_enc', 4000), $id]);
             $pdo->prepare('UPDATE classes SET link_enc = ? WHERE id = ?')->execute([str($in, 'link_enc', 4000) ?: null, $id]); }
@@ -1145,6 +1180,7 @@ case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
         $pdo->prepare('INSERT INTO classes (owner_id, schuljahr, name, fach_id, fach, roster_enc, roster_n, gewicht, oberstufe, created, updated, ukey_enc, link_enc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$u['id'], $sj, $name, $fid ?: null, $fach, $roster, $n, $gw, !empty($in['oberstufe']) ? 1 : 0, $now, $now, str($in, 'ukey_enc', 4000) ?: null, str($in, 'link_enc', 4000) ?: null]);
         $id = (int)$pdo->lastInsertId();
+        if (!empty($in['leih'])) $pdo->prepare('UPDATE classes SET leih = 1 WHERE id = ?')->execute([$id]); // Leih-iPads
         // vorhandene Prüfungen dieser Klasse (gleicher Name, gleiches Schuljahr, gleiches Fach falls angegeben) gehören dazu
         $pdo->prepare('UPDATE exams SET class_id = ? WHERE owner_id = ? AND class_id IS NULL AND schuljahr = ? AND klasse = ? COLLATE NOCASE' . ($fid ? ' AND fach_id = ?' : ''))
             ->execute($fid ? [$id, $u['id'], $sj, $name, $fid] : [$id, $u['id'], $sj, $name]);
@@ -2206,13 +2242,14 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 }
 case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
-    $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
+    if ((int)$c['leih']) leih_sweep((int)$c['id']);
+    $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc, out_reason, out_at, note FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
     $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, start_at, end_at, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
     $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.start_at, n.end_at, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
     $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
     $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
-    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
+    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -2419,7 +2456,13 @@ case 'ut_watch': { // Lehrkraft schaut live zu (JPad): das Gerät sendet Änderu
 }
 case 'ut_revoke': { // alle Geräte eines Schülers sperren (und offene QR-Codes ungültig machen)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $sid = str($in, 'sid', 40, true);
-    db()->prepare('UPDATE ucouplings SET revoked = 1, qr_hash = NULL WHERE class_id = ? AND sid = ?')->execute([$c['id'], $sid]); out([]);
+    db()->prepare('UPDATE ucouplings SET revoked = 1, qr_hash = NULL, out_reason = NULL, note = NULL WHERE class_id = ? AND sid = ?')->execute([$c['id'], $sid]); out([]);
+}
+case 'ut_note': { // Hinweis „zweiter Zugang“ gesehen (ok) oder diesen einen Zugang abmelden (off)
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $kid = (int)($in['coupling'] ?? 0);
+    if (($in['op'] ?? '') === 'off') db()->prepare('UPDATE ucouplings SET revoked = 1, note = NULL WHERE id = ? AND class_id = ?')->execute([$kid, $c['id']]);
+    else db()->prepare('UPDATE ucouplings SET note = NULL WHERE id = ? AND class_id = ?')->execute([$kid, $c['id']]);
+    out([]);
 }
 case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschlüssel verschlüsselt; targets = Liste von Kennungen oder null (alle); prepare = nur vorbereiten (status 'bereit', die Geräte sehen nichts)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
@@ -2492,13 +2535,18 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     // SOL-Einheiten aus diesem Kurs (liegen im Lernplan der Klasse, Stand für mich verschlüsselt): ihre Geräte und Stände kommen dazu
     $sq = $pdo->prepare('SELECT n.id, n.class_id FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ?'); $sq->execute([$c['id'], $u['id']]); $SU = $sq->fetchAll();
     $cls = implode(',', array_unique(array_merge([(int)$c['id']], array_map(fn($x) => (int)$x['class_id'], $SU)))); $uids = implode(',', array_map(fn($x) => (int)$x['id'], $SU) ?: [0]);
+    if ((int)$c['leih']) leih_sweep((int)$c['id']);
+    // Leih-iPads: wer zuletzt abgemeldet wurde (die letzten 3 Stunden); zweite Zugänge (Safari über ByCS), die die Lehrkraft noch nicht gesehen hat
+    $o = $pdo->prepare("SELECT k.sid, k.out_reason, k.out_at FROM ucouplings k WHERE k.class_id = ? AND k.out_reason IN ('inaktiv', 'zeit') AND k.out_at > ? AND NOT EXISTS (SELECT 1 FROM ucouplings x WHERE x.class_id = k.class_id AND x.sid = k.sid AND x.id > k.id)"); // nur, wenn es die letzte Anmeldung der Person war
+    $o->execute([$c['id'], time() - 3 * 3600]); $OUTS = $o->fetchAll();
+    $o = $pdo->prepare("SELECT id, sid, note, paired FROM ucouplings WHERE class_id = ? AND note IS NOT NULL AND revoked = 0"); $o->execute([$c['id']]); $NOTES = $o->fetchAll();
     $k = $pdo->query("SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired FROM ucouplings WHERE class_id IN ($cls) GROUP BY sid");
     $p = $pdo->prepare("SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted, CASE WHEN p.hand_at >= ? THEN p.hand_enc END AS hand_enc FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND p.updated >= ?"); $p->execute([$since, $c['id'], $since]); // Fotos nur, wenn sie seit „since“ neu sind
     $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND n.status = 'laeuft' ORDER BY a.created DESC");
     $a->execute([$c['id']]);
     $f = $pdo->prepare("SELECT f.unit_id, f.sid, COUNT(*) AS n, MAX(f.t) AS last, GROUP_CONCAT(CASE WHEN f.t > ? THEN f.t END) AS recent FROM ufokus f JOIN units n ON n.id = f.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) GROUP BY f.unit_id, f.sid");
     $f->execute([time() - 3600, $c['id']]);
-    out(['now' => time(), 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'fokus' => $f->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
+    out(['now' => time(), 'outs' => $OUTS, 'notes' => $NOTES, 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'fokus' => $f->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
 }
 case 'ut_ann': { // Ansage an die Klasse (alle oder einzelne) in einer laufenden Einheit – springt auf den Geräten von selbst auf
     $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?) AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2537,25 +2585,53 @@ case 'ut_take': { // Symbol auf dem Home-Bildschirm übernimmt die Kopplung aus 
     $pdo->prepare('UPDATE ucouplings SET token_hash = ?, moved_hash = ?, move_hash = NULL, move_until = NULL, last_seen = ? WHERE id = ?')->execute([hash('sha256', $tok), $k['token_hash'], time(), $k['id']]);
     out(['token' => $tok]);
 }
+case 'ut_relink': { // Safari über ByCS, nachdem das Symbol die Kopplung übernommen hat: alte Kopplung dieses Geräts + ByCS-Sitzung derselben Kennung
+                  // → eigener, zweiter Zugang (das Symbol bleibt gekoppelt); die Lehrkraft sieht einen Hinweis im Kurs
+    throttle('u', 30); $pdo = db(); $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
+    $st = $pdo->prepare('SELECT k.* FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.moved_hash = ? AND k.revoked = 0 AND c.leih = 0'); $st->execute([hash('sha256', $t)]); $k = $st->fetch(); $st->closeCursor();
+    $uid = lti_uid($in);
+    if (!$k || !$uid || lti_sid($uid, (int)$k['class_id']) !== (string)$k['sid']) { throttle_fail('u'); fail('Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 403); }
+    $tok = bin2hex(random_bytes(24));
+    $pdo->prepare("INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, note) VALUES (?,?,?,?,?,?,'safari')")->execute([$k['class_id'], $k['sid'], hash('sha256', $tok), time(), time(), time()]);
+    $pdo->prepare('UPDATE ucouplings SET moved_hash = NULL WHERE id = ?')->execute([$k['id']]); // die alte Kopplung von Safari gilt nur einmal
+    out(['token' => $tok]);
+}
+case 'ut_act': { // Leih-iPads: Lebenszeichen alle 30 s (act = 1, wenn seitdem getippt wurde); beendet abgelaufene Anmeldungen
+    ucoupling($in); out([]);
+}
+case 'ut_leave': { // Leih-iPads: „Fertig“ (abmelden) oder „Name falsch geschrieben“ (frische Anmeldung ohne Stand wieder entfernen)
+    $pdo = db(); $k = ucoupling($in); if (!(int)$k['leih']) fail('Nur bei Leih-iPads.');
+    if (($in['why'] ?? '') === 'falsch' && time() - (int)$k['paired'] < 600) {
+        $q = $pdo->prepare('SELECT (SELECT COUNT(*) FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE n.class_id = ? AND p.sid = ?) + (SELECT COUNT(*) FROM ucouplings WHERE class_id = ? AND sid = ? AND id <> ?)');
+        $q->execute([$k['class_id'], $k['sid'], $k['class_id'], $k['sid'], $k['id']]); $n = (int)$q->fetchColumn(); $q->closeCursor();
+        if (!$n) { $pdo->prepare('DELETE FROM ucouplings WHERE id = ?')->execute([$k['id']]); out(['gone' => true]); }
+    }
+    leih_out([(int)$k['id']], in_array($in['why'] ?? '', ['inaktiv', 'zeit'], true) ? $in['why'] : 'fertig'); out([]);
+}
 case 'ut_tafel_info': // Tafel-QR-Code: Klasse und öffentlicher Schlüssel der Lehrkraft (zum Verschlüsseln des Namens)
 case 'ut_join': { // Tafel-QR-Code mit PIN einlösen → Geräteschlüssel; der Name kommt nur verschlüsselt (für die Lehrkraft)
     throttle('t', 120); $pdo = db(); $sec = str($in, 'secret', 80, true);
     $st = $pdo->prepare('SELECT c.*, u.pub_key, u.kuerzel FROM classes c JOIN users u ON u.id = c.owner_id WHERE c.id = ? AND c.tafel_hash = ?'); $st->execute([(int)($in['class'] ?? 0), hash('sha256', $sec)]); $c = $st->fetch();
     if (!$c || (int)$c['tafel_until'] < time()) { throttle_fail('t'); fail('Dieser Tafel-Code gilt nicht mehr. Bitte deine Lehrkraft, ihn neu zu zeigen.', 403); }
-    if ($a === 'ut_tafel_info') { $uid = lti_uid($in); out(['class' => ['name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind']], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key'], 'known' => $uid && lti_sid($uid, (int)$c['id']) !== null]); }
+    if ($a === 'ut_tafel_info') { $uid = lti_uid($in); out(['class' => ['name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih'])], 'teacher' => $c['kuerzel'], 'pub_key' => $c['pub_key'], 'known' => $uid && lti_sid($uid, (int)$c['id']) !== null]); }
     if (!hash_equals((string)$c['tafel_pin'], hash('sha256', $sec . '|' . str($in, 'pin', 12, true)))) {
         throttle_fail('t');
         $f = (int)$c['tafel_fails'] + 1; // zu viele falsche PINs: Code verfällt (die Lehrkraft zeigt einen neuen)
         if ($f >= 25) { $pdo->prepare('UPDATE classes SET tafel_hash = NULL, tafel_pin = NULL, tafel_until = NULL, tafel_fails = 0 WHERE id = ?')->execute([$c['id']]); fail('Zu viele falsche PINs – der Tafel-Code gilt nicht mehr. Bitte deine Lehrkraft um einen neuen.', 403); }
         $pdo->prepare('UPDATE classes SET tafel_fails = ? WHERE id = ?')->execute([$f, $c['id']]); fail('Die PIN stimmt nicht.', 403);
     }
-    $tok = bin2hex(random_bytes(24));
-    $uid = lti_uid($in); $known = $uid ? lti_sid($uid, (int)$c['id']) : null; // aus ByCS gestartet und schon bekannt: wieder derselbe Platz, ohne neue Zuordnung
+    $tok = bin2hex(random_bytes(24)); $leih = !empty($c['leih']);
+    $uid = $leih ? null : lti_uid($in); $known = $uid ? lti_sid($uid, (int)$c['id']) : null; // aus ByCS gestartet und schon bekannt: wieder derselbe Platz, ohne neue Zuordnung
+    // Leih-iPads: derselbe Name (Kennzeichen = HMAC mit dem Klassenschlüssel, berechnet auf dem iPad) → derselbe Platz, der Stand geht weiter.
+    // Eine noch offene Anmeldung desselben Namens auf einem anderen iPad endet dabei.
+    $tag = $leih && preg_match('~^[0-9a-f]{64}$~', (string)($in['tag'] ?? '')) ? (string)$in['tag'] : null;
+    if ($tag) { $q = $pdo->prepare('SELECT sid FROM ucouplings WHERE class_id = ? AND name_tag = ? ORDER BY id LIMIT 1'); $q->execute([$c['id'], $tag]); $known = $q->fetchColumn() ?: null; $q->closeCursor(); }
     $ne = str($in, 'name_enc', 4000, !$known);
     $sid = $known ?: 'T' . bin2hex(random_bytes(8));
-    $pdo->prepare('INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, name_enc) VALUES (?,?,?,?,?,?,?)')->execute([$c['id'], $sid, hash('sha256', $tok), time(), time(), time(), $known ? null : $ne]);
+    if ($tag && $known) { $q = $pdo->prepare('SELECT id FROM ucouplings WHERE class_id = ? AND sid = ? AND revoked = 0 AND token_hash IS NOT NULL'); $q->execute([$c['id'], $sid]); leih_out(array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN)), 'anderes'); }
+    $pdo->prepare('INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, name_enc, name_tag, act) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$c['id'], $sid, hash('sha256', $tok), time(), time(), time(), $known && !$tag ? null : $ne, $tag, $leih ? time() : null]);
     if ($uid && !$known) lti_link($uid, (int)$c['id'], $sid);
-    out(['token' => $tok, 'known' => (bool)$known]);
+    out(['token' => $tok, 'known' => (bool)$known, 'leih' => $leih]);
 }
 case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn noch nicht vorhanden), öffentlicher Schlüssel der Lehrkraft
     $pdo = db(); $k = ucoupling($in); if ($k['kind'] === 'sol') sol_autoend();
@@ -2652,10 +2728,12 @@ case 'ut_lockcheck': { // Play: Ist eine meiner Kopplungen gerade für eine Prü
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);
-    $st = $pdo->prepare('SELECT n.targets, p.mine_enc FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? WHERE n.id = ? AND n.class_id = ?');
+    $st = $pdo->prepare('SELECT n.targets, p.mine_enc, p.mine_at, p.mine_hand FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? WHERE n.id = ? AND n.class_id = ?');
     $st->execute([$k['sid'], (int)($in['unit'] ?? 0), $k['class_id']]); $r = $st->fetch() ?: fail('Einheit nicht gefunden', 404);
     if ($r['targets'] !== null && !in_array($k['sid'], json_decode($r['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
-    out(['mine_enc' => $r['mine_enc'] ?? null]);
+    // since: Stand auf dem Gerät (Zeitpunkt der letzten eigenen Sicherung) – nur ein neuerer kommt (gespeichert von einem anderen Zugang derselben Person)
+    if (isset($in['since']) && (int)($r['mine_at'] ?? 0) <= (int)$in['since']) out(['mine_enc' => null, 'newer' => false]);
+    out(['mine_enc' => $r['mine_enc'] ?? null, 'mine_at' => (int)($r['mine_at'] ?? 0), 'mine_hand' => $r['mine_hand'] ?? null]);
 }
 case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); submit = Abgabe
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0); if ($k['kind'] === 'sol') sol_autoend();
@@ -2667,13 +2745,15 @@ case 'ut_save': { // Bearbeitungsstand (für die Lehrkraft verschlüsselt); subm
     if (isset($in['ack'])) $pdo->prepare('UPDATE uedit SET ack = MAX(ack, ?) WHERE unit_id = ? AND sid = ?')->execute([(int)$in['ack'], $uid, $k['sid']]); // Gerät hat gesperrt
     $m = isset($in['mine_enc']) ? str($in, 'mine_enc', 400_000, true) : null; // Sicherung für das Gerät selbst (Klassenschlüssel)
     $h = isset($in['hand_enc']) ? str($in, 'hand_enc', 6_000_000, true) : null; // Freitext/Handschrift (Fotos), für die Lehrkraft verschlüsselt – nur bei Änderungen
-    $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted, mine_enc, hand_enc, hand_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, submitted = COALESCE(excluded.submitted, uprogress.submitted), mine_enc = COALESCE(excluded.mine_enc, uprogress.mine_enc), hand_enc = COALESCE(excluded.hand_enc, uprogress.hand_enc), hand_at = COALESCE(excluded.hand_at, uprogress.hand_at)')
-        ->execute([$uid, $k['sid'], $d, time(), $sub, $m, $h, $h !== null ? time() : null]);
+    $mh = isset($in['mine_hand']) ? str($in, 'mine_hand', 6_000_000, true) : null; // eigene Freitext-Antworten für das Gerät (Klassenschlüssel): mit „Weitermachen“ auf einem anderen iPad wieder da
+    $now = time();
+    $pdo->prepare('INSERT INTO uprogress (unit_id, sid, data_enc, updated, submitted, mine_enc, hand_enc, hand_at, mine_at, mine_hand) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(unit_id, sid) DO UPDATE SET data_enc = excluded.data_enc, updated = excluded.updated, submitted = COALESCE(excluded.submitted, uprogress.submitted), mine_enc = COALESCE(excluded.mine_enc, uprogress.mine_enc), hand_enc = COALESCE(excluded.hand_enc, uprogress.hand_enc), hand_at = COALESCE(excluded.hand_at, uprogress.hand_at), mine_at = COALESCE(excluded.mine_at, uprogress.mine_at), mine_hand = COALESCE(excluded.mine_hand, uprogress.mine_hand)')
+        ->execute([$uid, $k['sid'], $d, $now, $sub, $m, $h, $h !== null ? $now : null, $m !== null ? $now : null, $mh]);
     if ($k['kind'] === 'sol') { $q = $pdo->prepare('SELECT id FROM sol_tasks WHERE unit_id = ?'); $q->execute([$uid]); // SOL-Auftrag: Abgabe = erledigt, erstes Speichern = in Arbeit
         if ($tid = (int)$q->fetchColumn()) { if ($sub) $pdo->prepare("INSERT INTO sol_status (task_id, sid, state, at) VALUES (?,?,'erledigt',?) ON CONFLICT(task_id, sid) DO UPDATE SET state = 'erledigt', at = excluded.at WHERE sol_status.state <> 'erledigt'")->execute([$tid, $k['sid'], $sub]);
             else $pdo->prepare("INSERT OR IGNORE INTO sol_status (task_id, sid, state, at) VALUES (?,?,'arbeit',?)")->execute([$tid, $k['sid'], time()]); } }
     if (time() - (int)($k['last_seen'] ?? 0) >= 60) $pdo->prepare('UPDATE ucouplings SET last_seen = ? WHERE id = ?')->execute([time(), $k['id']]); // höchstens 1× je Minute (Dashboard: aktiv bis 120 s)
-    out(['saved' => time(), 'submitted' => $sub]);
+    out(['saved' => $now, 'submitted' => $sub]);
 }
 case 'exam_archive_put': { // Lehrkraft hat archiviert: Archiv-Kopie (für sie und den Schulschlüssel verschlüsselt) für das Jahresarchiv des Admins
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));

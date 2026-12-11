@@ -733,7 +733,7 @@ async function loadSelfs(H, P, R, auto = true) {
   const S = [], seen = new Set();
   for (const k of R.couplings) {
     if (!k.name_enc || k.sid[0] !== 'T' || seen.has(k.sid) || P.base.some(r => r.sid === k.sid)) continue; seen.add(k.sid);
-    if (R.couplings.filter(x => x.sid === k.sid).every(x => +x.revoked)) continue; // abgemeldet
+    if (R.couplings.filter(x => x.sid === k.sid).every(x => +x.revoked && !x.out_reason)) continue; // abgemeldet (von der Lehrkraft; Leih-iPads: nach dem Abmelden bleibt die Person)
     try { const x = await H.K.open(H.S.priv, k.name_enc); S.push({ sid: k.sid, v: String(x?.v || '').trim().slice(0, 40), n: String(x?.n || '').trim().slice(0, 40), self: true, at: +k.paired || 0 }); } catch (er) { }
   }
   if (auto && S.length && P.base.length) {
@@ -748,6 +748,20 @@ async function loadSelfs(H, P, R, auto = true) {
   }
   S.sort((a, b) => `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de'));
   P.selfs = S; P.roster = [...P.base, ...S];
+}
+/* Leih-iPads: wer abgemeldet wurde (15 Minuten ohne Eingabe, nach 100 Minuten) und sich noch nicht wieder angemeldet hat;
+   zweite Zugänge (Safari über ByCS neben dem Symbol „Play“) – bis die Lehrkraft sie gesehen hat */
+const LEIH_SEEN = cid => { try { return new Set(JSON.parse(sessionStorage.getItem('probe-leihseen-' + cid) || '[]')); } catch (e) { return new Set(); } };
+function leihHtml(H, P) {
+  const { esc } = H, nm = sid => { const r = P.roster.find(x => x.sid === sid); return r ? `${r.v} ${r.n}` : 'Jemand'; }, seen = LEIH_SEEN(P.cid);
+  const hm = t => new Date(t * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const O = (P.outs || []).filter(o => !P.dev.get(o.sid)?.paired && !seen.has(o.sid + ':' + o.out_at)), N = P.notes || [];
+  if (!O.length && !N.length) return '';
+  return `${O.length ? `<div class="u-inb u-leihout"><div class="u-inbh"><b>Abgemeldet</b><span class="sp"></span>${tafelOn(P) ? '' : '<button class="btn sm" data-ltafel="1">▣ Tafel-QR-Code zeigen</button>'}</div>
+    ${O.map(o => `<div class="u-inbrow"><span><b>${esc(nm(o.sid))}</b> ${o.out_reason === 'zeit' ? `wurde nach 100 Minuten abgemeldet (${hm(+o.out_at)})` : `war 15 Minuten inaktiv und wurde abgemeldet (${hm(+o.out_at)})`} – muss den Tafel-QR-Code erneut scannen.</span><button class="btn sm ghost" data-lseen="${esc(o.sid + ':' + o.out_at)}" title="Ausblenden" aria-label="Ausblenden">✕</button></div>`).join('')}</div>` : ''}
+    ${N.length ? `<div class="u-inb"><div class="u-inbh"><b>Neu seit deinem letzten Besuch</b></div>
+    ${N.map(x => `<div class="u-inbrow"><span><b>${esc(nm(x.sid))}</b> nutzt Play jetzt zusätzlich in Safari (über ByCS angemeldet, ${new Date(+x.paired * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}).</span>
+      <button class="btn sm" data-lnote="ok" data-k="${+x.id}">In Ordnung</button><button class="btn sm ghost danger" data-lnote="off" data-k="${+x.id}" title="Nur diesen Zugang in Safari abmelden – Play im Symbol bleibt gekoppelt">Safari abmelden</button></div>`).join('')}</div>` : ''}`;
 }
 /** neue Bearbeitungsstände holen und entschlüsseln; true, wenn sich etwas geändert hat */
 /* Inbox: Geräte der mit dem Schülerverzeichnis verbundenen Kinder mit dem Kursschlüssel versorgen (inbox.js) – beim Öffnen des Kurses und
@@ -780,6 +794,7 @@ async function pull(H, P) {
   await loadAssign(H, P);
   const r = await H.api('ut_status', { id: P.cid, since: P.since }); P.now = r.now; let ch = false;
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired }]));
+  P.outs = r.outs || []; P.notes = r.notes || []; { const h = leihHtml(H, P); if (h !== P.leihH) { P.leihH = h; const el = $('#uLeih'); if (el) el.innerHTML = h; } } // auch: wieder angemeldet → Zeile weg
   for (const x of r.progress) {
     let d = null; try { d = await H.K.open(H.S.priv, x.data_enc); } catch (er) { continue; }
     const hk = x.unit_id + ':' + x.sid; P.hand = P.hand || new Map(); // Freitext/Handschrift (Fotos) kommen nur, wenn sie neu sind
@@ -817,13 +832,14 @@ function draw(H, P) {
   const SOL = P.c.kind === 'sol'; // Lernplan einer Klasse (Modul SOL): hier nur die Kopplung der Kinder
   main.innerHTML = `${SOL ? `<a class="back" href="#/sol/${P.cid}">‹ Lernplan ${esc(P.c.name)}</a>
     <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
-    <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
+    <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     ${SOL ? '' : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uBoard" title="Gemeinsame Pinnwand für die Klasse: Spalten vorgeben, die Kinder heften Kärtchen an – verschlüsselt mit dem Klassenschlüssel">📌 KollaBoard</button><button class="btn sol-btn" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">＋ SOL-Auftrag</button><span class="sp"></span><button class="btn yel" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button></div>`}
     <div class="bar u-bar2"><button class="btn" id="uQr">▦ Persönliche QR-Codes${open ? ` (${open} offen)` : ''}</button><span class="u-tafelbtn"><button class="btn" id="uTafel">▣ Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span><span class="sp"></span>${SOL ? '' : `<button class="btn" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">🧩 Apps${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button class="btn" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">📥 Anfragen${shareBadge(P)}</button>`}</div>
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
-    <div id="uInbox">${inboxHtml(H, P)}</div>
+    ${P.c.leih ? '<style>#uQr, [data-uqr] { display: none !important; }</style><p class="help u-leihinfo">🔄 Leih-iPads: Die Kinder melden sich jede Stunde mit dem <b>Tafel-QR-Code</b>, der PIN und ihrem Namen an – persönliche QR-Codes gibt es hier nicht. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p>' : ''}
+    <div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>
     ${SOL ? '' : `<div id="uRun">${runHtml(H, P)}</div>
     ${P.units.length ? `<section class="card"><h2>Bearbeitungsstatistik</h2><div id="uStat">${statHtml(H, P)}</div></section>` : ''}`}
     ${SOL ? '' : '<div id="uSolStat"></div>'}
@@ -1232,7 +1248,10 @@ async function onClick(H, P, ev) {
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
   if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext],[data-ib]'); if (!b) return;
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext],[data-ib],[data-lseen],[data-ltafel],[data-lnote]'); if (!b) return;
+  if (b.dataset.lseen) { const S2 = LEIH_SEEN(P.cid); S2.add(b.dataset.lseen); try { sessionStorage.setItem('probe-leihseen-' + P.cid, JSON.stringify([...S2])); } catch (er) { } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); return; }
+  if (b.dataset.ltafel) { $('#uTafel')?.click(); return; }
+  if (b.dataset.lnote) { b.disabled = true; try { await api('ut_note', { id: P.cid, coupling: +b.dataset.k, op: b.dataset.lnote }); P.notes = (P.notes || []).filter(x => +x.id !== +b.dataset.k); $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); toast(b.dataset.lnote === 'off' ? 'Zugang in Safari abgemeldet' : '✓ gesehen'); } catch (er) { b.disabled = false; toast('⚠ ' + esc(er.message)); } return; }
   if (b.dataset.ib) { const was = b.dataset.ib; if (was === 'sperren' && !confirm('Gerät sperren?\n\nEs bekommt keine Kurse mehr über die Inbox. Alle Geräte dieses Kindes werden in diesem Kurs abgemeldet – das Kind koppelt sich danach neu mit einem QR-Code.')) return; b.disabled = true;
     try { await inboxMark(H, P.cid, P.D, b.dataset.sid, +b.dataset.k, was); P.inboxSig = ''; await inboxRefresh(H, P); if (was === 'sperren') { toast('Gerät gesperrt'); await reload(H, P); } else if (was === 'ablehnen') toast('Gerät abgelehnt'); } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; } return; }
   if (b.dataset.uboard) return boardView(H, P, +b.dataset.uboard);
@@ -1325,7 +1344,8 @@ async function mergeDialog(H, P) {
   const d = dialog('⇄ Namen zuordnen', `<p class="help">Links, was die Schüler selbst eingetippt haben; rechts der Name in der Klasse. Fortschritt und Abgaben wandern mit. Gelb = ähnlicher Name, bitte prüfen.</p>
     <div class="m-list">${L.map((x, i) => { const m = M.byPerson.get(i), v = pre(i); return `<label class="m-row${m ? ' fuzzy' : ''}"><span><b>${esc(x.n)}</b>, ${esc(x.v)}${x.at ? ` <small class="help">${new Date(x.at * 1000).toLocaleDateString('de-DE')}</small>` : ''}${m ? '<br><span class="chip warn">ähnlicher Name – bitte prüfen</span>' : ''}</span>
       <select data-i="${i}"><option value=""${v === '' ? ' selected' : ''}>– später zuordnen –</option><option value="+"${v === '+' ? ' selected' : ''}>＋ in die Namensliste aufnehmen</option><option value="-">✕ entfernen (versehentlich eingetragen)</option>
-      ${P.base.length ? `<optgroup label="Namensliste">${P.base.map(r => `<option value="${esc(r.sid)}"${r.sid === v ? ' selected' : ''}>${esc(r.n)}, ${esc(r.v)}</option>`).join('')}</optgroup>` : ''}</select></label>`; }).join('')}</div>
+      ${P.base.length ? `<optgroup label="Namensliste">${P.base.map(r => `<option value="${esc(r.sid)}"${r.sid === v ? ' selected' : ''}>${esc(r.n)}, ${esc(r.v)}</option>`).join('')}</optgroup>` : ''}
+      ${L.length > 1 ? `<optgroup label="Gleiche Person (z. B. Tippfehler)">${L.filter(y => y.sid !== x.sid).map(y => `<option value="${esc(y.sid)}">→ ${esc(y.n)}, ${esc(y.v)}</option>`).join('')}</optgroup>` : ''}</select></label>`; }).join('')}</div>
     <div class="err" id="err"></div><button class="btn pri" id="go">Zuordnung speichern</button>`, { wide: true });
   $('#go', d.el).onclick = async () => {
     const sel = $$('select[data-i]', d.el).map(s => [L[+s.dataset.i], s.value]).filter(([, v]) => v);

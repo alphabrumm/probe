@@ -757,4 +757,5 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .u-inbrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .u-inbrow .sp { flex: 1; }
 @media (prefers-color-scheme: dark) { .u-inb { background: var(--a2s); } }
 .u-inbjung { margin: 8px 0; font-size: 13.5px; }
+.u-inbh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .u-inbh .sp { flex: 1; } .u-leihout .u-inbrow > span:first-child, .u-inb .u-inbrow > span:first-child { flex: 1; min-width: 220px; }
 .st-kt td { vertical-align: middle; }

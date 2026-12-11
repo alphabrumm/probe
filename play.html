@@ -29,6 +29,13 @@
   .u-un b { flex: 1; } .u-un .ok { color: #2f9e5b; font-size: 14px; }
   .u-un .help.u-due { font-size: 13.5px; font-weight: 600; color: #8a4b00; white-space: nowrap; } /* geplantes Ende */
   .u-hint { background: #fff7d6; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+  .u-leihbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; max-width: 760px; margin: 6px 0 12px; padding: 10px 14px; border-radius: 14px; background: #e6edff; color: #141c44; font-size: 15px; }
+  .u-leihbar span { flex: 1; min-width: 200px; } .u-leihbar .btn { margin: 0; }
+  .u-leihend { position: fixed; inset: 0; z-index: 100000; overflow: auto; padding: 14vh 24px 40px; text-align: center; background: #fdf8f3; color: #141c44; font-family: inherit; }
+  .u-leihend > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+  .u-leihend h1 { font-size: 30px; margin: 0 auto 14px; color: #141c44; } .u-leihend p { font-size: 17px; line-height: 1.45; margin: 0 auto 12px; color: #141c44; } .u-leihend p.help { color: #555d7a; font-size: 15px; }
+  .u-leihend .btn { display: inline-block; margin-top: 16px; padding: 14px 22px; border: 0; border-radius: 14px; background: #ffc94d; color: #141c44; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { .u-leihbar { background: #1f2a4d; color: #e6ebff; } .u-leihend { background: #0e1222; } .u-leihend h1, .u-leihend p { color: #eef0fa; } .u-leihend p.help { color: #b8bfd8; } }
   /* Kärtchen aus dem Schülerverzeichnis: Schritt „Weiter mit ByCS“ bzw. Ergebnis */
   .u-card { box-sizing: border-box; width: 100%; flex: 1 1 100%; align-self: stretch; max-width: 760px; margin: 14px 0 18px; padding: 18px 20px; border-radius: 18px; background: #ffc94d; color: #141c44; box-shadow: 0 6px 22px rgba(0,0,0,.18); }
   .u-card.ok { background: #d9f2e3; color: #0f3d24; } .u-card.err { background: #fde3df; color: #6b1a10; }

@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 63;
+const DB_VERSION = 64;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -849,6 +849,23 @@ function migrate_steps(PDO $pdo, int $v): void {
             day INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, UNIQUE(key_id, tag));
         CREATE TABLE IF NOT EXISTS st_gates (hash TEXT PRIMARY KEY, scope TEXT NOT NULL, created INTEGER NOT NULL);
         PRAGMA user_version = 63;
+        SQL);
+    }
+    if ($v < 64) { // Leih-iPads (Kurs-Schalter): Abmelden nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“;
+                   // Wiedererkennen über ein Namens-Kennzeichen (HMAC mit dem Klassenschlüssel – der Server kennt den Namen nicht).
+                   // Zweiter Zugang (Safari über ByCS neben dem Symbol): note = Hinweis für die Lehrkraft. Gerätesicherung mit Zeitpunkt
+                   // (neuerer Stand gewinnt) und eigenen Freitext-Antworten (mit dem Klassenschlüssel).
+        $pdo->exec(<<<SQL
+        ALTER TABLE classes ADD COLUMN leih INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE ucouplings ADD COLUMN act INTEGER;
+        ALTER TABLE ucouplings ADD COLUMN out_reason TEXT;
+        ALTER TABLE ucouplings ADD COLUMN out_at INTEGER;
+        ALTER TABLE ucouplings ADD COLUMN name_tag TEXT;
+        ALTER TABLE ucouplings ADD COLUMN note TEXT;
+        CREATE INDEX IF NOT EXISTS ucouplings_tag ON ucouplings(class_id, name_tag);
+        ALTER TABLE uprogress ADD COLUMN mine_at INTEGER;
+        ALTER TABLE uprogress ADD COLUMN mine_hand TEXT;
+        PRAGMA user_version = 64;
         SQL);
     }
 }

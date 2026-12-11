@@ -113,6 +113,7 @@ export function namesTools(H, root, { ta, add, have, onNta }) {
 /* ---------- Anlegen und Bearbeiten (nur hier) ----------
  * classForm(H, null, preset) neue Klasse; preset: { name, fach_id, fach, roster, oberstufe, from (Klasse, deren Namen angeboten werden), onSaved }
  * classForm(H, D, { onSaved }) bearbeiten */
+const leihGuess = name => /^0?[5-7](\D|$)/.test(String(name).trim()); // Jahrgang 5–7: meist geteilte iPads
 export async function classForm(H, D, preset = {}) {
   const { S, api, K, dialog, esc, field, withBusy, parseNames } = H, c = D?.c;
   const [C, CL] = await Promise.all([api('catalog'), otherClasses(H, c?.id)]), F = [...(C.faecher || [])];
@@ -131,6 +132,8 @@ export async function classForm(H, D, preset = {}) {
     <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
       <p class="help">Nur Maßnahmen, keine Diagnosen. Wird mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p></div>
     ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
+    <div class="field kl-leih"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b> (iPad-Wagen, geteilte iPads)</label>
+      <p class="help">Die Kinder melden sich jede Stunde mit dem Tafel-QR-Code und ihrem Namen an. Auf dem iPad bleibt nichts: Abmelden nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“. Mit demselben Namen geht die Arbeit auf jedem iPad weiter.</p></div>
     <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   // Schülerverzeichnis: Kinder einer Stammklasse übernehmen bzw. die Namen des Kurses verbinden. STM: Name → Schüler-ID, kommt beim Speichern
@@ -178,6 +181,7 @@ export async function classForm(H, D, preset = {}) {
   ntaDraw();
   namesTools(H, d.el, { ta: $('#cl', d.el), onNta: (r, nta) => { if (!NT.some(y => y.k === nkey(r))) { NT.push({ k: nkey(r), ...nta }); ntaDraw(); } } });
   $('#ob', d.el).onchange = e => { $('#obh', d.el).hidden = !e.target.checked; };
+  if (!c) { let touched = false; $('#leih', d.el).onchange = () => { touched = true; }; $('#cn', d.el).addEventListener('input', e => { if (!touched) $('#leih', d.el).checked = leihGuess(e.target.value); }); } // Jahrgang 5–7: Leih-iPads vorschlagen
   if (preset.from && !names) { const s = $('.nm-from', d.el); if (s && [...s.options].some(o => +o.value === +preset.from)) setTimeout(() => { s.value = String(preset.from); s.dispatchEvent(new Event('change')); }, 150); } // „＋ Fach“: Namen der Klasse anbieten
   if (c?.link_enc) courseLink(H, c).then(u => { if (u && !$('#lk', d.el).value) $('#lk', d.el).value = u; }).catch(() => { });
   $('#go', d.el).onclick = async () => {
@@ -191,7 +195,7 @@ export async function classForm(H, D, preset = {}) {
     R.forEach(r => { const st = STM.get(stKey(r)); if (st) r.st = st; }); // Schülerverzeichnis: Schüler-ID je Kind (nur in der verschlüsselten Liste)
     const seen = new Set(R.map(nkey)); for (const t of TS) { if (!t.n && !t.v) continue; const x = { n: t.n || 'Test', v: t.v || 'Schüler', sid: t.sid || newSid(), test: true }; if (seen.has(nkey(x))) { $('#err', d.el).textContent = `„${x.n}, ${x.v}“ steht schon in der Namensliste – gib dem Testschüler einen anderen Namen.`; return; } seen.add(nkey(x)); R.push(x); }
     try {
-      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));
+      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, leih: $('#leih', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));
       if (R.some(x => x.st)) import('./inbox.js').then(M => M.inboxSync(H, r.class.id)).catch(() => { }); // Inbox: Geräte der verbundenen Kinder gleich versorgen
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
     } catch (er) { $('#err', d.el).textContent = er.message; }

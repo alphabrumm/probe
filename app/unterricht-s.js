@@ -23,7 +23,7 @@ async function api(a, data = {}) {
   catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
   try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
   if (!j.ok && r.status === 503 && j.busy) { const er = new Error(j.error || 'Server kurz ausgelastet'); er.offline = true; er.status = 503; throw er; } // wie ein kurzer Verbindungsausfall
-  if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; if (j.moved) er.moved = true; throw er; }
+  if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; if (j.moved) er.moved = true; if (j.logout) { er.logout = j.logout; if (LEIH) leihEnd(j.error); } throw er; }
   return j;
 }
 
@@ -82,12 +82,22 @@ const DEMO = (() => { try { return location.hash.startsWith('#demo=') || session
 /* Play-Vorschau der Lehrkraft als Testschüler (play.html?test=<Kennung>): eigener Speicher je Testschüler – mischt sich nicht mit
    anderen Testschülern oder einem echten Play auf demselben Gerät */
 const TEST = (() => { const t = new URLSearchParams(location.search).get('test') || ''; return !DEMO && /^[A-Za-z0-9_-]{4,40}$/.test(t) ? t : ''; })();
-const DBN = DEMO ? 'probe-unterricht-demo' : TEST ? 'probe-unterricht-test-' + TEST : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : TEST ? 'probe-u-test-' + TEST : 'probe-u';
+let DBN = DEMO ? 'probe-unterricht-demo' : TEST ? 'probe-unterricht-test-' + TEST : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : TEST ? 'probe-u-test-' + TEST : 'probe-u';
+/* ---------- Leih-iPads (Kurs mit Schalter „Leih-iPads“, z. B. iPad-Wagen) ----------
+   Anmeldung nur mit Tafel-QR-Code, PIN und Namen. Alles liegt in einem eigenen Speicher dieses Tabs (IndexedDB probe-unterricht-leih-<id>,
+   Lernpfad-Stände probe-u-leih-<id>, App-Speicher „leih-<id>:“) und wird beim Abmelden gelöscht – nach 15 Minuten ohne Eingabe, nach
+   100 Minuten, am Ende der Einheit oder mit „Fertig“. Bleibt ein Tab einfach offen liegen, räumt der nächste Start von Play ihn weg.
+   Der Stand liegt verschlüsselt auf dem Server: mit demselben Namen geht es auf jedem iPad weiter. */
+const LEIH_SS = 'probe.leih', LEIH_LS = 'probe.leih.sitzungen', LEIH_IDLE = 15 * 60e3, LEIH_MAX = 100 * 60e3;
+let LEIH_DONE = false, LEIH_ENDING = false;
+let LEIH = (() => { if (DEMO || TEST) return ''; try { const x = sessionStorage.getItem(LEIH_SS) || ''; return /^[0-9a-f]{16}$/.test(x) ? x : ''; } catch (e) { return ''; } })();
+function leihUse(id) { LEIH = id; DBN = 'probe-unterricht-leih-' + id; STO = 'probe-u-leih-' + id; globalThis.PF_STORE_PREFIX = 'leih-' + id + ':'; }
+if (LEIH) leihUse(LEIH);
 const TESTQ = TEST ? '?test=' + TEST : ''; // beim Aufräumen der Adresse die Testschüler-Kennung behalten
 if (DEMO) globalThis.PF_STORE_PREFIX = 'demo:'; else if (TEST) globalThis.PF_STORE_PREFIX = 'test-' + TEST + ':';
 /** Schlüssel im localStorage, die die Demo hinterlässt (Lernpfad-Fortschritt, gelesene Kommentare) – zum Aufräumen merken */
 const DEMO_KEYS = new Set(); // in diesem Tab benutzte Schlüssel
-function demoNote(key) { if (!DEMO) return; DEMO_KEYS.add(key); try { const L = new Set(JSON.parse(localStorage.getItem(DEMO_LS) || '[]')); L.add(key); localStorage.setItem(DEMO_LS, JSON.stringify([...L])); } catch (e) { } }
+function demoNote(key) { if (LEIH) return leihNote(key); if (!DEMO) return; DEMO_KEYS.add(key); try { const L = new Set(JSON.parse(localStorage.getItem(DEMO_LS) || '[]')); L.add(key); localStorage.setItem(DEMO_LS, JSON.stringify([...L])); } catch (e) { } }
 /** andere Tabs mit derselben Demo anhalten (neue Demo gestartet oder beendet) – sonst schreiben sie den gelöschten Speicher wieder voll */
 const DEMO_BC = (() => { try { return new BroadcastChannel('probe-playdemo'); } catch (e) { return null; } })();
 function demoStopHere(text) {
@@ -108,9 +118,10 @@ async function demoClean() {
 /* ---------- Speicher im Gerät (IndexedDB) ---------- */
 // k = Kopplungen (je Klasse) · u = eigener Stand in Einheiten, Schlüssel „Klasse:Einheit“ · p = private Kopien und eigene App-Projekte
 const DB = () => new Promise((res, rej) => {
+  if (LEIH_DONE) return; // Leih-iPad abgemeldet: nichts mehr lesen oder schreiben (ein Nachzügler legte den gelöschten Speicher sonst neu an)
   const q = indexedDB.open(DBN, 5);
   q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id'], ['n', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
-  q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); res(q.result); }; q.onerror = () => rej(q.error); // Löschen (Leih-iPad, Demo) nicht blockieren
 });
 async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => { db.close(); res(q?.result); }; t.onerror = () => { db.close(); rej(t.error); }; }); } // schließen: sonst blockiert ein offenes Handle das Löschen der Demo-Datenbank
 const allK = () => store('readonly', s => s.getAll()), putK = k => store('readwrite', s => s.put(k)), delK = c => store('readwrite', s => s.delete(c));
@@ -129,6 +140,65 @@ async function hashOf(x) { const b = await crypto.subtle.digest('SHA-256', new T
 /** Projekt sichern (mit Prüfsumme: so sieht das Gerät, ob sich seit dem Schicken etwas geändert hat) */
 async function saveP(p) { p.updated = Date.now(); p.hash = await hashOf(p.data); await putP(p); }
 
+/* ---------- Leih-iPads: Sitzung beginnen, beenden, aufräumen ---------- */
+const leihList = () => { try { const x = JSON.parse(localStorage.getItem(LEIH_LS) || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } };
+const leihSet = L => { try { localStorage.setItem(LEIH_LS, JSON.stringify(L)); } catch (e) { } };
+function leihNote(key) { const L = leihList(), x = L[LEIH] || (L[LEIH] = { at: Date.now(), keys: [] }); if (!x.keys.includes(key)) { x.keys.push(key); leihSet(L); } }
+function leihStart() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem(LEIH_SS, id); } catch (e) { }
+  leihUse(id); const L = leihList(); L[id] = { at: Date.now(), from: Date.now(), keys: [] }; leihSet(L);
+}
+/** Speicher einer Leih-Sitzung löschen (IndexedDB, Lernpfad-Stände, App-Speicher) */
+async function leihWipe(id) {
+  const L = leihList(), x = L[id] || { keys: [] };
+  try { for (const k of x.keys || []) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith('probe-u-leih-' + id)) localStorage.removeItem(k); } catch (e) { }
+  try { (await import('../vendor/pathfinder/core/pfpapp.js')).clearAppStore('leih-' + id + ':'); } catch (e) { }
+  // Liste erst nach dem Löschen bereinigen: hält noch etwas die Datenbank offen, erledigt das der nächste Start von Play
+  const L1 = leihList(); if (L1[id]) { L1[id].at = 0; leihSet(L1); }
+  await new Promise(ok => { try { const r = indexedDB.deleteDatabase('probe-unterricht-leih-' + id); r.onsuccess = () => { const L2 = leihList(); delete L2[id]; leihSet(L2); ok(); }; r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
+}
+/** beim Start: liegengebliebene Leih-Sitzungen (Tab offen gelassen oder geschlossen, länger als 20 Minuten ohne Lebenszeichen) entfernen */
+async function leihSweepLocal() {
+  const L = leihList(); for (const [id, x] of Object.entries(L)) if (id !== LEIH && Date.now() - (+x.at || 0) > 20 * 60e3) await leihWipe(id);
+}
+let LACT = Date.now(), LSENT = 0, LEIH_T = null;
+const leihTouch = () => { LACT = Date.now(); };
+['pointerdown', 'keydown', 'input', 'wheel'].forEach(ev => addEventListener(ev, leihTouch, { capture: true, passive: true }));
+/** Abmelden: Speicher löschen, nichts mehr schreiben, Hinweis zum Wiederanmelden */
+async function leihEnd(text, why) {
+  if (!LEIH || LEIH_DONE || LEIH_ENDING) return; LEIH_ENDING = true; clearInterval(LEIH_T); try { clearInterval(homeT); } catch (e) { }
+  if (why) for (const k of await allK().catch(() => [])) try { await api('ut_leave', { token: k.token, why }); } catch (er) { }
+  LEIH_DONE = true;
+  const id = LEIH; try { sessionStorage.removeItem(LEIH_SS); } catch (e) { }
+  for (const el of document.body.children) el.hidden = true; try { $('#app').innerHTML = ''; } catch (e) { } // Inhalte weg; die Gerüste bleiben (laufende Abfragen finden sie noch)
+  const box = document.createElement('main'); box.className = 'u-leihend';
+  box.innerHTML = `<h1>Abgemeldet</h1><p>${esc(text)}</p><p class="help">Auf diesem iPad ist nichts von dir geblieben.</p><button class="btn u-scan" id="lScan">▦ Tafel-QR-Code scannen</button>`; document.body.appendChild(box);
+  try { Storage.prototype.setItem = () => { }; } catch (e) { } await leihWipe(id); // ein offener Lernpfad sichert sonst beim Schließen noch einmal
+  document.getElementById('lScan').onclick = () => { try { delete Storage.prototype.setItem; } catch (e) { } scan(); };
+}
+/** Lebenszeichen alle 30 s; 15 Minuten ohne Eingabe oder 100 Minuten seit der Anmeldung: abmelden */
+function leihWatch() {
+  if (!LEIH || LEIH_T) return;
+  const from = +(leihList()[LEIH]?.from || Date.now());
+  const check = async () => {
+    if (LEIH_DONE || LEIH_ENDING) return; const now = Date.now(), L = leihList(); if (L[LEIH]) { L[LEIH].at = now; leihSet(L); }
+    if (now - LACT > LEIH_IDLE) return leihEnd('Du warst 15 Minuten nicht aktiv und wurdest abgemeldet. Deine Arbeit ist gespeichert – scanne den Tafel-QR-Code und gib deinen Namen wieder ein, dann geht es weiter.', 'inaktiv');
+    if (now - from > LEIH_MAX) return leihEnd('Nach 100 Minuten wirst du von selbst abgemeldet. Deine Arbeit ist gespeichert – scanne den Tafel-QR-Code, um weiterzumachen.', 'zeit');
+    const act = LACT > LSENT ? 1 : 0; LSENT = now;
+    for (const k of await allK().catch(() => [])) try { await api('ut_act', { token: k.token, act }); } catch (er) { }
+  };
+  LEIH_T = setInterval(check, 30e3); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+}
+const LEIH_OUT = () => LEIH ? '<div class="u-leihbar"><span>🔄 Leih-iPad · nichts bleibt auf diesem iPad</span><button class="btn alt" data-leihout>Fertig – abmelden</button></div>' : '';
+/** Kennzeichen des Namens für den Server: HMAC mit dem Klassenschlüssel (der Server erkennt denselben Namen wieder, kennt ihn aber nicht) */
+async function nameTag(k, v, n) {
+  const norm = x => String(x || '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('probe-leih|' + k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const b = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(norm(v) + '|' + norm(n)));
+  return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+}
+
 /* ---------- Übergabe Safari → Symbol auf dem Home-Bildschirm ----------
    iOS gibt dem Symbol einen eigenen, leeren Speicher. Deshalb trägt die Seite in Safari hinter „#“ (geht nie an den Server) je Kopplung
    ein Übergabe-Geheimnis ein (eine Stunde gültig, bei jedem Laden neu); das Symbol merkt sich diese Adresse und übernimmt beim ersten Start
@@ -139,7 +209,7 @@ let MOVE = '';
 const here = () => location.pathname + TESTQ + MOVE;
 let MOVEN = -1; // für wie viele Kopplungen MOVE zuletzt vorbereitet wurde
 async function prepMove() {
-  if (standalone || DEMO || TEST) return; const L = [], K = await allK(), tok = await ltiTok(); MOVEN = K.length;
+  if (standalone || DEMO || TEST || LEIH) return; const L = [], K = await allK(), tok = await ltiTok(); MOVEN = K.length;
   for (const k of K) try { const r = await api('ut_move', { token: k.token }); L.push({ c: k.c, s: r.secret, k: k.k, v: k.v, n: k.n }); } catch (er) { }
   // ByCS-Sitzung zieht mit ins Symbol: mit Kopplungen im Übergabe-Paket, ohne Kopplung direkt als #lti= (dann koppelt das Kind gleich im Symbol)
   MOVE = L.length ? '#m=' + b64e(tok ? [...L, { lti: tok }] : L) : tok ? '#lti=' + tok : ''; history.replaceState(history.state, '', here());
@@ -219,15 +289,17 @@ async function pairFromHash() {
 async function joinFromHash() {
   const m = location.hash.match(/^#t=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/); if (!m) return false;
   history.replaceState(null, '', location.pathname + TESTQ);
-  const [, c, s, k] = m, have = (await allK()).find(x => x.c === +c);
+  const [, c, s, k] = m; let have = (await allK()).find(x => x.c === +c);
   if (have) return `<div class="u-hint">Dieses iPad ist mit diesem Unterricht schon gekoppelt${have.v ? ` (${esc(have.v)} ${esc(have.n)})` : ''}.</div>`;
   const lti = await ltiTok(); let I; try { I = await api('ut_tafel_info', { class: +c, secret: s, lti }); } catch (er) { return `<div class="u-hint u-err">${esc(er.message)}</div>`; }
+  const leih = !!I.class.leih && !DEMO && !TEST; if (leih) I.known = false; // Leih-iPads: immer mit Namen (das iPad gehört niemandem)
   home.innerHTML = `${TITLE}
     <form class="u-cl u-join" id="join" autocomplete="off"><h2>${esc(I.class.name)}${I.class.fach ? ' · ' + esc(I.class.fach) : ''}</h2><div class="help">Lehrkraft ${esc(I.teacher)}</div>
       <label>PIN von der Tafel<input id="jPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus></label>
       ${I.known ? '<p class="help">Du bist über ByCS angemeldet und in diesem Unterricht schon bekannt – nur noch die PIN.</p>' : `<label>Vorname<input id="jV" maxlength="40" required autocapitalize="words"></label>
       <label>Nachname<input id="jN" maxlength="40" required autocapitalize="words"></label>`}
       <p class="u-err" id="jErr"></p><button class="btn" id="jGo">Eintragen</button>
+      ${leih ? '<p class="help">Leih-iPad: Gib deinen Namen jedes Mal genau gleich ein – dann ist deine Arbeit wieder da. Auf dem iPad bleibt nichts.</p>' : ''}
       ${I.known ? '' : '<p class="help">Dein Name geht verschlüsselt an deine Lehrkraft – nur sie kann ihn lesen.</p>'}</form>`;
   return new Promise(res => {
     $('#join').onsubmit = async ev => {
@@ -235,12 +307,25 @@ async function joinFromHash() {
       if (!/^\d{4,6}$/.test(pin) || (!I.known && (!v || !n))) { $('#jErr').textContent = I.known ? 'Bitte die PIN eintragen.' : 'Bitte PIN, Vor- und Nachnamen eintragen.'; return; }
       $('#jGo').disabled = true; $('#jErr').textContent = '';
       try {
-        const r = await api('ut_join', { class: +c, secret: s, pin, lti, ...(I.known ? {} : { name_enc: await K.seal(I.pub_key, { v, n }) }) });
+        if (leih) { if (LEIH) await leihWipe(LEIH); leihStart(); } // eigener, flüchtiger Speicher für diese Anmeldung
+        const r = await api('ut_join', { class: +c, secret: s, pin, ...(leih ? { tag: await nameTag(k, v, n) } : { lti }), ...(I.known ? {} : { name_enc: await K.seal(I.pub_key, { v, n }) }) });
         await putK({ c: +c, token: r.token, k, v, n, at: Date.now() });
-        res(`<div class="u-hint">✓ ${r.known ? 'Wieder gekoppelt – deine Arbeit ist wieder da' : 'Eingetragen'}${v ? ` – hallo ${esc(v)}` : ''}!</div>`);
+        if (leih && !r.known && !(await leihFirst(v, n))) { // Name falsch geschrieben: diese Anmeldung wieder entfernen, noch einmal eingeben
+          try { await api('ut_leave', { token: r.token, why: 'falsch' }); } catch (er) { }
+          await delK(+c); history.replaceState(null, '', location.pathname + TESTQ + `#t=${c}.${s}.${k}`); res(await joinFromHash()); return;
+        }
+        if (leih) { LACT = Date.now(); leihWatch(); }
+        res(`<div class="u-hint">✓ ${r.known ? (leih ? 'Willkommen zurück – deine Arbeit ist wieder da' : 'Wieder gekoppelt – deine Arbeit ist wieder da') : 'Eingetragen'}${v ? ` – hallo ${esc(v)}` : ''}!</div>`);
       } catch (er) { $('#jErr').textContent = er.message; $('#jGo').disabled = false; if (er.status === 403 && /gilt nicht mehr/.test(er.message)) $('#jGo').hidden = true; }
     };
   });
+}
+/** Leih-iPads: erste Anmeldung mit diesem Namen – richtig geschrieben? (sonst entstünde bei Tippfehlern ein neuer Platz ohne die bisherige Arbeit) */
+function leihFirst(v, n) {
+  home.innerHTML = `${TITLE}<div class="u-cl u-join"><h2>Zum ersten Mal hier?</h2><p>Du bist zum ersten Mal als <b>${esc(v)} ${esc(n)}</b> in diesem Kurs angemeldet.</p>
+    <p class="help">Warst du schon einmal angemeldet? Dann hast du deinen Namen vielleicht anders geschrieben – gib ihn noch einmal genau wie beim letzten Mal ein, sonst fängst du von vorn an.</p>
+    <div class="u-endbtns"><button class="btn" data-lf="1">Ja, das stimmt</button><button class="btn alt" data-lf="0">Nein, nochmal eingeben</button></div></div>`;
+  return new Promise(ok => { home.querySelectorAll('[data-lf]').forEach(b => { b.onclick = () => ok(b.dataset.lf === '1'); }); });
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
@@ -440,7 +525,7 @@ async function drawHome(msg = '') {
   const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
-  home.innerHTML = `${TITLE}${msg}${MV.length ? '' : INSTALL()}
+  home.innerHTML = `${TITLE}${LEIH_OUT()}${msg}${MV.length ? '' : INSTALL()}
     ${!KL.length && !MV.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
@@ -459,7 +544,8 @@ const MOVED_HINT = all => `<section class="u-inst u-moved" aria-label="Play auf 
   <p>Öffne Play bitte dort – auch für neue Kurse. Hier in Safari ${all ? 'bleibt Play leer' : 'fehlt dieser Teil'}.</p>
   <p class="help">Symbol gelöscht? Dann bitte deine Lehrkraft um einen neuen QR-Code.</p></section>`;
 let STFLOW = false; // Kärtchen-Ablauf läuft (Coaching-Tag, auch geteilte iPads 5–7): kein Hinweis „auf den Home-Bildschirm“
-const INSTALL_ON = () => !standalone && !DEMO && !TEST && !STFLOW;
+let HASICON = false; // in Safari: das Symbol „Play“ gibt es schon (zweiter Zugang über ByCS) – kein Hinweis „auf den Home-Bildschirm“
+const INSTALL_ON = () => !standalone && !DEMO && !TEST && !STFLOW && !LEIH && !HASICON;
 const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
   <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege Play auf deinen Home-Bildschirm.</b></div>
   <ol class="u-inst-s">
@@ -470,7 +556,7 @@ const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
   const apps = [...APPD.entries()].filter(([key]) => key.startsWith(k.c + ':')).map(([, a]) => a);
-  home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${msg}${INSTALL()}
+  home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${LEIH_OUT()}${msg}${INSTALL()}
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
@@ -504,8 +590,8 @@ function projRow(k, I, p) {
     <span class="u-pb"><button class="alt" data-psend="${esc(p.id)}" title="${p.kind === 'copy' ? 'An Lehrkraft schicken (bitte übernehmen)' : 'Mit Lehrkraft teilen'}"${lock || (s && !changed && s.status === 'offen') ? ' disabled' : ''}>📤</button><button class="alt" data-pdel="${esc(p.id)}" title="Löschen">🗑</button></span>
     ${cm.length ? `<div class="u-cm">${cm.map(c => `<div>💬 ${esc(c.t)}</div>`).join('')}</div>` : ''}</div>`;
 }
-async function pollAll() {
-  PL = await allP().catch(() => []);
+async function pollAll(again = false) {
+  PL = await allP().catch(() => []); let relinked = false;
   for (const k of await allK()) {
     try {
       const have = [...DOCS.keys()].filter(x => x.startsWith(k.c + ':')).map(x => +x.split(':')[1]);
@@ -528,8 +614,20 @@ async function pollAll() {
       await hideUnassigned(k, r);
       INFO.set(k.c, r);
       await mergeTaken(k, r);
-    } catch (er) { if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, moved: !!er.moved, units: [] }); if (er.moved && !standalone) await putS({ id: 'moved', at: Date.now() }).catch(() => { }); }
+    } catch (er) {
+      if (er.moved && !standalone && !LEIH && !again && await relink(k)) { relinked = true; continue; }
+      if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, moved: !!er.moved, units: [] });
+    }
   }
+  if (relinked && !again) return pollAll(true);
+}
+/** Safari über ByCS, nachdem das Symbol „Play“ die Kopplung übernommen hat: mit der ByCS-Sitzung einen eigenen, zweiten Zugang holen.
+   Der Stand der Einheiten kommt vom Server (der neuere gewinnt); Notizblätter und eigene Projekte bleiben dort, wo sie angelegt wurden. */
+async function relink(k) {
+  const tok = await ltiTok(); if (!tok) return false;
+  try { const r = await api('ut_relink', { token: k.token, lti: tok }); await putK({ ...k, token: r.token, at: Date.now() }); await putS({ id: 'hasicon', at: Date.now() }).catch(() => { }); HASICON = true;
+    NOTE.set(k.c, '✓ Du kannst hier in Safari weiterarbeiten – deine Arbeit in den Einheiten kommt vom Server. Notizblätter und eigene Projekte aus dem Symbol „Play“ findest du nur dort.'); return true; }
+  catch (er) { return false; }
 }
 /** Lehrkraft hat eine Kopie übernommen: ist sie seitdem unverändert, wird sie der eigene Stand der Einheit (grün bzw. rot), die Kopie verschwindet */
 async function mergeTaken(k, r) {
@@ -543,6 +641,7 @@ async function mergeTaken(k, r) {
   }
 }
 home.onclick = async ev => {
+  if (ev.target.closest('[data-leihout]')) { if (confirm('Fertig? Du wirst abgemeldet – deine Arbeit ist gespeichert.')) leihEnd('Du hast dich abgemeldet. Deine Arbeit ist gespeichert – beim nächsten Mal mit dem Tafel-QR-Code und demselben Namen geht es weiter.', 'fertig'); return; }
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
@@ -586,15 +685,25 @@ async function unitCtx(c, id) {
   try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { alert('Die Einheit lässt sich mit deiner Kopplung nicht öffnen. Bitte deine Lehrkraft um einen neuen QR-Code.'); return null; }
   return { k, I, u, doc: mineOnly(D.doc, I.me) };
 }
-/** Kein eigener Stand auf diesem iPad (z. B. Symbol gelöscht, neu gekoppelt): Sicherung vom Server holen (mit dem Klassenschlüssel verschlüsselt) */
-async function restoreU(k, uid, key) {
+/** Stand vom Server: ohne eigenen Stand auf diesem iPad (Symbol gelöscht, neu gekoppelt, Leih-iPad) die Sicherung; mit since nur, wenn ein anderer
+   Zugang derselben Person (Symbol und Safari, anderes Leih-iPad) später gesichert hat. Freitext-Antworten kommen getrennt (mine_hand). */
+async function restoreU(k, uid, key, since) {
   try {
-    const r = await api('ut_mine', { token: k.token, unit: uid }); if (!r.mine_enc) return null;
-    const x = { ...(await K.openExamDoc(k.k, r.mine_enc)), id: key }; delete x.at; if (!x.prog && !x.app && !x.files) return null; await putU(x);
-    const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✓ Dein Stand wurde wiederhergestellt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 5000);
+    const r = await api('ut_mine', { token: k.token, unit: uid, ...(since != null ? { since } : {}) }); if (!r.mine_enc) return null;
+    const x = { ...(await K.openExamDoc(k.k, r.mine_enc)), id: key }; delete x.at; if (!x.prog && !x.app && !x.files) return null;
+    if (r.mine_hand && x.prog) try { const h = await K.openExamDoc(k.k, r.mine_hand); if (h?.ans) x.prog = { ...x.prog, ans: h.ans }; } catch (er) { }
+    await putU(x); if (r.mine_at) await putS({ id: 'srv:' + key, t: r.mine_at }).catch(() => { });
+    const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = since != null ? '✓ Neuerer Stand von deinem anderen Zugang geladen.' : '✓ Dein Stand wurde wiederhergestellt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 5000);
     return x;
   } catch (er) { return null; }
 }
+/** eigener Stand einer Einheit: der auf diesem iPad – oder ein neuerer vom Server */
+async function freshU(k, uid, key) {
+  const loc = await getU(key).catch(() => null); if (!loc) return restoreU(k, uid, key);
+  const since = (await getS('srv:' + key).catch(() => null))?.t || 0;
+  return (await restoreU(k, uid, key, since)) || loc;
+}
+const srvMark = (key, r) => r?.saved ? putS({ id: 'srv:' + key, t: r.saved }).catch(() => { }) : null; // Zeitpunkt der eigenen Sicherung auf dem Server
 const mineEnc = (k, x) => K.sealExamDoc(k.k, { ...(x || {}), at: Date.now() }).catch(() => undefined); // Sicherung für das Gerät selbst
 async function openUnit(c, id, mode = 'live') {
   const x = await unitCtx(c, id); if (!x) return; const { k, I, u, doc } = x;
@@ -603,7 +712,7 @@ async function openUnit(c, id, mode = 'live') {
   if (PAUSED) pauseWatch(k, id);
   if (u.form === 'jpad') return mode === 'live' ? openJPad(k, u, doc, I) : openEnded(k, u, doc, I);
   if (u.form === 'board') return openBoard({ k, u, doc, mode });
-  const key = `${c}:${id}`, U = (await getU(key).catch(() => null)) || await restoreU(k, id, key);
+  const key = `${c}:${id}`, U = mode === 'live' ? await freshU(k, id, key) : (await getU(key).catch(() => null)) || await restoreU(k, id, key);
   if (u.form === 'papp' || u.form === 'html') return openPapp({ k, I, u, doc, mode, data: U || {}, key });
   openLp({ k, I, u, doc, mode, data: U || {}, key });
 }
@@ -621,7 +730,7 @@ const X = {}; // Aktionen der Kopfleiste (je nach Ansicht belegt)
 /** Daten der Ansicht: live → an die Lehrkraft (gebündelt) und ins Gerät; Kopie → nur ins Gerät */
 function sink(o) {
   return data => {
-    if (o.mode === 'live') { if (data?.sum && typeof data.sum.pct === 'number') { MYP = data.sum.pct; drawP(); subHint(data.sum); } last = data; dirty = true; gen++; putU({ ...clone(data), id: o.key }).catch(() => { }); clearTimeout(sendT); sendT = setTimeout(() => send(false), WATCH ? 800 : 3000); label('…'); }
+    if (o.mode === 'live') { leihTouch(); if (data?.sum && typeof data.sum.pct === 'number') { MYP = data.sum.pct; drawP(); subHint(data.sum); } last = data; dirty = true; gen++; putU({ ...clone(data), id: o.key }).catch(() => { }); clearTimeout(sendT); sendT = setTimeout(() => send(false), WATCH ? 800 : 3000); label('…'); }
     else if (o.mode === 'copy') { o.p.data = clone(data); saveP(o.p).catch(() => { }); label('✓ auf dem iPad'); }
   };
 }
@@ -714,7 +823,7 @@ async function openLp(o) {
   let plugins = [];
   if (d.stations?.some(st => st.blocks?.some(b => b.type === 'apptask'))) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'); plugins = [PP.pappPlugin]; Object.assign(host, sideApps(PP, d, D, push, mode)); }
   PF = startPathFinder({ player: true, doc: d, plugins, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', // Fach des Kurses: Rechenweg-Werkzeug in MINT-Fächern
-    ...(data.prog ? { progress: data.prog } : {}), host });
+    ...(data.prog || LEIH ? { progress: data.prog || {} } : {}), host }); // Leih-iPad: nie einen Stand aus dem Speicher des Browsers (vom Kind davor)
   liveCheck(o);
 }
 /** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard rechts, doc.appSide = 'links'; ⇄ tauscht für dieses Gerät), bis „Erledigt“ */
@@ -762,7 +871,7 @@ async function openPapp(o) {
     ah.onStation = info => sp.station(info); // der Lernpfad blendet die App je Station aus/ein
     const lp = { ...doc.lernpfad, id: (doc.id || 'u') + '.lp' + (mode === 'copy' ? '~' + o.p.id : '') };
     demoNote('pathfinder.fortschritt.' + lp.id);
-    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', ...(data.prog ? { progress: data.prog } : {}),
+    PF = startPathFinder({ player: true, doc: lp, plugins: [PP.pappPlugin], storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', ...(data.prog || LEIH ? { progress: data.prog || {} } : {}),
       host: Object.assign(ah, { rwState: b => (doc.app?.id === 'rechenweg' || m.id === 'rechenweg') && (!b.app || b.app === 'rechenweg') ? data.app?.state?.aufg?.[b.id] ?? null : undefined, appSide: () => sp.hidden === 'app' ? null : (sp.right ? 'rechts' : 'links'), onProgress: (sum, prog) => { data.sum = sum; data.prog = prog; push(clone(data)); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) }) });
   } else { ah.link(app); A.classList.add('u-only'); }
   liveCheck(o);
@@ -852,13 +961,13 @@ const LOCK_TEXT = 'Deine Lehrkraft bearbeitet gerade deinen Code – du bekommst
 async function openJPad(k, u, doc, I) {
   clearInterval(homeT);
   const A = await import('../vendor/pathfinder/core/pfapp.js');
-  const key = `${k.c}:${u.id}`, saved = (await getU(key).catch(() => null)) || await restoreU(k, u.id, key), e0 = u.edit || null;
+  const key = `${k.c}:${u.id}`, saved = await freshU(k, u.id, key), e0 = u.edit || null;
   J = { k, u, A, pub: I.pub_key, key, last: saved || null, dirty: false, t: null, sending: false, watch: !!I.watch, locked: !!e0?.lock, ev: saved?.ev || 0, ef: null, cupd: null };
   let comments = []; try { if (e0?.comments_enc) comments = (await K.openExamDoc(k.k, e0.comments_enc)).list || []; J.cupd = e0?.cupd ?? null; } catch (er) { }
   A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🟢 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: J.locked, closeLabel: '‹ Übersicht',
     extra: { comments, ...(J.locked ? { lockText: LOCK_TEXT } : {}), ...(doc.jcode ? { jcode: doc.jcode } : {}), ...(doc.project ? { project: doc.project, projectKey: 'u' + u.id } : {}) },
     onState: st => { if (J.locked) return; if (st.progress && typeof st.progress.pct === 'number') { MYP = st.progress.pct; drawP(J.pw); }
-      J.last = { id: key, ev: J.ev, files: st.files, run: st.run || J.last?.run || null, lp: st.progress || J.last?.lp || null }; J.dirty = true; putU(J.last).catch(() => { }); clearTimeout(J.t); J.t = setTimeout(sendJ, J.watch ? 1200 : 3000); },
+      J.last = { id: key, ev: J.ev, files: st.files, run: st.run || J.last?.run || null, lp: st.progress || J.last?.lp || null }; J.dirty = true; leihTouch(); putU(J.last).catch(() => { }); clearTimeout(J.t); J.t = setTimeout(sendJ, J.watch ? 1200 : 3000); },
     onClose: async () => { clearTimeout(J?.pt); await sendJ(); const c = J?.k?.c; J = null; MYP = null; STATS = null; goNext({ c }); } });
   // Hinweis in der Kopfleiste, solange die Lehrkraft zuschaut
   const bar = A.appBar(); let w = bar?.querySelector('.u-watch');
@@ -988,7 +1097,8 @@ async function sendJ(ack) {
   try {
     const lp = L.lp && typeof L.lp.pct === 'number' ? { pct: L.lp.pct, solved: L.lp.solved || 0, total: L.lp.total || 0, mins: L.lp.mins || 0, st: Array.isArray(L.lp.st) ? L.lp.st : [] } : {};
     const data_enc = await K.seal(J.pub, { files: L.files, run: L.run, sum: { files: (L.files || []).length, lines, ...lp }, at: Date.now() });
-    await api('ut_save', { token: J.k.token, unit: J.u.id, data_enc, ...(J.last?.files ? { mine_enc: await mineEnc(J.k, J.last) } : {}), ...(ack != null ? { ack } : {}) }); J.dirty = false;
+    const r = await api('ut_save', { token: J.k.token, unit: J.u.id, data_enc, ...(J.last?.files ? { mine_enc: await mineEnc(J.k, J.last) } : {}), ...(ack != null ? { ack } : {}) }); J.dirty = false;
+    if (J.last?.files) srvMark(`${J.k.c}:${J.u.id}`, r);
   } catch (er) { if (er.offline) J.t = setTimeout(() => sendJ(ack), 15000); }
   finally { if (J) J.sending = false; }
 }
@@ -1006,7 +1116,9 @@ async function send(submit) {
     const ans = last?.prog?.ans, base = ans ? { ...last, prog: { ...last.prog } } : last; if (ans) delete base.prog.ans;
     const hs = ans ? JSON.stringify(ans) : '', hand = hs && hs !== cur.handSent ? await K.seal(cur.pub, { ans, at: Date.now() }) : null;
     const data_enc = await K.seal(cur.pub, { ...(base || {}), at: Date.now() });
-    await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(base && (base.prog || base.app) ? { mine_enc: await mineEnc(cur.k, base) } : {}), ...(hand ? { hand_enc: hand } : {}), submit: sub ? 1 : 0 });
+    const mine = base && (base.prog || base.app) ? await mineEnc(cur.k, base) : null, mh = hand ? await K.sealExamDoc(cur.k.k, { ans, at: Date.now() }).catch(() => null) : null;
+    const r = await api('ut_save', { token: cur.k.token, unit: cur.u.id, data_enc, ...(mine ? { mine_enc: mine } : {}), ...(hand ? { hand_enc: hand } : {}), ...(mh ? { mine_hand: mh } : {}), submit: sub ? 1 : 0 });
+    if (mine) srvMark(`${cur.k.c}:${cur.u.id}`, r);
     if (hand) cur.handSent = hs;
     if (gen === g) dirty = false; label('✓ gespeichert');
     if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
@@ -1172,9 +1284,8 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'v
    Prüfungen und Coaching kommen nie über diesen Weg. */
 let INBOX_AT = 0;
 async function inboxRun(force = false) {
-  if (DEMO || TEST || (!force && Date.now() - INBOX_AT < 60e3)) return 0; INBOX_AT = Date.now();
+  if (DEMO || TEST || LEIH || (!force && Date.now() - INBOX_AT < 60e3)) return 0; INBOX_AT = Date.now();
   const tok = await ltiTok(); if (!tok) return 0;
-  if (!standalone && await getS('moved').catch(() => null)) return 0; // das Symbol „Play“ hat übernommen: neue Kurse nur dorthin, nicht zusätzlich in Safari
   try {
     let dk = await getS('devkey').catch(() => null), r = await api('st_dev', { lti: tok, ...(dk ? { kid: dk.kid } : {}) });
     if (!r.linked || !r.allowed || r.revoked) return 0;
@@ -1205,6 +1316,8 @@ async function inboxRun(force = false) {
   if (location.hash.startsWith('#demo=')) msg = await demoStart();
   else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
   if (DEMO) demoBand();
+  if (!DEMO && !TEST) { await leihSweepLocal().catch(() => { }); HASICON = !standalone && !!(await getS('hasicon').catch(() => null)); }
+  if (LEIH) { if ((await allK()).length) leihWatch(); else { await leihWipe(LEIH).catch(() => { }); try { sessionStorage.removeItem(LEIH_SS); } catch (e) { } location.reload(); return; } } // Leih-Sitzung ohne Anmeldung: weg damit
   if (location.hash.startsWith('#st=')) await stCardFromHash();
   if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = standalone ? '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>' : '';
   if (location.hash.startsWith('#t=')) msg = (await joinFromHash()) || '';
