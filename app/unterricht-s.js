@@ -433,6 +433,7 @@ function tileLinks(c, big = false) {
   return h ? `<div class="u-tlinks${big ? ' big' : ''}">${h}</div>` : '';
 }
 async function drawHome(msg = '') {
+  msg = CARD + msg; // Kärtchen-Hinweis bleibt stehen, bis die Verknüpfung geklappt hat
   KL = await allK(); PL = await allP().catch(() => []);
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
@@ -470,7 +471,7 @@ function drawClass(k, msg = '') {
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
-      ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-card">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
+      ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
     ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">Liegen nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
@@ -478,7 +479,7 @@ function drawClass(k, msg = '') {
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
     ${LEGEND}`;
 }
-const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-card"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
+const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
 /** neueste Anfrage zu einem Projekt und was sie bedeutet */
 function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id && s.status !== 'ersetzt').sort((a, b) => b.id - a.id)[0] || null; }
 function projRow(k, I, p) {
@@ -488,7 +489,7 @@ function projRow(k, I, p) {
     : s.status === 'offen' ? `⏳ ${p.kind === 'copy' ? 'an die Lehrkraft geschickt' : 'mit der Lehrkraft geteilt'}${changed ? ' · seitdem geändert' : ''}`
     : s.status === 'uebernommen' ? '✓ Lehrkraft hat eine frühere Fassung übernommen'
     : s.status === 'abgelehnt' ? '✗ Lehrkraft hat abgelehnt' : `👁 Lehrkraft hat es angesehen${changed ? ' · seitdem geändert' : ''}`;
-  return `<div class="u-pr"><button class="u-un" data-p="${esc(p.id)}"${lock ? ' disabled' : ''}><span class="u-card">${what}</span><b>${esc(p.title)}</b><span class="help">${esc(st)}</span></button>
+  return `<div class="u-pr"><button class="u-un" data-p="${esc(p.id)}"${lock ? ' disabled' : ''}><span class="u-st">${what}</span><b>${esc(p.title)}</b><span class="help">${esc(st)}</span></button>
     <span class="u-pb"><button class="alt" data-psend="${esc(p.id)}" title="${p.kind === 'copy' ? 'An Lehrkraft schicken (bitte übernehmen)' : 'Mit Lehrkraft teilen'}"${lock || (s && !changed && s.status === 'offen') ? ' disabled' : ''}>📤</button><button class="alt" data-pdel="${esc(p.id)}" title="Löschen">🗑</button></span>
     ${cm.length ? `<div class="u-cm">${cm.map(c => `<div>💬 ${esc(c.t)}</div>`).join('')}</div>` : ''}</div>`;
 }
@@ -1074,23 +1075,38 @@ async function stCardFromHash() {
   const m = location.hash.match(/^#st=([0-9a-f]{16})\.([A-Za-z0-9_-]{16,40})$/); history.replaceState(null, '', location.pathname + TESTQ);
   if (m && !DEMO) await putS({ id: 'stcard', sid: m[1], sec: m[2], at: Date.now() }).catch(() => { });
 }
+let CARD = '', CARDWAIT = false; // Kärtchen-Ablauf: angezeigte Karte; wartet noch auf die ByCS-Anmeldung
 async function stCardFlow() {
-  if (DEMO) return ''; const c = await getS('stcard').catch(() => null); if (!c) return '';
+  CARDWAIT = false; if (DEMO) return ''; const c = await getS('stcard').catch(() => null); if (!c) return '';
   if (Date.now() - c.at > 2 * 3600e3) { await delS('stcard').catch(() => { }); return ''; }
   const tok = await ltiTok();
   if (!tok) { // noch keine ByCS-Sitzung: zuerst über ByCS starten
     let url = ''; try { url = (await api('st_pub')).bycs || ''; } catch (e) { }
+    CARDWAIT = true;
     return `<section class="u-card"><div class="u-card-h">Fast geschafft!</div><p>Dein Kärtchen ist erkannt. Melde dich jetzt einmal über ByCS an – dann weiß probe, dass das wirklich du bist.</p>
-      ${/^https:\/\//.test(url) ? `<a class="u-card-b" href="${esc(url)}">Weiter mit ByCS</a>` : '<p><b>Öffne jetzt den Kurs „probe plattform“ in ByCS und tippe dort auf Play.</b></p>'}</section>`;
+      ${/^https:\/\//.test(url) ? `<a class="u-card-b" href="${esc(url)}">Weiter mit ByCS</a>` : '<p><b>Öffne jetzt den Kurs „probe plattform“ in ByCS und tippe dort auf Play.</b></p>'}
+      <p class="u-card-n"><b>Falls ein Popup erlaubt werden muss, dann erlaube es.</b></p><p class="u-card-n">Dieser Hinweis bleibt stehen, bis die Anmeldung geklappt hat.</p></section>`;
   }
   try {
     const r = await api('st_link', { sid: c.sid, sec: c.sec, lti: tok }); await delS('stcard').catch(() => { });
-    return `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${r.klasse ? ` (Klasse ${esc(r.klasse)})` : ''}. Dein Kärtchen brauchst du nicht mehr – bewahre es trotzdem auf.</p></section>`;
+    return stCardOk(r.klasse);
   } catch (er) {
     if (/ungültig|benutzt|verknüpft/.test(er.message || '')) await delS('stcard').catch(() => { });
     return `<section class="u-card err"><div class="u-card-h">Das hat nicht geklappt</div><p>${esc(er.message || 'Fehler')}</p></section>`;
   }
 }
+const stCardOk = kl => `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${kl ? ` (Klasse ${esc(kl)})` : ''}. Das Kärtchen brauchst du nicht mehr – gib es deiner Lehrkraft zurück.</p></section>`;
+/* Wartet die Karte auf ByCS, schaut Play alle 3 s und beim Zurückkommen nach: Die ByCS-Anmeldung öffnet probe oft in einem neuen
+   Fenster; dort wird verknüpft. Dieses Fenster zeigt dann ebenfalls „Verknüpft“, statt den Hinweis still verschwinden zu lassen. */
+async function stCardCheck() {
+  if (!CARDWAIT || DEMO) return;
+  const c = await getS('stcard').catch(() => null), tok = await ltiTok();
+  if (!c) { CARDWAIT = false; CARD = tok ? stCardOk('') : ''; if (home.hidden === false) drawHome(); return; } // im anderen Fenster schon erledigt
+  if (!tok) return;
+  CARD = await stCardFlow(); if (home.hidden === false) drawHome();
+}
+setInterval(() => { if (document.visibilityState === 'visible') stCardCheck(); }, 3000);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stCardCheck(); });
 
 /* ---------- Start ---------- */
 (async () => {
@@ -1105,7 +1121,7 @@ async function stCardFlow() {
   else if (location.hash.startsWith('#u=')) { const p = await pairFromHash(); msg = p?.ok ? `<div class="u-hint">✓ Gekoppelt${p.v ? ` – hallo ${esc(p.v)}!` : ''}</div>` : `<div class="u-hint u-err">${esc(p?.error || 'QR-Code ungültig')}</div>`; }
   else if (location.hash.startsWith('#m=')) msg = await takeMove();
   else if (location.hash) history.replaceState(null, '', location.pathname + TESTQ);
-  { const c = await stCardFlow(); if (c) { msg = c + msg; STFLOW = true; } } // persönliches Kärtchen (Schülerverzeichnis) mit dem ByCS-Konto verknüpfen
+  { CARD = await stCardFlow(); if (CARD) STFLOW = true; } // persönliches Kärtchen (Schülerverzeichnis) mit dem ByCS-Konto verknüpfen
   if (TEST) await testBand(); // nach dem Koppeln: Name des Testschülers ist dann bekannt
   if (await lockAtStart()) return;
   await prepMove();

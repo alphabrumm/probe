@@ -161,7 +161,7 @@ async function printCards(H, groups) {
     const tx = x + 9 * MM, tw = CW - Q - 18 * MM;
     pdf.text(fit(`${p.v} ${p.n}`, 12, true, tw), tx, y + 9 * MM, 12, { bold: true, col: '#141c44' });
     pdf.text(`Klasse ${k.name} · probe`, tx, y + 14 * MM, 8.5, { col: '#555555' });
-    const steps = ['1  Mit der Kamera scannen', '2  „Weiter mit ByCS“ tippen', '    und anmelden', '3  Kärtchen aufbewahren'];
+    const steps = ['1  Mit der Kamera scannen', '2  „Weiter mit ByCS“ tippen', '    und anmelden', '3  Kärtchen zurückgeben'];
     steps.forEach((t, j) => pdf.text(fit(t, 8, false, tw), tx, y + 23 * MM + j * 4.4 * MM, 8, { col: '#222222' }));
     pdf.text('Nur für dich – nicht weitergeben.', tx, y + CH - 4.5 * MM, 6.5, { col: '#888888' });
     const QM = qrMatrix(p.url), c = Q / QM.length, qx = x + CW - Q - 4 * MM, qy = y + (CH - Q) / 2;
