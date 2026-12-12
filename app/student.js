@@ -3,6 +3,7 @@
 import './icons.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
+import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { qrSvg } from './qr.js';
 import { readPersonal } from './pqr.js';
 
@@ -75,10 +76,11 @@ async function playTokens() {
 class Offline extends Error { }
 async function api(a, data = {}) {
   if (PREVIEW) return { ok: true, saved: true, pid: 0, status: a === 'p_save' && data.final ? 'abgegeben' : 'aktiv', exam_status: 'offen', deadline: PDL, auto: true, now: Date.now() / 1000 };
-  let r, j;
-  try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, code, ...data }), cache: 'no-store' }); }
-  catch (e) { throw new Offline('Keine Verbindung'); }
-  try { j = await r.json(); } catch (e) { throw new Offline('Server antwortet nicht'); }
+  let r, j; const nh = nfHdr();
+  try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', ...nh }, body: JSON.stringify({ a, code, ...data }), cache: 'no-store' }); }
+  catch (e) { nfFail(); throw new Offline('Keine Verbindung'); }
+  try { j = await r.json(); } catch (e) { nfBad(r.status); throw new Offline('Server antwortet nicht'); }
+  nfOk(nh);
   if (!j.ok && r.status === 503 && j.busy) throw new Offline('Server kurz ausgelastet'); // wie ein kurzer Verbindungsausfall: Antworten bleiben auf dem Gerät, probe sendet erneut
   if (!j.ok) { const er = new Error(j.error || 'Fehler'); er.status = r.status; throw er; }
   return j;

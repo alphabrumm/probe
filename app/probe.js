@@ -3,6 +3,7 @@
 import { ic } from './icons.js';
 import { tip, ensureTokens, keepTokens, qrSheetPdf } from './pqr.js';
 import * as K from './crypto.js';
+import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { viewLive, viewEval, stopLive } from './run.js';
 import { viewRespList, viewResp, viewArchiv, importArchive, respChip } from './resp.js';
 import { zugangText, zugangPdf } from './zugaenge.js';
@@ -33,10 +34,11 @@ const BUSY_RETRY = new Set(['login', 'status', 'unlock_check', 'exam_live', 'ut_
 async function api(a, data = {}, again = false) {
   let r, j;
   for (let n = 0; ; n++) {
+    const nh = nfHdr(); r = null;
     try {
-      r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a, ...data }) });
-      j = await r.json();
-    } catch (e) { throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Bitte gleich noch einmal versuchen.` : 'Keine Verbindung zum Server.'); }
+      r = await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}), ...nh }, body: JSON.stringify({ a, ...data }) });
+      j = await r.json(); nfOk(nh);
+    } catch (e) { if (r) nfBad(r.status); else nfFail(); throw new Error(r ? `Der Server antwortet nicht richtig (${r.status}). Bitte gleich noch einmal versuchen.` : 'Keine Verbindung zum Server.'); }
     if (!(r.status === 503 && j?.busy && BUSY_RETRY.has(a) && n < 2)) break;
     await new Promise(ok => setTimeout(ok, 700 + n * 900));
   }
@@ -996,7 +998,7 @@ async function adminLinks() {
 async function viewAdmin() {
   let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
-  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['st', 'Schülerverzeichnis'], ['by', 'ByCS-Anbindung'], ['si', 'Sicherheit']];
+  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['st', 'Schülerverzeichnis'], ['by', 'ByCS-Anbindung'], ['si', 'Sicherheit'], ['bt', 'Statistik']];
   let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
     <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
@@ -1025,6 +1027,7 @@ async function viewAdmin() {
     <div class="row">${field('Adresse', '<input id="bycsurl" type="url" maxlength="300" inputmode="url" autocapitalize="off" placeholder="https://lernplattform.bycs.de/mod/lti/view.php?id=…">')}</div>
     <div class="err" id="bycserr"></div><div class="btns"><button class="btn" id="bycssave">Speichern</button></div>`;
   if (adminTab === 'st') h += `<h2>Schülerverzeichnis</h2><div id="stbox">lädt …</div>`;
+  if (adminTab === 'bt') h += `<h2>Statistik</h2><p class="help">Betrieb von probe je Tag: wie viel los war, wie nah der Server an seiner Grenze lief und wie oft Anfragen gescheitert sind. Nur Anzahlen.</p><div id="btbox">lädt …</div>`;
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
@@ -1088,6 +1091,7 @@ async function viewAdmin() {
     $('#bycssave').onclick = async () => { $('#bycserr').textContent = ''; try { await api('adm_links', { bycs_play: $('#bycsurl').value.trim() }); toast('✓ Gespeichert'); } catch (er) { $('#bycserr').textContent = er.message; } }; }
   if (adminTab === 'st') import('./stamm.js').then(m => { if (!document.getElementById('stcss')) { const st = document.createElement('style'); st.id = 'stcss'; st.textContent = m.stammCss; document.head.append(st); } return m.adminStamm(helpers(), $('#stbox')); }).catch(er => { const b = $('#stbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
   if (adminTab === 'ap') adminApps(D);
+  if (adminTab === 'bt') import('./betrieb.js').then(m => m.betrieb(helpers(), $('#btbox'))).catch(er => { const b = $('#btbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
   if (adminTab === 'bk') backups();
   if (adminTab === 'sk') import('./schulschluessel.js').then(m => m.schoolKeyTab($('#skbox'), { ...helpers(), showPdf }));
 }

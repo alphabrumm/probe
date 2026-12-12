@@ -4,6 +4,10 @@
 
 declare(strict_types=1);
 require __DIR__ . '/intern/db.php'; require __DIR__ . '/intern/proj.php'; // Projekt-Sicherung der Kinder (eigene Datei)
+require __DIR__ . '/intern/stats.php'; // Betriebsstatistik (Admin → Statistik): zählt jede Anfrage nebenbei, ohne Datenbank
+register_shutdown_function('stat_flush');
+$GLOBALS['STAT']['lt'] = ($_SERVER['HTTP_X_PROBE_LT'] ?? '') === '1';                          // Lasttest: getrennt zählen
+$GLOBALS['STAT']['nf'] = max(0, min(100, (int)($_SERVER['HTTP_X_PROBE_NF'] ?? 0)));          // Ausfälle, die das Gerät seit der letzten Antwort erlebt hat
 // nicht „lib“: manche Webspaces erlauben keinen Ordner dieses Namens
 
 header('Content-Type: application/json; charset=utf-8');
@@ -64,7 +68,7 @@ $a = (string)($in['a'] ?? '');
 const IDLE = 8 * 3600; // nach 8 Stunden ohne Aktivität abmelden
 $uid = (int)($_SESSION['uid'] ?? 0);
 if ($uid && time() - (int)($_SESSION['seen'] ?? 0) > IDLE) { $_SESSION = []; session_regenerate_id(true); $uid = 0; }
-if ($uid) $_SESSION['seen'] = time();
+if ($uid) { $_SESSION['seen'] = time(); stat_dev('l', "u$uid"); }
 
 /* ---------- Hilfen ---------- */
 function str(array $in, string $k, int $max = 200, bool $req = false): string {
@@ -249,6 +253,7 @@ function ucoupling(array $in): array {
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
         if ($m->fetchColumn()) out(['error' => 'Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 'moved' => true], 401); // an das Symbol übergeben (ut_take)
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
+    stat_dev('u', preg_match('~^[0-9a-f]{32}$~', (string)($in['dev'] ?? '')) ? 'd' . $in['dev'] : 't' . $t); stat_id('kl', (int)$k['class_id']);
     if ((int)$k['revoked']) { if ($k['out_reason']) leih_fail((string)$k['out_reason']); fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401); }
     if ((int)$k['leih']) { // Leih-iPads: abgelaufene Anmeldung beenden; Eingaben (act) und Speichern halten sie offen
         if ($why = leih_why($k)) { leih_out([(int)$k['id']], $why, $why === 'inaktiv' ? (int)($k['act'] ?: $k['paired']) + LEIH_IDLE : time()); leih_fail($why); }
@@ -473,7 +478,8 @@ function with_photos(array $rows): array {
 }
 function participant(array $e, string $token): array {
     $st = db()->prepare('SELECT * FROM participants WHERE exam_id = ? AND token_hash = ?'); $st->execute([$e['id'], hash('sha256', $token)]);
-    return $st->fetch() ?: fail('Diese Anmeldung gilt nicht mehr. Bitte melde dich bei deiner Lehrkraft.', 403);
+    $p = $st->fetch(); if ($p) { stat_dev('p', $token); stat_id('ex', (int)$e['id']); }
+    return $p ?: fail('Diese Anmeldung gilt nicht mehr. Bitte melde dich bei deiner Lehrkraft.', 403);
 }
 function deadline(array $e, array $p): ?int { return (int)$e['dauer'] > 0 && $e['opened'] ? (int)$e['opened'] + ((int)$e['dauer'] + (int)$e['verlaengert'] + (int)$p['zuschlag']) * 60 : null; }
 /** Nach dieser Zeit nimmt der Server nichts mehr an (2 Minuten Kulanz). Ohne automatische Abgabe: erst, wenn die Lehrkraft schließt oder beendet. */
@@ -814,6 +820,9 @@ case 'adm_pruefbetrieb': { // Admin: ob gerade geprüft wird und an welchen Tage
     $tz = new DateTimeZone('Europe/Berlin'); $d0 = (new DateTime('now', $tz))->format('Y-m-d'); $d1 = (new DateTime('+13 days', $tz))->format('Y-m-d');
     $nx = $pdo->prepare("SELECT e.datum, COUNT(*) AS n FROM exams e $real WHERE e.status = 'entwurf' AND e.datum BETWEEN ? AND ? GROUP BY e.datum ORDER BY e.datum"); $nx->execute([$d0, $d1]);
     out(['laeuft' => $run, 'geraete' => (int)$dev->fetchColumn(), 'demnaechst' => array_map(fn($r) => ['datum' => $r['datum'], 'n' => (int)$r['n']], $nx->fetchAll()), 'vergangen' => adm_past(), 'jetzt' => time()]);
+}
+case 'adm_betrieb': { // Admin: Betriebsstatistik – Anfragen, Fehlerquote, Geräte, Prüfungen und Kurse je Tag (nur Anzahlen, siehe intern/stats.php)
+    admin(); out(stat_report(max(7, min(365, (int)($in['tage'] ?? 30))), str($in, 'tag', 10)));
 }
 case 'admin_list': {
     admin(); $pdo = db();

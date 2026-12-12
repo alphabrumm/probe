@@ -8,6 +8,7 @@ import { ic } from './icons.js';
 import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
+import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { openScanner } from './qrscan.js';
 import { fachTag } from './fach.js';
 import * as PS from './playstyle.js';
@@ -20,9 +21,11 @@ async function api(a, data = {}) {
   let r, j;
   if (LOCKED && a !== 'ut_lockcheck') { const er = new Error('Prüfung läuft'); er.status = 423; throw er; }
   if (data.token) { const d = await devId(); if (d) data = { ...data, dev: d }; }
-  try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...data }), cache: 'no-store' }); }
-  catch (e) { const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
-  try { j = await r.json(); } catch (e) { const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
+  const nh = nfHdr();
+  try { r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', ...nh }, body: JSON.stringify({ a, ...data }), cache: 'no-store' }); }
+  catch (e) { nfFail(); const er = new Error('Keine Verbindung'); er.offline = true; throw er; }
+  try { j = await r.json(); } catch (e) { nfBad(r.status); const er = new Error('Server antwortet nicht'); er.offline = true; throw er; }
+  nfOk(nh);
   if (!j.ok && r.status === 503 && j.busy) { const er = new Error(j.error || 'Server kurz ausgelastet'); er.offline = true; er.status = 503; throw er; } // wie ein kurzer Verbindungsausfall
   if (!j.ok) { if (r.status === 423 && j.lock) playLocked(j.lock); const er = new Error(j.error || 'Fehler'); er.status = r.status; if (j.moved) er.moved = true; if (j.logout) { er.logout = j.logout; if (LEIH) leihEnd(j.error); } throw er; }
   return j;

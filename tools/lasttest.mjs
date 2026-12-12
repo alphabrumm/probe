@@ -16,14 +16,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const jitter = ms => ms * (0.8 + Math.random() * 0.4) / FAK;
 
 const stats = new Map(); // Aktion → { t: [ms], err: n, codes: {}, msg: erste Fehlermeldung }
+let nfOffen = 0; // Ausfälle ohne Antwort von probe – wie die echten Geräte mit der nächsten Anfrage melden (X-Probe-NF, Admin → Statistik)
 async function call(a, body = {}, sess = null) {
-  const h = { 'Content-Type': 'application/json' };
+  const h = { 'Content-Type': 'application/json', 'X-Probe-LT': '1' }; // Lasttest: zählt in der Statistik getrennt
+  const nf = Math.min(nfOffen, 100); if (nf) { h['X-Probe-NF'] = String(nf); nfOffen -= nf; }
   if (sess) { h.Cookie = `probe_sid=${sess.sid}`; h['X-Probe-CSRF'] = sess.csrf; }
   const t0 = performance.now(); let code = 0, j = null;
   try {
     const r = await fetch(API, { method: 'POST', headers: h, body: JSON.stringify({ a, ...body }), signal: AbortSignal.timeout(30_000) });
     code = r.status; j = await r.json().catch(() => null);
   } catch (e) { code = e.name === 'TimeoutError' ? 'timeout' : 'netz'; }
+  if (code === 'netz' || code === 'timeout' || (j === null && !(code >= 500 && code <= 504))) nfOffen++;
   const ms = performance.now() - t0, s = stats.get(a) || { t: [], err: 0, codes: {} }; stats.set(a, s);
   if (code === 200) s.t.push(ms); else { s.err++; s.codes[code] = (s.codes[code] || 0) + 1; if (!s.msg) s.msg = String(j?.error || '').slice(0, 160); }
   return { code, j, ms };
