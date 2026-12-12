@@ -762,3 +762,22 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 
 /* Admin: Speicherplatz (Projekt-Sicherung je App) */
 .adm-sp td.num, .adm-sp th.num { text-align: right; white-space: nowrap; } .adm-sp tr.adm-sum td { font-weight: 700; border-top: 2px solid var(--line); } .adm-spl { margin-top: 10px; }
+
+/* Individuelle Förderung (app/indch.js) – nur Variablen, also auch im Darkmode lesbar */
+.ich-lead { margin: 0 0 12px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.ich-help { margin: 0 0 0 4px; font-size: 14px; white-space: nowrap; }
+.ich-thr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.ich-thr select { width: auto; min-width: 92px; font-weight: 700; }
+.ich-t th:first-child, .ich-t td:first-child { width: 36px; }
+.ich-t input[type=checkbox] { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
+.ich-t tr.ich-off td { color: var(--ink-2); }
+.ich-warn { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--a2s); color: var(--ink); font-size: 14px; }
+.ich-sum { color: var(--ink-2); font-size: 14px; }
+.ich-sum b { color: var(--ink); }
+.ich-src { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.ich-tile { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.ich-tile span { color: var(--ink-2); font-size: 14px; }
+.ich-tile.on { border-color: var(--a1); background: var(--a1s); }
+@media (max-width: 520px) { .ich-src { grid-template-columns: 1fr; } }
+.ich-t select { width: auto; min-width: 140px; }
+.ich-t td:first-child:not(:has(input)) { width: auto; min-width: 180px; }

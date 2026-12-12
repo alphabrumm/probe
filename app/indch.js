@@ -1,18 +1,17 @@
-// probe – Individuelle Challenge nach einer Prüfung („Verbesserung der 2. Schulaufgabe“)
-// Die Lehrkraft wählt, zu welchen Prüfungsaufgaben es Übungen gibt (alle oder Auswahl, g.indch.aufg/sel; Vorschlag: ohne die, bei denen alle
-// mindestens 80 % bzw. die Schwelle haben). Die KI macht zu jeder genau 2 Übungen. Zugeteilt wird in probe: Wer bei einer Aufgabe unter der
-// Schwelle bleibt (Standard die Hälfte, g.indch.schwelle), bekommt deren Station. Für die Lehrkraft ist es EINE Challenge im Kurs;
+// probe – Individuelle Förderung nach einer Prüfung: je Kind eine Challenge zu den Aufgaben, die ihm schwergefallen sind
+// Wer bei einer Aufgabe unter der Schwelle bleibt (Standard 50 %, g.indch.schwelle), übt sie. Die KI macht zu jeder Aufgabe, die mindestens
+// ein Kind übt, genau 2 Übungen; zugeteilt wird in probe. Für die Lehrkraft ist es EINE Challenge im Kurs;
 // jedes Kind sieht nur die Stationen zu seinen schwachen Aufgaben. Die Zuteilung (Kennung → Stationen) steht in doc.assign –
 // mit dem Klassenschlüssel verschlüsselt, der Server kennt sie nicht. Die Übungen kommen von einer KI (Text einfügen) oder aus einer
 // eigenen Challenge. Die Challenge läuft ab der Freigabe der Auswertung 7 Tage (Ende per Klick verlängerbar).
 // An die KI gehen nur die Prüfungsaufgaben mit Lösungen – keine Namen, keine Antworten.
 import { examText, typName } from './ki.js';
+import { tip } from './pqr.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SCHWELLE = 0.5; // Standard; die Lehrkraft wählt im Dialog (gilt für alle Kinder dieser Prüfung, gemerkt in g.indch.schwelle)
 const SCHWELLEN = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => [v]); // Anteil der Aufgabenpunkte
 const schwelleOf = S2 => { const v = +S2.g.indch?.schwelle; return v > 0 && v <= 1 ? v : SCHWELLE; };
-const GUT = 0.8; // Vorschlag: Aufgaben, bei denen alle mindestens 80 % (bzw. die höhere Schwelle) haben, gehen nicht an die KI
 const schwelleTxt = v => v >= 1 ? 'nicht die volle Punktzahl' : `unter ${Math.round(v * 100)} % der Punkte`;
 const CHECKS = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']); // wie CHECK_TYPES in pftext.js
 const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
@@ -34,14 +33,13 @@ async function analyse(X, S2, RS, thr = schwelleOf(S2)) {
   const { key, g, e } = S2, tasks = key.tasks.map((t, i) => ({ t, nr: i + 1, i })).filter(x => !g.drop.includes(x.t.id));
   let CR = []; try { CR = (await (await import('./klassen.js')).loadClass(X, e.class_id)).roster || []; } catch (er) { }
   const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), bySid = new Map(CR.map(r => [nk(r), r.sid]));
-  const kids = [], ohne = [], offen = new Set(), cut = Math.max(GUT, thr), low = new Set(); // low: mindestens ein Kind unter cut (oder offen)
+  const kids = [], ohne = [], offen = new Set();
   for (const x of RS) {
     if (x.p.m === 'outside') continue;
     const sid = x.p.sid || bySid.get(nk(x.p)) || null, weak = [];
     for (const { t, nr, i } of tasks) {
       const it = x.R.items[i], max = it?.max ?? t.pts; if (!it || !max || it.dropped) continue;
-      if (it.pts == null || it.open) { offen.add(nr); low.add(nr); continue; }
-      if (it.pts < cut * max - 1e-9) low.add(nr);
+      if (it.pts == null || it.open) { offen.add(nr); continue; }
       if (it.pts < thr * max - 1e-9) weak.push(nr);
     }
     if (!weak.length) continue;
@@ -49,16 +47,11 @@ async function analyse(X, S2, RS, thr = schwelleOf(S2)) {
     kids.push({ sid, name: `${x.p.v} ${x.p.n}`, weak });
   }
   const per = new Map(); for (const k of kids) for (const nr of k.weak) per.set(nr, (per.get(nr) || 0) + 1);
-  return { tasks, kids, ohne, offen: [...offen].sort((a, b) => a - b), per, low };
+  return { tasks, kids, ohne, offen: [...offen].sort((a, b) => a - b), per };
 }
 
-/** Aufgaben (Nummern), zu denen die KI Übungen macht: alle, eigene Auswahl (Kennungen der Aufgaben) oder der Vorschlag */
-function chosen(S2, A) {
-  const I = S2.g.indch || {}, all = A.tasks.map(x => x.nr);
-  if (I.aufg === 'alle') return all;
-  if (Array.isArray(I.sel)) { const ids = new Set(I.sel); return A.tasks.filter(x => ids.has(x.t.id)).map(x => x.nr); }
-  return all.filter(nr => A.low.has(nr));
-}
+/** Aufgaben (Nummern), zu denen die KI Übungen macht: alle, die mindestens ein Kind unter der Schwelle hat */
+const chosen = (S2, A) => [...A.per.keys()].sort((a, b) => a - b);
 /** probe-Apps (z. B. FlowPad) der Prüfungsaufgaben, zu denen geübt wird: Kennung → { id, name, icon, html, m (Steckbrief) } – aus der Kopie in der Prüfung */
 export async function examApps(S2, nrs) {
   const { PM } = await textEnv(), out = {};
@@ -122,56 +115,55 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
   const { esc } = X, { e, key, g } = S2;
   if (!e.class_id) { X.toast('Diese Prüfung gehört zu keinem Kurs – die Challenge braucht den Unterrichtskurs.', 6000); return; }
   let A = await X.withBusy('Ergebnisse werden ausgewertet …', () => analyse(X, S2, RS));
-  const title0 = `Verbesserung: ${e.titel || e.art}`;
+  const title0 = `Deine Challenge zur Prüfung „${e.titel || e.art}“`;
+  if (g.indch?.title === `Verbesserung: ${e.titel || e.art}`) delete g.indch.title; // alter Standardtitel → neuer
   let step = 1, prompt = '', promptFor = '', pasted = '', src = 'ki', lib = [], made = null; // made = { doc, nr }; promptFor: Auswahl, zu der der KI-Text passt
   let APPS = await examApps(S2, chosen(S2, A)); // probe-Apps der gewählten Aufgaben (kommen mit in die Challenge)
-  const d = X.dialog(`🏆 Individuelle Challenge`, '<div data-isteps></div><div data-ibody></div>', { wide: true });
+  const d = X.dialog(`🏆 Individuelle Förderung`, '<div data-isteps></div><div data-ibody></div>', { wide: true });
   const STEPS = ['Wer übt was?', 'Übungen holen', 'Prüfen und austeilen'];
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht';
   const when = () => pub ? `Die Challenge startet sofort und läuft bis ${new Date(eod((rel || Date.now() / 1000) + 7 * 86400) * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, 23:59 (7 Tage ab der Freigabe der Auswertung).`
     : 'Die Challenge liegt startklar im Kurs und startet von selbst, sobald du die Bewertung veröffentlichst – dann 7 Tage lang.';
+  const HELP = { // „Was bedeutet das?“ – alle Erklärungen an einer Stelle
+    1: `<p><b>Eine Challenge, für jedes Kind anders:</b> Im Kurs entsteht eine Challenge mit einer Station je Prüfungsaufgabe. Jedes Kind sieht darin nur die Stationen der Aufgaben, bei denen es unter der Schwelle geblieben ist. Wer überall darüber liegt, sieht nichts.</p>
+      <p><b>Schwelle:</b> gilt für alle Kinder dieser Prüfung. Zu jeder Aufgabe, die mindestens ein Kind übt, macht die KI 2 Übungen. Änderst du die Schwelle später, brauchst du einen neuen KI-Text.</p>
+      <p><b>Ablauf:</b> ${esc(when())} Die Kinder sehen sie in Play, sobald sie mit dem Kurs gekoppelt sind.</p>`,
+    2: `<p><b>KI:</b> probe gibt der KI nur die Prüfungsaufgaben, die jemand üben muss, mit Musterlösungen – keine Namen, keine Antworten, keine Punkte. Die KI macht zu jeder Aufgabe eine Station mit genau 2 sehr ähnlichen Übungen.</p>
+      <p><b>Eigene Challenge:</b> aus deinen Lernpaketen; danach ordnest du jeder Station eine Prüfungsaufgabe zu.</p>`,
+    3: `<p>Jede Station gehört zu einer Prüfungsaufgabe. Ein Kind bekommt die Station, wenn es bei dieser Aufgabe unter der Schwelle geblieben ist. Stationen ohne Aufgabe sieht niemand.</p><p>${esc(when())}</p>` };
+  const help = `<button class="linkbtn ich-help" data-ihelp>Was bedeutet das?</button>`;
   const draw = () => {
-    $('[data-isteps]', d.el).innerHTML = `<div class="ki-steps">${STEPS.map((n, k) => `<button class="ki-step${step === k + 1 ? ' on' : ''}${k + 1 < step ? ' done' : ''}" data-istep="${k + 1}"${k === 2 && !made ? ' disabled' : ''}><b>${k + 1}</b>${n}</button>`).join('')}</div>`;
+    $('[data-isteps]', d.el).innerHTML = `<p class="ich-lead">Jedes Kind bekommt eine eigene Challenge – mit Übungen genau zu den Aufgaben, die ihm schwergefallen sind. ${help}</p>
+      <div class="ki-steps">${STEPS.map((n, k) => `<button class="ki-step${step === k + 1 ? ' on' : ''}${k + 1 < step ? ' done' : ''}" data-istep="${k + 1}"${k === 2 && !made ? ' disabled' : ''}><b>${k + 1}</b>${n}</button>`).join('')}</div>`;
     const B = $('[data-ibody]', d.el);
     if (step === 1) {
-      const thr = schwelleOf(S2), sel = new Set(chosen(S2, A)), mode = g.indch?.aufg === 'alle' ? 'alle' : 'auswahl';
-      const rows = A.tasks.map(({ t, nr }) => { const n = A.per.get(nr) || 0, on = sel.has(nr);
-        return `<tr${on ? '' : ' style="opacity:.75"'}><td><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-isel="${esc(t.id)}"${on ? ' checked' : ''}> Aufgabe ${nr}</label></td><td>${esc(t.title || '')}</td><td class="help">${esc(typName(t, key))}</td>
-          <td>${n ? `<b>${n}</b> ${n === 1 ? 'Kind' : 'Kinder'}` : '<span class="help">niemand</span>'}${!on && n ? ` <span class="chip warn" title="Zu dieser Aufgabe gibt es keine Übungen">⚠ ${n === 1 ? 'bekommt' : 'bekommen'} dazu nichts</span>` : ''}${on && !A.low.has(nr) ? ' <span class="help">(alle ≥ 80 %)</span>' : ''}</td></tr>`; }).join('');
-      const nKids = A.kids.filter(k => k.weak.some(nr => sel.has(nr))).length;
-      B.innerHTML = `<label class="f ich-thr">Aufgabe kommt für ein Kind in die Challenge, wenn es dort … hat<select id="icS">${SCHWELLEN.map(([v]) => `<option value="${v}"${Math.abs(v - thr) < 1e-6 ? ' selected' : ''}>${esc(schwelleTxt(v))}</option>`).join('')}</select></label>
-        <p class="help">Gilt für alle Kinder dieser Prüfung und lässt sich jederzeit ändern – die Zuteilung macht probe, die KI erfährt davon nichts. Im Kurs gibt es <b>eine</b> Challenge; jedes Kind sieht darin nur die Stationen zu seinen Aufgaben.</p>
-        <fieldset class="prefs"><legend>Zu welchen Prüfungsaufgaben gibt es Übungen?</legend>
-          <label class="pref"><input type="radio" name="iaufg" value="alle"${mode === 'alle' ? ' checked' : ''}><span><b>Übungen für alle Prüfungsaufgaben</b></span></label>
-          <label class="pref"><input type="radio" name="iaufg" value="auswahl"${mode === 'auswahl' ? ' checked' : ''}><span><b>Auswahl</b><small>vorgeschlagen: alle außer denen, bei denen jedes Kind mindestens ${Math.round(Math.max(GUT, thr) * 100)} % hat – unten an- oder abhaken</small></span></label></fieldset>
-        ${A.offen.length ? `<p class="warnbox">⚠ Noch nicht bewertet: Aufgabe ${A.offen.join(', ')}. Wer dort übt, steht erst fest, wenn du sie bewertet hast.</p>` : ''}
-        <div class="scroll-x"><table class="t"><tr><th>Übungen</th><th>Titel</th><th>Art</th><th>übt</th></tr>${rows}</table></div>
-        <p class="help">Die KI macht zu jeder angehakten Aufgabe genau 2 Übungen (${sel.size} ${sel.size === 1 ? 'Aufgabe' : 'Aufgaben'}). ${nKids} ${nKids === 1 ? 'Kind bekommt' : 'Kinder bekommen'} die Challenge.</p>
-        ${A.ohne.length ? `<p class="help">⚠ Nicht in der Namensliste des Kurses (bekommen nichts): ${esc(A.ohne.join(', '))}</p>` : ''}
-        <label class="f">Titel der Challenge<input type="text" id="icT" maxlength="120" value="${esc(g.indch?.title || title0)}"></label>
-        <div class="btns"><span class="sp"></span><button class="btn pri" data-istep="2"${sel.size ? '' : ' disabled'}>Weiter ›</button></div>`;
+      const thr = schwelleOf(S2), nrs = chosen(S2, A), K = [...A.kids].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      const warn = [A.offen.length ? `Aufgabe ${A.offen.join(', ')} noch nicht bewertet` : '', A.ohne.length ? `nicht in der Namensliste des Kurses, bekommen nichts: ${esc(A.ohne.join(', '))}` : ''].filter(Boolean);
+      B.innerHTML = `<div class="ich-thr">Üben, wer unter <select id="icS" aria-label="Schwelle">${SCHWELLEN.map(([v]) => `<option value="${v}"${Math.abs(v - thr) < 1e-6 ? ' selected' : ''}>${v >= 1 ? '100 %' : Math.round(v * 100) + ' %'}</option>`).join('')}</select> der Punkte einer Aufgabe hat</div>
+        ${K.length ? `<div class="scroll-x"><table class="t ich-t"><tr><th>Kind</th><th>übt</th></tr>${K.map(k => `<tr><td>${esc(k.name)}</td><td>${k.weak.map(nr => `Aufgabe ${nr}`).join(', ')}</td></tr>`).join('')}</table></div>`
+          : '<p class="ich-warn">Bei dieser Schwelle muss niemand etwas üben.</p>'}
+        ${warn.length ? `<p class="ich-warn">⚠ ${warn.join(' · ')}</p>` : ''}
+        <div class="btns"><span class="ich-sum"><b>${K.length}</b> ${K.length === 1 ? 'Kind' : 'Kinder'} · <b>${nrs.length}</b> ${nrs.length === 1 ? 'Aufgabe' : 'Aufgaben'} · <b>${nrs.length * 2}</b> Übungen</span><span class="sp"></span><button class="btn pri" data-istep="2"${K.length ? '' : ' disabled'}>Weiter ›</button></div>`;
     } else if (step === 2) {
-      B.innerHTML = `<fieldset class="prefs"><legend>Woher kommen die Übungen?</legend>
-          <label class="pref"><input type="radio" name="isrc" value="ki"${src === 'ki' ? ' checked' : ''}><span><b>KI erstellt sie</b><small>zu jeder angehakten Aufgabe genau 2 sehr ähnliche – du gibst der KI nur die Prüfungsaufgaben mit Lösungen, keine Namen und keine Antworten</small></span></label>
-          <label class="pref"><input type="radio" name="isrc" value="lib"${src === 'lib' ? ' checked' : ''}><span><b>Eigene Challenge</b><small>aus deinen Lernpaketen; du ordnest jeder Station eine Prüfungsaufgabe zu</small></span></label></fieldset>
+      B.innerHTML = `<div class="ich-src"><button class="ich-tile${src === 'ki' ? ' on' : ''}" data-isrcb="ki"><b>KI erstellt die Übungen</b><span>je Aufgabe 2</span></button><button class="ich-tile${src === 'lib' ? ' on' : ''}" data-isrcb="lib"><b>Eigene Challenge</b><span>aus deinen Lernpaketen</span></button></div>
         <div data-isrc></div>`;
       drawSrc();
     } else {
       const nrs = made.doc.stations.map(st => made.nr[st.id]), miss = [...A.per.keys()].filter(nr => !nrs.includes(nr)).sort((a, b) => a - b);
-      B.innerHTML = `<p class="help">Ordne jeder Station die passende Prüfungsaufgabe zu. Stationen ohne Aufgabe sieht niemand.</p>
-        <div class="scroll-x"><table class="t"><tr><th>Station</th><th>Aufgaben darin</th><th>gehört zu</th><th>bekommen</th></tr>${made.doc.stations.map(st => {
-          const n = A.kids.filter(k => k.weak.includes(made.nr[st.id])).length, tk = (st.blocks || []).filter(b => CHECKS.has(b.type) && !b.hide).length;
-          return `<tr><td>${esc(st.title || 'ohne Titel')}</td><td class="help">${tk}</td><td><select data-inr="${esc(st.id)}"><option value="">– niemand –</option>${A.tasks.map(x => x.nr).map(nr => `<option value="${nr}"${made.nr[st.id] === nr ? ' selected' : ''}>Aufgabe ${nr}</option>`).join('')}</select></td><td>${made.nr[st.id] ? `${n} ${n === 1 ? 'Kind' : 'Kinder'}` : '–'}</td></tr>`; }).join('')}</table></div>
-        ${miss.length ? `<p class="warnbox">⚠ Für Aufgabe ${miss.join(', ')} gibt es keine Station – wer nur dort schwach war, bekommt nichts.</p>` : ''}
-        <p class="help">${when()}</p><div class="err" id="iErr"></div>
-        <div class="btns"><button class="btn" data-istep="2">‹ Zurück</button><span class="sp"></span><button class="btn pri" data-igo>🏆 Challenge austeilen</button></div>`;
+      B.innerHTML = `<label class="f">Titel<input type="text" id="icT" maxlength="120" value="${esc(g.indch?.title || title0)}"></label>
+        <div class="scroll-x"><table class="t ich-t"><tr><th>Station</th><th>gehört zu</th><th>bekommen</th></tr>${made.doc.stations.map(st => {
+          const n = A.kids.filter(k => k.weak.includes(made.nr[st.id])).length;
+          return `<tr><td>${esc(st.title || 'ohne Titel')}</td><td><select data-inr="${esc(st.id)}"><option value="">– niemand –</option>${A.tasks.map(x => x.nr).map(nr => `<option value="${nr}"${made.nr[st.id] === nr ? ' selected' : ''}>Aufgabe ${nr}</option>`).join('')}</select></td><td>${made.nr[st.id] ? `${n} ${n === 1 ? 'Kind' : 'Kinder'}` : '<span class="help">–</span>'}</td></tr>`; }).join('')}</table></div>
+        ${miss.length ? `<p class="ich-warn">⚠ Keine Station für Aufgabe ${miss.join(', ')} – wer nur dort übt, bekommt nichts.</p>` : ''}
+        <div class="err" id="iErr"></div>
+        <div class="btns"><button class="btn" data-istep="2">‹ Zurück</button><span class="ich-sum">${pub ? 'startet sofort, 7 Tage' : 'startet mit der Veröffentlichung, 7 Tage'}</span><span class="sp"></span><button class="btn pri" data-igo>🏆 Austeilen</button></div>`;
     }
   };
   const drawSrc = () => {
     const box = $('[data-isrc]', d.el);
     if (src === 'ki') box.innerHTML = `<ol class="ki-how"><li><button class="btn sm" data-icp>Text für die KI kopieren</button> <button class="btn sm" data-idl>⇩ als Datei</button></li>
-        <li>In einer KI deiner Wahl (z. B. <b>ByLKI</b> oder <b>Claude</b>) einfügen bzw. hochladen und abschicken.</li><li>Die ganze Antwort der KI hier einfügen:</li></ol>
-      <textarea id="iT" rows="9" placeholder="Antwort der KI (PathFinder-Text der Challenge) hier einfügen …"></textarea><div class="err" id="iErr"></div>
+        <li>In einer KI (z. B. <b>ByLKI</b> oder <b>Claude</b>) einfügen und abschicken.</li><li>Die ganze Antwort hier einfügen:</li></ol>
+      <textarea id="iT" rows="7" placeholder="Antwort der KI hier einfügen …"></textarea><div class="err" id="iErr"></div>
       <div class="btns"><button class="btn" data-istep="1">‹ Zurück</button><button class="btn" data-ifile>Datei wählen</button><span class="sp"></span><button class="btn pri" data-iread>Einlesen ›</button></div>`;
     else box.innerHTML = `<label class="f">Challenge<select id="iLib">${lib.length ? lib.map(x => `<option value="${x.id}">${esc(x.title || 'ohne Titel')}</option>`).join('') : '<option value="">wird geladen …</option>'}</select></label><div class="err" id="iErr"></div>
       <div class="btns"><button class="btn" data-istep="1">‹ Zurück</button><span class="sp"></span><button class="btn pri" data-ilib>Übernehmen ›</button></div>`;
@@ -183,18 +175,14 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     if (ev.target.id === 'icS') { // Schwelle für alle Kinder: nur die Zuteilung ändert sich (der KI-Text hängt nur an der Auswahl)
       g.indch = { ...(g.indch || {}), schwelle: +ev.target.value, title: title() };
       A = await analyse(X, S2, RS); APPS = await examApps(S2, chosen(S2, A)); save(); draw(); return; }
-    if (ev.target.name === 'iaufg') { const I = { ...(g.indch || {}), title: title() }; if (ev.target.value === 'alle') I.aufg = 'alle'; else { delete I.aufg; delete I.sel; } g.indch = I;
-      APPS = await examApps(S2, chosen(S2, A)); save(); draw(); return; }
-    const cb = ev.target.closest('[data-isel]'); if (cb) { // eigene Auswahl
-      const ids = new Set(chosen(S2, A).map(nr => key.tasks[nr - 1].id)); if (cb.checked) ids.add(cb.dataset.isel); else ids.delete(cb.dataset.isel);
-      const I = { ...(g.indch || {}), title: title(), sel: A.tasks.map(x => x.t.id).filter(id => ids.has(id)) }; delete I.aufg; g.indch = I;
-      APPS = await examApps(S2, chosen(S2, A)); save(); draw(); return; }
     if (ev.target.name === 'isrc') { src = ev.target.value; drawSrc(); }
     const s = ev.target.closest('[data-inr]'); if (s) { if (s.value) made.nr[s.dataset.inr] = +s.value; else delete made.nr[s.dataset.inr]; draw(); }
   };
   d.el.addEventListener('input', ev => { if (ev.target.id === 'icT') { g.indch = { ...(g.indch || {}), title: ev.target.value }; } });
   d.el.onclick = async ev => {
-    const st = ev.target.closest('[data-istep]'); if (st && !st.disabled) { if (step === 1) g.indch = { ...(g.indch || {}), title: title() }; step = +st.dataset.istep; draw(); return; }
+    const hb = ev.target.closest('[data-ihelp]'); if (hb) { tip(hb, HELP[step]); return; }
+    const sb = ev.target.closest('[data-isrcb]'); if (sb) { src = sb.dataset.isrcb; draw(); return; }
+    const st = ev.target.closest('[data-istep]'); if (st && !st.disabled) { if (step === 3) g.indch = { ...(g.indch || {}), title: title() }; step = +st.dataset.istep; draw(); return; }
     if (ev.target.closest('[data-icp],[data-idl]')) {
       const want = chosen(S2, A).join(','); if (prompt && promptFor !== want) prompt = ''; promptFor = want;
       prompt = prompt || await X.withBusy('Text wird erstellt …', () => buildPrompt(S2, A, g.indch?.title || title0));
