@@ -1,5 +1,5 @@
 // probe – Individuelle Challenge nach einer Prüfung („Verbesserung der 2. Schulaufgabe“)
-// Wer bei einer Aufgabe weniger als die Hälfte der Punkte hat, bekommt dazu Übungen. Für die Lehrkraft ist es EINE Challenge im Kurs;
+// Wer bei einer Aufgabe weniger als die gewählte Schwelle der Punkte hat (Standard die Hälfte, g.indch.schwelle), bekommt dazu Übungen. Für die Lehrkraft ist es EINE Challenge im Kurs;
 // jedes Kind sieht nur die Stationen zu seinen schwachen Aufgaben. Die Zuteilung (Kennung → Stationen) steht in doc.assign –
 // mit dem Klassenschlüssel verschlüsselt, der Server kennt sie nicht. Die Übungen kommen von einer KI (Text einfügen) oder aus einer
 // eigenen Challenge. Die Challenge läuft ab der Freigabe der Auswertung 7 Tage (Ende per Klick verlängerbar).
@@ -7,7 +7,10 @@
 import { examText, typName } from './ki.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const SCHWELLE = 0.5;
+const SCHWELLE = 0.5; // Standard; die Lehrkraft wählt im Dialog (gilt für alle Kinder dieser Prüfung, gemerkt in g.indch.schwelle)
+const SCHWELLEN = [[0.25, 'ein Viertel'], [1 / 3, 'ein Drittel'], [0.5, 'die Hälfte'], [2 / 3, 'zwei Drittel'], [0.75, 'drei Viertel'], [1, 'alle']];
+const schwelleOf = S2 => { const v = +S2.g.indch?.schwelle; return v > 0 && v <= 1 ? v : SCHWELLE; };
+const schwelleTxt = v => v >= 1 ? 'nicht die volle Punktzahl' : `weniger als ${(SCHWELLEN.find(x => Math.abs(x[0] - v) < 1e-6) || [0, Math.round(v * 100) + ' %'])[1]} der Punkte`;
 const CHECKS = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']); // wie CHECK_TYPES in pftext.js
 const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -24,7 +27,7 @@ const eod = t => { const d = new Date(t * 1000); d.setHours(23, 59, 0, 0); retur
 const releaseOf = (S2) => S2.g.indch?.rel || (S2.e.status === 'veroeffentlicht' && S2.e.expires && S2.g.days ? +S2.e.expires - S2.g.days * 86400 : null);
 
 /** je Kind: schwache Aufgaben (Nummern 1 …), dazu offene Bewertungen und Kinder ohne Kennung im Kurs */
-async function analyse(X, S2, RS) {
+async function analyse(X, S2, RS, thr = schwelleOf(S2)) {
   const { key, g, e } = S2, tasks = key.tasks.map((t, i) => ({ t, nr: i + 1, i })).filter(x => !g.drop.includes(x.t.id));
   let CR = []; try { CR = (await (await import('./klassen.js')).loadClass(X, e.class_id)).roster || []; } catch (er) { }
   const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), bySid = new Map(CR.map(r => [nk(r), r.sid]));
@@ -35,7 +38,7 @@ async function analyse(X, S2, RS) {
     for (const { t, nr, i } of tasks) {
       const it = x.R.items[i], max = it?.max ?? t.pts; if (!it || !max || it.dropped) continue;
       if (it.pts == null || it.open) { offen.add(nr); continue; }
-      if (it.pts < SCHWELLE * max) weak.push(nr);
+      if (it.pts < thr * max - 1e-9) weak.push(nr);
     }
     if (!weak.length) continue;
     if (!sid) { ohne.push(`${x.p.v} ${x.p.n}`); continue; }
@@ -59,7 +62,7 @@ export async function buildPrompt(S2, A, title) {
   const sel = new Set(nrs.map(nr => key.tasks[nr - 1].id)), text = await examText(e.draft, sel, new Set(key.tasks.map(t => t.id)), [PM.pappPlugin]);
   const APPS = Object.values(await examApps(S2, nrs)), appNr = nrs.filter(nr => key.tasks[nr - 1].type === 'papp');
   const L = [`# Übungs-Challenge zur Verbesserung · ${e.fach} · ${e.klasse} · ${e.art}`, '',
-    'Du hilfst einer Lehrkraft (Plattform probe). Nach einer Prüfung sollen Schülerinnen und Schüler die Aufgaben üben, bei denen sie weniger als die Hälfte der Punkte hatten. Unten stehen diese Prüfungsaufgaben mit Musterlösungen. Erstelle daraus EINE Challenge im PathFinder-Textformat.', '',
+    'Du hilfst einer Lehrkraft (Plattform probe). Nach einer Prüfung sollen Schülerinnen und Schüler die Aufgaben üben, bei denen sie ' + schwelleTxt(schwelleOf(S2)) + ' hatten. Unten stehen diese Prüfungsaufgaben mit Musterlösungen. Erstelle daraus EINE Challenge im PathFinder-Textformat.', '',
     '## Deine Aufgabe', '',
     `- Lege ${nrs.length === 1 ? `zur Prüfungsaufgabe ${nrs[0]}` : `zu JEDER der Prüfungsaufgaben ${nrs.join(', ')}`} genau EINE Station an. Die Stationszeile lautet genau: „## Station: Aufgabe <Nr> – <kurzer Titel> | Übung zu Aufgabe <Nr>“ (Nummer wie in der Prüfung).`,
     '- In jede Station kommen 2 bis 3 neue Aufgaben, die der Prüfungsaufgabe sehr ähnlich sind: gleicher Aufgabentyp (Quiz bleibt Quiz, Lückentext bleibt Lückentext, Freitext bleibt Freitext, Rechnung bleibt Rechnung), gleiche Anforderung und gleicher Schwierigkeitsgrad – aber mit anderen Zahlen, Beispielen, Texten oder Begriffen. Freitext-Aufgaben sind ausdrücklich erlaubt.',
@@ -107,10 +110,10 @@ function appFix(doc, apps, errors) {
 export async function indivDialog(X, S2, RS, { save, redraw }) {
   const { esc } = X, { e, key, g } = S2;
   if (!e.class_id) { X.toast('Diese Prüfung gehört zu keinem Kurs – die Challenge braucht den Unterrichtskurs.', 6000); return; }
-  const A = await X.withBusy('Ergebnisse werden ausgewertet …', () => analyse(X, S2, RS));
+  let A = await X.withBusy('Ergebnisse werden ausgewertet …', () => analyse(X, S2, RS));
   const title0 = `Verbesserung: ${e.titel || e.art}`;
   let step = 1, prompt = '', pasted = '', src = 'ki', lib = [], made = null; // made = { doc, nr }
-  const APPS = await examApps(S2, [...A.per.keys()]); // probe-Apps der Aufgaben, zu denen geübt wird (kommen mit in die Challenge)
+  let APPS = await examApps(S2, [...A.per.keys()]); // probe-Apps der Aufgaben, zu denen geübt wird (kommen mit in die Challenge)
   const d = X.dialog(`🏆 Individuelle Challenge`, '<div data-isteps></div><div data-ibody></div>', { wide: true });
   const STEPS = ['Wer übt was?', 'Übungen holen', 'Prüfen und austeilen'];
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht';
@@ -121,9 +124,11 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     const B = $('[data-ibody]', d.el);
     if (step === 1) {
       const rows = [...A.per.entries()].sort((a, b) => a[0] - b[0]).map(([nr, n]) => `<tr><td>Aufgabe ${nr}</td><td>${esc(key.tasks[nr - 1].title || '')}</td><td class="help">${esc(typName(key.tasks[nr - 1], key))}</td><td><b>${n}</b> ${n === 1 ? 'Kind' : 'Kinder'}</td></tr>`).join('');
-      B.innerHTML = `<p class="help">Wer bei einer Aufgabe <b>weniger als die Hälfte der Punkte</b> hat, bekommt dazu Übungen. Im Kurs gibt es dafür <b>eine</b> Challenge; jedes Kind sieht darin nur die Stationen zu seinen Aufgaben. Wer überall mindestens die Hälfte hat, sieht nichts.</p>
+      const thr = schwelleOf(S2);
+      B.innerHTML = `<label class="f ich-thr">Übt, wer bei einer Aufgabe … hat<select id="icS">${SCHWELLEN.map(([v]) => `<option value="${v}"${Math.abs(v - thr) < 1e-6 ? ' selected' : ''}>${esc(schwelleTxt(v))}</option>`).join('')}</select></label>
+        <p class="help">Gilt für alle Kinder dieser Prüfung. Wer bei einer Aufgabe <b>${esc(schwelleTxt(thr))}</b> hat, bekommt dazu Übungen. Im Kurs gibt es dafür <b>eine</b> Challenge; jedes Kind sieht darin nur die Stationen zu seinen Aufgaben. Alle anderen sehen nichts.</p>
         ${A.offen.length ? `<p class="warnbox">⚠ Noch nicht bewertet: Aufgabe ${A.offen.join(', ')}. Diese Aufgaben zählen erst, wenn du sie bewertet hast.</p>` : ''}
-        ${rows ? `<div class="scroll-x"><table class="t"><tr><th>Aufgabe</th><th>Titel</th><th>Art</th><th>übt</th></tr>${rows}</table></div><p class="help">${A.kids.length} ${A.kids.length === 1 ? 'Kind bekommt' : 'Kinder bekommen'} die Challenge.</p>` : '<p><b>Niemand hat bei einer Aufgabe weniger als die Hälfte der Punkte.</b></p>'}
+        ${rows ? `<div class="scroll-x"><table class="t"><tr><th>Aufgabe</th><th>Titel</th><th>Art</th><th>übt</th></tr>${rows}</table></div><p class="help">${A.kids.length} ${A.kids.length === 1 ? 'Kind bekommt' : 'Kinder bekommen'} die Challenge.</p>` : `<p><b>Niemand hat bei einer Aufgabe ${esc(schwelleTxt(thr))}.</b></p>`}
         ${A.ohne.length ? `<p class="help">⚠ Nicht in der Namensliste des Kurses (bekommen nichts): ${esc(A.ohne.join(', '))}</p>` : ''}
         <label class="f">Titel der Challenge<input type="text" id="icT" maxlength="120" value="${esc(g.indch?.title || title0)}"></label>
         <div class="btns"><span class="sp"></span><button class="btn pri" data-istep="2"${A.kids.length ? '' : ' disabled'}>Weiter ›</button></div>`;
@@ -156,7 +161,10 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     if (src === 'lib' && !lib.length) X.api('lp_list').then(r => { lib = (r.items || []).filter(x => x.form === 'challenge'); if (!lib.length) lib = [{ id: '', title: '– keine Challenges in deinen Lernpaketen –' }]; drawSrc(); }).catch(er => { $('#iErr', d.el).textContent = er.message; });
   };
   const title = () => ($('#icT', d.el)?.value || g.indch?.title || title0).trim() || title0;
-  d.el.onchange = ev => {
+  d.el.onchange = async ev => {
+    if (ev.target.id === 'icS') { // Schwelle für alle Kinder: neu auswerten, gespeicherten KI-Text verwerfen
+      g.indch = { ...(g.indch || {}), schwelle: +ev.target.value, title: title() }; prompt = '';
+      A = await analyse(X, S2, RS); APPS = await examApps(S2, [...A.per.keys()]); save(); draw(); return; }
     if (ev.target.name === 'isrc') { src = ev.target.value; drawSrc(); }
     const s = ev.target.closest('[data-inr]'); if (s) { if (s.value) made.nr[s.dataset.inr] = +s.value; else delete made.nr[s.dataset.inr]; draw(); }
   };
