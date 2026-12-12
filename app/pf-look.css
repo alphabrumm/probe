@@ -120,3 +120,19 @@ html.probe-look .ed-ins-cats button[aria-pressed="true"], html.probe-look body:n
 html.probe-look :is(.ed-ins-t:hover, .ed-ins-t.hi, .ed-ins-rec button:hover), html.probe-look body:not(.pf-player) :is(.ed-ins-t:hover, .ed-ins-t.hi, .ed-ins-rec button:hover) { background: var(--pl-a1s); border-color: var(--pl-a1); }
 html.probe-look .ed-ins-t .ic, html.probe-look body:not(.pf-player) .ed-ins-t .ic { background: var(--pl-surf2); color: var(--pl-a1); }
 html.probe-look .ed-ins-ok, html.probe-look body:not(.pf-player) .ed-ins-ok { background: var(--pl-nav); color: var(--pl-nav-ink); }
+
+/* ---------- Gliederung (links) ---------- */
+html.probe-look .pf-outline, html.probe-look body:not(.pf-player) .pf-outline { background: var(--pl-surf); color: var(--pl-ink); border-right-color: var(--pl-line); font-family: var(--pl-font); }
+html.probe-look .pf-ol-back, html.probe-look body:not(.pf-player) .pf-ol-back { background: rgba(14, 18, 34, .32); }
+html.probe-look :is(.ol-head b, .ol-top svg, .ol-tg, .ol-stn span, .ol-p, .ol-empty, .ol-sum span, .ol-dock .ol-x, .ol-n.i), html.probe-look body:not(.pf-player) :is(.ol-head b, .ol-top svg, .ol-tg, .ol-stn span, .ol-p, .ol-empty, .ol-sum span, .ol-dock .ol-x, .ol-n.i) { color: var(--pl-ink2); }
+html.probe-look .ol-add, html.probe-look body:not(.pf-player) .ol-add { border-color: var(--pl-line); color: var(--pl-a1); font-family: var(--pl-font); }
+html.probe-look .ol-x, html.probe-look body:not(.pf-player) .ol-x { background: var(--pl-surf2); }
+html.probe-look :is(.ol-top:hover, .ol-stn:hover, .ol-it > button:hover), html.probe-look body:not(.pf-player) :is(.ol-top:hover, .ol-stn:hover, .ol-it > button:hover) { background: var(--pl-surf2); }
+html.probe-look .ol-it.sel, html.probe-look body:not(.pf-player) .ol-it.sel { background: var(--pl-a1s); }
+html.probe-look .ol-it.sel .ol-t, html.probe-look body:not(.pf-player) .ol-it.sel .ol-t { color: var(--pl-nav); }
+html.probe-look .ol-n, html.probe-look body:not(.pf-player) .ol-n { background: var(--pl-surf2); color: var(--pl-ink2); }
+html.probe-look .ol-it.sel .ol-n:not(.warn):not(.i), html.probe-look body:not(.pf-player) .ol-it.sel .ol-n:not(.warn):not(.i) { background: var(--pl-nav); color: var(--pl-nav-ink); }
+html.probe-look .ol-n.warn, html.probe-look body:not(.pf-player) .ol-n.warn { background: var(--pl-bads); color: var(--pl-bad); }
+html.probe-look .ol-n.i, html.probe-look body:not(.pf-player) .ol-n.i { background: transparent; }
+html.probe-look .ol-sum, html.probe-look body:not(.pf-player) .ol-sum { background: var(--pl-surf2); }
+html.probe-look .ol-line, html.probe-look body:not(.pf-player) .ol-line { background: var(--pl-a1); }
