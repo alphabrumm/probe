@@ -6,6 +6,7 @@
    dem Lernpfad, die die Vorlage nennt („Bild: anhang:name“) – die App übernimmt sie beim ersten Öffnen, danach fallen sie weg. */
 import { mountApp } from '../vendor/pathfinder/core/pfpapp.js';
 import { ic } from './icons.js';
+import { kiBtn, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const PF = () => import('../vendor/pathfinder/core/pftext.js');
@@ -162,8 +163,8 @@ export async function kiDialog(H, item, doc, { onDone } = {}) {
       <label class="f">Zeitfenster<select id="plM">${MINS.map(m => opt(m, m + ' Minuten', min0)).join('')}</select></label></div>
     <label class="f">Challenge für Schnellere<select id="plC">${opt('', '– keine –', ch0)}${L.map(x => opt(x.id, plain(x.title) || 'ohne Titel', ch0)).join('')}</select></label>
     <span class="help" id="plVh"></span>
-    <div class="btns"><button class="btn" id="plCopy">${ic('copy')} Prompt kopieren</button></div>
-    <label class="f">Antwort der KI hier einfügen<textarea id="plIn" rows="7" spellcheck="false" placeholder="art: tafel&#10;titel: …&#10;---&#10;## Wo sind wir stehen geblieben?"></textarea></label>
+    ${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'id="plCopy"' }) })}
+    <textarea id="plIn" rows="7" spellcheck="false" aria-label="Antwort der KI" placeholder="art: tafel&#10;titel: …&#10;---&#10;## Wo sind wir stehen geblieben?"></textarea>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go" disabled>Übernehmen und öffnen</button></div>`, { wide: true });
   let vorher = '';
   $('#plK', d.el).onchange = async e => { vorher = ''; $('#plVh', d.el).textContent = e.target.value ? 'Letzte Einheit wird gelesen …' : ''; if (!e.target.value) return; vorher = await vorherOf(H, e.target.value, doc.title); $('#plVh', d.el).textContent = vorher ? `Wiederholung aus: ${vorher.split('\n')[0].slice(0, 140)}` : 'In diesem Kurs gibt es noch keine frühere Einheit – die KI nimmt das Vorwissen zum Thema.'; };
@@ -171,8 +172,7 @@ export async function kiDialog(H, item, doc, { onDone } = {}) {
   $('#plCopy', d.el).onclick = async () => {
     const T = await PF(), chT = L.find(x => String(x.id) === $('#plC', d.el).value);
     const p = T.plenumPrompt({ text: T.docToText(doc, ENV), min: +$('#plM', d.el).value, vorher, challenge: chT ? plain(chT.title) : '', fach: doc.meta?.fach || '', klasse: doc.meta?.jg ? `Gymnasium in Bayern, Jahrgangsstufe ${doc.meta.jg}` : '' });
-    try { await navigator.clipboard.writeText(p); toast('✓ Prompt kopiert – in deiner KI einfügen, die Antwort hier unten einsetzen', 5000); }
-    catch (e) { const ta = $('#plIn', d.el); ta.value = p; ta.focus(); ta.select(); toast('Markiert – jetzt kopieren (⌘C), danach das Feld leeren und die Antwort einfügen', 6000); }
+    await kiCopy($('#plCopy', d.el), p, { wait: 'mit der Tafel fertig ist', answer: $('#plIn', d.el) });
   };
   $('#go', d.el).onclick = async () => {
     const v = cleanAnswer($('#plIn', d.el).value); if (!v) return;

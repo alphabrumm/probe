@@ -12,6 +12,7 @@ import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } fro
 import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { indivDialog, startOnPublish } from './indch.js';
+import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
 import { openKorrektur } from './handkorr.js';
 import { annViewHtml, annForReport, solutionHtml, solText, renderMath, mathTx, ensureCss as hkCss } from './handview.js';
@@ -879,9 +880,8 @@ function kiWizard(start = 1) {
         <div class="btns"><button class="btn pri ki" data-kigo>${KI} Export erstellen</button><span class="help" data-kicount></span><span class="sp"></span><button class="linkbtn" data-kistep="3">Antwort der KI schon da? Direkt zu Schritt 3 ›</button></div>`;
       count();
     } else if (step === 2) {
-      B.innerHTML = `<div class="ki-box soft"><b>Export fertig</b> <span class="help">${(txt.length / 1024).toFixed(0)} KB · etwa ${Math.max(1, Math.round(txt.length / 3.5 / 1000))}k Tokens · ${(g.kiSel || []).length} Aufgabe${(g.kiSel || []).length === 1 ? '' : 'n'} · ${RS.length} Schüler</span>
-          <div class="btns" style="margin:8px 0 0"><button class="btn pri" data-dl>⇩ Datei herunterladen</button><button class="btn" data-cp>Text kopieren</button></div></div>
-        <ol class="ki-how"><li>Öffne eine KI deiner Wahl, z. B. <b>ByLKI</b> oder <b>Claude</b>.</li><li>Lade die Datei hoch <span class="help">oder</span> füge den kopierten Text ins Eingabefeld ein und schicke ihn ab. Die Anleitung für die KI steht schon im Text – du musst nichts dazuschreiben.</li><li>Warte, bis die KI fertig ist, und kopiere ihre <b>komplette Antwort</b>. Schreibt sie „Fortsetzung folgt“, bitte sie mit „weiter“ um den Rest.</li></ol>
+      B.innerHTML = `<p class="help" style="margin:0 0 8px"><b>Export fertig:</b> ${(txt.length / 1024).toFixed(0)} KB · etwa ${Math.max(1, Math.round(txt.length / 3.5 / 1000))}k Tokens · ${(g.kiSel || []).length} Aufgabe${(g.kiSel || []).length === 1 ? '' : 'n'} · ${RS.length} Schüler</p>
+        ${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'data-cp' }), file: kiFile('data-dl'), send: 'In deiner KI (z. B. ByLKI oder Claude) einfügen – bei großen Exporten die Datei hochladen – und abschicken. Die Anleitung für die KI steht schon im Text.', answer: 'Ihre <b>komplette Antwort</b> kopieren (schreibt sie „Fortsetzung folgt“, mit „weiter“ den Rest holen) und im nächsten Schritt einfügen.' })}
         <p class="help">In der Datei stehen keine Namen; schreibt ein Schüler seinen Namen in eine Antwort, steht dort [Name]. Prüfe trotzdem, ob die Antworten persönliche Angaben enthalten, und beachte die Vorgaben deiner Schule zum Einsatz von KI.</p>
         <div class="btns"><button class="btn" data-kistep="1">‹ Zurück</button><span class="sp"></span><button class="btn pri ki" data-kistep="3">Weiter: Antwort einfügen ›</button></div>`;
     } else {
@@ -909,7 +909,7 @@ function kiWizard(start = 1) {
       step = 2; draw(); return;
     }
     if (ev.target.closest('[data-dl]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/markdown' })); a.download = `KI-Korrektur_${e.klasse}_${e.fach}_${e.datum}.md`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click(); return; }
-    if (ev.target.closest('[data-cp]')) { try { await navigator.clipboard.writeText(txt); X.toast('✓ Text kopiert – jetzt in der KI einfügen'); } catch (er) { X.toast('⚠ Kopieren nicht möglich – bitte die Datei nehmen'); } return; }
+    if (ev.target.closest('[data-cp]')) { await kiCopy(ev.target.closest('[data-cp]'), txt, { wait: 'mit der Korrektur fertig ist', file: () => $('[data-dl]', d.el).click() }); return; }
     if (ev.target.closest('[data-file]')) { X.pickFile('.json,.txt,.md,application/json,text/plain', async f => { pasted = await f.text(); $('#kiT', d.el).value = pasted; }); return; }
     if (ev.target.closest('[data-clear]')) { if (!confirm('Alle KI-Vorschläge entfernen? Bereits übernommene Punkte bleiben.')) return; delete g.ki; saveGrading(); d.close(); drawEval(); return; }
     if (!ev.target.closest('[data-go]')) return;

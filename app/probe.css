@@ -820,3 +820,6 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .lq .linkbtn.qh, .lq label { margin: 0; }
 .kl-leih { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; } .kl-leih label.ck { display: inline-flex; }
 .tst-f .lq label, .nta-f .lq label { font-weight: 700; font-size: 14px; }
+/* KI-Baustein (vendor/pathfinder/core/pfki.js): in probe in der KI-Farbe Pink wie KI-Korrektur und KI-Chips */
+:root { --ki-c: #b0186f; --ki-bg: #fdf0f7; --ki-line: #e7a3c9; }
+@media (prefers-color-scheme: dark) { :root { --ki-c: #ffb3dc; --ki-bg: #2c1323; --ki-line: #7a2e58; } }

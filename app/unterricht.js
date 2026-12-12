@@ -11,6 +11,7 @@ import * as PA from './papps.js';
 import * as FR from './fremd.js';
 import { speaksProbe } from './fremdrt.js';
 import { ic } from './icons.js';
+import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { inboxSync, inboxMark } from './inbox.js';
 import * as PL from './plenum.js';
 
@@ -667,17 +668,17 @@ function kiDraftTile(H, x) {
   return `<div class="tile lp-t lp-kidraft"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
     ${x.meta?.kiNeu ? `<span class="m"><span class="chip warn">🚧 In Bearbeitung</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')} – Angaben gemerkt, noch kein Lernpfad</span>
     <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog mit allen Angaben von vorher wieder öffnen">✎ Weiter bearbeiten</button>` : `<span class="m"><span class="chip warn">⏳ wartet auf die KI-Antwort</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}</span>
-    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog bei „Antwort einfügen“ fortsetzen – mit allen Angaben von vorher">✎ Antwort einfügen</button><button class="btn sm" data-kiprompt="${x.id}">📋 Prompt kopieren</button>`}<button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
+    <span class="s"><button class="btn sm pri" data-ed="${x.id}" title="KI-Dialog bei „Antwort einfügen“ fortsetzen – mit allen Angaben von vorher">✎ Antwort einfügen</button>${kiBtn('Prompt kopieren', { cls: 'btn sm', attrs: `data-kiprompt="${x.id}"` })}`}<button class="btn sm ghost danger" data-del="${x.id}" title="Entwurf verwerfen">🗑</button></span></div>`;
 }
 /** den gemerkten Prompt nochmal kopieren (eigener Knopf: Kopieren braucht ein Antippen) */
 async function kiPromptDialog(H, id) {
   const { api, esc, toast, dialog, S, K } = H;
   let d; try { const { item } = await api('lp_get', { id }); d = await K.open(S.priv, item.doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
   if (!d?.prompt) return toast('Für diesen Entwurf ist kein Prompt gespeichert – öffne ihn mit „Antwort einfügen“ und erstelle ihn dort neu.');
-  const dl = dialog(`📋 Prompt für „${esc(d.title || 'Lernpfad')}“`, `<p class="help">Kopiere den Prompt, füge ihn in deiner KI ein (z. B. ByLKI oder Claude) und hol dir die Antwort. Danach auf der Kachel „✎ Antwort einfügen“.</p>
-    <textarea readonly rows="8" style="width:100%;font-size:.8em">${esc(d.prompt)}</textarea>
-    <div class="btns"><button class="btn" data-close>Schließen</button><button class="btn pri" id="go">📋 Kopieren</button></div>`);
-  dl.el.querySelector('#go').onclick = async () => { try { await navigator.clipboard.writeText(d.prompt); toast('✓ Prompt kopiert'); dl.close(); } catch (er) { const t = dl.el.querySelector('textarea'); t.focus(); t.select(); toast('Markiert – jetzt kopieren (⌘C)'); } };
+  const dl = dialog(`Prompt für „${esc(d.title || 'Lernpfad')}“`, `<p>Der gespeicherte Prompt zu diesem Entwurf. Die Antwort der KI fügst du danach auf der Kachel mit <b>„✎ Antwort einfügen“</b> ein.</p>
+    <div class="btns">${kiBtn('Prompt kopieren', { attrs: 'id="go"' })}</div>
+    <div class="btns"><span class="sp" style="flex:1"></span><button class="btn" data-close>Schließen</button></div>`);
+  dl.el.querySelector('#go').onclick = () => kiCopy(dl.el.querySelector('#go'), d.prompt, { hint: 'Danach hier schließen und auf der Kachel „✎ Antwort einfügen“ tippen.' });
 }
 
 /** SOL-Einheiten im Kurs: Klassenschlüssel und Namensliste der Lernpläne (mit dem Lehrkräfte-Schlüssel) */

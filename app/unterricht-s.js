@@ -5,6 +5,7 @@
 //   🟡 private Kopien (die Lehrkraft sieht Änderungen nicht – „An Lehrkraft schicken“ bittet sie, die Kopie zu übernehmen),
 //   Apps, die die Lehrkraft für die Klasse freigegeben hat (eigene Projekte nur auf dem iPad, „Mit Lehrkraft teilen“).
 import { ic } from './icons.js';
+import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
 import * as K from './crypto.js';
 import { openScanner } from './qrscan.js';
@@ -418,7 +419,7 @@ async function styleDialog() {
     <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, welche Schrift (z. B. Handschrift oder Pixel), was auf deinem Hintergrundbild sein soll und was oben am Lernplan hängen soll (z. B. Planeten, Lianen, Wimpel …).</li>
       <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Kopiere die ganze Antwort der KI und füge sie ganz unten ein, dann <b>„Übernehmen“</b>. Hat die KI mehrere Teile geschrieben, füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
     <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, Pixelschrift, im Hintergrund Planeten, oben hängen kleine Raketen"></textarea>
-    <div class="u-endbtns"><button data-prompt>Prompt kopieren</button></div><textarea id="psP" rows="4" readonly hidden></textarea>
+    <div class="u-endbtns">${kiBtn('Prompt kopieren', { cls: '', attrs: 'data-prompt' })}</div>
     <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea>
     <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button></div>`}<p class="u-err" id="psE"></p>
     <h3>Hintergrundbild</h3><p class="help">${own() ? `Für deinen Style „${esc(own().t.name)}“: ein eigenes Bild, z. B. aus einem KI-Bildgenerator oder aus deinen Fotos. Es wird verkleinert und bleibt nur auf diesem iPad.` : full ? 'Wähle zuerst einen deiner Styles – das Bild gehört dann zu ihm.' : 'Ein eigenes Bild wird zu einem neuen eigenen Style. Es wird verkleinert und bleibt nur auf diesem iPad.'}</p>
@@ -443,7 +444,7 @@ async function styleDialog() {
     if (ev.target.closest('[data-img]')) { $('#psF').click(); return; }
     if (ev.target.closest('[data-noimg]')) { img = null; if (cur) cur = { ...cur, bild: null }; if (own()) await saveOwn({ ...own(), t: cur, img: null }); await done(); return; }
     if (ev.target.closest('[data-prompt]')) { const t = PS.prompt($('#psW').value), b = ev.target.closest('[data-prompt]');
-      try { await navigator.clipboard.writeText(t); b.textContent = '✓ Kopiert – jetzt in die KI einfügen'; } catch (e) { const P = $('#psP'); P.hidden = false; P.value = t; P.focus(); P.select(); b.textContent = 'Markiert – jetzt kopieren'; } return; }
+      await kiCopy(b, t, { kind: true, answer: $('#psA') }); return; }
     if (ev.target.closest('[data-take]')) { const v = $('#psA').value, t = PS.parse(v), m = own(), fresh = m && Date.now() - +m.id.slice(1) < 15 * 60 * 1000; // ein weiterer Teil gehört zum gerade erstellten Style
       if (!t) { const P = PS.svgParts(v), bg = P.bild && PS.cleanSvg(P.bild), gl = P.girlande && PS.cleanSvg(P.girlande); // nur Bild(er) eingefügt
         if ((bg || gl) && m) { cur = { ...cur, ...(bg ? { bild: bg } : {}), ...(gl ? { girlande: gl } : {}) }; if (bg) img = null; await saveOwn({ ...m, t: cur, img }); await done(); return; }

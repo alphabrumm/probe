@@ -8,6 +8,7 @@
 import { checkApp, readManifest, readAppAnswer, mountApp } from '../vendor/pathfinder/core/pfpapp.js';
 import { speaksProbe, runtimeHtml } from './fremdrt.js';
 import { ic } from './icons.js';
+import { kiBtn, kiFile, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
@@ -299,19 +300,19 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
       <p class="help" id="bgSize"></p>
       <label class="f">Hinweise für die KI (optional)<textarea id="bgX" rows="2" placeholder="z. B. Fortschritt = gelöste Quizfragen; die Lösungen nicht verändern">${esc(d.conv?.extra || '')}</textarea></label>
       <ol class="help fr-how" id="bgHow"></ol>
-      <div class="btns"><button class="btn" id="bgF" title="Den Prompt als Textdatei speichern – zum Hochladen in der KI">${ic('download')} Prompt als Datei</button><button class="btn" id="bgD">${ic('download')} Seite für die KI</button><span class="sp"></span><button class="btn pri" id="bgC">${ic('copy')} Prompt kopieren</button></div></div>
+      <div class="btns">${kiBtn('Prompt kopieren', { attrs: 'id="bgC"' })}${kiFile('id="bgF" title="Den Prompt als Textdatei speichern – zum Hochladen in der KI"')}<span class="sp"></span><button class="btn" id="bgD">${ic('download')} Seite für die KI</button></div></div>
     <div data-pg="2" hidden><p class="help" style="margin-top:0">Füge die komplette Antwort der KI ein – Änderungsblöcke oder die ganze Datei – oder lade ihre Datei. probe prüft danach, ob die Seite richtig mit probe spricht.</p>
       <textarea id="bgIn" rows="9" spellcheck="false" style="width:100%;font:12px/1.4 ui-monospace,monospace" placeholder="<<<<<<< SUCHEN …"></textarea>
       <div class="btns" style="justify-content:flex-start"><label class="btn" style="cursor:pointer">${ic('upload')} Datei der KI laden<input type="file" id="bgFile" accept=".html,.htm,.txt,.md" hidden></label><button class="btn" id="bgChk">${ic('check')} Prüfen</button></div>
       <div id="bgRes"></div>
       <div class="err" id="err"></div>
-      <div class="btns"><button class="btn ghost danger" id="bgDrop" title="Die offene Umwandlung verwerfen – die Seite bleibt unverändert">Umwandlung verwerfen</button><span class="sp"></span><button class="btn" id="bgFix" hidden>${ic('copy')} Korrektur-Prompt kopieren</button><button class="btn pri" id="go" disabled>Übernehmen</button></div></div>`, { wide: true });
+      <div class="btns"><button class="btn ghost danger" id="bgDrop" title="Die offene Umwandlung verwerfen – die Seite bleibt unverändert">Umwandlung verwerfen</button><span class="sp"></span>${kiBtn('Korrektur-Prompt kopieren', { attrs: 'id="bgFix" hidden' })}<button class="btn pri" id="go" disabled>Übernehmen</button></div></div>`, { wide: true });
   const E = q => $(q, dl.el);
   const go = n => { dl.el.querySelectorAll('[data-pg]').forEach(x => x.hidden = +x.dataset.pg !== n); dl.el.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', +x.dataset.st === n)); };
   const how = () => {
     E('#bgSize').innerHTML = `Seite für die KI: ${kb(S.html.length)}${S.n ? ` – ${S.n} eingebettete Bibliothek${S.n === 1 ? '' : 'en'} bzw. Bild${S.n === 1 ? '' : 'er'} (${kb(S.saved)}) lässt probe dabei weg und setzt sie danach wieder ein` : ''}.`;
     E('#bgHow').innerHTML = (mode === 'prompt' ? ['„Prompt kopieren“ tippen.', 'In deiner KI einfügen und abschicken.', 'Wenn die KI fertig ist: ihre Antwort kopieren und hier bei Schritt 2 einsetzen.']
-      : ['„Seite für die KI“ tippen – die Datei wird gespeichert.', '„Prompt kopieren“ (oder „Prompt als Datei“) tippen.', 'In deiner KI den Prompt einfügen und die Datei hochladen, dann abschicken.', 'Wenn die KI fertig ist: ihre Antwort hier bei Schritt 2 einsetzen.']).map(t => `<li>${t}</li>`).join('');
+      : ['„Seite für die KI“ tippen – die Datei wird gespeichert.', '„Prompt kopieren“ (oder „als Datei“) tippen.', 'In deiner KI den Prompt einfügen und die Datei hochladen, dann abschicken.', 'Wenn die KI fertig ist: ihre Antwort hier bei Schritt 2 einsetzen.']).map(t => `<li>${t}</li>`).join('');
     E('#bgD').hidden = mode !== 'datei';
   };
   how(); go(step);
@@ -321,9 +322,9 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
     try { await save(id, d); onDone?.(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
   dl.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => go(+b.dataset.st));
   E('#bgD').onclick = () => saveBlob(new Blob([S.html], { type: 'text/html;charset=utf-8' }), fname);
-  E('#bgC').onclick = async () => { const t = p(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
-    await started(); if (!ok) saveTxt(t, 'Prompt-Anbindung-' + base(d) + '.txt');
-    toast(ok ? (mode === 'datei' ? 'Prompt kopiert – in deiner KI einfügen und die Seite als Datei mit hochladen. Danach hier die Antwort einsetzen.' : 'Prompt kopiert – in deiner KI einfügen und abschicken. Danach hier die Antwort einsetzen.') : 'Kopieren ging nicht – der Prompt wurde als Datei gespeichert.', 7000); go(2); };
+  E('#bgC').onclick = async () => { const t = p();
+    await kiCopy(E('#bgC'), t, { wait: 'fertig ist', hint: mode === 'datei' ? `<b>Lade dort auch die Seite „${esc(fname)}“ hoch</b> (gespeichert mit „Seite für die KI“).` : '', next: { label: 'Weiter: Antwort einsetzen ›', fn: () => go(2) }, file: () => saveTxt(t, 'Prompt-Anbindung-' + base(d) + '.txt') });
+    await started(); };
   E('#bgF').onclick = async () => { saveTxt(p(), 'Prompt-Anbindung-' + base(d) + '.txt'); await started(); toast(`Prompt gespeichert – lade ihn in deiner KI hoch${mode === 'datei' ? ', zusammen mit der Seite' : ''}.`, 6000); go(2); };
   E('#bgFile').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; E('#bgIn').value = await f.text(); ev.target.value = ''; check(); };
   E('#bgChk').onclick = () => check();
@@ -351,7 +352,7 @@ function bridgeDialog(H, id, d, { save, onDone, step = 1 }) {
   }
   E('#bgFix').onclick = async () => { if (!res) return;
     const t = `probe hat deine angebundene Seite geprüft. Korrigiere GENAU diese Punkte und ändere sonst nichts:\n${[...res.errors.map(e => '- FEHLER: ' + e), ...res.warnings.map(e => '- Hinweis: ' + e)].join('\n')}\nBeziehe dich auf die Seite aus meiner ersten Nachricht (nicht auf eine geänderte Fassung) und gib ALLE Änderungsblöcke noch einmal aus – nur Änderungsblöcke, NICHT die ganze Datei, gleiches Antwortformat wie dort, ausgelassene Teile (${PH(1)} …) unverändert lassen.`;
-    try { await navigator.clipboard.writeText(t); toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); } catch (e) { saveTxt(t, 'Korrektur-' + base(d) + '.txt'); } };
+    await kiCopy(E('#bgFix'), t, { wait: 'die Seite korrigiert hat', hint: 'Füge ihn in <b>derselben</b> KI-Unterhaltung ein; die neue Antwort kommt wieder oben ins Feld.', answer: E('#bgIn'), file: () => saveTxt(t, 'Korrektur-' + base(d) + '.txt') }); };
   E('#bgDrop').onclick = async () => { if (!confirm('Die offene Umwandlung verwerfen? Die Seite bleibt, wie sie ist.')) return;
     const nd = { ...d, meta: { ...(d.meta || {}) } }; delete nd.conv; delete nd.meta.conv; try { await save(id, nd); dl.close(); onDone?.(); } catch (er) { E('#err').textContent = er.message; } };
   E('#go').onclick = async () => { if (!html2 || res?.errors?.length) return; E('#go').disabled = true;

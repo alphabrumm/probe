@@ -2,6 +2,7 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
+import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { readManifest, urlAppHtml, withAppUrl, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
@@ -255,7 +256,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     <div class="ed-tabs" role="tablist">${urlApp ? '' : '<button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button>'}<button class="btn sm" data-tab="st"${urlApp ? ' aria-pressed="true"' : ''}>📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length || gver.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length || gver.length})</button>` : ''}</div>
     <div data-p="ki"${urlApp ? ' hidden' : ''}>
       <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
-      <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="ecopy">✨ KI-Prompt generieren</button><button class="btn" id="echeck" title="Die KI gleicht die ganze App mit allen Regeln von probe ab und passt nur an, was nicht passt – z. B. für Apps, die vor neuen Regeln gebaut wurden">🔎 Prüf-Prompt</button><span class="help" id="esize"></span></div>
+      <div class="btns" style="justify-content:flex-start">${kiBtn('Prompt kopieren', { attrs: 'id="ecopy"' })}${kiBtn('Prüf-Prompt kopieren', { attrs: 'id="echeck" title="Die KI gleicht die ganze App mit allen Regeln von probe ab und passt nur an, was nicht passt – z. B. für Apps, die vor neuen Regeln gebaut wurden"' })}<span class="help" id="esize"></span></div>
       <p class="help" id="edraft"></p>
       <p class="help">Der Prompt enthält den <b>vollständigen Code</b> der App. Die KI ändert nur die nötigen Stellen und antwortet mit kurzen <b>Änderungsblöcken</b> statt mit der ganzen Datei – das geht schneller und kostet weniger. probe setzt die Blöcke in den Code ein.</p>
       <label class="f">Antwort der KI<textarea id="eh" rows="6" class="mono" spellcheck="false" placeholder="&lt;&lt;&lt;&lt;&lt;&lt;&lt; SUCHEN … ======= … &gt;&gt;&gt;&gt;&gt;&gt;&gt; ERSETZEN   – oder die komplette HTML-Datei"></textarea></label>
@@ -281,7 +282,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   const size = () => { E('#esize').textContent = `Prompt mit dem ganzen Code (${kb(cur)} KB)`; };
   fillSt(); size();
   d.el.addEventListener('click', ev => { const t = ev.target.closest('[data-tab]'); if (!t) return; $$('[data-tab]', d.el).forEach(b => b.setAttribute('aria-pressed', b === t)); $$('[data-p]', d.el).forEach(p => { p.hidden = p.dataset.p !== t.dataset.tab; }); });
-  const copyText = async (p, msg) => { try { await navigator.clipboard.writeText(p); toast(msg); } catch (e) { E('#eh').value = p; toast('Kopieren ging nicht – der Prompt steht im Antwort-Feld.'); } };
+  const copyText = (btn, p, hint = '') => kiCopy(btn, p, { wait: 'fertig ist', hint, answer: E('#eh') }); // einheitlicher KI-Baustein
   /* Entwurf der Änderung (eigene Ablage, form 'app', draft 'aenderung'): Wunsch, eingefügte Antwort, geprüfte Fassung – bis zum Speichern.
      Die bisherige Fassung der App bleibt so lange unverändert nutzbar. */
   const dsave = async () => {
@@ -294,10 +295,10 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   E('#ew').addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
   E('#eh').addEventListener('input', () => { if (draftId) { clearTimeout(dTimer); dTimer = setTimeout(dsave, 2500); } });
   E('#edel').onclick = async () => { if (!confirm('Entwurf verwerfen? Änderungswunsch, eingefügte Antwort und ungespeicherte Änderungen sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
-  E('#ecopy').onclick = () => { if (!E('#ew').value.trim()) { E('#ew').focus(); toast('Beschreibe zuerst, was sich ändern soll.'); return; } promptBase = cur; copyText(appEditPrompt(cur, E('#ew').value), '📋 Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); dsave(); };
+  E('#ecopy').onclick = () => { if (!E('#ew').value.trim()) { E('#ew').focus(); toast('Beschreibe zuerst, was sich ändern soll.'); return; } promptBase = cur; copyText(E('#ecopy'), appEditPrompt(cur, E('#ew').value), 'Die Antwort kommt unten in „Antwort der KI“, dann „Übernehmen und prüfen“.'); dsave(); };
   // Prüf-Prompt: das vollständige Regelwerk, das Ergebnis des probe-Checks und der Code (der Check läuft beim Öffnen im Hintergrund)
   const bgCheck = () => { const h = cur; checkApp(h).then(r => { if (cur === h) curRes = r; }).catch(() => { }); };
-  E('#echeck').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, curRes), '📋 Prüf-Prompt kopiert – in der KI einfügen, die Antwort dann hier unten'); dsave(); };
+  E('#echeck').onclick = () => { promptBase = cur; copyText(E('#echeck'), appCheckPrompt(cur, curRes), 'Die Antwort kommt unten in „Antwort der KI“, dann „Übernehmen und prüfen“.'); dsave(); };
   /** neue Fassung prüfen und anzeigen */
   const take = async (html, what, file = '') => {
     E('#eres').innerHTML = busyHtml(`${file ? file + ' · ' : ''}prüfe die App (probe-Check)`); E('#go').disabled = E('#ecmp').disabled = true; E('#err').textContent = '';
@@ -306,8 +307,8 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     const gone = oldM.events.map(e => e.name).filter(n => !r.m?.events.some(e => e.name === n));
     E('#eres').innerHTML = `<p class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✕'} ${esc(what)} – probe-Check ${r.ok ? 'bestanden' : 'nicht bestanden'}${r.m ? ` · Version ${esc(r.m.version)} · ${r.m.events.length} Ereignisse` : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length || gone.length ? `<ul class="warn">${gone.length ? `<li>Diese Ereignisse gibt es nicht mehr: ${gone.map(esc).join(', ')} – Lernpfade, die sie benutzen, können solche App-Aufgaben nicht mehr lösen.</li>` : ''}${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${r.errors.length || r.warnings.length ? '<div class="btns" style="justify-content:flex-start"><button class="btn" id="efix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, die Antwort wieder oben einfügen</span></div>' : ''}`;
-    const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(appFixPrompt(r), '📋 Korrektur-Prompt kopiert'); dsave(); };
+      ${r.errors.length || r.warnings.length ? '<div class="btns" style="justify-content:flex-start">' + kiBtn('Korrektur-Prompt kopieren', { attrs: 'id="efix"' }) + '</div>' : ''}`;
+    const fx = E('#efix'); if (fx) fx.onclick = () => { promptBase = cur; copyText(fx, appFixPrompt(r), 'Füge ihn in <b>derselben</b> KI-Unterhaltung ein; die Antwort kommt wieder oben in „Antwort der KI“.'); dsave(); };
     E('#go').disabled = !r.ok; E('#ecmp').disabled = false; fillSt();
   };
   const answer = (text, file = '') => {
@@ -367,8 +368,8 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   if (!curRes && !urlApp) { const h = cur; checkApp(h).then(r => { if (cur !== h) return; curRes = r; if (!r.errors.length && !r.warnings.length) return; if (E('#eres').innerHTML.trim()) return;
     E('#eres').innerHTML = `<div class="pa-oldcheck"><p class="${r.errors.length ? 'bad' : 'warn'}">ℹ probe-Check mit den aktuellen Regeln für probe-Apps: ${r.errors.length ? `${r.errors.length} Fehler` : ''}${r.errors.length && r.warnings.length ? ', ' : ''}${r.warnings.length ? `${r.warnings.length} Hinweis${r.warnings.length === 1 ? '' : 'e'}` : ''} – vermutlich ist die App älter als die neuen Regeln.${r.m && !r.m.pruefungsmodus ? ' Ohne Prüfungsmodus lässt sie sich nicht in Prüfungen verwenden.' : ''}</p>
       ${r.errors.length ? `<ul class="bad">${r.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.warnings.length ? `<ul class="warn">${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="eold">📋 Korrektur-Prompt kopieren</button><span class="help">mit allen Regeln und dem ganzen Code – in eine KI einfügen, die Antwort oben bei „Antwort der KI“ einfügen und „Übernehmen und prüfen“</span></div></div>`;
-    E('#eold').onclick = () => { promptBase = cur; copyText(appCheckPrompt(cur, r), '📋 Korrektur-Prompt kopiert – in der KI einfügen, die Antwort dann oben einfügen'); dsave(); };
+      <div class="btns" style="justify-content:flex-start">${kiBtn('Korrektur-Prompt kopieren', { attrs: 'id="eold"' })}</div></div>`;
+    E('#eold').onclick = () => { promptBase = cur; copyText(E('#eold'), appCheckPrompt(cur, r), 'Der Prompt enthält alle Regeln und den ganzen Code. Die Antwort kommt oben in „Antwort der KI“, dann „Übernehmen und prüfen“.'); dsave(); };
   }).catch(() => { }); }
   E('#go').onclick = async () => {
     if (!res?.ok || !changed) return; E('#go').disabled = true; E('#eres').insertAdjacentHTML('beforeend', busyHtml('speichere')); await paint();
@@ -458,10 +459,10 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Eine Tier- und eine Pflanzenzelle beschriften: Karten mit Zellkern, Zellmembran … an die richtige Stelle ziehen; ein Tipp auf einen Teil zeigt seine Aufgabe."></textarea></label>
     <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. Farben wie im Schulbuch, große Schrift, keine Punkte"></textarea></label>
     <label class="pa-exam"><input type="checkbox" id="apr" checked><span><b>Auch in Prüfungen einsetzbar</b><span class="h">Die KI baut den Prüfungsmodus ein: In Prüfungen zeigt die App den Schülern nicht, ob etwas richtig ist, und bewertet erst nach der Abgabe bei dir. Nur abwählen, wenn die App nie in Prüfungen vorkommen soll.</span></span></label>
-    <h3>2 · KI-Prompt generieren und in einer KI einfügen</h3>
+    <h3>2 · Prompt kopieren und in einer KI einfügen</h3>
     <p class="help">Zum Beispiel in ByLKI, Claude oder ChatGPT. Die KI antwortet mit einer kompletten HTML-Datei. Das kann dauern – probe legt die App
       dafür als <b>Entwurf</b> ab („In Bearbeitung“ bei den probe-Apps). Mit „Weiter bauen“ ist dieser Dialog später wieder ausgefüllt da, auch nach dem Abmelden.</p>
-    <div class="btns" style="justify-content:flex-start"><button class="btn pri" id="acopy">✨ KI-Prompt generieren</button><span class="help" id="adraft"></span></div>
+    <div class="btns" style="justify-content:flex-start">${kiBtn('Prompt kopieren', { attrs: 'id="acopy"' })}<span class="help" id="adraft"></span></div>
     <h3>3 · Antwort der KI einfügen und prüfen</h3>
     <textarea id="ah" rows="6" class="mono" placeholder="&lt;!doctype html&gt; … (die ganze Antwort der KI)" spellcheck="false"></textarea>
     <div class="btns" style="justify-content:flex-start"><button class="btn" id="afile">⤒ HTML-Datei wählen</button><button class="btn" id="acheck">🔎 probe-Check</button></div>
@@ -489,7 +490,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     $('#adraft', d.el).textContent = '💾 Entwurf vom ' + new Date(draft.at || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
   $('#adel', d.el).hidden = !draftId;
   $('#adel', d.el).onclick = async () => { if (!confirm('Entwurf verwerfen? Die Angaben und die eingefügte Antwort sind dann weg.')) return; clearTimeout(dTimer); fin = true; try { if (draftId) await drafts.del(draftId); } catch (e) { } dropCache(); d.close(); onDone?.(); };
-  $('#acopy', d.el).onclick = async () => { if (!v('#ab').trim()) { $('#ab', d.el).focus(); toast('Beschreibe zuerst, was die Schüler in der App tun sollen.'); return; } const p = prompt(); dsave(); try { await navigator.clipboard.writeText(p); toast('📋 Prompt kopiert – jetzt in der KI einfügen'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld unten.'); } };
+  $('#acopy', d.el).onclick = async () => { if (!v('#ab').trim()) { $('#ab', d.el).focus(); toast('Beschreibe zuerst, was die Schüler in der App tun sollen.'); return; } const p = prompt(); dsave(); await kiCopy($('#acopy', d.el), p, { wait: 'die App geschrieben hat', hint: 'Die KI antwortet mit einer kompletten HTML-Datei – füge sie unten in Schritt 3 ein.', answer: $('#ah', d.el) }); };
   const lock = on => { $('#go', d.el).disabled = true; $('#acheck', d.el).disabled = $('#afile', d.el).disabled = on; };
   $('#afile', d.el).onclick = () => pickFile('.html,.htm,text/html', async f => {
     const what = `verarbeite „${esc(f.name)}“ (${mbs(f.size)})`;
@@ -505,9 +506,9 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     if (res.ok && $('#apr', d.el).checked && !res.m?.pruefungsmodus) res.warnings = [...(res.warnings || []), 'Die App soll auch in Prüfungen einsetzbar sein, hat aber keinen Prüfungsmodus (Steckbrief „pruefungsmodus“: true mit „pruefung“ und Antwort auf „check“, Regel 12). Bitte nachrüsten – oder oben „Auch in Prüfungen einsetzbar“ abwählen.'];
     $('#ares', d.el).innerHTML = `${res.ok ? `<p class="good">✓ probe-Check bestanden: „${esc(res.m?.name || '')}“ ${esc(res.m?.icon || '')} · ${res.m?.events.length || 0} Ereignisse${res.m?.vorlagen ? ' · Vorlagen' : ''}${res.m?.pruefung ? ' · Prüfungen' : ''}${res.m?.fach ? ' · ' + esc(res.m.fach) : ''}</p>` : '<p class="bad">✗ Die App besteht den probe-Check noch nicht.</p>'}
       ${res.errors.length ? `<ul class="bad">${res.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.warnings.length ? `<ul class="warn">${res.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${res.infos?.length ? `<p class="help">${res.infos.map(esc).join(' ')}</p>` : ''}
-      ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start"><button class="btn" id="afix">📋 Korrektur-Prompt kopieren</button><span class="help">in derselben KI-Unterhaltung einfügen, dann die neue Antwort hier einfügen und erneut prüfen</span></div>` : ''}`;
+      ${res.errors.length || res.warnings.length ? `<div class="btns" style="justify-content:flex-start">${kiBtn('Korrektur-Prompt kopieren', { attrs: 'id="afix"' })}</div>` : ''}`;
     if (draftId) dsave(); // eingefügte Antwort im Entwurf merken
-    const fx = $('#afix', d.el); if (fx) fx.onclick = async () => { const p = appFixPrompt(res); try { await navigator.clipboard.writeText(p); toast('📋 Korrektur-Prompt kopiert'); } catch (e) { $('#ah', d.el).value = p; toast('Kopieren ging nicht – der Prompt steht im Feld.'); } };
+    const fx = $('#afix', d.el); if (fx) fx.onclick = () => kiCopy(fx, appFixPrompt(res), { wait: 'die App korrigiert hat', hint: 'Füge ihn in <b>derselben</b> KI-Unterhaltung ein, dann die neue Antwort in Schritt 3 einfügen und erneut prüfen.', answer: $('#ah', d.el) });
     $('#go', d.el).disabled = !res.ok;
   };
   $('#acheck', d.el).onclick = () => run();

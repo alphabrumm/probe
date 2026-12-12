@@ -7,6 +7,7 @@
 // An die KI gehen nur die Prüfungsaufgaben mit Lösungen – keine Namen, keine Antworten.
 import { examText, typName } from './ki.js';
 import { tip } from './pqr.js';
+import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SCHWELLE = 0.5; // Standard; die Lehrkraft wählt im Dialog (gilt für alle Kinder dieser Prüfung, gemerkt in g.indch.schwelle)
@@ -161,8 +162,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
   };
   const drawSrc = () => {
     const box = $('[data-isrc]', d.el);
-    if (src === 'ki') box.innerHTML = `<ol class="ki-how"><li><button class="btn sm" data-icp>Text für die KI kopieren</button> <button class="btn sm" data-idl>⇩ als Datei</button></li>
-        <li>In einer KI (z. B. <b>ByLKI</b> oder <b>Claude</b>) einfügen und abschicken.</li><li>Die ganze Antwort hier einfügen:</li></ol>
+    if (src === 'ki') box.innerHTML = `${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'data-icp' }), file: kiFile('data-idl') })}
       <textarea id="iT" rows="7" placeholder="Antwort der KI hier einfügen …"></textarea><div class="err" id="iErr"></div>
       <div class="btns"><button class="btn" data-istep="1">‹ Zurück</button><button class="btn" data-ifile>Datei wählen</button><span class="sp"></span><button class="btn pri" data-iread>Einlesen ›</button></div>`;
     else box.innerHTML = `<label class="f">Challenge<select id="iLib">${lib.length ? lib.map(x => `<option value="${x.id}">${esc(x.title || 'ohne Titel')}</option>`).join('') : '<option value="">wird geladen …</option>'}</select></label><div class="err" id="iErr"></div>
@@ -187,7 +187,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
       const want = chosen(S2, A).join(','); if (prompt && promptFor !== want) prompt = ''; promptFor = want;
       prompt = prompt || await X.withBusy('Text wird erstellt …', () => buildPrompt(S2, A, g.indch?.title || title0));
       if (ev.target.closest('[data-idl]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([prompt], { type: 'text/markdown' })); a.download = `Verbesserung_${e.klasse}_${e.fach}_${e.datum}.md`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click(); return; }
-      try { await navigator.clipboard.writeText(prompt); X.toast('✓ Text kopiert – jetzt in der KI einfügen'); } catch (er) { X.toast('⚠ Kopieren nicht möglich – bitte die Datei nehmen'); } return;
+      await kiCopy(ev.target.closest('[data-icp]'), prompt, { wait: 'mit den Übungen fertig ist', answer: $('#iT', d.el), file: () => $('[data-idl]', d.el).click() }); return;
     }
     if (ev.target.closest('[data-ifile]')) { X.pickFile('.txt,.md,text/plain', async f => { pasted = await f.text(); $('#iT', d.el).value = pasted; }); return; }
     if (ev.target.closest('[data-iread]')) {
