@@ -338,7 +338,7 @@ async function viewRegister(reg) {
         const nm = $('#n').value.trim(), name_enc = nm && RI?.npub ? await K.seal(RI.npub, { k, n: nm }) : null; // Name nur verschlüsselt (lesen können ihn Kolleg:innen mit dem Lehrkräfte-Schlüssel)
         const r = await api('lti_register', { reg, kuerzel: k, name: RI?.names_enc ? '' : nm, name_enc, salt, auth, pub_key: kp.pub, priv_pw: await K.wrapPriv(kp.priv, key), rec_salt, priv_rec: await K.wrapPriv(kp.priv, await K.fromRecovery(code, rec_salt)) });
         S.user = r.user; S.csrf = r.csrf; S.keys = r.keys; S.priv = kp.priv; if (nm && !S.user.name) S.user.name = nm; drawWho();
-        showRecovery(code, () => { location.hash = ''; route(); });
+        showRecovery(code, () => { location.hash = ''; route(); fachFrage(true); }); // danach: Welche Fächer unterrichtest du?
       });
     } catch (er) { $('#err').textContent = er.message; }
   };
@@ -401,7 +401,7 @@ function viewLogin(pre = '', reg = '', rt = '') {
         if (S.user.must_setup) { S.startPw = p; viewKeySetup(); return; }
         S.priv = await K.unwrapPriv(S.keys.priv_pw, key);
         if (S.user.is_admin && !S.user.is_demo) location.hash = '#/admin'; // Admin landet nach der Anmeldung immer im Admin-Bereich
-        route();
+        route(); fachFrage();
       });
     } catch (er) { $('#err').textContent = er.message; }
   };
@@ -522,12 +522,23 @@ function showRecovery(code, next) {
   $('#ok').onchange = () => { $('#go').disabled = !$('#ok').checked; };
   $('#go').onclick = next;
 }
-async function myFaecher() {
+/** Konto ohne Fächer (selbst über ByCS registriert): direkt nach dem Anlegen fragen; wer überspringt, sieht die Frage bei der nächsten Anmeldung noch einmal */
+function fachFrage(neu = false) {
+  const u = S.user; if (!u || u.is_demo || u.is_admin || (u.faecher || []).length) return;
+  const key = 'probe-fachfrage-' + u.id; let n = 0; try { n = +localStorage.getItem(key) || 0; } catch (e) { }
+  if (!neu && n >= 2) return; try { localStorage.setItem(key, String(n + 1)); } catch (e) { }
+  // nicht über einen anderen Dialog legen (beim ersten Anmelden fragt probe zuerst nach „Demo & Tour“)
+  const go = () => { if (S.user?.id !== u.id || (S.user.faecher || []).length) return; if (document.querySelector('.dlg-bd')) return void setTimeout(go, 500); myFaecher(true).catch(() => { }); };
+  setTimeout(go, 1200);
+}
+async function myFaecher(frage = false) {
   const C = await catalog(), mine = new Set(S.user.faecher || []);
-  const d = dialog('Meine Fächer', `<p class="help">Beim Anlegen einer Prüfung stehen nur deine Fächer zur Wahl. Der Admin hat sie beim Anlegen deines Kontos eingetragen – hier kannst du weitere ergänzen.</p>
+  const d = dialog(frage ? 'Welche Fächer unterrichtest du?' : 'Meine Fächer', `<p class="help">${frage ? 'Beim Anlegen einer Prüfung stehen dann nur deine Fächer zur Wahl, und du gehörst zu deinen Fachschaften (z. B. beim Teilen von Lernpfaden). Ändern kannst du das jederzeit über dein Kürzel oben rechts → Meine Fächer.' : 'Beim Anlegen einer Prüfung stehen nur deine Fächer zur Wahl, und über sie gehörst du zu deinen Fachschaften. Hier kannst du sie jederzeit ändern.'}</p>
     <div class="row" style="gap:0 12px">${C.alle_faecher.map(f => `<label class="ck"><input type="checkbox" data-f="${f.id}"${mine.has(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('')}</div>
-    <div class="err" id="err"></div><button class="btn pri" id="go">Speichern</button>`, { wide: true });
+    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button>${frage ? '<button class="btn" id="spaeter">Später</button>' : ''}</div>`, { wide: true });
+  if (frage) $('#spaeter', d.el).onclick = () => d.close();
   $('#go', d.el).onclick = async () => {
+    if (frage && !$$('[data-f]', d.el).some(x => x.checked)) { $('#err', d.el).textContent = 'Kreuze mindestens ein Fach an – oder tippe auf „Später“.'; return; }
     try { const r = await api('my_faecher', { faecher: $$('[data-f]', d.el).filter(x => x.checked).map(x => +x.dataset.f) }); S.user = r.user; S.catalog = null; try { (await import('./papps.js')).dropCache(); } catch (e) { } /* Apps hängen an den Fächern */ d.close(); toast('✓ Fächer gespeichert'); route(); }
     catch (er) { $('#err', d.el).textContent = er.message; }
   };
