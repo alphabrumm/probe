@@ -4,6 +4,7 @@
 import { keepSids, loadClass, ntaClean, NTA_Z, rosterN, newSid } from './klassen.js';
 import { stKlassen, stKinder, stMatch, stKey } from './stammkurs.js';
 import { ic } from './icons.js';
+import { tip } from './pqr.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -97,8 +98,13 @@ export function pickNames(H, L, have = [], from = '') {
 export async function otherClasses(H, exclude = 0) {
   try { return (await H.api('cl_list')).classes.filter(c => c.id !== exclude && c.roster_n).sort((a, b) => sortK(b.schuljahr, a.schuljahr) || sortK(a.name, b.name) || sortK(a.fach, b.fach)); } catch (e) { return []; }
 }
-export const namesToolsHtml = (H, CL) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button></div>
-  <p class="help nm-help">CSV-Liste der Schulverwaltung (z. B. Infoportal). Mehrere Listen nacheinander (Mischklassen) einlesen ist möglich.</p>`;
+export const namesToolsHtml = (H, CL, { q = true } = {}) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button>${q ? qh('csv') : ''}</div>`;
+/** „Was bedeutet das?“: kleiner Link, der die Erklärung als Tooltipp-Fenster öffnet (statt Kleingedrucktem im Dialog) */
+/** Beschriftung mit „Was bedeutet das?“ in einer Zeile */
+export const lq = (text, k) => `<span class="lq">${text}${qh(k)}</span>`;
+export const qh = k => `<button class="linkbtn qh" type="button" data-qh="${k}">Was bedeutet das?</button>`;
+export function qhBind(root, MAP) { root.addEventListener('click', ev => { const b = ev.target.closest('[data-qh]'); if (b && MAP[b.dataset.qh]) { ev.preventDefault(); tip(b, MAP[b.dataset.qh]); } }); }
+const NM_HELP = { csv: '<p><b>Klassenliste einlesen:</b> eine CSV-Liste aus der Schulverwaltung (z. B. aus dem Infoportal) wählen. Du suchst dann aus, wen du übernimmst.</p><p>Für Mischklassen liest du mehrere Listen nacheinander ein – die Namen kommen jeweils dazu.</p>' };
 /** Werkzeuge an einen Dialog binden: Namen kommen zu denen im Textfeld (ta) dazu bzw. gehen an add(L) */
 export function namesTools(H, root, { ta, add, have, onNta }) {
   const cur = () => ta ? H.parseNames(ta.value) : (have?.() || []);
@@ -107,12 +113,24 @@ export function namesTools(H, root, { ta, add, have, onNta }) {
   if (sel) sel.onchange = async () => { const id = +sel.value; sel.value = ''; if (!id) return;
     try { const D = await loadClass(H, id), L = await pickNames(H, D.roster.map(r => ({ n: r.n, v: r.v })), cur(), classLabel(D.c)); put(L);
       if (L?.length && onNta) { const m = new Map(D.roster.filter(r => r.nta).map(r => [nkey(r), r.nta])); L.forEach(r => m.has(nkey(r)) && onNta(r, m.get(nkey(r)))); } } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } };
+  qhBind(root, NM_HELP);
   $('.nm-csv', root).onclick = () => H.pickFile('.csv,.txt,text/csv,text/plain', async f => put(await pickNames(H, H.parseNames(await f.text()), cur(), f.name)));
 }
 
 /* ---------- Anlegen und Bearbeiten (nur hier) ----------
  * classForm(H, null, preset) neue Klasse; preset: { name, fach_id, fach, roster, oberstufe, from (Klasse, deren Namen angeboten werden), onSaved }
  * classForm(H, D, { onSaved }) bearbeiten */
+const KL_HELP = {
+  ob: '<p>Oberstufenkurse stehen in der Kursliste unter „Oberstufenkurse“.</p><p>Neue Prüfungen in diesem Kurs werden mit Notenpunkten (0–15) bewertet statt mit Noten.</p>',
+  fach: '<p>Ein Kurs ist eine Klasse in einem Fach, z. B. „8a Physik“.</p><p>Unterrichtest du eine Klasse in zwei Fächern, legst du zwei Kurse an. Die Namen übernimmst du beim zweiten Kurs aus dem ersten.</p>',
+  gw: '<p>So rechnet probe den Notendurchschnitt im Kurs.</p><p><b>Groß</b> sind Schulaufgaben, <b>klein</b> sind Kurzarbeiten, Stegreifaufgaben und andere kleine Leistungsnachweise.</p><p>Bei 2 : 1 zählt der Schnitt der großen doppelt so viel wie der Schnitt der kleinen.</p>',
+  namen: '<p>Eine Zeile je Kind: <b>Nachname, Vorname</b>. Du kannst die Namen auch aus einem anderen Kurs übernehmen oder eine CSV-Klassenliste der Schulverwaltung (z. B. aus dem Infoportal) einlesen – bei Mischklassen mehrere nacheinander.</p><p>Die Liste wird in deinem Browser verschlüsselt, bevor sie gespeichert wird. Prüfungen, Unterricht und Coachings in diesem Kurs übernehmen sie.</p>',
+  st: '<p>Das <b>Schülerverzeichnis</b> der Schule kennt jedes Kind mit einer festen Kennung.</p><p><b>Aus Klasse …</b> übernimmt Kinder einer Stammklasse – alle oder eine Auswahl. <b>Verbinden</b> sucht die Namen, die schon im Feld stehen, im Verzeichnis.</p><p>Verbundene Kinder können den Kurs ohne QR-Code auf ihr eigenes Gerät bekommen. Bestehende Kopplungen und Prüfungen bleiben gültig.</p>',
+  test: '<p>Testschüler sind für dich selbst oder zum Ausprobieren, z. B. auf einem zweiten iPad.</p><p>Sie nehmen an Unterricht und Prüfungen teil, zählen aber in keiner Noten- oder Gesamtstatistik und nicht zur Größe des Kurses. Prüfungen werten sie automatisch als „nicht gewertet“.</p>',
+  nta: '<p>Trage nur <b>Maßnahmen</b> ein, keine Diagnosen – z. B. Zeitzuschlag, größere Schrift, Einzelplatz.</p><p>Die Angaben werden mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p>',
+  link: '<p>Die Adresse deines Kurses auf der Lernplattform, z. B. in ByCS.</p><p>Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert: Lesen können ihn nur du und die gekoppelten Geräte.</p>',
+  leih: '<p>Für iPad-Wagen und geteilte iPads. Die Kinder melden sich jede Stunde mit dem Tafel-QR-Code und ihrem Namen an.</p><p>Auf dem iPad bleibt nichts. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p><p>Mit demselben Namen geht die Arbeit auf jedem iPad weiter.</p>',
+};
 const leihGuess = name => /^0?[5-7](\D|$)/.test(String(name).trim()); // Jahrgang 5–7: meist geteilte iPads
 export async function classForm(H, D, preset = {}) {
   const { S, api, K, dialog, esc, field, withBusy, parseNames } = H, c = D?.c;
@@ -120,27 +138,23 @@ export async function classForm(H, D, preset = {}) {
   const fid = c?.fach_id ?? preset.fach_id ?? ''; if (fid && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: c?.fach || preset.fach || '?' });
   const names = (D?.roster || preset.roster || []).filter(r => !r.test).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
   const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neuer Kurs', `
-    <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<label class="ck kl-ob"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label></div>
-    <div class="row">${field('Fach', `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, c ? '' : 'Unterrichtest du die Klasse in zwei Fächern, lege zwei Kurse an.')}
-      ${field('Gewichtung für den Durchschnitt', `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`, 'Groß: Schulaufgaben, klein: Kurzarbeiten und AKL.')}</div>
-    <div class="kl-names">${field('Schüler:innen', `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`)}
-      <div class="kl-nt">${namesToolsHtml(H, CL)}<p class="help nm-help">Namen werden verschlüsselt gespeichert. Prüfungen, Unterricht und Coachings übernehmen die Liste.</p>
-        <div class="st-link" id="stl" hidden><b>Schülerverzeichnis</b><div class="nm-tools"><select id="stFrom" aria-label="Kinder aus dem Schülerverzeichnis übernehmen"><option value="">Aus Klasse …</option></select><button class="btn sm" type="button" id="stGo" title="Sucht die Namen dieses Kurses im Schülerverzeichnis der Schule">Verbinden</button></div>
+    <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<span class="kl-ob"><label class="ck"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label>${qh('ob')}</span></div>
+    <div class="row">${field(lq('Fach', 'fach'), `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}
+      ${field(lq('Gewichtung für den Durchschnitt', 'gw'), `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`)}</div>
+    <div class="kl-names">${field(lq('Schüler:innen', 'namen'), `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`)}
+      <div class="kl-nt">${namesToolsHtml(H, CL, { q: false })}
+        <div class="st-link" id="stl" hidden>${lq('<b>Schülerverzeichnis</b>', 'st')}<div class="nm-tools"><select id="stFrom" aria-label="Kinder aus dem Schülerverzeichnis übernehmen"><option value="">Aus Klasse …</option></select><button class="btn sm" type="button" id="stGo" title="Sucht die Namen dieses Kurses im Schülerverzeichnis der Schule">Verbinden</button></div>
           <p class="help" id="stInfo"></p></div></div></div>
-    <div class="field tst-f"><label>Testschüler</label><div id="tst"></div><button class="btn sm" type="button" id="tstAdd">＋ Testschüler hinzufügen</button>
-      <p class="help">Für dich selbst oder zum Ausprobieren (z. B. ein zweites iPad): Testschüler nehmen an Unterricht und Prüfungen teil, zählen aber in keiner Noten- oder Gesamtstatistik und nicht zur Größe des Kurses. Prüfungen werten sie automatisch als „nicht gewertet“.</p></div>
-    <div class="field nta-f"><label>Nachteilsausgleich</label><div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button>
-      <p class="help">Nur Maßnahmen, keine Diagnosen. Wird mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p></div>
-    ${field(`Möchtest du deinen Kurs mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken?`, `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`, 'Optional. Die Kinder sehen dann in PathFinder Play an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert (nur du und gekoppelte Geräte können ihn lesen).')}
-    <div class="field kl-leih"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b> (iPad-Wagen, geteilte iPads)</label>
-      <p class="help">Die Kinder melden sich jede Stunde mit dem Tafel-QR-Code und ihrem Namen an. Auf dem iPad bleibt nichts: Abmelden nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“. Mit demselben Namen geht die Arbeit auf jedem iPad weiter.</p></div>
-    <p class="help" id="obh"${ob ? '' : ' hidden'}>Oberstufenkurs: steht unter „Oberstufenkurse“; neue Prüfungen werden mit Notenpunkten (0–15) bewertet.</p>
+    <div class="field tst-f">${lq('<label>Testschüler</label>', 'test')}<div id="tst"></div><button class="btn sm" type="button" id="tstAdd">＋ Testschüler hinzufügen</button></div>
+    <div class="field nta-f">${lq('<label>Nachteilsausgleich</label>', 'nta')}<div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button></div>
+    ${field(lq(`Mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken (optional)`, 'link'), `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`)}
+    <div class="field kl-leih"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b> (iPad-Wagen, geteilte iPads)</label>${qh('leih')}</div>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   // Schülerverzeichnis: Kinder einer Stammklasse übernehmen bzw. die Namen des Kurses verbinden. STM: Name → Schüler-ID, kommt beim Speichern
   // in die verschlüsselte Namensliste (r.st). Die Kennung im Kurs (sid) bleibt – QR-Codes, Kopplungen und Prüfungen gelten weiter.
   const STM = new Map((D?.roster || []).filter(r => r.st && !r.test).map(r => [stKey(r), r.st])), sjK = c?.schuljahr || preset.schuljahr || S.sj;
   const stInfo = (extra = '') => { const L = parseNames($('#cl', d.el).value), n = L.filter(r => STM.has(stKey(r))).length;
-    $('#stInfo', d.el).innerHTML = (L.length ? `${n} von ${L.length} mit dem Schülerverzeichnis verbunden${n < L.length && !extra ? ' – „Verbinden“ sucht die übrigen.' : '.'}` : 'Übernimm die Kinder einer Klasse – ganz oder mit Auswahl.') + (extra ? `<br>${extra}` : ''); };
+    $('#stInfo', d.el).innerHTML = (L.length ? `${n} von ${L.length} mit dem Schülerverzeichnis verbunden${n < L.length && !extra ? ' – „Verbinden“ sucht die übrigen.' : '.'}` : '') + (extra ? `<br>${extra}` : ''); };
   stKlassen(H, sjK).then(KL => { if (!KL.length || !d.el.isConnected) return; $('#stl', d.el).hidden = false;
     $('#stFrom', d.el).insertAdjacentHTML('beforeend', KL.map(k => `<option value="${k.id}">${esc(k.name)} (${k.n})</option>`).join('')); stInfo();
     $('#stFrom', d.el).onchange = async ev => { const k = KL.find(x => x.id === +ev.target.value); ev.target.value = ''; if (!k) return;
@@ -180,7 +194,7 @@ export async function classForm(H, D, preset = {}) {
   $('#cl', d.el).addEventListener('input', () => { clearTimeout(ntaDraw.t); ntaDraw.t = setTimeout(ntaDraw, 400); });
   ntaDraw();
   namesTools(H, d.el, { ta: $('#cl', d.el), onNta: (r, nta) => { if (!NT.some(y => y.k === nkey(r))) { NT.push({ k: nkey(r), ...nta }); ntaDraw(); } } });
-  $('#ob', d.el).onchange = e => { $('#obh', d.el).hidden = !e.target.checked; };
+  qhBind(d.el, KL_HELP);
   if (!c) { let touched = false; $('#leih', d.el).onchange = () => { touched = true; }; $('#cn', d.el).addEventListener('input', e => { if (!touched) $('#leih', d.el).checked = leihGuess(e.target.value); }); } // Jahrgang 5–7: Leih-iPads vorschlagen
   if (preset.from && !names) { const s = $('.nm-from', d.el); if (s && [...s.options].some(o => +o.value === +preset.from)) setTimeout(() => { s.value = String(preset.from); s.dispatchEvent(new Event('change')); }, 150); } // „＋ Fach“: Namen der Klasse anbieten
   if (c?.link_enc) courseLink(H, c).then(u => { if (u && !$('#lk', d.el).value) $('#lk', d.el).value = u; }).catch(() => { });

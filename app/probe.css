@@ -196,6 +196,32 @@ table.t td.act { text-align: right; white-space: nowrap; }
 .btn.yel { background: #ffd54a; border-color: #e6b800; color: #2a2100; } .btn.yel:hover { background: #ffcc1f; }
 .btn.yel svg { width: 18px; height: 18px; }
 .ki-bar { margin-top: 8px; align-items: center; }
+/* Auswertung: Kopf mit Hauptaktion, Werkzeug-Kacheln und Menü „Mehr“ */
+.ev-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.ev-hint { font-size: 14px; color: var(--ink-2); }
+.ev-main .sp { flex: 1; }
+.ev-more { position: relative; }
+.ev-more .btn svg { width: 16px; height: 16px; }
+.ev-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.ev-menu[hidden] { display: none; }
+.ev-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+.ev-menu button:hover, .ev-menu button:focus-visible { background: var(--surface-2); }
+.ev-menu button svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--ink-2); }
+.ev-menu button.danger, .ev-menu button.danger svg { color: var(--bad); }
+.ev-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.ev-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 16px; }
+.ev-tool { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ev-tool:hover, .ev-tool:focus-visible { background: var(--surface-2); }
+.ev-tool b { display: inline-flex; align-items: center; gap: 8px; }
+.ev-tool b svg { width: 18px; height: 18px; }
+.ev-tool span { font-size: 14px; color: var(--ink-2); }
+.ev-tool.ki { border-color: #e7a3c9; } .ev-tool.ki b { color: #b0186f; } .ev-tool.ki:hover { background: #fdf0f7; }
+.ev-kisum { margin-top: 10px; }
+@media (prefers-color-scheme: dark) {
+  .ev-menu { box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+  .ev-menu button.danger, .ev-menu button.danger svg { color: #ff8a7a; }
+  .ev-tool.ki { border-color: #7a2e58; } .ev-tool.ki b { color: #ffb3dc; } .ev-tool.ki:hover { background: #2c1323; }
+}
 .ki-box { margin: 8px 0; padding: 8px 12px; border: 1.5px dashed #e0559f; border-radius: 12px; background: #fff3f9; color: #7a1150; }
 .ki-box.soft { border-style: dotted; border-color: #efb3d4; background: #fffafd; }
 .ki-why { margin-top: 3px; font-size: 14px; color: #5c2443; }
@@ -783,3 +809,9 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 @media (max-width: 520px) { .ich-src { grid-template-columns: 1fr; } }
 .ich-t select { width: auto; min-width: 140px; }
 .ich-t td:first-child:not(:has(input)) { width: auto; min-width: 180px; }
+/* „Was bedeutet das?“ – Erklärung als Tooltipp statt Kleingedrucktem */
+.linkbtn.qh { margin: 0 0 0 6px; padding: 2px 0; font-size: 13px; font-weight: 400; white-space: nowrap; color: var(--a1); vertical-align: baseline; }
+.lq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.lq .linkbtn.qh, .lq label { margin: 0; }
+.kl-leih { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; } .kl-leih label.ck { display: inline-flex; }
+.tst-f .lq label, .nta-f .lq label { font-weight: 700; font-size: 14px; }

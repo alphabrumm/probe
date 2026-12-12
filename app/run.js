@@ -478,12 +478,14 @@ function drawEval() {
   const pub = e.status === 'veroeffentlicht';
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
     <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte</p>${paketRef()}
-    <section class="card"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
-      ${pending ? `<span class="chip warn">${pending} Freitext-Antwort${pending === 1 ? '' : 'en'} noch zu bewerten</span>` : '<span class="chip good">alles bewertet</span>'}
+    <section class="card ev-head"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
+      ${pending ? `<span class="chip warn">${pending} Freitext${pending === 1 ? '' : 'e'} noch offen</span>` : '<span class="chip good">alles bewertet</span>'}
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
-      <div class="btns" style="margin-top:12px"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button>${pub ? '<button class="btn" id="unpub">Veröffentlichung zurückziehen</button>' : ''}<button class="btn" id="prot">📄 Prüfungsprotokoll</button><button class="btn" id="csv">⇩ Notenliste (CSV)</button><button class="btn" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">📦 Archivieren</button><button class="btn" id="ansehen">👁 Prüfung ansehen</button><button class="btn" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">⇩ Prüfung laden</button></div>
-      <div class="btns ki-bar"><button class="btn ki" id="kiGo">${KI} KI-Korrektur</button><button class="btn" id="indCh" title="Jedes Kind bekommt eine eigene Challenge mit Übungen zu den Aufgaben, die ihm schwergefallen sind">${ic('trophy')} Individuelle Förderung</button>${kiSummary()}</div>
-      <p class="help">${pub ? 'Änderungen an der Bewertung sehen die Schüler erst nach „Neu veröffentlichen“.' : 'Beim Veröffentlichen bekommt jeder Schüler eine eigene Ergebnisseite (mit seinem Ergebniscode), standardmäßig 14 Tage lang.'}</p></section>
+      <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
+        <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
+        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="ansehen">${ic('eye')} Prüfung ansehen</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
+      <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
+      ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
     ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
     <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
@@ -508,6 +510,14 @@ function drawEval() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(e.draft, null, 1)], { type: 'application/json' }));
     a.download = `${(e.titel || 'Pruefung').slice(0, 60)}_${e.klasse}_${e.datum}.probe.json`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
+  { // Menü „Mehr“: schließt bei Tipp daneben, bei Auswahl und mit Esc
+    const b = $('#evMore'), m = $('#evMenu');
+    const close = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc_); };
+    const off = ev => { if (!m.contains(ev.target) && !b.contains(ev.target)) close(); };
+    const esc_ = ev => { if (ev.key === 'Escape') { close(); b.focus(); } };
+    b.onclick = () => { if (!m.hidden) return close(); m.hidden = false; b.setAttribute('aria-expanded', 'true'); setTimeout(() => { document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', esc_); }); };
+    m.addEventListener('click', ev => { if (ev.target.closest('button')) close(); });
+  }
   $('#kiGo').onclick = () => kiWizard();
   $('#indCh').onclick = () => indivDialog(X, S2, results(), { save: saveGrading, redraw: drawEval });
   $('#unpub') && ($('#unpub').onclick = async () => { if (!confirm('Ergebnisseiten der Schüler sofort sperren?')) return; await X.api('exam_state', { id: e.id, to: 'beendet' }); S2.e.status = 'beendet'; drawEval(); });
