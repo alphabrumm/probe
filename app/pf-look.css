@@ -48,7 +48,7 @@ html.probe-look .ed-tools button:hover { background: rgba(255, 255, 255, .16); }
 html.probe-look .ed-tools .del { color: #ffb4a8; }
 html.probe-look .ed-tools .lbl { color: rgba(255, 255, 255, .75); }
 @media (prefers-color-scheme: dark) { html.probe-look .ed-tools button:hover { background: rgba(14, 18, 34, .12); } html.probe-look .ed-tools .del { color: #8a1f12; } html.probe-look .ed-tools .lbl { color: #26305e; } }
-html.probe-look .ed-plus button { width: auto; min-width: 34px; height: 24px; padding: 0 10px; background: var(--pl-surf); color: var(--pl-a1); border: 1px solid color-mix(in srgb, var(--pl-a1) 45%, transparent); font-weight: 700; }
+html.probe-look .ed-plus button { width: auto; height: 32px; padding: 0 14px; background: var(--pl-surf); color: var(--pl-a1); border: 1px solid color-mix(in srgb, var(--pl-a1) 45%, transparent); font: 700 13px var(--pl-font); }
 html.probe-look .ed-plus::before, html.probe-look .ed-plus::after { height: 1px; }
 
 /* ---------- Seitenleiste (Einstellungen / Auswahl) ---------- */
@@ -106,3 +106,17 @@ html.probe-look :is(.ki-wlink, .ki-menu-link), html.probe-look body:not(.pf-play
   html.probe-look .ed-bar .ed-saved { display: none; }
   html.probe-look .ed-seg button { padding: 0 10px; }
 }
+
+/* ---------- Baustein einfügen (Dialog) ---------- */
+html.probe-look .ed-ins-back, html.probe-look body:not(.pf-player) .ed-ins-back { background: rgba(14, 18, 34, .42); }
+html.probe-look .ed-ins, html.probe-look body:not(.pf-player) .ed-ins { background: var(--pl-surf); color: var(--pl-ink); font-family: var(--pl-font); box-shadow: var(--pl-shadow); }
+html.probe-look :is(.ed-ins-q, .ed-ins-cats, .ed-ins-foot), html.probe-look body:not(.pf-player) :is(.ed-ins-q, .ed-ins-cats, .ed-ins-foot) { border-color: var(--pl-line); }
+html.probe-look .ed-ins-foot, html.probe-look body:not(.pf-player) .ed-ins-foot { background: var(--pl-surf2); }
+html.probe-look :is(.ed-ins-q input, .ed-ins-cats button, .ed-ins-rec button, .ed-ins-ok, .ed-ins-x), html.probe-look body:not(.pf-player) :is(.ed-ins-q input, .ed-ins-cats button, .ed-ins-rec button, .ed-ins-ok, .ed-ins-x) { font-family: var(--pl-font); }
+html.probe-look :is(.ed-ins-q svg, .ed-ins-cats button span, .ed-ins-list .grp, .ed-ins-keys, .ed-ins-none, .ed-ins-t .tx span, .ed-ins-where, .ed-ins-x), html.probe-look body:not(.pf-player) :is(.ed-ins-q svg, .ed-ins-cats button span, .ed-ins-list .grp, .ed-ins-keys, .ed-ins-none, .ed-ins-t .tx span, .ed-ins-where, .ed-ins-x) { color: var(--pl-ink2); }
+html.probe-look :is(.ed-ins-x, .ed-ins-rec button, .ed-ins-t), html.probe-look body:not(.pf-player) :is(.ed-ins-x, .ed-ins-rec button, .ed-ins-t) { border-color: var(--pl-line); }
+html.probe-look .ed-ins-cats button:hover, html.probe-look body:not(.pf-player) .ed-ins-cats button:hover { background: var(--pl-surf2); }
+html.probe-look .ed-ins-cats button[aria-pressed="true"], html.probe-look body:not(.pf-player) .ed-ins-cats button[aria-pressed="true"] { background: var(--pl-a1s); color: var(--pl-a1); }
+html.probe-look :is(.ed-ins-t:hover, .ed-ins-t.hi, .ed-ins-rec button:hover), html.probe-look body:not(.pf-player) :is(.ed-ins-t:hover, .ed-ins-t.hi, .ed-ins-rec button:hover) { background: var(--pl-a1s); border-color: var(--pl-a1); }
+html.probe-look .ed-ins-t .ic, html.probe-look body:not(.pf-player) .ed-ins-t .ic { background: var(--pl-surf2); color: var(--pl-a1); }
+html.probe-look .ed-ins-ok, html.probe-look body:not(.pf-player) .ed-ins-ok { background: var(--pl-nav); color: var(--pl-nav-ink); }
