@@ -464,6 +464,13 @@ function exam_by_code(string $code, bool $pqrDraft = false): array {
     $st = db()->prepare("SELECT * FROM exams WHERE code = ? AND (status <> 'entwurf'" . ($pqrDraft ? ' OR pqr = 1' : '') . ')'); $st->execute([strtoupper(trim($code))]);
     return $st->fetch() ?: fail('Diese Prüfung gibt es nicht (mehr). Prüfe den Link oder scanne den QR-Code erneut.', 404);
 }
+/** Fotos handschriftlicher Lösungen (pphotos) an die Teilnehmer-Zeilen hängen: [{h, enc}] – die Lehrkraft setzt sie im Browser wieder in die Antworten ein */
+function with_photos(array $rows): array {
+    if (!$rows) return $rows;
+    $st = db()->prepare('SELECT h, enc FROM pphotos WHERE participant_id = ?');
+    foreach ($rows as &$r) { $st->execute([(int)$r['id']]); $r['photos'] = $st->fetchAll(); }
+    return $rows;
+}
 function participant(array $e, string $token): array {
     $st = db()->prepare('SELECT * FROM participants WHERE exam_id = ? AND token_hash = ?'); $st->execute([$e['id'], hash('sha256', $token)]);
     return $st->fetch() ?: fail('Diese Anmeldung gilt nicht mehr. Bitte melde dich bei deiner Lehrkraft.', 403);
@@ -1657,15 +1664,41 @@ case 'p_resume': {
     db()->prepare('UPDATE participants SET last_seen = ? WHERE id = ?')->execute([time(), $p['id']]);
     out(student_doc($e) + ['pub_key' => owner_pub($e), 'apps' => apps_cfg()] + student_state($e, $p));
 }
-case 'p_save': { // Zwischenstand oder Abgabe (Antworten verschlüsselt für die Lehrkraft)
+case 'p_photo': { // Foto einer handschriftlichen Lösung (verschlüsselt für die Lehrkraft) – nur einmal je Bild, vor dem p_save, der darauf verweist
+    $e = exam_by_code(str($in, 'code', 12, true)); $p = participant($e, str($in, 'token', 64, true));
+    $h = str($in, 'h', 64, true); if (!preg_match('~^[0-9a-f]{32}$~', $h)) fail('Ungültiges Foto');
+    $enc = blob($in, 'enc', 4_000_000); if (!$enc) fail('Foto fehlt');
+    if ($p['status'] === 'abgegeben') fail('Schon abgegeben', 409);
+    if ($e['status'] !== 'offen') out(['saved' => false] + student_state($e, $p));
+    $co = cutoff($e, $p); if ($co && time() > $co) out(['saved' => false, 'late' => true] + student_state($e, $p));
+    $n = db()->prepare('SELECT COUNT(*) FROM pphotos WHERE participant_id = ? AND h <> ?'); $n->execute([$p['id'], $h]);
+    if ((int)$n->fetchColumn() >= 60) fail('Zu viele Fotos', 413);
+    db()->prepare('INSERT OR REPLACE INTO pphotos (participant_id, h, enc, at) VALUES (?,?,?,?)')->execute([$p['id'], $h, $enc, time()]);
+    db()->prepare('UPDATE participants SET last_seen = ? WHERE id = ?')->execute([time(), $p['id']]);
+    out(['saved' => true] + student_state($e, $p));
+}
+case 'p_save': { // Zwischenstand oder Abgabe (Antworten verschlüsselt für die Lehrkraft; Fotos nur als Verweis, siehe p_photo)
     $e = exam_by_code(str($in, 'code', 12, true)); $p = participant($e, str($in, 'token', 64, true));
     $final = !empty($in['final']); $ans = blob($in, 'answers_enc', 5_000_000); $prog = str($in, 'prog_enc', 4000) ?: null; // Fortschritt (verschlüsselt für die Lehrkraft)
     if ($p['status'] === 'abgegeben') fail('Schon abgegeben', 409);
     if ($e['status'] !== 'offen') { out(['saved' => false] + student_state($e, $p)); }
     $co = cutoff($e, $p);
     if ($co && time() > $co) { db()->prepare("UPDATE participants SET status = 'abgegeben', last_seen = ? WHERE id = ?")->execute([time(), $p['id']]); $p = participant($e, (string)$in['token']); out(['saved' => false, 'late' => true] + student_state($e, $p)); }
-    db()->prepare('UPDATE participants SET answers_enc = COALESCE(?, answers_enc), prog_enc = COALESCE(?, prog_enc), saved = ?, last_seen = ?, n_saves = n_saves + 1, fokus = MAX(fokus, ?), status = ? WHERE id = ?')
+    $refs = null; // Verweise auf Fotos: alle müssen schon da sein, sonst wird nicht gespeichert (die Antworten zeigen nie auf ein fehlendes Foto)
+    if (isset($in['refs']) && is_array($in['refs'])) {
+        $refs = array_values(array_unique(array_filter(array_slice($in['refs'], 0, 60), fn($h) => is_string($h) && preg_match('~^[0-9a-f]{32}$~', $h))));
+        $q = db()->prepare('SELECT h FROM pphotos WHERE participant_id = ?'); $q->execute([$p['id']]); $have = $q->fetchAll(PDO::FETCH_COLUMN);
+        $missing = array_values(array_diff($refs, $have));
+        if ($missing) out(['saved' => false, 'missing' => $missing] + student_state($e, $p));
+    }
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare('UPDATE participants SET answers_enc = COALESCE(?, answers_enc), prog_enc = COALESCE(?, prog_enc), saved = ?, last_seen = ?, n_saves = n_saves + 1, fokus = MAX(fokus, ?), status = ? WHERE id = ?')
         ->execute([$ans, $prog, time(), time(), max(0, (int)($in['fokus'] ?? 0)), $final ? 'abgegeben' : 'aktiv', $p['id']]);
+    if ($refs !== null && $ans) { // Fotos, auf die nichts mehr verweist (neu fotografiert, gelöscht), entfernen
+        $ph = implode(',', array_fill(0, count($refs), '?'));
+        $pdo->prepare('DELETE FROM pphotos WHERE participant_id = ?' . ($refs ? " AND h NOT IN ($ph)" : ''))->execute(array_merge([$p['id']], $refs));
+    }
+    $pdo->commit();
     $p = participant($e, (string)$in['token']);
     out(['saved' => true] + student_state($e, $p));
 }
@@ -1782,7 +1815,8 @@ case 'exam_import': { // Notfall: Abgabe per Datei (AirDrop) – die Lehrkraft e
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $pid = (int)($in['pid'] ?? 0);
     $ans = str($in, 'answers_enc', 5_000_000, true); $idn = str($in, 'identity_enc', 4000, true);
     $st = db()->prepare('SELECT id FROM participants WHERE id = ? AND exam_id = ?'); $st->execute([$pid, $e['id']]);
-    if ($st->fetchColumn()) db()->prepare("UPDATE participants SET answers_enc = ?, imported = 1, status = 'abgegeben', saved = ? WHERE id = ?")->execute([$ans, time(), $pid]);
+    if ($st->fetchColumn()) { db()->prepare("UPDATE participants SET answers_enc = ?, imported = 1, status = 'abgegeben', saved = ? WHERE id = ?")->execute([$ans, time(), $pid]);
+        db()->prepare('DELETE FROM pphotos WHERE participant_id = ?')->execute([$pid]); } // die Datei enthält die Fotos vollständig
     else db()->prepare("INSERT INTO participants (exam_id, token_hash, identity_enc, status, joined, last_seen, saved, imported, answers_enc) VALUES (?,?,?,'abgegeben',?,?,?,1,?)")
         ->execute([$e['id'], hash('sha256', bin2hex(random_bytes(24))), $idn, time(), time(), time(), $ans]);
     out([]);
@@ -1793,7 +1827,7 @@ case 'exam_results': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     $p = db()->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported FROM participants WHERE exam_id = ? ORDER BY id'); $p->execute([$e['id']]);
     $c = db()->prepare('SELECT id, rid, comment_enc, created, gelesen FROM report_comments WHERE exam_id = ? ORDER BY id'); $c->execute([$e['id']]);
-    out(['exam' => exam_meta($e), 'key_enc' => $e['key_enc'], 'grading_enc' => $e['grading_enc'], 'notes_enc' => $e['notes_enc'], 'participants' => $p->fetchAll(), 'comments' => $c->fetchAll()]);
+    out(['exam' => exam_meta($e), 'key_enc' => $e['key_enc'], 'grading_enc' => $e['grading_enc'], 'notes_enc' => $e['notes_enc'], 'participants' => with_photos($p->fetchAll()), 'comments' => $c->fetchAll()]);
 }
 case 'exam_grading': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
@@ -2820,7 +2854,7 @@ case 'adm_exam_blob': { // Admin: eine Prüfung fürs Jahresarchiv – nur Versc
         'pub' => $e['pub_key'], 'meta' => ['schuljahr' => $e['schuljahr'], 'klasse' => $e['klasse'], 'fach' => $e['fach'], 'art' => $e['art'], 'datum' => $e['datum'], 'titel' => $e['titel'], 'dauer' => (int)$e['dauer'],
             'erwartet' => (int)$e['erwartet'], 'skala' => $e['skala'], 'aufgaben' => (int)$e['aufgaben'], 'punkte' => (float)$e['punkte'], 'opened' => (int)$e['opened'], 'ended' => (int)$e['ended']],
         'draft_enc' => $e['draft_enc'], 'key_enc' => $e['key_enc'], 'roster_enc' => $e['roster_enc'], 'roster_n' => (int)$e['roster_n'], 'grading_enc' => $e['grading_enc'],
-        'participants' => $p->fetchAll(), 'comments' => $c->fetchAll()]]);
+        'participants' => with_photos($p->fetchAll()), 'comments' => $c->fetchAll()]]);
 }
 case 'adm_archive_log': { $a = admin(); backup_log('Jahresarchiv ' . str($in, 'schuljahr', 9) . ' erstellt von ' . $a['kuerzel'] . ' (' . (int)($in['n'] ?? 0) . ' Prüfungen)'); out([]); }
 case 'exam_publish': { // Ergebnisse veröffentlichen (Quittieren): Berichte je Schüler, verschlüsselt mit dessen Ergebniscode

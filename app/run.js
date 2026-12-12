@@ -1,5 +1,6 @@
 // probe – Durchführung (Live-Ansicht mit QR-Code) und Auswertung (Notenschlüssel, Korrektur, Veröffentlichen).
 // Namen, Antworten, Lösungsschlüssel und Bewertung werden hier im Browser der Lehrkraft entschlüsselt.
+import { resolvePhotos } from './pphotos.js';
 import { qrSvg } from './qr.js';
 import { ic } from './icons.js';
 import { respState, respHtml, respSubmit } from './resp.js';
@@ -257,7 +258,7 @@ async function loadEval(e) {
   for (const p of r.participants) {
     let who = { v: '?', n: '(unlesbar)', rc: '' }, ans = {};
     try { who = await K.open(S.priv, p.identity_enc); } catch (er) { }
-    try { if (p.answers_enc) ans = (await K.open(S.priv, p.answers_enc)).answers || {}; } catch (er) { }
+    try { if (p.answers_enc) ans = await resolvePhotos((await K.open(S.priv, p.answers_enc)).answers || {}, p.photos, s => K.open(S.priv, s)); } catch (er) { } // Fotos liegen getrennt (pphotos)
     people.push({ id: p.id, enc: p.answers_enc || '', v: who.v, n: who.n, rc: who.rc, t: who.t || null, ans, status: p.status, imported: +p.imported, fokus: +p.fokus, saved: +p.saved || 0, rid: who.rc ? (await K.reportKeys(who.rc)).rid : '' });
   }
   const comments = [];

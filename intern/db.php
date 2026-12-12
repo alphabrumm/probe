@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 64;
+const DB_VERSION = 65;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => 'Informatik', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => ''];     // bei jeder neuen Migration erhöhen
@@ -866,6 +866,15 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE uprogress ADD COLUMN mine_at INTEGER;
         ALTER TABLE uprogress ADD COLUMN mine_hand TEXT;
         PRAGMA user_version = 64;
+        SQL);
+    }
+    if ($v < 65) { // Prüfungen: Fotos handschriftlicher Lösungen einzeln (verschlüsselt für die Lehrkraft), nur bei Änderung hochgeladen.
+                   // In den Antworten steht dann nur ein Verweis „ref:<h>“; h ist ein Hash über Teilnehmer-Token und Bild (nicht über Teilnehmer hinweg vergleichbar).
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS pphotos (
+            participant_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE CASCADE, h TEXT NOT NULL, enc TEXT NOT NULL, at INTEGER NOT NULL,
+            PRIMARY KEY (participant_id, h));
+        PRAGMA user_version = 65;
         SQL);
     }
 }

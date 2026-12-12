@@ -3,6 +3,7 @@
 // Schlüssel und (falls eingerichtet) den Schul-Wiederherstellungsschlüssel. Eine Kopie geht verschlüsselt an den Server, damit der Admin
 // sie ins Jahresarchiv übernehmen kann (lesen kann er sie nicht). Archive lassen sich über „Prüfung einlesen“ wieder öffnen.
 // Grüner Punkt = archiviert und die Bewertung seither unverändert; roter Punkt = noch nicht (wieder) archiviert.
+import { resolvePhotos } from './pphotos.js';
 import { zipBlob, unzip } from './zip.js';
 
 let X; // Hilfen aus probe.js: S, api, K, dialog, toast, withBusy, esc, fmtDate, pickFile …
@@ -36,7 +37,7 @@ async function record(id) {
   for (const p of r.participants) {
     let identity = { v: '?', n: '(unlesbar)' }, answers = null;
     try { identity = await open(p.identity_enc); } catch (er) { }
-    try { answers = await open(p.answers_enc); } catch (er) { }
+    try { answers = await open(p.answers_enc); if (answers?.answers) answers.answers = await resolvePhotos(answers.answers, p.photos, open); } catch (er) { } // Fotos ins Archiv zurück in die Antworten
     participants.push({ id: p.id, identity, answers, status: p.status, saved: +p.saved || 0, fokus: +p.fokus || 0, zuschlag: +p.zuschlag || 0, imported: +p.imported || 0 });
   }
   for (const c of r.comments) { try { comments.push({ rid: c.rid, created: +c.created, data: await open(c.comment_enc) }); } catch (er) { } }
@@ -91,7 +92,7 @@ async function fromRaw(R) {
   const open = async s => { try { return s ? await K.open(S.priv, s) : null; } catch (e) { return null; } };
   const rec = { kind: 'probe-pruefung', v: 1, meta: R.meta, lehrkraft: { kuerzel: R.info?.von || '' }, doc: await open(R.draft_enc), key: await open(R.key_enc), roster: (await open(R.roster_enc)) || [],
     grading: await open(R.grading_enc), participants: [], comments: [] };
-  for (const p of R.participants || []) rec.participants.push({ id: p.id, identity: (await open(p.identity_enc)) || { v: '?', n: '(unlesbar)' }, answers: await open(p.answers_enc), saved: +p.saved || 0, fokus: +p.fokus || 0, zuschlag: +p.zuschlag || 0, imported: +p.imported || 0 });
+  for (const p of R.participants || []) rec.participants.push({ id: p.id, identity: (await open(p.identity_enc)) || { v: '?', n: '(unlesbar)' }, answers: await (async () => { const a = await open(p.answers_enc); if (a?.answers) a.answers = await resolvePhotos(a.answers, p.photos, open); return a; })(), saved: +p.saved || 0, fokus: +p.fokus || 0, zuschlag: +p.zuschlag || 0, imported: +p.imported || 0 });
   for (const c of R.comments || []) { const data = await open(c.comment_enc); if (data) rec.comments.push({ rid: c.rid, created: +c.created, data }); }
   if (!rec.doc || !rec.key) throw new Error('Diese Datei ließ sich nicht entschlüsseln.');
   return rec;

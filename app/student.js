@@ -162,15 +162,43 @@ function run(r, offline = false) {
   fullscreenScroll();
   status(r);
 }
+/* Fotos handschriftlicher Lösungen: einzeln und nur einmal hochladen (p_photo), in den Antworten steht nur „ref:<h>“.
+   h = Hash über Token und Bild – gleiches Bild, gleicher Verweis; über Teilnehmer hinweg nicht vergleichbar. st.phOk: schon angekommene Fotos. */
+const PHOTO_RE = /^data:image\/(png|jpeg);base64,/, phCache = new Map();
+async function phHash(img) {
+  let h = phCache.get(img); if (h) return h;
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(st.token + '|' + img)));
+  h = [...d.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''); phCache.set(img, h); return h;
+}
+async function splitAnswers(all) {
+  const out = {}, refs = [], ups = [], ok = new Set(st.phOk || []);
+  for (const [k, v] of Object.entries(all || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.img === 'string' && PHOTO_RE.test(v.img)) {
+      const h = await phHash(v.img); out[k] = { ...v, img: 'ref:' + h }; if (!refs.includes(h)) refs.push(h); if (!ok.has(h) && !ups.some(u => u.h === h)) ups.push({ h, img: v.img });
+    } else out[k] = v;
+  }
+  return { out, refs, ups };
+}
 async function send(final) {
   if (sending && !final) return; sending = true; clearTimeout(timer);
   // Programmier-Aufgaben (JPad …): bei der Abgabe den letzten Stand aus der App holen
   if (final) { try { await ctx?.flushApp?.(); await ctx?.closeApp?.(); } catch (e) { } }
   if (PREVIEW) { const r = await api('p_save', { final }); dirty = false; lastOk = Date.now(); saveLabel(); status(r, final); sending = false; return; }
   try {
-    const answers_enc = await K.seal(st.pub, { answers: st.answers || {}, at: Date.now() });
-    let prog_enc; try { const pr = ctx?.examProgress?.(); if (pr) prog_enc = await K.seal(st.pub, pr); } catch (e) { } // Fortschritt fürs Dashboard der Lehrkraft (nur sie kann ihn lesen)
-    const r = await api('p_save', { token: st.token, answers_enc, ...(prog_enc ? { prog_enc } : {}), final: final ? 1 : 0, fokus: st.fokus || 0 });
+    let r;
+    for (let tries = 0; tries < 3; tries++) {
+      const { out, refs, ups } = await splitAnswers(st.answers);
+      for (const u of ups) { // neue Fotos zuerst – der Server nimmt keine Antworten an, die auf ein fehlendes Foto zeigen
+        const q = await api('p_photo', { token: st.token, h: u.h, enc: await K.seal(st.pub, { img: u.img }), fokus: st.fokus || 0 });
+        if (!q.saved) { saveLabel(); status(q, final); return; }
+        st.phOk = [...new Set([...(st.phOk || []), u.h])]; keep();
+      }
+      const answers_enc = await K.seal(st.pub, { answers: out, at: Date.now() });
+      let prog_enc; try { const pr = ctx?.examProgress?.(); if (pr) prog_enc = await K.seal(st.pub, pr); } catch (e) { } // Fortschritt fürs Dashboard der Lehrkraft (nur sie kann ihn lesen)
+      r = await api('p_save', { token: st.token, answers_enc, refs, ...(prog_enc ? { prog_enc } : {}), final: final ? 1 : 0, fokus: st.fokus || 0 });
+      if (!r.missing?.length) { st.phOk = refs; keep(); break; } // angekommen: nur noch diese Fotos liegen auf dem Server
+      st.phOk = (st.phOk || []).filter(h => !r.missing.includes(h)); keep(); // Foto fehlt auf dem Server: noch einmal hochladen
+    }
     if (r.saved) { dirty = false; lastOk = Date.now(); }
     saveLabel(); status(r, final);
   } catch (e) {
