@@ -27,7 +27,7 @@ const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
 const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]; return n >= 5 && n <= 13 ? n : 0; };
-let LPF = { fach: '', jg: '' }; // Filter in „Lernpakete“
+let LPF = { fach: '', jg: '', art: '', q: '', arch: false }; // Filter in „Lernpakete“ (arch: Archiv statt der aktiven Pakete)
 let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_list
 /** Name in den Tabellen; über den Tafel-QR-Code selbst eingetragene sind markiert */
 const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik und nicht zur Größe des Kurses">🧪 Test</span>' : ''}${r.self ? ` <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span> <button type="button" class="btn sm ghost danger" data-selfdel="${esc(r.sid)}" title="Versehentlich eingetragen? Aus dem Kurs entfernen (iPad abmelden)" aria-label="Selbst eingetragene Person entfernen">✕</button>` : ''}`;
@@ -41,6 +41,54 @@ const resumeAll = () => { if (document.visibilityState === 'visible') for (const
 addEventListener('visibilitychange', resumeAll); addEventListener('pageshow', e => { if (e.persisted) resumeAll(); }); addEventListener('online', resumeAll);
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 
+/* ---------- Lernpakete: oben „In Arbeit“ (Entwürfe und zuletzt bearbeitete, höchstens 6), darunter alle als Liste nach Fach und Jahrgang ---------- */
+const LPART = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: 'JPad', papp: 'Lernpfad mit App', html: 'HTML (fremd)' };
+const LPOPEN = new Map(), LPMORE = new Set(), LP_ROWS = 8; // auf-/zugeklappte Gruppen, „weitere anzeigen“ (nur in dieser Sitzung)
+const lpDraft = x => !!(x.meta?.ki || x.meta?.leer || x.meta?.conv);
+const lpFilterOn = () => !!(LPF.fach || LPF.jg || LPF.art || (LPF.q || '').trim());
+function lpMatch(x) {
+  if (LPF.fach && x.meta?.fach !== LPF.fach) return false; if (LPF.jg && +x.meta?.jg !== +LPF.jg) return false; if (LPF.art && x.form !== LPF.art) return false;
+  const q = (LPF.q || '').trim().toLowerCase(); return !q || [x.title, x.meta?.lbt, x.meta?.fach].some(v => String(v || '').toLowerCase().includes(q));
+}
+/** Aktionen eines Pakets für das „⋯“ (Liste und Kärtchen) */
+function lpMenu(H, x) {
+  const { esc } = H, mi = (attr, icon, label, title = '', cls = '') => `<button type="button" role="menuitem" ${attr}${cls ? ` class="${cls}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${ic(icon)} ${label}</button>`;
+  const arch = mi(`data-arch="${x.id}"`, 'box', x.meta?.arch ? 'Aus dem Archiv holen' : 'Archivieren', x.meta?.arch ? 'Wieder unter den Lernpaketen anzeigen' : 'Aus der Liste nehmen – bleibt unter „Archiv anzeigen“ erhalten'), del = mi(`data-del="${x.id}"`, 'trash', 'Löschen', 'Löschen – schon gestartete Einheiten bleiben erhalten', 'danger');
+  if (x.meta?.ki || x.meta?.leer) return mi(`data-ed="${x.id}"`, 'edit', 'Weiter bearbeiten') + `<hr>${del}`;
+  if (x.form === 'html') return mi(`data-frview="${x.id}"`, 'eye', 'Ansehen', 'Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)') + mi(`data-frconv="${x.id}"`, 'swap', x.meta?.conv ? 'Antwort der KI einsetzen' : 'Konvertieren', 'Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt') + mi(`data-ed="${x.id}"`, 'info', 'Infos, Titel, Einordnung') + mi(`data-share="${x.id}"`, 'share', 'Teilen') + `<hr>${arch}${del}`;
+  return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') : '')
+    + mi(`data-share="${x.id}"`, 'share', 'Teilen', 'Mit einer Lehrkraft, der Fachschaft oder allen teilen') + mi(`data-dl="${x.id}"`, 'download', 'Als Datei sichern', 'Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar') + `<hr>${arch}${del}`;
+}
+const lpMoreBtn = (H, x, cls = 'btn sm ghost') => `<div class="ev-more lp-more"><button type="button" class="${cls}" data-lmore="${x.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${H.esc(x.title || 'ohne Titel')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${lpMenu(H, x)}</div></div>`;
+/** Kärtchen für „In Arbeit“: Entwürfe wie bisher, sonst kompakt mit „Bearbeiten“ und „⋯“ */
+function lpWorkTile(H, x) {
+  const { esc, fmtDate } = H;
+  if (x.meta?.ki) return kiDraftTile(H, x); if (x.meta?.leer) return leerTile(H, x); if (x.form === 'html') return FR.tile(H, x, { pulse: PULSE.has(x.id) });
+  return `<div class="tile lp-t lp-w${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(LPART[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+    <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">${ic('edit')} Bearbeiten</button>${lpMoreBtn(H, x, 'btn sm')}</span></div>`;
+}
+function lpBody(H, L) {
+  const { esc, fmtDate } = H, on = lpFilterOn();
+  const all = L.items.filter(x => !!LPF.arch === !!x.meta?.arch), F = all.filter(lpMatch), nArch = L.items.filter(x => x.meta?.arch).length;
+  let out = '';
+  if (!LPF.arch && !on) { const dr = F.filter(lpDraft), rec = F.filter(x => !lpDraft(x)).sort((a, b) => b.updated - a.updated).slice(0, Math.max(0, 6 - dr.length));
+    if (dr.length + rec.length) out += `<h3 class="lp-h">In Arbeit <span class="help">· Entwürfe und zuletzt bearbeitet</span></h3><div class="tiles lp-work">${[...dr, ...rec].map(x => lpWorkTile(H, x)).join('')}</div>`; }
+  const list = F.filter(x => LPF.arch || on || !lpDraft(x)), by = new Map();
+  for (const x of list) { const f = x.meta?.fach || '', j = +x.meta?.jg || 0; if (!by.has(f)) by.set(f, new Map()); const J = by.get(f); if (!J.has(j)) J.set(j, []); J.get(j).push(x); }
+  const fs = [...by.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'de'));
+  const row = x => `<tr data-lp="${x.id}"${PULSE.has(x.id) ? ' class="lp-puls"' : ''}><td><button type="button" class="linkbtn lp-tt" ${x.form === 'html' ? `data-frview="${x.id}"` : `data-ed="${x.id}"`} title="${x.form === 'html' ? 'Ansehen' : 'Bearbeiten'}">${esc(x.title || 'ohne Titel')}</button></td>
+    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
+    <td class="help nowrap">${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</td><td class="lp-act">${lpMoreBtn(H, x)}</td></tr>`;
+  const grp = (k, def, cls, head, body) => { const o = on || (LPOPEN.has(k) ? LPOPEN.get(k) : def); return `<details class="lp-g ${cls}" data-lpg="${esc(k)}"${o ? ' open' : ''}><summary>${head}</summary>${body}</details>`; };
+  const n = list.length;
+  out += `<h3 class="lp-h">${LPF.arch ? 'Archiv' : on ? 'Gefunden' : 'Alle Lernpakete'} <span class="help">· ${n}${LPF.arch ? ' · <button type="button" class="linkbtn" data-archoff="1">zurück zu den Lernpaketen</button>' : ''}</span></h3>`;
+  out += n ? `<section class="card lp-list">${fs.map(f => { const J = by.get(f), js = [...J.keys()].sort((a, b) => (a === 0) - (b === 0) || a - b), cnt = js.reduce((s2, j) => s2 + J.get(j).length, 0);
+      return grp('f:' + f, fs.length <= 2, 'lp-gf', `<b>${esc(f || 'ohne Fach')}</b><span class="help">${cnt}</span>`, js.map(j => { const X = J.get(j).sort((a, b) => b.updated - a.updated), key = `j:${f}|${j}`, more = LPMORE.has(key) || on, shown = more ? X : X.slice(0, LP_ROWS);
+        return grp(key, js.length === 1, 'lp-gj', `<b>${j ? `${j}. Jahrgangsstufe` : 'ohne Jahrgang'}</b><span class="help">${X.length}</span>`, `<div class="scroll-x"><table class="t lp-tab"><tr><th>Titel</th><th>Art</th><th>Thema</th><th>geändert</th><th><span class="sr">Aktionen</span></th></tr>${shown.map(row).join('')}</table></div>${X.length > shown.length ? `<button type="button" class="linkbtn lp-morerows" data-lpmore="${esc(key)}">${X.length - shown.length} weitere anzeigen</button>` : ''}`); }).join('')); }).join('')}</section>`
+    : `<p class="help">${on ? 'Nichts gefunden – Suche oder Filter ändern.' : LPF.arch ? 'Im Archiv liegt nichts.' : 'Alle Lernpakete stehen oben unter „In Arbeit“.'}</p>`;
+  if (!LPF.arch && nArch) out += `<p><button type="button" class="linkbtn" data-archon="1">Archiv anzeigen (${nArch})</button></p>`;
+  return out;
+}
 /* ---------- Übersicht: Klassen + Lernpakete ---------- */
 export async function viewUnterricht(H) {
   const { main, api, esc, S, fmtDate } = H;
@@ -53,21 +101,29 @@ export async function viewUnterricht(H) {
     ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
       <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
       : '<div class="card"><p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Kursen</a></div></div>'}
-    <h2 style="margin:28px 0 8px">Lernpakete</h2>
+    <div class="bar lp-head"><h2>Lernpakete</h2><span class="sp"></span><button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">${ic('upload')} Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Neues Lernpaket: Lernpfad oder Challenge – einfach oder mit einer App">${ic('plus')} Lernpaket ${ic('down')}</button>
+      <div class="ev-more"><button class="btn" id="lpMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: alle sichern, Archiv" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="lpMenu" role="menu" hidden>${L.items.length ? `<button role="menuitem" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">${ic('download')} Alle sichern (ZIP)</button>` : ''}<button role="menuitem" id="lpArchT">${ic('box')} ${LPF.arch ? 'Archiv ausblenden' : 'Archiv anzeigen'}</button></div></div></div>
     <div id="lpIn"></div>
-    <div class="bar lp-filter">${L.items.some(x => x.meta) ? `<select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
-      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgangsstufen</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>` : ''}<span class="sp"></span>${L.items.length ? '<button class="btn" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">⤓ Alle sichern</button>' : ''}<button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">⤒ Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Neues Lernpaket: Lernpfad oder Challenge – einfach oder mit einer App">＋ Lernpaket ▾</button></div>
-    ${L.items.length ? `<div class="tiles">${L.items.filter(x => (!LPF.fach || x.meta?.fach === LPF.fach) && (!LPF.jg || +x.meta?.jg === +LPF.jg)).map(x => x.meta?.ki ? kiDraftTile(H, x) : x.meta?.leer ? leerTile(H, x) : x.form === 'html' ? FR.tile(H, x, { pulse: PULSE.has(x.id) }) : `<div class="tile lp-t${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-      <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">✎ Bearbeiten</button>${x.form === 'lernpfad' || x.form === 'challenge' ? `<button class="btn sm${x.meta?.pl ? ' pl-has' : ''}" data-plenum="${x.id}" title="${x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen'}">${ic('board')} Fahrplan${x.meta?.pl ? ' ✓' : ''}</button>` : ''}<button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">📤 Teilen</button><button class="btn sm ghost" data-dl="${x.id}" title="Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar">⤓</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">🗑</button></span></div>`).join('')}</div>`
+    ${L.items.length ? `<div class="bar lp-filter"><label class="lp-q"><span class="sr">Suchen</span><input type="search" id="lfQ" placeholder="Titel oder Thema suchen …" value="${esc(LPF.q || '')}"></label>
+      <select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
+      <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgänge</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>
+      <select id="lfA" aria-label="Art"><option value="">alle Arten</option>${[...new Set(L.items.map(x => x.form))].map(f => `<option value="${f}"${LPF.art === f ? ' selected' : ''}>${esc(LPART[f] || f)}</option>`).join('')}</select></div>
+    <div id="lpBody">${lpBody(H, L)}</div>`
       : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
-    <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „▶ Unterricht starten“).</p>
+    <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „Unterricht vorbereiten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
     <p class="help" style="margin-top:0">probe-Apps sind interaktive Werkzeuge für Lernpfade und Challenges: Entweder ist eine App dauerhaft neben dem Lernpfad eingeblendet, oder einzelne App-Aufgaben öffnen eine App, bis „Erledigt“ getippt wird. App-Aufgaben prüfen, was die Schüler in der App tun. Du wählst Apps beim Erstellen mit KI (Schritt „Aufgaben“) oder über „Demo ansehen“.</p>
     <div class="bar lp-filter"><span class="sp"></span><span class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
     <div id="paList"><p class="help">lädt …</p></div></div>`;
   drawAppList(H); drawInbox(H); syncShares(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
-  main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else return; viewUnterricht(H); };
+  const drawLp = () => { const b = $('#lpBody'); if (b) b.innerHTML = lpBody(H, L); };
+  main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else return; drawLp(); };
+  let qT = 0; main.oninput = ev => { if (ev.target.id !== 'lfQ') return; clearTimeout(qT); qT = setTimeout(() => { LPF.q = ev.target.value; drawLp(); }, 200); };
+  menuWire($('#lpMore'), $('#lpMenu'));
+  const lpCloseMenus = keep => main.querySelectorAll('.lp-more .ev-menu:not([hidden])').forEach(m => { if (m !== keep) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } });
+  main.onkeydown = ev => { if (ev.key === 'Escape') { const m = main.querySelector('.lp-more .ev-menu:not([hidden])'); if (m) { lpCloseMenus(); m.previousElementSibling?.focus(); } } };
+  $('#lpArchT') && ($('#lpArchT').onclick = () => { LPF.arch = !LPF.arch; viewUnterricht(H); });
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     if (/\.html?$/i.test(f.name) || f.type === 'text/html') { const t = await f.text(); if (FR.isForeign(t)) return htmlUpload(H, f.name, t); }
     try { const r = await readLp(f), all = Array.isArray(r) ? r : [r], warn = [];
@@ -78,6 +134,16 @@ export async function viewUnterricht(H) {
   });
   const lpAll = $('#lpAll'); if (lpAll) lpAll.onclick = () => saveAllLp(H, L.items, lpAll);
   main.onclick = async ev => {
+    const lm = ev.target.closest('[data-lmore]'); // „⋯“ eines Lernpakets
+    if (lm) { const m = lm.nextElementSibling, o = m.hidden; lpCloseMenus(m); m.hidden = !o; lm.setAttribute('aria-expanded', String(o)); if (o) m.querySelector('[role=menuitem]')?.focus(); return; }
+    lpCloseMenus(ev.target.closest('.lp-more .ev-menu')); if (ev.target.closest('.lp-more [role=menuitem]')) lpCloseMenus();
+    const gs = ev.target.closest('summary'), g = gs?.parentElement?.matches?.('details[data-lpg]') ? gs.parentElement : null;
+    if (g) { ev.preventDefault(); g.open = !g.open; LPOPEN.set(g.dataset.lpg, g.open); return; }
+    const lmr = ev.target.closest('[data-lpmore]'); if (lmr) { LPMORE.add(lmr.dataset.lpmore); return drawLp(); }
+    if (ev.target.closest('[data-archon]')) { LPF.arch = true; return viewUnterricht(H); }
+    if (ev.target.closest('[data-archoff]')) { LPF.arch = false; return viewUnterricht(H); }
+    const ar = ev.target.closest('[data-arch]'); if (ar) { const x = L.items.find(y => y.id === +ar.dataset.arch); if (!x) return; const on = !x.meta?.arch;
+      try { await api('lp_arch', { id: x.id, on: on ? 1 : 0 }); H.toast(on ? `„${esc(x.title || 'ohne Titel')}“ liegt jetzt im Archiv` : `„${esc(x.title || 'ohne Titel')}“ ist wieder unter den Lernpaketen`, 4000); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return viewUnterricht(H); }
     const dl = ev.target.closest('[data-dl]'); if (dl) { const x = L.items.find(y => y.id === +dl.dataset.dl); if (x) { dl.disabled = true; try { const f = await lpFile(H, x); dlFile(new Blob([f.data], { type: 'application/json' }), f.name); H.toast('⤓ ' + esc(f.name) + ' gespeichert'); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); } dl.disabled = false; } return; }
     const lt = ev.target.closest('[data-lp]'); if (lt && PULSE.delete(+lt.dataset.lp)) lt.classList.remove('lp-puls');
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]'), kp = ev.target.closest('[data-kiprompt]');

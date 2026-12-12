@@ -863,3 +863,31 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .pd-pts { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
 .pd-pts input { width: 5.5em; min-height: 38px; }
 body.pd-rolled .pfapp-ov, body.pd-rolled .papp-author { top: var(--pd-top, 0px) !important; }
+
+/* Unterricht → Lernpakete: Kopf, Suche, „In Arbeit“, Liste nach Fach und Jahrgang */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lp-head { margin: 28px 0 8px; align-items: center; }
+.lp-head h2 { margin: 0; }
+.lp-filter .lp-q { flex: 1 1 240px; display: flex; }
+.lp-filter .lp-q input { width: 100%; min-height: 44px; }
+.lp-h { margin: 18px 0 8px; font-size: 1.02rem; }
+.lp-list { padding: 4px 16px 8px; }
+.lp-g > summary { display: flex; align-items: center; gap: 10px; min-height: 46px; cursor: pointer; list-style: none; }
+.lp-g > summary::-webkit-details-marker { display: none; }
+.lp-g > summary::before { content: ''; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; flex: none; }
+.lp-g[open] > summary::before { transform: rotate(45deg); }
+.lp-g > summary:focus-visible { outline: 2px solid var(--accent, #3b5bdb); outline-offset: 2px; border-radius: 6px; }
+.lp-gf + .lp-gf { border-top: 1px solid var(--line, #dfe3ec); }
+.lp-gf > summary b { font-size: 1.05rem; }
+.lp-gj { margin-left: 22px; }
+.lp-gj + .lp-gj { border-top: 1px dashed var(--line, #dfe3ec); }
+.lp-tab { width: 100%; }
+.lp-tab td { vertical-align: middle; }
+.lp-tab .lp-tt { font-weight: 700; text-align: left; color: inherit; text-decoration: none; padding: 6px 0; }
+.lp-tab .lp-tt:hover { text-decoration: underline; }
+.lp-act { width: 1%; text-align: right; }
+.lp-more { display: inline-block; }
+.lp-more .ev-menu { min-width: 230px; }
+.lp-morerows { margin: 6px 0 10px; font-weight: 600; }
+.lp-art { white-space: nowrap; }
+.lp-w .s { display: flex; gap: 8px; align-items: center; }
