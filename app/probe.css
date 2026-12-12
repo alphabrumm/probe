@@ -823,3 +823,13 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 /* KI-Baustein (vendor/pathfinder/core/pfki.js): in probe in der KI-Farbe Pink wie KI-Korrektur und KI-Chips */
 :root { --ki-c: #b0186f; --ki-bg: #fdf0f7; --ki-line: #e7a3c9; }
 @media (prefers-color-scheme: dark) { :root { --ki-c: #ffb3dc; --ki-bg: #2c1323; --ki-line: #7a2e58; } }
+/* Schüler-Dialog hochgerollt: oben nur Kopfzeile und Punkte der Aufgabe, darunter die App-Lösung (probe-App bzw. JPad/FlowPad) */
+.pd-strip { display: none; }
+.dlg-bd.pd-rolled { inset: 0 0 auto 0; z-index: 2147483001; display: block; padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.dlg-bd.pd-rolled .dlg { width: min(1100px, 100%) !important; margin: 0 auto; max-height: none; overflow: visible; border-radius: 14px; }
+.dlg-bd.pd-rolled .dlg > .body { display: none; }
+.dlg-bd.pd-rolled .pd-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 18px 10px; }
+.pd-strip .sp { flex: 1; }
+.pd-pts { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+.pd-pts input { width: 5.5em; min-height: 38px; }
+body.pd-rolled .pfapp-ov, body.pd-rolled .papp-author { top: var(--pd-top, 0px) !important; }

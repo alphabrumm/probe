@@ -598,7 +598,8 @@ function drawTables() {
 /** Schüler-Dialog: Schalter „Nur offene KI-Vorschläge“ – nur da, wenn KI-Vorschläge eingelesen sind; standardmäßig an */
 let kiOnly = true;
 const kiOpenAt = (x, t, i) => { const k = kiOf(x.p.id, t.id), it = x.R.items[i]; return !!k && !it.dropped && k.st === 'neu' && k.pts !== it.pts; };
-function personDialog(pid) {
+let ROLL = null; // { tid, sol }: Schüler-Dialog ist hochgerollt, darunter die App-Lösung dieser Aufgabe
+function personDialog(pid, rolled = null) {
   const { esc, fmtPts } = X, { key, g } = S2, x = results().find(y => y.p.id === pid); if (!x) return;
   const hasKi = !!(g.ki && Object.keys(g.ki).length), only = hasKi && kiOnly;
   const shown = key.tasks.map((t, i) => ({ t, i })).filter(({ t, i }) => !only || kiOpenAt(x, t, i));
@@ -618,7 +619,21 @@ function personDialog(pid) {
       ${it.overridden ? '<div class="help">Punkte von dir geändert (automatisch wären es anders).</div>' : ''}${only ? '' : kiBox(x.p, t, it)}
       <textarea data-fb="${t.id}" rows="2" placeholder="Rückmeldung zu dieser Aufgabe (sieht der Schüler)">${esc(fbk[t.id] || '')}</textarea></div>`;
   }).join('') + (kiStats(x).open > 1 ? `<div class="btns"><button class="btn ki" data-kiall="${pid}">${KI} Alle ${kiStats(x).open} offenen KI-Vorschläge übernehmen</button></div>` : '')
-    + `<div class="pt"><b>Gesamtfeedback</b><textarea data-gfb rows="4" placeholder="Rückmeldung zur ganzen Prüfung (sieht der Schüler auf seiner Ergebnisseite)">${esc(g.gfb?.[pid] || '')}</textarea></div>` + '<button class="btn pri" data-save>Speichern</button>', { wide: true });
+    + `<div class="pt"><b>Gesamtfeedback</b><textarea data-gfb rows="4" placeholder="Rückmeldung zur ganzen Prüfung (sieht der Schüler auf seiner Ergebnisseite)">${esc(g.gfb?.[pid] || '')}</textarea></div>` + '<button class="btn pri" data-save>Speichern</button>', { wide: true, onClose: () => { if (navigating) return; closeAppsSilent(); unrollBody(); ROLL = null; } });
+  let navigating = false;
+  /* Hochrollen: Öffnet die Lehrkraft eine App-Lösung, schrumpft der Dialog auf seine Kopfzeile (Name, Punkte, Note, Vorheriger/Nächster)
+     und eine Zeile mit den Punkten dieser Aufgabe; die App füllt den Rest. „Nächster“ zeigt dieselbe Aufgabe beim nächsten Kind. */
+  const bd = d.el.parentElement, strip = document.createElement('div'); strip.className = 'pd-strip';
+  const roll = (t, sol) => {
+    ROLL = { tid: t.id, sol }; const i = key.tasks.indexOf(t), src = $(`[data-pp="${CSS.escape(t.id)}"]`, d.el);
+    strip.innerHTML = `<b>${i + 1}. ${esc(t.title)}</b><span class="help">${sol ? 'Musterlösung in der App' : 'Lösung in der App'}</span><span class="sp"></span>${src ? `<label class="pd-pts"><input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" value="${esc(src.value)}" placeholder="${esc(src.placeholder || '?')}" aria-label="Punkte für diese Aufgabe"> / ${fmtPts(t.pts)} P.</label>` : ''}<button class="btn sm" data-unroll title="App schließen und alle Aufgaben zeigen">▾ Alle Aufgaben</button>`;
+    const si = $('input', strip); if (si && src) si.oninput = () => { src.value = si.value; };
+    bd.classList.add('pd-rolled'); document.body.classList.add('pd-rolled');
+    requestAnimationFrame(() => document.body.style.setProperty('--pd-top', Math.round(bd.getBoundingClientRect().bottom) + 'px'));
+  };
+  const unrollBody = () => { document.body.classList.remove('pd-rolled'); document.body.style.removeProperty('--pd-top'); };
+  const unroll = () => { const tid = ROLL?.tid; ROLL = null; bd.classList.remove('pd-rolled'); unrollBody();
+    const el = tid && $(`[data-pp="${CSS.escape(tid)}"]`, d.el)?.closest('.pt'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); };
   const reopen = () => { d.close(); personDialog(pid); };
   d.el.onchange = ev => { if (ev.target.matches('[data-kionly]')) { kiOnly = ev.target.checked; reopen(); return; }
     if (ev.target.matches('[data-wert]')) { $('[data-wgrund]', d.el).hidden = ev.target.value !== 'nicht'; return; }
@@ -627,7 +642,8 @@ function personDialog(pid) {
         .then(() => { X.toast('✓ Papierlösung ergänzt – zum Korrigieren das Foto antippen'); d.close(); drawEval(); personDialog(pid); }, er => X.toast('⚠ ' + X.esc(er.message), 6000)); return; }
     nameAction(ev, x.p, reopen); };
   d.el.onclick = ev => {
-    if (appView(ev, x.p)) return;
+    if (ev.target.closest('[data-unroll]')) { closeAppsSilent(); unroll(); return; }
+    if (appView(ev, x.p, (t, sol) => { roll(t, sol); return () => unroll(); })) return;
     const pd = ev.target.closest('[data-paperdel]');
     if (pd) { if (!confirm('Papierlösung entfernen? Die Aufgabe wird dann wieder nach der digitalen Antwort bewertet; Korrekturen am Foto gehen verloren.')) return; save();
       X.withBusy('wird entfernt …', () => paperSet(pid, pd.dataset.paperdel, null)).then(() => { d.close(); drawEval(); personDialog(pid); }, er => X.toast('⚠ ' + X.esc(er.message), 6000)); return; }
@@ -635,7 +651,7 @@ function personDialog(pid) {
     if (nameAction(ev, x.p, reopen)) return;
     if (kiAction(ev, reopen)) return;
     const nav = ev.target.closest('[data-pnav]');
-    if (nav) { save(); d.close(); drawEval(); personDialog(+nav.dataset.pnav); return; }
+    if (nav) { save(); navigating = true; d.close(); drawEval(); personDialog(+nav.dataset.pnav, ROLL); return; }
     if (!ev.target.closest('[data-save]')) return;
     save(); d.close(); drawEval();
   };
@@ -643,7 +659,10 @@ function personDialog(pid) {
   const order = byWert(results()).map(y => y.p), pos = order.findIndex(p => p.id === pid), prev = order[pos - 1], next = order[pos + 1];
   const navEl = document.createElement('span'); navEl.className = 'pnav';
   navEl.innerHTML = `<button class="btn sm" data-pnav="${prev?.id ?? ''}"${prev ? ` title="${esc(prev.v)} ${esc(prev.n)}"` : ' disabled'}>‹ Vorheriger</button><span class="help">${pos + 1}/${order.length}</span><button class="btn sm" data-pnav="${next?.id ?? ''}"${next ? ` title="${esc(next.v)} ${esc(next.n)}"` : ' disabled'}>Nächster ›</button>`;
-  const hdr = $('header', d.el); hdr.insertBefore(navEl, $('[data-close]', hdr));
+  const hdr = $('header', d.el); hdr.insertBefore(navEl, $('[data-close]', hdr)); hdr.after(strip);
+  if (rolled) { const t = key.tasks.find(y => y.id === rolled.tid);
+    if (t && (rolled.sol || appHas(t, x.p))) { roll(t, rolled.sol); openAppFor(t, x.p, rolled.sol, () => unroll()); }
+    else { closeAppsSilent(); unrollBody(); ROLL = null; if (t) { X.toast(`${esc(x.p.v)} hat bei „${esc(t.title)}“ nichts in der App abgegeben.`, 4000); const el = $(`[data-pp="${CSS.escape(t.id)}"]`, d.el)?.closest('.pt'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } } }
   function save() {
     const man = g.manual[pid] = g.manual[pid] || {}, ov = g.override[pid] = g.override[pid] || {}, fb = g.feedback[pid] = { ...(g.feedback[pid] || {}) };
     for (const inp of $$('[data-pp]', d.el)) {
@@ -713,19 +732,31 @@ const solHtml = t => t.hand ? solutionHtml(t.solution) : t.type === 'app' ? `<de
 const appBtn = (t, it, pid) => t.type === 'papp' && (it.text || t.pruefung || t.loesung) ? `<div class="btns" style="margin:4px 0">${it.text ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">🧩 In der App ansehen</button>` : ''}${t.pruefung || t.loesung ? `<button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}" data-sol="1">✓ Musterlösung in der App</button>` : ''}</div>` : t.type === 'app' && it.files?.length ? `<div class="btns" style="margin:4px 0"><button class="btn sm" data-appview="${X.esc(t.id)}" data-pid="${pid}">▶ In ${X.esc(S2.M.appName(t.app))} öffnen und ausführen</button></div>` : '';
 let APPM = null;
 /** Klick auf „In JPad öffnen“: Stand des Schülers nur ansehen (Änderungen gehen nicht zurück) */
-function appView(ev, p) {
+function appView(ev, p, onOpen) {
   const b = ev.target.closest('[data-appview]'); if (!b) return false;
-  const t = S2.key.tasks.find(x => x.id === b.dataset.appview), who = p || S2.people.find(x => x.id === +b.dataset.pid), a = who?.ans?.[t.id];
-  if (t.type === 'papp') { pappView(t, who, a, !!b.dataset.sol); return true; }
+  const t = S2.key.tasks.find(x => x.id === b.dataset.appview), who = p || S2.people.find(x => x.id === +b.dataset.pid);
+  const onClose = onOpen?.(t, !!b.dataset.sol); // Schüler-Dialog: rollt sich hoch und bekommt Bescheid, wenn die App zugeht
+  openAppFor(t, who, !!b.dataset.sol, onClose);
+  return true;
+}
+/** App-Lösung (bzw. Musterlösung) einer Aufgabe öffnen; onClose: nur wenn die Lehrkraft die App schließt */
+function openAppFor(t, who, sol, onClose) {
+  const a = who?.ans?.[t.id];
+  if (t.type === 'papp') { pappView(t, who, a, sol, onClose); return; }
   (async () => {
     APPM = APPM || await import('../vendor/pathfinder/core/pfapp.js');
     let apps = {}; try { apps = (await X.api('cfg')).apps || {}; } catch (er) { }
-    APPM.openApp({ app: t.app, url: apps[t.app], task: 'ansicht-' + t.id, title: `${t.title} · ${who.v} ${who.n}`, files: a?.files || [], readonly: true, closeLabel: 'Schließen' });
+    APPM.openApp({ app: t.app, url: apps[t.app], task: 'ansicht-' + t.id, title: `${t.title} · ${who.v} ${who.n}`, files: a?.files || [], readonly: true, closeLabel: 'Schließen', onClose });
   })().catch(er => X.toast('⚠ ' + X.esc(er.message)));
-  return true;
 }
+/** hat das Kind bei dieser App-Aufgabe etwas abgegeben? */
+const appHas = (t, who) => { const a = who?.ans?.[t.id]; return t.type === 'papp' ? a?.state != null : !!a?.files?.length; };
+/** offene App-Ansicht schließen, ohne den Schüler-Dialog zu benachrichtigen (z. B. beim Wechsel zum nächsten Schüler) */
+function closeAppsSilent() { PAPP_CUR?.close(true); APPM?.closeApp?.(true); }
+let PAPP_CUR = null;
 /** Stand eines Schülers in der probe-App ansehen (schreibgeschützt, Prüfungsmodus) */
-async function pappView(t, who, a, sol0 = false) {
+async function pappView(t, who, a, sol0 = false, onClose) {
+  PAPP_CUR?.close(true);
   const P = S2.key.papps?.[t.app]; if (!P?.html) { X.toast('Die App ist in dieser Prüfung nicht gespeichert.'); return; }
   const PM = await import('../vendor/pathfinder/core/pfpapp.js'), w = document.createElement('div'); w.className = 'papp-author';
   const c = S2.g.appcheck?.[who.id]?.[t.id], canSol = !!(t.pruefung || t.loesung), hasAns = a?.state != null; let sol = sol0 || !hasAns;
@@ -742,7 +773,8 @@ async function pappView(t, who, a, sol0 = false) {
       onReady: () => { if (sol) setTimeout(() => PM.showLoesung(A, { id: t.id, title: t.title, vorlage: t.vorlage || '', pruefung: t.pruefung || '', loesung: t.loesung || '' }, m => X.toast(m, 6000)), 60); } });
   };
   show();
-  w.onclick = ev => { if (ev.target.closest('[data-tog]')) { sol = !sol; show(); return; } if (ev.target.closest('[data-x]')) { A.destroy(); w.remove(); document.body.style.overflow = ''; } };
+  const me = { close: silent => { A?.destroy(); w.remove(); document.body.style.overflow = ''; if (PAPP_CUR === me) PAPP_CUR = null; if (!silent) onClose?.(); } }; PAPP_CUR = me;
+  w.onclick = ev => { if (ev.target.closest('[data-tog]')) { sol = !sol; show(); return; } if (ev.target.closest('[data-x]')) me.close(); };
 }
 /** eine Freitext-Aufgabe für alle bewerten */
 function essayDialog(tid) {
