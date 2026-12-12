@@ -891,3 +891,36 @@ body.pd-rolled .pfapp-ov, body.pd-rolled .papp-author { top: var(--pd-top, 0px) 
 .lp-morerows { margin: 6px 0 10px; font-weight: 600; }
 .lp-art { white-space: nowrap; }
 .lp-w .s { display: flex; gap: 8px; align-items: center; }
+/* Meine Prüfungen: „Jetzt dran“, Kurse mit Kärtchen (anstehend) und Zeilen (vergangen) */
+.e-head { flex-wrap: wrap; align-items: center; gap: 10px; } .e-head h1 { margin: 0; } .e-head select { width: auto; }
+h2.e-sec { margin: 22px 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.now-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.now-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--r); border: 1px solid var(--line); border-left: 4px solid var(--a1); background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); }
+.now-card:hover { border-color: var(--a1); }
+.now-card.now-run { border-left-color: var(--good); } .now-card.now-todo { border-left-color: var(--a2); } .now-card.now-warn { border-left-color: var(--a2); }
+.now-l { font-size: 12px; font-weight: 800; letter-spacing: .05em; color: var(--a1); } .now-run .now-l { color: var(--good); } .now-todo .now-l, .now-warn .now-l { color: var(--a2); }
+.now-s { font-size: 14px; color: var(--ink-2); } .now-b { margin-top: 6px; font-weight: 700; color: var(--a1); font-size: 14px; }
+.klasse-card { margin-bottom: 14px; } .klasse-card .klasse { margin: 0 0 12px; }
+.klasse-card .tiles { margin-bottom: 10px; } .klasse-card .tile { box-shadow: none; }
+.tile .s .sp { flex: 1; } .tile > .s > .e-more { position: absolute; top: 6px; right: 6px; } .tile .e-more .btn { min-height: 36px; padding: 0 8px; }
+table.e-past { width: 100%; } table.e-past td { padding: 6px 8px; } table.e-past tr:last-child td { border-bottom: 0; }
+table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .btn { min-height: 36px; padding: 0 8px; }
+.e-more .ev-menu { min-width: 200px; }
+/* Prüfung vorbereiten: Startleiste, Startklar-Liste, Klassenliste einklappbar */
+.ex-title { margin: -4px 0 4px; font-size: 18px; font-weight: 700; }
+.ex-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .ex-meta .btn { min-height: 34px; padding: 0 10px; }
+.ex-start { margin: 14px 0; } .ex-sbar { flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.ex-ready { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ex-ready li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ex-ready li:last-child { border-bottom: 0; }
+.ex-ready li svg { width: 18px; height: 18px; flex: none; color: var(--good); }
+.ex-ready li.todo { color: var(--ink); } .ex-ready li.opt { color: var(--ink-2); }
+.ex-o { width: 14px; height: 14px; margin: 0 2px; flex: none; border-radius: 50%; border: 2px solid var(--a2); }
+.ex-ready li.opt .ex-o { border-color: var(--line); }
+.ex-roster { margin: 14px 0; } .ex-roster > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; min-height: 32px; }
+.ex-roster > summary::-webkit-details-marker { display: none; }
+.ex-roster > summary h2 { margin: 0; font-size: 18px; }
+.ex-roster > summary::after { content: ''; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform .15s; }
+.ex-roster[open] > summary::after { transform: rotate(-135deg); }
+.ex-roster[open] > summary { margin-bottom: 10px; }
+.ex-start .chk-link { display: inline-flex; margin: 0 0 0 4px; }

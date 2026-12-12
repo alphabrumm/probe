@@ -12,7 +12,7 @@ import { viewCoachingList, viewCoaching, viewBerater, coachingHint, tabsHtml, pu
 import { viewSurveyList, viewSurvey } from './umfragen.js';
 import { viewTalks, talksHint } from './gespraeche.js';
 import { viewClass, classForm, loadClass } from './klassen.js';
-import { viewUnterricht, viewUClass } from './unterricht.js';
+import { viewUnterricht, viewUClass, menuWire } from './unterricht.js';
 import { dotHtml, glassesHtml, legendHtml, archivable, archiveExams, importExams, yearArchive } from './archiv.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -577,25 +577,52 @@ async function viewDashboard() {
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
   for (const e of L) if (e.class_id && inC.has(e.class_id)) inC.get(e.class_id).push(e); else (loose[gk(e)] = loose[gk(e)] || []).push(e);
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
+  // Je Kurs: was ansteht oder läuft als Kärtchen, vergangene Prüfungen als kompakte Zeilen; Duplizieren und Löschen im „⋯“
+  const PAST = e => e.status === 'beendet' || e.status === 'veroeffentlicht';
+  const emenu = e => `<div class="ev-more e-more"><button type="button" class="btn sm ghost" data-emore="${e.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${esc(e.titel || 'Prüfung')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${e.has_draft ? `<button type="button" role="menuitem" data-tdup="${e.id}" title="Neue Prüfung mit denselben Aufgaben (ohne Abgaben und Bewertungen)">${ic('copy')} Duplizieren</button>` : ''}<button type="button" role="menuitem" class="danger" data-tdel="${e.id}">${ic('trash')} Löschen</button></div></div>`;
+  const archChip = e => !archivable(e) ? '' : e.archived_ok ? ' <span class="chip">archiviert</span>' : e.archived ? ' <span class="chip" title="Seit dem Archivieren geändert – beim nächsten Archivieren kommt die neue Fassung ins Archiv">seit Archiv geändert</span>' : '';
+  const tile = e => `<a class="tile${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><span class="k">${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}<span class="sp"></span>${emenu(e)}</span></a>`;
   // Nachholprüfung: angedockt an ihre Originalprüfung (gleiche Gruppe), mit Kopplungszeichen
   const tilesOf = list => { const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
     return list.filter(x => !(x.nach_of && ids.has(x.nach_of))).map(x => { const k = kids(x); return k.length ? `<div class="tgrp" style="--n:${1 + k.length}">${tile(x)}${k.map(y => `<span class="tlink" title="gekoppelt: Nachholprüfung" aria-hidden="true">${ic('link')}</span>${tile(y)}`).join('')}</div>` : tile(x); }).join(''); };
-  const tile = e => `<a class="tile${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><button class="tdel" data-tdel="${e.id}" title="Prüfung löschen" aria-label="Prüfung löschen">🗑</button>${e.has_draft ? `<button class="tdup" data-tdup="${e.id}" title="Prüfung duplizieren (ohne Abgaben und Bewertungen)" aria-label="Prüfung duplizieren">${ic('copy')}</button>` : ''}<span class="k">${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${dotHtml(e)}${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}</span></a>`;
+  const rowsOf = list => `<div class="scroll-x"><table class="t e-past">${list.slice().sort((a, b) => b.datum.localeCompare(a.datum)).map(e => `<tr><td class="help nowrap">${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }))}</td>
+    <td><a href="#/p/${e.id}"><b>${esc(e.titel || 'ohne Titel')}</b></a> <span class="help">· ${esc(e.art)}${e.nach_of ? ' · Nachholprüfung' : ''}</span></td><td>${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}${archChip(e)}</td><td class="e-act">${emenu(e)}</td></tr>`).join('')}</table></div>`;
+  const groupOf = list => { const up = list.filter(e => !PAST(e)), past = list.filter(PAST);
+    return (up.length ? `<div class="tiles">${tilesOf(up)}</div>` : '') + (past.length ? rowsOf(past) : '') + (list.length ? '' : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'); };
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
-  const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm" href="#/k/${c.id}">📊 Noten</a><button class="btn sm" data-cx="${c.id}">＋ Prüfung</button></div>
-    ${inC.get(c.id).length ? `<div class="tiles">${tilesOf(inC.get(c.id))}</div>` : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'}`).join('');
+  const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<section class="card klasse-card"><div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm ghost" href="#/k/${c.id}">${ic('chart')} Noten</a><button class="btn sm" data-cx="${c.id}">${ic('plus')} Prüfung</button></div>
+    ${groupOf(inC.get(c.id))}</section>`).join('');
   const lk = Object.keys(loose).sort(sortK);
-  const rest = lk.map((k, ki) => `<div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Klasse</span><span class="sp"></span><a class="btn sm ghost" href="#/klassen">Klasse anlegen ›</a></div><div class="tiles">${tilesOf(loose[k])}</div>`).join('');
-  main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<h1>Meine Prüfungen</h1><p class="sub">Schuljahr ${esc(S.sj)} · nach Klassen</p>
-    <div class="bar"><select id="sj" style="width:auto">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">📂 Prüfung einlesen</button>${L.some(archivable) ? `<button class="btn" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">📦 Schuljahr archivieren${L.filter(e => archivable(e) && !e.archived_ok).length ? ` (${L.filter(e => archivable(e) && !e.archived_ok).length} offen)` : ''}</button>` : ''}<button class="btn pri" id="neu">＋ Neue Prüfung</button></div>
-    ${CL.length || lk.length ? cls + rest + (L.some(e => archivable(e) || e.resp) ? legendHtml() : '')
+  const rest = lk.map((k, ki) => `<section class="card klasse-card"><div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Kurs</span><span class="sp"></span><button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button></div>${groupOf(loose[k])}</section>`).join('');
+  // „Jetzt dran“: läuft, steht in den nächsten 14 Tagen an, wartet auf die Auswertung
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date()), in14 = iso(new Date(Date.now() + 14 * 864e5));
+  const days = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
+  const run = L.filter(e => e.status === 'offen' || e.status === 'geschlossen'), soon = L.filter(e => e.status === 'entwurf' && e.datum >= today && e.datum <= in14).sort((a, b) => a.datum.localeCompare(b.datum)), todo = L.filter(e => e.status === 'beendet').sort((a, b) => b.datum.localeCompare(a.datum));
+  const nowCard = (e, kind) => { const d = days(e.datum), when = d === 0 ? 'HEUTE' : d === 1 ? 'MORGEN' : `IN ${d} TAGEN`;
+    const [lab, cls2, sub, btn] = kind === 'run' ? [e.status === 'offen' ? 'LÄUFT' : 'ANGEHALTEN', 'now-run', `${e.teilnehmer} Teilnehmer · ${esc(e.titel || 'ohne Titel')}`, 'Live-Ansicht ›']
+      : kind === 'soon' ? [`${when} · ${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }))}`, '', `${!e.has_draft ? 'Inhalt fehlt' : e.fertig ? `startklar · ${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} P.` : `Entwurf · ${e.aufgaben} Aufgaben`}`, 'Vorbereiten ›']
+      : ['AUSWERTEN', 'now-todo', `geschrieben am ${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }))} · ${e.teilnehmer} Teilnehmer`, 'Auswertung ›'];
+    return `<a class="now-card ${cls2}${kind === 'soon' && (!e.has_draft || !e.fertig) ? ' now-warn' : ''}" href="#/p/${e.id}"><span class="now-l">${lab}</span><b>${esc(e.klasse)} ${esc(e.fach)} · ${esc(e.art)}</b><span class="now-s">${sub}</span><span class="now-b">${btn}</span></a>`; };
+  const NOW = [...run.map(e => nowCard(e, 'run')), ...soon.map(e => nowCard(e, 'soon')), ...todo.map(e => nowCard(e, 'todo'))].slice(0, 9);
+  const nArch = L.filter(e => archivable(e) && !e.archived_ok).length;
+  main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
+      <div class="ev-more"><button class="btn" id="eMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Prüfung einlesen, Schuljahr archivieren" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="eMenu" role="menu" hidden><button role="menuitem" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">${ic('folder')} Prüfung einlesen</button>${L.some(archivable) ? `<button role="menuitem" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">${ic('box')} Schuljahr archivieren${nArch ? ` (${nArch} offen)` : ''}</button>` : ''}</div></div></div>
+    ${NOW.length ? `<h2 class="e-sec">Jetzt dran</h2><div class="now-grid">${NOW.join('')}</div>` : ''}
+    ${CL.length || lk.length ? `<h2 class="e-sec">Nach Kursen</h2>${cls}${rest}`
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
+  menuWire($('#eMore'), $('#eMenu'));
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };
   $('#einl').onclick = () => importExams(helpers(), () => viewDashboard());
   $('#arch') && ($('#arch').onclick = async () => { if (await archiveExams(helpers(), L.filter(archivable), { label: `aus dem Schuljahr ${S.sj}` })) viewDashboard(); });
   $('#neu').onclick = () => examForm(null);
   $('#neuk') && ($('#neuk').onclick = () => { location.hash = '#/klassen'; });
+  const eClose = keep => main.querySelectorAll('.e-more .ev-menu:not([hidden])').forEach(m => { if (m !== keep) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } });
+  main.onkeydown = ev => { if (ev.key === 'Escape') { const m = main.querySelector('.e-more .ev-menu:not([hidden])'); if (m) { eClose(); m.previousElementSibling?.focus(); } } };
   main.onclick = async ev => {
+    const em = ev.target.closest('[data-emore]'); // „⋯“ einer Prüfung (liegt im Link der Kachel: nicht navigieren)
+    if (em) { ev.preventDefault(); ev.stopPropagation(); const m = em.nextElementSibling, o = m.hidden; eClose(m); m.hidden = !o; em.setAttribute('aria-expanded', String(o)); if (o) m.querySelector('[role=menuitem]')?.focus(); return; }
+    if (ev.target.closest('.e-more .ev-menu') && !ev.target.closest('[role=menuitem]')) { ev.preventDefault(); return; }
+    eClose(); 
     const cx = ev.target.closest('[data-cx]');
     if (cx) { try { const D = await loadClass(helpers(), +cx.dataset.cx); examForm(null, { ...D.c, roster: D.roster }); } catch (er) { toast('⚠ ' + esc(er.message)); } return; }
     const mk = ev.target.closest('[data-mk]');
@@ -750,7 +777,7 @@ async function fremdCard(e) {
   try {
     const r = await api('exam_student', { id: e.id }), doc = await K.openExamDoc(await examKey(e), r.student_enc);
     const F = await import('./fremdadressen.js'), list = F.foreignRefs(doc); if (!list.length) return;
-    const html = F.foreignHtml(list, esc, await fremdLocal(list)), col = main.querySelector('.grid2 .cards'); if (!col || col.querySelector('.fremd-card')) return;
+    const html = F.foreignHtml(list, esc, await fremdLocal(list)), col = main.querySelector('#fremdSlot') || main.querySelector('.grid2 .cards'); if (!col || col.querySelector('.fremd-card')) return;
     col.insertAdjacentHTML('afterbegin', html);
   } catch (er) { }
 }
@@ -778,33 +805,40 @@ async function viewExam(id) {
   const naCard = NAL.length ? `<section class="card nta-card"><h2>Nachteilsausgleich</h2><table class="t"><tr><th>Name</th><th>Zeitzuschlag</th><th>Sehbehinderung</th><th>Notiz</th></tr>${NAL.map(r => `<tr><td><b>${esc(r.n)}</b>, ${esc(r.v)}</td>
       <td>${r.nta.z ? `+${r.nta.z} %${e.dauer ? ` = <b>+${KM.ntaMin(e.dauer, r.nta.z)} min</b>` : ''}` : '–'}</td><td>${r.nta.seh ? 'ja' : '–'}</td><td>${esc(r.nta.notiz || '–')}</td></tr>`).join('')}</table>
       <p class="help">Aus der Namensliste des Kurses (ändern unter <a href="#/k/${e.class_id}">Kurse</a> › Kurs bearbeiten). Den Zeitzuschlag trägt probe beim Start automatisch ein, sobald sich das Kind anmeldet; verlängerst du für alle, bekommt es anteilig mehr (immer auf volle Minuten aufgerundet). Dafür muss die Live-Ansicht der Prüfung geöffnet sein.</p></section>` : '';
+  // Prüfungsvorbereitung: Startleiste mit „Prüfung starten“ als Hauptknopf, Startklar-Liste, Rahmenbedingungen als eine Zeile; Klassenliste einklappbar
+  const st = !e.draft ? ['warn', 'Inhalt fehlt'] : e.fertig ? ['good', '✓ startklar'] : ['warn', 'Entwurf'];
+  const qrN = R.filter(r => r.t).length, ok = (on, html) => `<li class="${on ? 'ok' : 'todo'}">${on ? ic('check') : '<span class="ex-o" aria-hidden="true"></span>'}<span>${html}</span></li>`;
+  const ready = [
+    ok(!!e.draft && e.fertig, !e.draft ? 'Noch kein Inhalt' : e.fertig ? `Inhalt fertig · ${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} Punkte` : 'Inhalt noch Entwurf – im Editor „✓ Fertig – zurück zu probe“ tippen'),
+    R.length ? ok(true, `Klassenliste: ${R.length} Schüler${e.class_id ? ' aus dem Kurs' : ''}`) : `<li class="opt"><span class="ex-o" aria-hidden="true"></span><span>Keine Klassenliste (optional – damit siehst du, wer fehlt)</span></li>`,
+    PP_ARTEN.includes(e.art) ? ok(e.pp_on, e.pp_on ? 'Im Prüfungsplan eingetragen' : 'Nicht im Prüfungsplan (Termin steht noch nicht)') : '',
+    e.pqr ? ok(R.length && qrN >= R.length, `Persönliche QR-Codes: ${qrN} von ${R.length} erzeugt${R.length && qrN < R.length ? ' · <button type="button" class="linkbtn" data-qrgo="1">jetzt erzeugen</button>' : ''}`) : ok(true, `Einlass mit Klassen-QR-Code${e.pin_on ? ' und PIN' : ''}`),
+    NAL.length ? ok(true, `Nachteilsausgleich: ${NAL.length} ${NAL.length === 1 ? 'Kind' : 'Kinder'} (siehe unten)`) : ''].join('');
+  const metaLn = [esc(fmtDate(e.datum)), e.dauer ? `${e.dauer} min` : 'ohne Countdown', e.erwartet ? `${e.erwartet} Teilnehmer` : '', `Einlass-PIN ${e.pin_on ? 'an' : 'aus'}`, e.skala === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6', `Schuljahr ${esc(e.schuljahr)}`].filter(Boolean).join(' · ');
+  const rOpen = !R.length;
   main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
-    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}</h1><p class="sub">${esc(fmtDate(e.datum))} · Schuljahr ${esc(e.schuljahr)}</p><div id="nachInfo"></div>
-    <div class="grid2"><div class="cards">
-      <section class="card"><h2>Inhalt</h2>
-        ${e.draft ? `<div class="stat"><div><b>${e.aufgaben}</b><span>Aufgaben</span></div><div><b>${fmtPts(e.punkte)}</b><span>Punkte</span></div><div><b>${e.fertig ? '✓' : '…'}</b><span>${e.fertig ? 'bereit' : 'Entwurf'}</span></div></div><p><b>${esc(e.titel || 'ohne Titel')}</b></p>`
-          : '<p class="help">Noch kein Inhalt. Baue die Prüfung mit PathFinder – aus einem Lernpfad, mit KI oder von Grund auf.</p>'}
-        ${e.draft ? `<p class="help">${e.fertig ? 'Übernommen' : 'Zwischengespeichert'} am ${new Date(e.updated * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}.${e.fertig ? '' : ' Im Editor oben rechts auf „✓ Fertig – zurück zu probe“ tippen, dann ist die Prüfung bereit.'}</p>` : ''}
-        <div class="btns"><button class="btn pri${e.draft ? '' : ' pulse'}" id="edit">✎ ${e.draft ? 'Prüfung bearbeiten' : 'Prüfungsinhalte bauen'}</button></div></section>
-      <section class="card"><h2>Klassenliste${e.class_id ? ` <a class="help" href="#/k/${e.class_id}">aus der Klasse ›</a>` : ''}</h2>
-        ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s => `<li>${esc(s.n)}, ${esc(s.v)}${KM.ntaChips(esc, NA.find(s))}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
-        <div class="btns" style="margin-top:10px"><button class="btn" id="csv">⤒ Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${RCL.length ? `<select id="rfrom" style="width:auto" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${RCL.map(c => `<option value="${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''} · ${esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}${e.class_id ? '<button class="btn" id="fromcl">⟳ aus der Klasse übernehmen</button>' : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
-        <button class="linkbtn" data-tip="klasse">Woher bekomme ich die?</button></section>
-      ${naCard}
-    </div><div class="cards">
-      <section class="card"><h2>Rahmenbedingungen</h2>
-        <table class="t"><tr><td>Klasse</td><td><b>${esc(e.klasse)}</b></td></tr><tr><td>Fach</td><td><b>${esc(e.fach)}</b></td></tr><tr><td>Datum</td><td><b>${esc(fmtDate(e.datum))}</b></td></tr><tr><td>Art</td><td><b>${esc(ARTEN[e.art] || e.art)}</b></td></tr>
-        <tr><td>Bearbeitungszeit</td><td><b>${e.dauer ? e.dauer + ' min' : 'ohne Countdown'}</b></td></tr><tr><td>Teilnehmer</td><td><b>${e.erwartet || '–'}</b></td></tr><tr><td>Einlass-PIN</td><td><b>${e.pin_on ? 'an' : 'aus'}</b></td></tr>${PP_ARTEN.includes(e.art) ? `<tr><td>Prüfungsplan</td><td><b>${e.pp_on ? 'eingetragen' : 'nicht eingetragen (Termin steht noch nicht)'}</b></td></tr>` : ''}<tr><td>Bewertung</td><td><b>${e.skala === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6'}</b></td></tr></table>
-        <div class="btns" style="margin-top:12px"><button class="btn" id="meta">Ändern</button></div></section>
-      <section class="card"><h2>Durchführung</h2>
+    <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}</h1>
+    ${e.draft ? `<p class="ex-title">${esc(e.titel || 'ohne Titel')}</p>` : ''}
+    <p class="sub ex-meta">${metaLn} <button type="button" class="btn sm ghost" id="meta" title="Klasse, Fach, Datum, Art, Bearbeitungszeit, Einlass-PIN, Bewertung ändern">${ic('edit')} ändern</button></p><div id="nachInfo"></div>
+    <div id="fremdSlot"></div>
+    <section class="card ex-start"><div class="bar ex-sbar"><span class="chip ${st[0]}">${st[1]}</span>${e.draft ? `<span class="help">${e.fertig ? 'übernommen' : 'zwischengespeichert'} ${new Date(e.updated * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}<span class="sp"></span>
+      <button class="btn" id="sview"${e.fertig ? '' : ' disabled'} title="Die Prüfung in einem neuen Tab so ansehen, wie sie auf dem iPad der Schüler erscheint – nichts wird gespeichert">${ic('eye')} Schülersicht</button>
+      <button class="btn${e.fertig ? '' : ' pri'}${e.draft ? '' : ' pulse'}" id="edit">${ic('edit')} ${e.draft ? 'Bearbeiten' : 'Prüfungsinhalte bauen'}</button>
+      <button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>${ic('play')} Prüfung starten</button>
+      <div class="ev-more"><button class="btn" id="xMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Duplizieren, Löschen" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="xMenu" role="menu" hidden>${e.draft ? `<button role="menuitem" id="dup" title="Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin">${ic('copy')} Duplizieren</button><hr>` : ''}<button role="menuitem" class="danger" id="del" title="Löscht die Prüfung mit Inhalt und Klassenliste endgültig">${ic('trash')} Prüfung löschen</button></div></div></div>
+      <ul class="ex-ready">${ready}</ul>
+      <p class="help" style="margin:8px 0 0">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'} <button class="linkbtn chk-link" id="chk">${ic('checkbox')} Checkliste für den Prüfungstag</button></p></section>
+    ${naCard}
+    <details class="card ex-roster" data-exsec="roster"${rOpen ? ' open' : ''}><summary><h2>Klassenliste</h2><span class="help">${R.length ? `${R.length} Schüler${e.class_id ? ' · aus dem Kurs' : ''}` : 'keine'}</span>${e.class_id ? `<a class="help" href="#/k/${e.class_id}">zum Kurs ›</a>` : ''}</summary>
+        ${R.length ? `<p>${R.length} Schüler · während der Prüfung siehst du, wer fehlt.</p><ul class="names">${R.map(s2 => `<li>${esc(s2.n)}, ${esc(s2.v)}${KM.ntaChips(esc, NA.find(s2))}</li>`).join('')}</ul>` : '<p class="help">Optional: Mit einer Liste der Vor- und Nachnamen erkennt probe, wer bei der Prüfung fehlt. Die Namen werden verschlüsselt gespeichert.</p>'}
+        <div class="btns" style="margin-top:10px"><button class="btn" id="csv">${ic('upload')} Klassenliste einlesen</button><button class="btn" id="paste">Namen einfügen</button>${RCL.length ? `<select id="rfrom" style="width:auto" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${RCL.map(c => `<option value="${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''} · ${esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}${e.class_id ? `<button class="btn" id="fromcl">${ic('refresh')} aus dem Kurs übernehmen</button>` : ''}${R.length ? '<button class="btn danger" id="rdel">Liste entfernen</button>' : ''}</div>
+        <button class="linkbtn" data-tip="klasse">Woher bekomme ich die?</button></details>
+    <section class="card"><h2>Durchführung</h2>
         <div class="pqr-row"><label class="switch"><input type="checkbox" id="pqr"${e.pqr ? ' checked' : ''}${!R.length && !e.pqr ? ' disabled' : ''}><span></span></label><b>Persönliche QR-Codes</b><button class="linkbtn" data-tip="pqr">Was bedeutet das?</button></div>
         ${!R.length ? `<p class="help">${e.pqr ? '⚠ ' : ''}Dafür zuerst die Klassenliste einlesen.</p>` : ''}
-        ${e.pqr && R.length ? `<div class="btns" style="margin:4px 0 8px"><button class="btn" id="qrgen">▦ QR-Codes generieren</button><span class="help">${R.filter(r => r.t).length ? `für ${R.filter(r => r.t).length} von ${R.length} Schüler:innen erzeugt` : ''}</span></div>` : ''}
-        <p class="help">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'}</p><button class="linkbtn chk-link" id="chk">☑ Checkliste für die Durchführung</button><button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>▶ Prüfung starten</button>
-        <div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="btn yel" id="sview"${e.fertig ? '' : ' disabled'} title="Die Prüfung in einem neuen Tab so ansehen, wie sie auf dem iPad der Schüler erscheint – nichts wird gespeichert">${ic('play')} Schülersicht</button></div></section>
-      ${e.draft ? `<section class="card"><h2>Duplizieren</h2><p class="help">Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin.</p><button class="btn" id="dup">${ic('copy')} Prüfung duplizieren</button></section>` : ''}
-      <section class="card"><h2>Löschen</h2><p class="help">Löscht die Prüfung mit Inhalt und Klassenliste endgültig.</p><button class="btn danger" id="del">Prüfung löschen</button></section>
-    </div></div>`;
+        ${e.pqr && R.length ? `<div class="btns" style="margin:4px 0 8px"><button class="btn" id="qrgen">${ic('qr')} QR-Codes generieren</button><span class="help">${qrN ? `für ${qrN} von ${R.length} Schüler:innen erzeugt` : ''}</span></div>` : ''}</section>`;
+  menuWire($('#xMore'), $('#xMenu'));
+  main.querySelector('[data-qrgo]')?.addEventListener('click', () => $('#qrgen')?.click());
   if (e.fertig) fremdCard(e); // fremde Domains (MDM) – Warnkarte oben
   $('#edit').onclick = () => openEditor(e, e.draft);
   // Kopplung Prüfung ↔ Nachholprüfung(en): gegenseitig verlinken

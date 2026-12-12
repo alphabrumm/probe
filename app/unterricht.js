@@ -895,7 +895,7 @@ const sth = (tab, k, label, attrs = '', cls = '') => { const c = USORT[tab], on 
   return `<th${attrs} class="u-sort${cls ? ' ' + cls : ''}${on ? ' on' : ''}" data-usort="${tab}|${k}" role="button" tabindex="0" aria-sort="${on ? (c.d > 0 ? 'ascending' : 'descending') : 'none'}"${/title=/.test(attrs) ? '' : ' title="Sortieren"'}>${label}<i class="u-arr" aria-hidden="true">${on ? (c.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
 /* ---------- Kursansicht: Menü „Mehr“, einklappbare Abschnitte (Stand je Kursansicht in P.sec) ---------- */
 /** Menü wie in der Auswertung: schließt bei Tipp daneben, bei Auswahl und mit Esc */
-function menuWire(b, m) {
+export function menuWire(b, m) {
   if (!b || !m) return;
   const close = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc_); };
   const off = ev => { if (!m.contains(ev.target) && !b.contains(ev.target)) close(); };
