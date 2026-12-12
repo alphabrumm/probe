@@ -11,7 +11,7 @@
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0e1222; --surface: #181d33; --surface-2: #20263f; --ink: #eef0fa; --ink-2: #a9b0cc; --line: #2d3452; --a1: #9fb2ff; --a1s: #263063; --a2: #f2b04f; --a2s: #3d2f17; --goods: #183326; --bads: #3a1d1a; --shadow: none; }
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; border-color: color-mix(in srgb, var(--ink-2) 55%, transparent); }
 body { margin: 0; min-height: 100vh; font-size: 16px; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--a1); }
@@ -147,7 +147,7 @@ table.t td.act { text-align: right; white-space: nowrap; }
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: center; gap: 5vw; padding: 5vh 5vw; }
 .beamer > [data-x] { position: absolute; top: 16px; right: 16px; }
 /* links der QR-Code, rechts Code, darunter PIN – Größen hängen an Breite und Höhe, damit nichts abgeschnitten wird */
-.beamer .bq { width: min(78vh, 46vw); aspect-ratio: 1; background: #fff; padding: min(2vh, 1.4vw); border-radius: 2vh; box-sizing: border-box; }
+.beamer .bq { width: min(78vh, 46vw); aspect-ratio: 1; background: #fff; padding: min(2vh, 1.4vw); border-radius: 2vh; box-sizing: border-box; border-color: color-mix(in srgb, var(--ink-2) 55%, transparent); }
 .beamer .bi { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .6vh; }
 .beamer .big { font-size: min(9vh, 5.6vw); letter-spacing: .06em; white-space: nowrap; } .beamer .big.pin { font-size: min(17vh, 10vw); color: #ffd27a; margin-bottom: 1vh; }
 .beamer .help { color: #c9d3ea; font-size: min(2.6vh, 1.6vw); overflow-wrap: anywhere; } .beamer .cnt { font-size: min(3.6vh, 2.2vw); font-weight: 700; margin: 2vh 0 1vh; }
@@ -803,9 +803,14 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 .ich-sum { color: var(--ink-2); font-size: 14px; }
 .ich-sum b { color: var(--ink); }
 .ich-src { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.ich-tile { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
-.ich-tile span { color: var(--ink-2); font-size: 14px; }
-.ich-tile.on { border-color: var(--a1); background: var(--a1s); }
+/* Auswahlkarten (wie Radio-Knöpfe): gewählt = Rahmen und Punkt in der Akzentfarbe, sonst zurückgenommen; keine Füllfarbe (Themen, Dunkelmodus) */
+.ich-tile { position: relative; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 14px 16px 14px 48px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
+.ich-tile b { color: var(--ink-2); font-weight: 700; } .ich-tile span { color: var(--ink-2); font-size: 14px; }
+.ich-tile:hover { border-color: color-mix(in srgb, var(--a1) 45%, var(--line)); }
+.ich-rd { position: absolute; left: 16px; top: 16px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; border-color: color-mix(in srgb, var(--ink-2) 55%, transparent); }
+.ich-tile.on { border: 1.5px solid var(--a1); box-shadow: 0 0 0 1px var(--a1); }
+.ich-tile.on b { color: var(--ink); }
+.ich-tile.on .ich-rd { border-color: var(--a1); background: radial-gradient(circle, var(--a1) 0 5px, transparent 5.5px); }
 @media (max-width: 520px) { .ich-src { grid-template-columns: 1fr; } }
 .ich-t select { width: auto; min-width: 140px; }
 .ich-t td:first-child:not(:has(input)) { width: auto; min-width: 180px; }

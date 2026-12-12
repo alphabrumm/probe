@@ -145,7 +145,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
         ${warn.length ? `<p class="ich-warn">⚠ ${warn.join(' · ')}</p>` : ''}
         <div class="btns"><span class="ich-sum"><b>${K.length}</b> ${K.length === 1 ? 'Kind' : 'Kinder'} · <b>${nrs.length}</b> ${nrs.length === 1 ? 'Aufgabe' : 'Aufgaben'} · <b>${nrs.length * 2}</b> Übungen</span><span class="sp"></span><button class="btn pri" data-istep="2"${K.length ? '' : ' disabled'}>Weiter ›</button></div>`;
     } else if (step === 2) {
-      B.innerHTML = `<div class="ich-src"><button class="ich-tile${src === 'ki' ? ' on' : ''}" data-isrcb="ki"><b>KI erstellt die Übungen</b><span>je Aufgabe 2</span></button><button class="ich-tile${src === 'lib' ? ' on' : ''}" data-isrcb="lib"><b>Eigene Challenge</b><span>aus deinen Lernpaketen</span></button></div>
+      B.innerHTML = `<div class="ich-src" role="radiogroup" aria-label="Woher kommen die Übungen?">${[['ki', 'KI erstellt die Übungen', 'je Aufgabe 2'], ['lib', 'Eigene Challenge', 'aus deinen Lernpaketen']].map(([k, t, u]) => `<button class="ich-tile${src === k ? ' on' : ''}" data-isrcb="${k}" role="radio" aria-checked="${src === k}"><i class="ich-rd" aria-hidden="true"></i><b>${t}</b><span>${u}</span></button>`).join('')}</div>
         <div data-isrc></div>`;
       drawSrc();
     } else {
