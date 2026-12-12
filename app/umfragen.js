@@ -255,7 +255,7 @@ function beamer(H, D) {
     <div class="u-bfoot"><span>📨 <b id="bn">${s.n}</b> Antworten</span><span>${s.open ? '🔓 anonym · Antworten verschlüsselt' : '⏸ Die Umfrage ist noch nicht gestartet'}</span></div>
     <button class="btn" id="bx">Schließen</button></div>`;
   document.body.append(el);
-  import('../vendor/pathfinder/core/pathfinder.js').then(m => { el.style.background = `#221e44 url(${m.LUMI_STARS}) repeat`; el.style.backgroundSize = '288px'; el.style.imageRendering = 'pixelated'; $('.u-bhead', el).insertAdjacentHTML('afterbegin', `<img class="u-owl" src="${m.LUMI_OWL}" alt="">`); }).catch(() => { });
+  import('../vendor/pathfinder/core/pathfinder.js').then(m => { el.style.background = `#221e44 url(${m.LUMI_STARS_NACHT || m.LUMI_STARS}) repeat`; el.style.backgroundSize = '288px'; el.style.imageRendering = 'pixelated'; $('.u-bhead', el).insertAdjacentHTML('afterbegin', `<img class="u-owl" src="${m.LUMI_OWL}" alt="">`); }).catch(() => { });
   const tm = setInterval(async () => { try { const L = (await api('u_list')).surveys, x = L.find(y => y.id === s.id); if (x) $('#bn', el).textContent = x.n; } catch (e) { } }, 5000);
   const close = () => { clearInterval(tm); el.remove(); removeEventListener('keydown', esc1); viewSurvey(H, s.id); };
   const esc1 = e => { if (e.key === 'Escape') close(); };
