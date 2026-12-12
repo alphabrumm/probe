@@ -136,3 +136,5 @@ html.probe-look .ol-n.warn, html.probe-look body:not(.pf-player) .ol-n.warn { ba
 html.probe-look .ol-n.i, html.probe-look body:not(.pf-player) .ol-n.i { background: transparent; }
 html.probe-look .ol-sum, html.probe-look body:not(.pf-player) .ol-sum { background: var(--pl-surf2); }
 html.probe-look .ol-line, html.probe-look body:not(.pf-player) .ol-line { background: var(--pl-a1); }
+html.probe-look .pf-zoom, html.probe-look body:not(.pf-player) .pf-zoom { background: var(--pl-surf); color: var(--pl-a1); border-color: var(--pl-line); font-family: var(--pl-font); box-shadow: var(--pl-shadow); }
+html.probe-look .ol-all, html.probe-look body:not(.pf-player) .ol-all { background: transparent; color: var(--pl-ink2); }
