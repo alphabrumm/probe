@@ -109,8 +109,10 @@ table.t td.act { text-align: right; white-space: nowrap; }
 .fl { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* Dialoge */
-.dlg-bd { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 30, .45); display: grid; place-items: center; padding: 16px; }
-.dlg { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.dlg-bd { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 30, .45); display: grid; place-items: center;
+  padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); } /* klarer Abstand zum Fensterrand */
+@media (max-width: 520px) { .dlg-bd { padding: 16px 12px; } }
+.dlg { width: min(560px, 100%); max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); /* dvh: Safari-Leisten zählen nicht mit */ overflow: auto; background: var(--surface); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
 .dlg header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .dlg header b { flex: 1; font-size: 18px; }
 .dlg .body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
