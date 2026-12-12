@@ -1,13 +1,16 @@
 // probe – Coaching, Schülerseite: Fragebogen vor dem Coachinggespräch. Nur mit persönlichem QR-Code.
+// Der Bogen läuft im PathFinder Play, Stil „Stickeralbum“ mit der animierten Eule Lumi als Kopfbild (12.12.2026).
 // Name und Antworten verschlüsselt dieses Gerät mit dem öffentlichen Schlüssel der Klassleitung – nur sie kann sie lesen.
 // Nichts bleibt dauerhaft auf dem Gerät: ein Entwurf liegt nur bis zum Schließen des Tabs im sessionStorage.
 import './icons.js';
 import * as K from './crypto.js';
-import { VORLAGEN, formHtml, readForm, answered, questions } from './cvorlagen.js';
+import { VORLAGEN, vorlageDoc, STICKER } from './cvorlagen.js';
+import { startPathFinder, LUMI_OWL } from '../vendor/pathfinder/core/pathfinder.js';
+import { answersFromSvy } from '../vendor/pathfinder/core/pfsurvey.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const main = $('#main');
+const screen = $('#screen');
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const PK = 'probe.cp.' + code, DK = 'probe.cd.' + code;
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -18,7 +21,7 @@ function readPersonal(h) {
 let me = readPersonal(location.hash);
 try { if (me) sessionStorage.setItem(PK, JSON.stringify(me)); else me = JSON.parse(sessionStorage.getItem(PK) || 'null'); } catch (e) { }
 if (location.hash) history.replaceState(null, '', location.pathname + location.search); // Name und Schlüssel nicht in der Adresszeile stehen lassen
-const card = html => { main.innerHTML = `<div class="card">${html}</div>`; };
+const card = html => { $('#app').hidden = true; screen.hidden = false; screen.innerHTML = `<div class="card"><img class="owl" src="${LUMI_OWL}" alt="">${html}</div>`; };
 
 async function api(a, data = {}) {
   let r, j;
@@ -41,30 +44,32 @@ async function boot() {
   if (!info.open) { card(`<h2>Der Fragebogen ist geschlossen</h2><p>Sprich mit deiner Coaching-Lehrkraft, wenn du ihn noch ausfüllen möchtest.</p>`); return; }
   const tpl = info.spec || VORLAGEN[info.vorlage]; if (!tpl || !info.pub_key) { card('<h2>Dieser Fragebogen ist nicht eingerichtet.</h2>'); return; }
   let draft = {}; try { draft = JSON.parse(sessionStorage.getItem(DK) || '{}'); } catch (e) { }
-  $('#lock').hidden = false;
-  main.innerHTML = `<h1 style="margin:4px 0 4px">Hallo ${esc(me.v || me.n)}!</h1>
-    <p class="sub">${esc(info.titel || 'Lerncoaching')} · Klasse ${esc(info.klasse)}</p>
-    <div class="card" style="margin-bottom:14px"><b>${esc(tpl.head.replace('LERNCOACHING | ', ''))}</b> – ${esc(tpl.sub)}<br>
-    <span class="help">🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt. Nur deine Coaching-Lehrkraft kann sie lesen. Du musst nicht alles beantworten.</span></div>
-    <form class="cform" id="f" autocomplete="off">${formHtml(tpl, draft)}</form>
-    <div class="err" id="err" style="margin-top:12px"></div>
-    <div class="btns" style="margin-top:14px"><button class="btn pri" id="send">Abschicken</button><span class="help" id="cnt"></span></div>`;
-  const f = $('#f'), cnt = () => { $('#cnt').textContent = `${answered(tpl, readForm(f, tpl))} von ${questions(tpl).length} Fragen beantwortet`; };
-  cnt();
-  f.addEventListener('input', () => { try { sessionStorage.setItem(DK, JSON.stringify(readForm(f, tpl))); } catch (e) { } cnt(); });
-  f.addEventListener('submit', e => e.preventDefault());
-  $('#send').onclick = async () => {
-    const v = readForm(f, tpl);
-    if (!answered(tpl, v) && !confirm('Du hast noch nichts ausgefüllt. Trotzdem abschicken?')) return;
-    const b = $('#send'); b.disabled = true; b.textContent = 'wird verschlüsselt …'; $('#err').textContent = '';
-    try {
-      const tid = await tidOf(me.t);
-      await api('c_submit', { tid, identity_enc: await K.seal(info.pub_key, { v: me.v, n: me.n, t: me.t }), answers_enc: await K.seal(info.pub_key, { vorlage: tpl.id, answers: v, at: Date.now() }) });
-      try { sessionStorage.removeItem(DK); sessionStorage.removeItem(PK); } catch (e) { }
-      card(`<h2>Danke, ${esc(me.v || me.n)}! ✓</h2><p>Deine Antworten sind verschlüsselt bei deiner Coaching-Lehrkraft angekommen. Ihr sprecht im Coachinggespräch darüber.</p>
-        <p class="help">Willst du noch etwas ändern? Scanne deinen QR-Code noch einmal und schicke den Bogen neu ab – der neue ersetzt den alten.</p><p class="help">Du kannst diese Seite jetzt schließen.</p>`);
-      me = null;
-    } catch (e) { $('#err').textContent = e.message; b.disabled = false; b.textContent = 'Noch einmal abschicken'; }
+  // eingebaute oder eigene Vorlage als Befragung für PathFinder; Fragen behalten ihre Kennungen (Antworten wie bisher je q.id)
+  const doc = { ...vorlageDoc(tpl), id: 'coaching-' + code, title: `Hallo ${me.v || me.n}!`, subtitle: `${info.titel || 'Lerncoaching'} · Klasse ${info.klasse}`, kicker: tpl.label || 'Lerncoaching',
+    design: { ...STICKER, hero: 'hintergrund', heroImg: LUMI_OWL } }; // Kopf: Lumi (animiert)
+  doc.stations.unshift({ id: 'start', title: 'Los geht\'s', sub: '', blocks: [{ id: 'hinweis', type: 'info', kind: 'tipp', title: 'Nur für deine Coaching-Lehrkraft',
+    html: '<p>🔒 Deine Antworten werden schon auf diesem Gerät verschlüsselt. Nur deine Coaching-Lehrkraft kann sie lesen.</p><p>Du musst nicht alles beantworten. Ehrliche Antworten helfen euch im Gespräch am meisten.</p>' }] });
+  const cleanup = () => {
+    try { sessionStorage.removeItem(DK); sessionStorage.removeItem(PK); } catch (e) { }
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('probe-c.') || k === 'pathfinder.fortschritt.' + doc.id) localStorage.removeItem(k); } catch (e) { } // Reste des Players
   };
+  screen.hidden = true; screen.innerHTML = ''; $('#app').hidden = false;
+  startPathFinder({
+    player: true, doc, storage: 'probe-c', appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, answers: draft,
+    host: {
+      onAnswer: (id, v, all) => { try { sessionStorage.setItem(DK, JSON.stringify(all)); } catch (e) { } },
+      submitNote: 'Verschlüsselt an deine Coaching-Lehrkraft.',
+      submit: async ({ answers }) => {
+        const v = answersFromSvy(doc, answers);
+        try {
+          const tid = await tidOf(me.t);
+          await api('c_submit', { tid, identity_enc: await K.seal(info.pub_key, { v: me.v, n: me.n, t: me.t }), answers_enc: await K.seal(info.pub_key, { vorlage: tpl.id, answers: v, at: Date.now() }) });
+        } catch (e) { alert(e.message); return; }
+        const name = me.v || me.n; cleanup(); me = null;
+        card(`<h2>Danke, ${esc(name)}!</h2><p>Deine Antworten sind verschlüsselt bei deiner Coaching-Lehrkraft angekommen. Ihr sprecht im Coachinggespräch darüber.</p>
+          <p class="help">Willst du noch etwas ändern? Scanne deinen QR-Code noch einmal und schicke den Bogen neu ab – der neue ersetzt den alten.</p><p class="help">Du kannst diese Seite jetzt schließen.</p>`);
+      },
+    },
+  });
 }
 boot();

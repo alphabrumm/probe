@@ -145,11 +145,14 @@ export function tplFromSpec(spec, kind, id, label) {
     sections: spec.sections.map(s => ({ title: s.title || '', qs: s.qs })), ...(spec.consent ? { consent: { ...spec.consent, stat: true } } : {}) };
 }
 const sgn = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : String(x);
+/** Standard-Design der Reflexionsbögen für Schüler: PathFinder-Stil „Stickeralbum“ (12.12.2026) */
+export const STICKER = { theme: 'album', font: 'hand', shape: 'rund' };
 /** eingebaute Vorlage als PathFinder-Dokument (Startpunkt für eigene Vorlagen der Schulberatung) */
 export function vorlageDoc(tpl) {
   let k = 0; const uid = () => 'v' + (++k).toString(36) + Math.random().toString(36).slice(2, 6);
   const blk = q => {
-    const base = { id: uid(), q: q.q || '', ...(q.hint ? { hint: q.hint } : {}), ...(q.w ? { share: true } : {}) };
+    if (q.t === 'info') return { id: uid(), type: 'text', html: q.html || '' }; // Hinweistext einer eigenen Vorlage
+    const base = { id: q.id || uid(), q: q.q || '', ...(q.hint ? { hint: q.hint } : {}), ...(q.w ? { share: true } : {}) };
     if (q.t === 'scale') return { ...base, type: 'scale', min: q.min, max: q.max, lo: q.lo || '', hi: q.hi || '' };
     if (q.t === 'single' || q.t === 'multi' || q.t === 'consent') return { ...base, type: 'choice', opts: [...q.opts], ...(q.t === 'multi' ? { multi: true } : {}), ...(q.t === 'consent' ? { consent: true } : {}), ...(q.text ? { text: q.text } : {}) };
     if (q.t === 'matrix') return { ...base, type: 'matrix', items: [...q.items], cols: q.cols ? [...q.cols] : q.vals.map(sgn) };
@@ -159,7 +162,7 @@ export function vorlageDoc(tpl) {
   };
   const stations = tpl.sections.map(s => ({ id: uid(), title: s.title, sub: '', blocks: s.qs.map(blk).filter(Boolean) }));
   if (tpl.consent) stations[stations.length - 1].blocks.push(blk(tpl.consent));
-  return { id: uid(), form: 'befragung', title: tpl.label, subtitle: tpl.sub || '', kicker: 'Lerncoaching', pointsOn: false, cert: { on: false }, design: { theme: 'lumi', font: 'schlicht', shape: 'eckig' }, stations };
+  return { id: uid(), form: 'befragung', title: tpl.label, subtitle: tpl.sub || '', kicker: 'Lerncoaching', pointsOn: false, cert: { on: false }, design: tpl.kind === 'reflexion' ? { ...STICKER } : { theme: 'lumi', font: 'schlicht', shape: 'eckig' }, stations };
 }
 /** Hinweistexte aus PathFinder (Text, Infokasten, Bild, Tabelle) bereinigen: nur einfache Formatierung, Bilder nur als data: */
 const OK_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'UL', 'OL', 'LI', 'SMALL', 'SUB', 'SUP', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'IMG', 'SPAN', 'DIV', 'H3', 'H4']);
