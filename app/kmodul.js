@@ -99,10 +99,10 @@ export async function otherClasses(H, exclude = 0) {
   try { return (await H.api('cl_list')).classes.filter(c => c.id !== exclude && c.roster_n).sort((a, b) => sortK(b.schuljahr, a.schuljahr) || sortK(a.name, b.name) || sortK(a.fach, b.fach)); } catch (e) { return []; }
 }
 export const namesToolsHtml = (H, CL, { q = true } = {}) => `<div class="nm-tools">${CL.length ? `<select class="nm-from" aria-label="Namen aus anderen Klassen übernehmen"><option value="">Namen aus anderen Klassen …</option>${CL.map(c => `<option value="${c.id}">${H.esc(classLabel(c))} · ${H.esc(c.schuljahr)} (${c.roster_n})</option>`).join('')}</select>` : ''}<button class="btn sm nm-csv" type="button">⤒ Klassenliste einlesen</button>${q ? qh('csv') : ''}</div>`;
-/** „Was bedeutet das?“: kleiner Link, der die Erklärung als Tooltipp-Fenster öffnet (statt Kleingedrucktem im Dialog) */
+/** „Was bedeutet das?“: kleines ⓘ, das die Erklärung als Tooltipp-Fenster öffnet (statt Kleingedrucktem im Dialog) */
 /** Beschriftung mit „Was bedeutet das?“ in einer Zeile */
 export const lq = (text, k) => `<span class="lq">${text}${qh(k)}</span>`;
-export const qh = k => `<button class="linkbtn qh" type="button" data-qh="${k}">Was bedeutet das?</button>`;
+export const qh = k => `<button class="qh" type="button" data-qh="${k}" aria-label="Was bedeutet das?" title="Was bedeutet das?">${ic('info')}</button>`;
 export function qhBind(root, MAP) { root.addEventListener('click', ev => { const b = ev.target.closest('[data-qh]'); if (b && MAP[b.dataset.qh]) { ev.preventDefault(); tip(b, MAP[b.dataset.qh]); } }); }
 const NM_HELP = { csv: '<p><b>Klassenliste einlesen:</b> eine CSV-Liste aus der Schulverwaltung (z. B. aus dem Infoportal) wählen. Du suchst dann aus, wen du übernimmst.</p><p>Für Mischklassen liest du mehrere Listen nacheinander ein – die Namen kommen jeweils dazu.</p>' };
 /** Werkzeuge an einen Dialog binden: Namen kommen zu denen im Textfeld (ta) dazu bzw. gehen an add(L) */
@@ -137,19 +137,26 @@ export async function classForm(H, D, preset = {}) {
   const [C, CL] = await Promise.all([api('catalog'), otherClasses(H, c?.id)]), F = [...(C.faecher || [])];
   const fid = c?.fach_id ?? preset.fach_id ?? ''; if (fid && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: c?.fach || preset.fach || '?' });
   const names = (D?.roster || preset.roster || []).filter(r => !r.test).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
+  const lp = esc(S.user.links?.lp || 'Lernplattform');
   const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neuer Kurs', `
-    <div class="row kl-name">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}<span class="kl-ob"><label class="ck"><input type="checkbox" id="ob"${ob ? ' checked' : ''}>Oberstufenkurs</label>${qh('ob')}</span></div>
-    <div class="row">${field(lq('Fach', 'fach'), `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}
-      ${field(lq('Gewichtung für den Durchschnitt', 'gw'), `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`)}</div>
-    <div class="kl-names">${field(lq('Schüler:innen', 'namen'), `<textarea id="cl" rows="6" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>`)}
-      <div class="kl-nt">${namesToolsHtml(H, CL, { q: false })}
-        <div class="st-link" id="stl" hidden>${lq('<b>Schülerverzeichnis</b>', 'st')}<div class="nm-tools"><select id="stFrom" aria-label="Kinder aus dem Schülerverzeichnis übernehmen"><option value="">Aus Klasse …</option></select><button class="btn sm" type="button" id="stGo" title="Sucht die Namen dieses Kurses im Schülerverzeichnis der Schule">Verbinden</button></div>
-          <p class="help" id="stInfo"></p></div></div></div>
-    <div class="field tst-f">${lq('<label>Testschüler</label>', 'test')}<div id="tst"></div><button class="btn sm" type="button" id="tstAdd">＋ Testschüler hinzufügen</button></div>
-    <div class="field nta-f">${lq('<label>Nachteilsausgleich</label>', 'nta')}<div id="nta"></div><button class="btn sm" type="button" id="ntaAdd">＋ Kind</button></div>
-    ${field(lq(`Mit der ${esc(S.user.links?.lp || 'Lernplattform')} verlinken (optional)`, 'link'), `<input type="url" id="lk" placeholder="https://… (Adresse des Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500">`)}
-    <div class="field kl-leih"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b> (iPad-Wagen, geteilte iPads)</label>${qh('leih')}</div>
+    <section class="kl-sec"><div class="kl-h">Kurs</div>
+      <div class="kl-g3">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}
+        ${field(lq('Fach', 'fach'), `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}
+        ${field(lq('Gewichtung', 'gw'), `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`)}</div>
+      <div class="kl-sw"><div class="kl-chip"><label class="ck"><input type="checkbox" id="ob"${ob ? ' checked' : ''}><b>Oberstufenkurs</b></label>${qh('ob')}</div>
+        <div class="kl-chip"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b><span class="help">(iPad-Wagen)</span></label>${qh('leih')}</div></div></section>
+    <section class="kl-sec"><div class="kl-h">Schüler:innen ${qh('namen')}<span class="sp"></span><span class="help" id="clN"></span></div>
+      <div class="kl-names"><textarea id="cl" rows="7" aria-label="Namensliste" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>
+        <div class="kl-nt">${namesToolsHtml(H, CL, { q: false })}
+          <div class="st-link" id="stl" hidden>${lq('<b>Schülerverzeichnis</b>', 'st')}<div class="nm-tools"><select id="stFrom" aria-label="Kinder aus dem Schülerverzeichnis übernehmen"><option value="">Aus Klasse …</option></select><button class="btn sm" type="button" id="stGo" title="Sucht die Namen dieses Kurses im Schülerverzeichnis der Schule">Verbinden</button></div>
+            <p class="help" id="stInfo"></p></div>
+          <div class="tst-f">${lq('<b>Testschüler</b>', 'test')}<div id="tst"></div><button class="linkbtn" type="button" id="tstAdd">＋ Testschüler hinzufügen</button></div></div></div></section>
+    <section class="kl-sec nta-f"><div class="kl-h">Nachteilsausgleich ${qh('nta')}</div><div id="nta"></div><button class="linkbtn" type="button" id="ntaAdd">＋ Kind</button></section>
+    <section class="kl-sec"><div class="kl-h">Lernplattform <span class="kl-opt">optional</span> ${qh('link')}</div>
+      <input type="url" id="lk" aria-label="Adresse des Kurses auf der Lernplattform" placeholder="https://… (Adresse deines ${lp}-Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500"></section>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
+  const clN = () => { const n = parseNames($('#cl', d.el).value).length; $('#clN', d.el).textContent = n ? `${n} ${n === 1 ? 'Name' : 'Namen'}` : ''; };
+  $('#cl', d.el).addEventListener('input', clN); clN();
   // Schülerverzeichnis: Kinder einer Stammklasse übernehmen bzw. die Namen des Kurses verbinden. STM: Name → Schüler-ID, kommt beim Speichern
   // in die verschlüsselte Namensliste (r.st). Die Kennung im Kurs (sid) bleibt – QR-Codes, Kopplungen und Prüfungen gelten weiter.
   const STM = new Map((D?.roster || []).filter(r => r.st && !r.test).map(r => [stKey(r), r.st])), sjK = c?.schuljahr || preset.schuljahr || S.sj;

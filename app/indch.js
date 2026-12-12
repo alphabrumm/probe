@@ -7,6 +7,7 @@
 // An die KI gehen nur die Prüfungsaufgaben mit Lösungen – keine Namen, keine Antworten.
 import { examText, typName } from './ki.js';
 import { tip } from './pqr.js';
+import { ic } from './icons.js';
 import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -132,7 +133,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     2: `<p><b>KI:</b> probe gibt der KI nur die Prüfungsaufgaben, die jemand üben muss, mit Musterlösungen – keine Namen, keine Antworten, keine Punkte. Die KI macht zu jeder Aufgabe eine Station mit genau 2 sehr ähnlichen Übungen.</p>
       <p><b>Eigene Challenge:</b> aus deinen Lernpaketen; danach ordnest du jeder Station eine Prüfungsaufgabe zu.</p>`,
     3: `<p>Jede Station gehört zu einer Prüfungsaufgabe. Ein Kind bekommt die Station, wenn es bei dieser Aufgabe unter der Schwelle geblieben ist. Stationen ohne Aufgabe sieht niemand.</p><p>${esc(when())}</p>` };
-  const help = `<button class="linkbtn ich-help" data-ihelp>Was bedeutet das?</button>`;
+  const help = `<button class="qh ich-help" type="button" data-ihelp aria-label="Was bedeutet das?" title="Was bedeutet das?">${ic('info')}</button>`;
   const draw = () => {
     $('[data-isteps]', d.el).innerHTML = `<p class="ich-lead">Jedes Kind bekommt eine eigene Challenge – mit Übungen genau zu den Aufgaben, die ihm schwergefallen sind. ${help}</p>
       <div class="ki-steps">${STEPS.map((n, k) => `<button class="ki-step${step === k + 1 ? ' on' : ''}${k + 1 < step ? ' done' : ''}" data-istep="${k + 1}"${k === 2 && !made ? ' disabled' : ''}><b>${k + 1}</b>${n}</button>`).join('')}</div>`;

@@ -563,7 +563,7 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .nm-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 4px; } .nm-tools select { width: auto; max-width: 100%; }
 /* Kurs-Dialog: Namensliste links, daneben die Werkzeuge (nebeneinander) und darunter ihre Beschreibung */
 .kl-names { display: grid; grid-template-columns: minmax(200px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
-.kl-nt { padding-top: 26px; } .kl-nt .nm-tools { margin: 0 0 8px; flex-wrap: nowrap; } .kl-nt .nm-tools select { flex: 1 1 0; min-width: 0; width: auto; min-height: 36px; padding: 6px 10px; font-size: 14.5px; } .kl-nt .nm-tools .btn { flex: none; white-space: nowrap; }
+.kl-nt { padding-top: 0; } .kl-nt .nm-tools { margin: 0 0 8px; flex-wrap: nowrap; } .kl-nt .nm-tools select { flex: 1 1 0; min-width: 0; width: auto; min-height: 36px; padding: 6px 10px; font-size: 14.5px; } .kl-nt .nm-tools .btn { flex: none; white-space: nowrap; }
 .kl-nt .nm-help { margin: 0; } .kl-nt .nm-help + .nm-help { margin-top: 1.4em; } /* Leerzeile */
 @media (max-width: 620px) { .kl-names { grid-template-columns: 1fr; gap: 8px; } .kl-nt { padding-top: 0; } .kl-nt .nm-tools { flex-wrap: wrap; } }
 .nm-help { margin: 0 0 12px; }
@@ -793,7 +793,7 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 
 /* Individuelle Förderung (app/indch.js) – nur Variablen, also auch im Darkmode lesbar */
 .ich-lead { margin: 0 0 12px; font-size: 16px; line-height: 1.45; color: var(--ink); }
-.ich-help { margin: 0 0 0 4px; font-size: 14px; white-space: nowrap; }
+.ich-help { margin: -6px 0 -6px 2px; }
 .ich-thr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 16px; font-weight: 600; color: var(--ink); }
 .ich-thr select { width: auto; min-width: 92px; font-weight: 700; }
 .ich-t th:first-child, .ich-t td:first-child { width: 36px; }
@@ -814,12 +814,26 @@ tr.wert-sep td { background: var(--surface-2); color: var(--ink); padding-top: 1
 @media (max-width: 520px) { .ich-src { grid-template-columns: 1fr; } }
 .ich-t select { width: auto; min-width: 140px; }
 .ich-t td:first-child:not(:has(input)) { width: auto; min-width: 180px; }
-/* „Was bedeutet das?“ – Erklärung als Tooltipp statt Kleingedrucktem */
-.linkbtn.qh { margin: 0 0 0 6px; padding: 2px 0; font-size: 13px; font-weight: 400; white-space: nowrap; color: var(--a1); vertical-align: baseline; }
-.lq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.lq .linkbtn.qh, .lq label { margin: 0; }
-.kl-leih { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; } .kl-leih label.ck { display: inline-flex; }
-.tst-f .lq label, .nta-f .lq label { font-weight: 700; font-size: 14px; }
+/* „Was bedeutet das?“ – kleines ⓘ, öffnet die Erklärung als Tooltipp (statt Kleingedrucktem) */
+.qh { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -6px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--a1); cursor: pointer; vertical-align: middle; flex: none; }
+.qh svg { width: 19px; height: 19px; } .qh:hover, .qh:focus-visible { background: var(--a1s); }
+.lq { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.lq label, .lq b { margin: 0; }
+/* Kurs-Dialog: Abschnitte Kurs · Schüler:innen · Nachteilsausgleich · Lernplattform */
+.kl-sec { padding: 14px 0 12px; border-top: 1px solid var(--line); } .kl-sec:first-child { border-top: 0; padding-top: 2px; }
+.kl-h { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.kl-h .sp { flex: 1; } .kl-h .help { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.kl-opt { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.kl-g3 { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; align-items: end; }
+.kl-g3 label.f { margin: 0; }
+.kl-sw { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.kl-chip { display: inline-flex; align-items: center; gap: 2px; padding: 4px 6px 4px 12px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface); }
+.kl-chip label.ck { min-height: 34px; gap: 8px; } .kl-chip .help { margin-left: 2px; }
+.kl-chip:has(input:checked) { border-color: var(--a1); background: var(--a1s); }
+.kl-names textarea { min-height: 168px; }
+.tst-f { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); } .tst-f .linkbtn, .nta-f .linkbtn { margin-top: 2px; }
+.tst-f #tst .help { margin: 2px 0 0; }
+@media (max-width: 620px) { .kl-g3 { grid-template-columns: 1fr 1fr; } .kl-g3 > :first-child { grid-column: 1 / -1; } }
 /* KI-Baustein (vendor/pathfinder/core/pfki.js): in probe in der KI-Farbe Pink wie KI-Korrektur und KI-Chips */
 :root { --ki-c: #b0186f; --ki-bg: #fdf0f7; --ki-line: #e7a3c9; }
 @media (prefers-color-scheme: dark) { :root { --ki-c: #ffb3dc; --ki-bg: #2c1323; --ki-line: #7a2e58; } }
