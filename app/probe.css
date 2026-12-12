@@ -429,6 +429,22 @@ td.u-st.ok { background: #e3f4ea; color: #1f7a45; font-weight: 700; } td.u-st.ha
 .u-stc { font: 700 12px/1 system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--st-ink); background: var(--st-bg); border-radius: 999px; padding: 5px 9px; }
 @media (prefers-color-scheme: dark) { .u-stc { background: color-mix(in srgb, var(--st) 22%, transparent); color: var(--st); } }
 .u-sec { margin: 22px 0 8px; font-size: 1.05rem; } .u-sec1 { margin-top: 4px; }
+/* Kursansicht im Unterricht: einklappbare Abschnitte (Vorbereitet, Beendet, Statistik, Kopplung), Menüs „Mehr“ und „⋯“ */
+.u-fold > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.u-fold > summary::-webkit-details-marker { display: none; }
+.u-fold > summary::before { content: ''; width: 8px; height: 8px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; flex: none; }
+.u-fold[open] > summary::before { transform: rotate(45deg); }
+.u-fold > summary h2, .u-fold > summary .u-sec { margin: 0; }
+.u-fold > summary:focus-visible { outline: 2px solid var(--accent, #3b5bdb); outline-offset: 4px; border-radius: 6px; }
+details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
+.u-secfold { margin-top: 18px; }
+.u-secfold > summary { padding: 0 4px; }
+.u-secfold[open] > summary { margin-bottom: 8px; }
+.u-cplbar { margin: 8px 0 4px; }
+.u-umore .ev-menu { min-width: 240px; }
+.u-btns .u-umore { margin-left: 2px; }
+.u-rest { margin: 8px 0 0; padding: 10px 12px; border: 1px dashed var(--line, #dfe3ec); border-radius: 10px; }
+.u-rest a { font-weight: 600; }
 @media (prefers-color-scheme: dark) { td.u-st.ok { background: #1d3a2a; color: #8fe0b0; } td.u-st.half { background: #3a3218; color: #f0d27a; } }
 .lp-filter { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
 .lp-filter select { width: auto; min-width: 190px; flex: 0 0 auto; }
