@@ -8,9 +8,9 @@ import { examText, typName } from './ki.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SCHWELLE = 0.5; // Standard; die Lehrkraft wählt im Dialog (gilt für alle Kinder dieser Prüfung, gemerkt in g.indch.schwelle)
-const SCHWELLEN = [[0.25, 'ein Viertel'], [1 / 3, 'ein Drittel'], [0.5, 'die Hälfte'], [2 / 3, 'zwei Drittel'], [0.75, 'drei Viertel'], [1, 'alle']];
+const SCHWELLEN = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => [v]); // Anteil der Aufgabenpunkte
 const schwelleOf = S2 => { const v = +S2.g.indch?.schwelle; return v > 0 && v <= 1 ? v : SCHWELLE; };
-const schwelleTxt = v => v >= 1 ? 'nicht die volle Punktzahl' : `weniger als ${(SCHWELLEN.find(x => Math.abs(x[0] - v) < 1e-6) || [0, Math.round(v * 100) + ' %'])[1]} der Punkte`;
+const schwelleTxt = v => v >= 1 ? 'nicht die volle Punktzahl' : `unter ${Math.round(v * 100)} % der Punkte`;
 const CHECKS = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']); // wie CHECK_TYPES in pftext.js
 const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -125,7 +125,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
     if (step === 1) {
       const rows = [...A.per.entries()].sort((a, b) => a[0] - b[0]).map(([nr, n]) => `<tr><td>Aufgabe ${nr}</td><td>${esc(key.tasks[nr - 1].title || '')}</td><td class="help">${esc(typName(key.tasks[nr - 1], key))}</td><td><b>${n}</b> ${n === 1 ? 'Kind' : 'Kinder'}</td></tr>`).join('');
       const thr = schwelleOf(S2);
-      B.innerHTML = `<label class="f ich-thr">Übt, wer bei einer Aufgabe … hat<select id="icS">${SCHWELLEN.map(([v]) => `<option value="${v}"${Math.abs(v - thr) < 1e-6 ? ' selected' : ''}>${esc(schwelleTxt(v))}</option>`).join('')}</select></label>
+      B.innerHTML = `<label class="f ich-thr">Aufgabe kommt in die Challenge, wenn das Kind dort … hat<select id="icS">${SCHWELLEN.map(([v]) => `<option value="${v}"${Math.abs(v - thr) < 1e-6 ? ' selected' : ''}>${esc(schwelleTxt(v))}</option>`).join('')}</select></label>
         <p class="help">Gilt für alle Kinder dieser Prüfung. Wer bei einer Aufgabe <b>${esc(schwelleTxt(thr))}</b> hat, bekommt dazu Übungen. Im Kurs gibt es dafür <b>eine</b> Challenge; jedes Kind sieht darin nur die Stationen zu seinen Aufgaben. Alle anderen sehen nichts.</p>
         ${A.offen.length ? `<p class="warnbox">⚠ Noch nicht bewertet: Aufgabe ${A.offen.join(', ')}. Diese Aufgaben zählen erst, wenn du sie bewertet hast.</p>` : ''}
         ${rows ? `<div class="scroll-x"><table class="t"><tr><th>Aufgabe</th><th>Titel</th><th>Art</th><th>übt</th></tr>${rows}</table></div><p class="help">${A.kids.length} ${A.kids.length === 1 ? 'Kind bekommt' : 'Kinder bekommen'} die Challenge.</p>` : `<p><b>Niemand hat bei einer Aufgabe ${esc(schwelleTxt(thr))}.</b></p>`}
