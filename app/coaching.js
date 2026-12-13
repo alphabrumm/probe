@@ -389,10 +389,12 @@ function talk(H, D, x) {
       <label class="ck">Datum <input type="date" id="tdat" value="${esc(note.datum || today())}" style="width:auto"></label>
       <label class="ck"><input type="checkbox" id="tdone"${note.done ? ' checked' : ''}> Gespräch geführt</label><span class="sp"></span>
       <span class="c-save" id="tsv">🔒 wird verschlüsselt gespeichert</span><button class="btn sm" id="tpr">🖨</button><button class="btn sm pri" id="tok">Fertig</button></header>
-    <div class="panes"><div class="pane"><h2>Gesprächsnotizen</h2><p class="help">${esc(gTpl.label)} – speichert automatisch.</p><form class="cform" id="tf" autocomplete="off">${formHtml(gTpl, note.data, 'g_')}</form></div>
-      <div class="pane right"><h2>Selbstreflexion von ${esc(x.v || x.n)}</h2>${x.sub ? `<p class="help">abgegeben am ${esc(deDate(new Date(x.sub.at)))}</p>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Kein Fragebogen abgegeben.</p>'}
+    <div class="panes"><div class="pane left"><div class="ph"><h2>Gesprächsnotizen</h2><p class="help">${esc(gTpl.label)} – speichert automatisch.</p></div><form class="cform" id="tf" autocomplete="off">${formHtml(gTpl, note.data, 'g_')}</form></div>
+      <div class="pane right"><div class="ph"><img class="owl" alt=""><h2>Selbstreflexion von ${esc(x.v || x.n)}</h2>${x.sub ? `<p class="help">abgegeben am ${esc(deDate(new Date(x.sub.at)))}</p></div>${viewHtml(rTpl, x.sub.answers)}` : '<p class="help">Kein Fragebogen abgegeben.</p></div>'}
         ${(x.recv || []).map(o => `<h2>Übernommene Notizen von ${esc(o.from)}</h2><p class="help">${esc(deDate(o.note.datum))}${o.note.done ? ' · Gespräch geführt' : ''}</p>${viewHtml(gTpl, o.note.data || {})}`).join('')}</div></div>`;
   document.body.append(el); document.body.style.overflow = 'hidden';
+  // Lumi-Eule und Sternenhimmel für die Seite des Kindes (wie im Schülerbogen)
+  import('../vendor/pathfinder/core/pathfinder.js').then(m => { $('.owl', el).src = m.LUMI_OWL; el.style.setProperty('--ct-stars', `url(${m.LUMI_STARS})`); el.style.setProperty('--ct-stars-n', `url(${m.LUMI_STARS_NACHT || m.LUMI_STARS})`); }).catch(() => { });
   let timer = null, saving = null, dirty = false, localAt = 0, localQ = Promise.resolve();
   const LK = `cn|${S.user.id}|${c.id}|${x.tid}`;
   // Sofort verschlüsselt auf dem Gerät sichern (IndexedDB) – übersteht Stromausfall und WLAN-Ausfall; gelöscht, sobald der Server es hat

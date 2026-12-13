@@ -71,15 +71,46 @@
 .st-hist div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 12px; color: var(--ink-2); }
 .st-hist i { display: block; background: var(--a1); border-radius: 4px 4px 0 0; min-height: 2px; }
 
-/* Coachinggespräch: links Notizen, rechts Fragebogen */
-.c-talk { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.c-talk > header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* Coachinggespräch „Zwei Stimmen“: links deine Notizen, rechts die Stimme des Kindes im Lumi-Stil */
+.c-talk { --ct-a: #8e7cf0; --ct-a2: #5648a8; --ct-left: #fffdf7; --ct-right: #f3f0fd; --ct-card: #fff; --ct-ink: #2b2440; --ct-quote: #f3f0fd; --ct-h: #5648a8;
+  position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.c-talk > header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: linear-gradient(90deg, var(--ct-a2), var(--ct-a)); color: #fff; }
 .c-talk > header .sp { flex: 1; }
+.c-talk > header .help, .c-talk > header .ck, .c-talk > header .c-save { color: #ece8ff; }
+.c-talk > header .c-save .err { color: #fff; background: #b3261e; padding: 2px 8px; border-radius: 6px; }
+.c-talk > header input[type=date] { background: #fff; color: #2b2440; border-color: transparent; }
+.c-talk > header input[type=checkbox] { accent-color: #ffe58a; }
+.c-talk > header .btn { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); }
+.c-talk > header .btn.pri { background: #ffe58a; color: #2b2440; border-color: #ffe58a; }
 .c-talk .panes { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; }
 .c-talk .pane { overflow: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
-.c-talk .pane.right { background: var(--surface); border-left: 1px solid var(--line); }
 .c-talk .pane h2 { margin: 0 0 4px; font-size: 18px; }
-@media (max-width: 760px) { .c-talk .panes { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, .8fr); } .c-talk .pane.right { border-left: 0; border-top: 1px solid var(--line); } }
+.c-talk .pane.left { background: var(--ct-left); }
+.c-talk .pane.left .ph { border-left: 5px solid #ffb547; padding-left: 10px; margin-bottom: 12px; }
+.c-talk .pane.left .ph h2::before { content: '✏️ '; }
+.c-talk .pane.right { background: var(--ct-right) var(--ct-stars, none) repeat; background-size: 288px; image-rendering: pixelated; box-shadow: inset 8px 0 0 var(--ct-a); padding-left: 26px; }
+.c-talk .pane.right > * { image-rendering: auto; }
+.c-talk .pane.right .ph { display: grid; grid-template-columns: 56px 1fr; column-gap: 12px; align-items: center; background: var(--ct-card); color: var(--ct-ink); border: 2px solid var(--ct-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ct-a); padding: 10px 14px; margin-bottom: 14px; }
+.c-talk .pane.right .ph .help { margin: 0; }
+.c-talk .owl { width: 56px; height: 56px; grid-row: span 2; image-rendering: pixelated; }
+.c-talk .owl:not([src]) { visibility: hidden; }
+.c-talk .pane.right .ph h2 { color: var(--ct-h); font-size: 20px; }
+.c-talk .pane.right .ph h2::before { content: '🗣 '; }
+.c-talk .pane.right > h2 { background: var(--ct-card); display: inline-block; padding: 4px 12px; border-radius: 10px; margin-top: 8px; }
+.c-talk .pane.right .cv-s { background: var(--ct-card); border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 0 #d9d2f6; }
+.c-talk .pane.right .cv-text { background: var(--ct-quote); border-left: 3px solid var(--ct-a); border-radius: 4px 10px 10px 4px; font-style: italic; }
+.c-talk .pane.right .cv-text::before { content: '„'; } .c-talk .pane.right .cv-text::after { content: '“'; }
+.c-talk .pane.right .cs-n { background: var(--ct-a); color: #fff; }
+.c-talk .pane.right .cv-scale i.on { background: var(--ct-a2); }
+@media (prefers-color-scheme: dark) {
+  .c-talk { --ct-a: #8e7cf0; --ct-a2: #3d3290; --ct-left: var(--bg); --ct-right: #221e44; --ct-card: #2a2550; --ct-ink: #8e7cf0; --ct-quote: #362f66; --ct-h: #d6ccff; }
+  .c-talk > header { background: linear-gradient(90deg, #3d3290, #6a58d0); }
+  .c-talk .pane.right { background-image: var(--ct-stars-n, none); }
+  .c-talk .pane.right .ph { color: var(--ink); }
+  .c-talk .pane.right .cv-s { box-shadow: 0 1px 0 #3d3570; color: var(--ink); }
+  .c-talk .pane.right .cv-scale i.on { background: var(--ct-a); }
+}
+@media (max-width: 760px) { .c-talk .panes { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, .8fr); } .c-talk .pane.right { box-shadow: inset 0 8px 0 var(--ct-a); padding-left: 16px; padding-top: 24px; } }
 .c-save { font-size: 13px; color: var(--ink-2); }
 
 /* Jahresende-Hinweis */
