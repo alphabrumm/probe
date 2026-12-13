@@ -9,7 +9,7 @@ import { dotHtml, glassesHtml, archiveExams } from './archiv.js';
 import { showPdf } from './pdf.js';
 import { matchRoster } from './names.js';
 import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
-import { tokenFixed, ensureTokens, personalLink } from './pqr.js';
+import { tokenFixed, ensureTokens, personalLink, resultCardsPdf } from './pqr.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { indivDialog, startOnPublish } from './indch.js';
 import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
@@ -484,7 +484,8 @@ function drawEval() {
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
         <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
+        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
+      ${e.leih ? `<div class="ev-leih">${ic('lock')}<p><b>Kurs mit Leih-iPads:</b> Die Kinder haben ihren Ergebniscode nicht auf dem iPad. Teile mit der Freigabe die Ergebniskärtchen aus.</p><button class="btn sm" id="rcards2">${ic('ticket')} Ergebniskärtchen drucken</button></div>` : ''}
       <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
       ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
     ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
@@ -526,6 +527,13 @@ function drawEval() {
     try { showPdf(await X.withBusy('Protokoll wird erstellt …', () => protokollPdf(S2, byWert(results()), X)), `Pruefungsprotokoll_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_')); }
     catch (er) { console.error(er); X.toast('⚠ Protokoll konnte nicht erstellt werden: ' + X.esc(er.message), 5000); }
   };
+  const rcPrint = () => { // Ergebniskärtchen: Name, Ergebniscode, QR-Code zur Ergebnisseite (Leih-iPads: der einzige Weg, wie das Kind an seinen Code kommt)
+    const L = S2.people.filter(x => x.rc).map(x => ({ v: x.v, n: x.n, rc: x.rc })).sort((a, b) => (a.n + a.v).localeCompare(b.n + b.v, 'de'));
+    if (!L.length) { X.toast('Noch kein Kind mit Ergebniscode.'); return; }
+    showPdf(resultCardsPdf(e, L), `Ergebniskaertchen_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'));
+    if (e.status !== 'veroeffentlicht') X.toast('Die Ergebnisseiten öffnen sich erst nach dem Veröffentlichen.', 5000);
+  };
+  $('#rcards').onclick = rcPrint; $('#rcards2') && ($('#rcards2').onclick = rcPrint);
   $('#csv').onclick = () => {
     const rows = [['Nachname', 'Vorname', 'Punkte', 'Max', 'Prozent', pts ? 'Notenpunkte' : 'Note', 'Wertung'], ...results().map(x => [x.p.n, x.p.v, fmtPts(x.R.total), fmtPts(x.R.max), Math.round(x.R.pct), x.note, x.w ? wertText(x, e.skala) : 'gewertet'])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv' }));

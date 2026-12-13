@@ -28,9 +28,10 @@ const screen = $('#screen');
 let st = load(), info = null, ctx = null, skew = 0, deadline = null, auto = true, dirty = false, timer = null, sending = false, finished = false, lastOk = 0;
 
 /* Lokaler Zwischenstand (für Neuladen und WLAN-Ausfall während der Prüfung). Nach der Abgabe bleibt nur das Nötigste:
-   Vorname und Ergebniscode, 30 Tage – Antworten, Prüfung und Anmeldetoken werden gelöscht. */
+   Vorname und Ergebniscode, 30 Tage – Antworten, Prüfung und Anmeldetoken werden gelöscht.
+   Kurse mit Leih-iPads (geteilte Geräte): nur „abgegeben“, kein Code, kein Name – den Code bekommt das Kind auf dem Ergebniskärtchen. */
 const DAY = 864e5;
-const slim = s => ({ done: true, rc: s.rc || null, v: s.v || '', ts: s.ts || Date.now() });
+const slim = s => s.leih ? { done: true, leih: true, ts: s.ts || Date.now() } : { done: true, rc: s.rc || null, v: s.v || '', ts: s.ts || Date.now() };
 function load() { if (PREVIEW) return {}; sweep(); try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
 function keep() { if (PREVIEW) return; st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
   try { localStorage.setItem(SK, JSON.stringify(st.doc?.papps ? { ...st, doc: { ...st.doc, papps: undefined } } : st)); } catch (e) { } } // Apps der Prüfung (bis 12 MB) nicht im localStorage, sondern in IndexedDB
@@ -54,7 +55,7 @@ function sweep() {
       if (!k.startsWith('probe.s.')) continue;
       let o; try { o = JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { localStorage.removeItem(k); continue; }
       const age = Date.now() - (o.ts || 0);
-      if (o.done) { if (o.ts && age > 30 * DAY) localStorage.removeItem(k); else if (Object.keys(o).some(x => !['done', 'rc', 'v', 'ts'].includes(x))) localStorage.setItem(k, JSON.stringify(slim(o))); }
+      if (o.done) { if (o.ts && age > 30 * DAY) localStorage.removeItem(k); else if (Object.keys(o).some(x => !['done', 'rc', 'v', 'ts', 'leih'].includes(x)) || (o.leih && (o.rc || o.v))) localStorage.setItem(k, JSON.stringify(slim(o))); }
       else if (o.ts && age > 7 * DAY) localStorage.removeItem(k);
     }
     // Fortschritt des Prüfungs-Players (enthält Antworten): nur behalten, solange eine Prüfung auf diesem Gerät läuft
@@ -105,6 +106,7 @@ async function boot() {
   try {
     if (st.token) {
       const r = await api('p_resume', { token: st.token });
+      if ('leih' in r) st.leih = !!r.leih;
       if (r.status === 'abgegeben' || ['beendet', 'veroeffentlicht'].includes(r.exam_status)) { st.done = true; keep(); done('', true); return; }
       return run(await docOf(r));
     }
@@ -135,7 +137,7 @@ function joinForm() {
     try {
       const rc = personal?.r || K.resultCode(), identity_enc = await K.seal(info.pub_key, personal ? { v, n, rc, t: personal.t } : { v, n, rc });
       const r = await docOf(await api('p_join', { pin: $('#pin')?.value || '', identity_enc, play: await playTokens() }));
-      st = { k: st.k || ekey, token: r.token, pid: r.pid, rc, v, n, pub: r.pub_key, identity_enc, answers: {}, fokus: 0, doc: r.doc, deadline: r.deadline, auto: r.auto !== false };
+      st = { k: st.k || ekey, token: r.token, pid: r.pid, rc, v, n, pub: r.pub_key, identity_enc, answers: {}, fokus: 0, doc: r.doc, deadline: r.deadline, auto: r.auto !== false, leih: !!(r.leih ?? info.exam.leih) };
       keep(); run(r);
     } catch (e) { $('#err').textContent = e.message; b.disabled = false; }
   };
@@ -255,9 +257,9 @@ function saveLabel(off = false, msg = '') {
 }
 function offlineFinal() {
   show(`<h2>Keine Verbindung</h2><p>Deine Abgabe wird gesendet, sobald das Internet wieder da ist. Lass diese Seite offen.</p>
-    <p class="help">Zur Sicherheit: Speichere das Protokoll oder die Abgabe als Datei und gib sie deiner Lehrkraft (z. B. per AirDrop).</p>
-    <button class="btn alt" id="p1">📄 Protokoll (PDF)</button><button class="btn alt" id="p2">⇩ Abgabe als Datei</button><span hidden>offline</span>`);
-  $('#p1').onclick = () => ctx?.examProtocol(); $('#p2').onclick = exportFile;
+    <p class="help">Zur Sicherheit: Speichere ${st.leih ? 'die Abgabe' : 'das Protokoll oder die Abgabe'} als Datei und gib sie deiner Lehrkraft (z. B. per AirDrop).</p>
+    ${st.leih ? '' : '<button class="btn alt" id="p1">📄 Protokoll (PDF)</button>'}<button class="btn alt" id="p2">⇩ Abgabe als Datei</button><span hidden>offline</span>`);
+  $('#p1') && ($('#p1').onclick = () => ctx?.examProtocol()); $('#p2').onclick = exportFile; // Leih-iPad: kein Klartext-Protokoll (bliebe in „Dateien“); die Abgabe-Datei ist für die Lehrkraft verschlüsselt
   const t = setInterval(async () => { if (!st.pendingFinal) { clearInterval(t); return; } await send(true); }, 10000);
 }
 
@@ -282,6 +284,13 @@ function done(note = '', later = false) {
   finished = true; $('#app').hidden = true; $('#sbar').hidden = true; ctx?.closeApp?.();
   if (PREVIEW) { show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>Vorschau beendet</h1><p>In der echten Prüfung wäre jetzt abgegeben. Die Schüler sehen dann ihren Ergebniscode mit QR-Code und der Bitte um einen Screenshot.</p>
       <p class="help">Es wurde nichts gespeichert oder gesendet.</p><div class="btns"><button class="btn" id="again">Nochmal von vorn</button></div>`); $('#again').onclick = () => location.reload(); return; }
+  if (st.leih) { // Leih-iPad: kein Code, kein QR, kein Screenshot – auf dem geteilten Gerät bleibt nichts, was zur Ergebnisseite führt
+    show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1>${note ? `<p class="help">${esc(note)}</p>` : ''}
+      <p>${later ? 'Diese Prüfung wurde auf diesem iPad abgegeben.' : 'Danke! Deine Prüfung ist abgegeben.'}</p>
+      <div class="shot leih">Deinen <b>Ergebniscode</b> bekommst du von deiner Lehrkraft auf einem Kärtchen.</div>
+      <p class="help">Auf diesem iPad bleibt nichts gespeichert – weder dein Name noch deine Antworten. Du kannst es jetzt zurückgeben.</p>`);
+    return;
+  }
   const link = resultLink();
   if (later && st.rc) { // erneuter Aufruf (vielleicht durch eine andere Person am selben iPad): Code erst auf Tipp zeigen
     show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1><p>${st.v ? `Diese Prüfung hat <b>${esc(st.v)}</b> auf diesem Gerät abgegeben.` : 'Diese Prüfung wurde auf diesem Gerät abgegeben.'}</p>
@@ -303,7 +312,7 @@ async function exportFile() {
   try {
     const f = { probe: 'abgabe', v: 1, code, pid: st.pid, identity_enc: st.identity_enc, answers_enc: await K.seal(st.pub, { answers: st.answers || {}, at: Date.now() }), at: new Date().toISOString() };
     const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = `Abgabe_${(st.n || 'Schueler').replace(/[^\wäöüÄÖÜß-]+/g, '_')}_${(st.v || '').replace(/[^\wäöüÄÖÜß-]+/g, '_')}.json`;
+    const a = document.createElement('a'); a.href = url; a.download = st.leih ? `Abgabe_${code}_${st.pid || ''}.json` /* Leih-iPad: kein Name im Dateinamen (bliebe in „Dateien“) */ : `Abgabe_${(st.n || 'Schueler').replace(/[^\wäöüÄÖÜß-]+/g, '_')}_${(st.v || '').replace(/[^\wäöüÄÖÜß-]+/g, '_')}.json`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
   } catch (e) { alert('Das hat nicht geklappt: ' + e.message); }
 }

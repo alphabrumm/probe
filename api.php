@@ -648,7 +648,12 @@ function demo_cleanup(): void { db()->prepare('DELETE FROM users WHERE is_demo =
     db()->exec("DELETE FROM settings WHERE k LIKE 'coaching\\_tpl\\_u%' ESCAPE '\\' AND CAST(substr(k, 15) AS INTEGER) NOT IN (SELECT id FROM users)"); } // Vorlagen-Einstellungen gelöschter Demo-Konten
 function throttle_fail(string $k): void { db()->prepare('INSERT INTO join_fails (k, ip, t) VALUES (?,?,?)')->execute([$k, ip(), time()]); }
 function student_state(array $e, array $p): array {
-    return ['pid' => (int)$p['id'], 'status' => $p['status'], 'exam_status' => $e['status'], 'deadline' => deadline($e, $p), 'auto' => (bool)$e['auto_abgabe'], 'now' => time()];
+    return ['pid' => (int)$p['id'], 'status' => $p['status'], 'exam_status' => $e['status'], 'deadline' => deadline($e, $p), 'auto' => (bool)$e['auto_abgabe'], 'leih' => exam_leih($e), 'now' => time()];
+}
+/** Prüfung eines Kurses mit Leih-iPads: Das Gerät behält nach der Abgabe weder Ergebniscode noch Namen (Code gibt es auf dem Ergebniskärtchen) */
+function exam_leih(array $e): bool {
+    if (empty($e['class_id'])) return false;
+    $q = db()->prepare('SELECT leih FROM classes WHERE id = ?'); $q->execute([(int)$e['class_id']]); return !empty($q->fetchColumn());
 }
 
 // Sitzung nur lesen: ohne Sperre der Sitzungsdatei laufen Anfragen aus mehreren Tabs (Live-Ansicht, zweiter Tab) parallel
@@ -1677,7 +1682,7 @@ case 'cfg': { // öffentliche Einstellungen für die Oberfläche
 case 'p_info': {
     $e = exam_by_code(str($in, 'code', 12, true), true);
     out(['exam' => ['status' => $e['status'], 'titel' => $e['status'] === 'entwurf' ? '' : $e['titel'], 'fach' => $e['fach'], 'klasse' => $e['klasse'], 'art' => $e['art'], 'datum' => $e['datum'],
-        'dauer' => (int)$e['dauer'], 'pin_on' => (bool)$e['pin_on'], 'join_open' => (bool)$e['join_open'], 'enc' => !empty($e['student_enc'])], 'pub_key' => owner_pub($e), 'now' => time()]
+        'dauer' => (int)$e['dauer'], 'pin_on' => (bool)$e['pin_on'], 'join_open' => (bool)$e['join_open'], 'enc' => !empty($e['student_enc']), 'leih' => exam_leih($e)], 'pub_key' => owner_pub($e), 'now' => time()]
         + ($e['status'] === 'offen' && $e['join_open'] && $e['student_enc'] ? ['doc_enc' => $e['student_enc']] : [])); // verschlüsselt: prüft vor der Anmeldung, ob der QR-Code passt
 }
 case 'p_join': {
@@ -1864,7 +1869,7 @@ case 'exam_results': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     $p = db()->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported FROM participants WHERE exam_id = ? ORDER BY id'); $p->execute([$e['id']]);
     $c = db()->prepare('SELECT id, rid, comment_enc, created, gelesen FROM report_comments WHERE exam_id = ? ORDER BY id'); $c->execute([$e['id']]);
-    out(['exam' => exam_meta($e), 'key_enc' => $e['key_enc'], 'grading_enc' => $e['grading_enc'], 'notes_enc' => $e['notes_enc'], 'participants' => with_photos($p->fetchAll()), 'comments' => $c->fetchAll()]);
+    out(['exam' => exam_meta($e) + ['leih' => exam_leih($e)], 'key_enc' => $e['key_enc'], 'grading_enc' => $e['grading_enc'], 'notes_enc' => $e['notes_enc'], 'participants' => with_photos($p->fetchAll()), 'comments' => $c->fetchAll()]);
 }
 case 'exam_grading': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));

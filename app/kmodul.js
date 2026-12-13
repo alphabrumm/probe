@@ -129,7 +129,7 @@ const KL_HELP = {
   test: '<p>Testschüler sind für dich selbst oder zum Ausprobieren, z. B. auf einem zweiten iPad.</p><p>Sie nehmen an Unterricht und Prüfungen teil, zählen aber in keiner Noten- oder Gesamtstatistik und nicht zur Größe des Kurses. Prüfungen werten sie automatisch als „nicht gewertet“.</p>',
   nta: '<p>Trage nur <b>Maßnahmen</b> ein, keine Diagnosen – z. B. Zeitzuschlag, größere Schrift, Einzelplatz.</p><p>Die Angaben werden mit der Namensliste verschlüsselt. Prüfungen dieses Kurses übernehmen den Zeitzuschlag automatisch (in Minuten, aufgerundet) und zeigen alles in der Prüfungsvorbereitung.</p>',
   link: '<p>Die Adresse deines Kurses auf der Lernplattform, z. B. in ByCS.</p><p>Die Kinder sehen dann in pathfinder an der Kurs-Kachel einen Knopf, der den Kurs öffnet. Der Link wird verschlüsselt gespeichert: Lesen können ihn nur du und die gekoppelten Geräte.</p>',
-  leih: '<p>Für iPad-Wagen und geteilte iPads. Die Kinder melden sich jede Stunde mit dem Tafel-QR-Code und ihrem Namen an.</p><p>Auf dem iPad bleibt nichts. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p><p>Mit demselben Namen geht die Arbeit auf jedem iPad weiter.</p>',
+  leih: '<p>Für iPad-Wagen und geteilte iPads. Die Kinder melden sich jede Stunde mit dem Tafel-QR-Code und ihrem Namen an.</p><p><b>Prüfungen:</b> Nach der Abgabe bleibt kein Ergebniscode auf dem iPad, kein Screenshot. Die Kinder bekommen ihren Code auf einem Ergebniskärtchen (in der Auswertung unter „Mehr“).</p><p>Auf dem iPad bleibt nichts. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p><p>Mit demselben Namen geht die Arbeit auf jedem iPad weiter.</p>',
 };
 const leihGuess = name => /^0?[5-7](\D|$)/.test(String(name).trim()); // Jahrgang 5–7: meist geteilte iPads
 export async function classForm(H, D, preset = {}) {
@@ -144,7 +144,8 @@ export async function classForm(H, D, preset = {}) {
         ${field(lq('Fach', 'fach'), `<select id="cf"><option value="">– ohne Fach –</option>${F.map(f => `<option value="${f.id}"${+f.id === +fid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`)}
         ${field(lq('Gewichtung', 'gw'), `<select id="gw">${[[1, '1 : 1'], [2, '2 : 1 (üblich)'], [3, '3 : 1']].map(([v, t]) => `<option value="${v}"${(c?.gewicht || 2) === v ? ' selected' : ''}>große : kleine = ${t}</option>`).join('')}</select>`)}</div>
       <div class="kl-sw"><div class="kl-chip"><label class="ck"><input type="checkbox" id="ob"${ob ? ' checked' : ''}><b>Oberstufenkurs</b></label>${qh('ob')}</div>
-        <div class="kl-chip"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b><span class="help">(iPad-Wagen)</span></label>${qh('leih')}</div></div></section>
+        <div class="kl-chip"><label class="ck"><input type="checkbox" id="leih"${(c ? c.leih : leihGuess(preset.name || '')) ? ' checked' : ''}><b>Leih-iPads</b><span class="help">(iPad-Wagen)</span></label>${qh('leih')}</div></div>
+      <div class="kl-warn" id="leihWarn" role="alert" hidden>${ic('warn')}<div><b>Achtung Datenschutz:</b> Ohne „Leih-iPads“ dürfen in diesem Kurs <b>keine Prüfungen auf geteilten iPads</b> geschrieben werden. Ergebniscode und Name blieben sonst auf dem iPad (Screenshot in den Fotos, Browser) – wer das iPad danach benutzt, könnte fremde Ergebnisse öffnen. Entferne den Haken nur, wenn jedes Kind ein eigenes iPad hat.</div></div></section>
     <section class="kl-sec"><div class="kl-h">Schüler:innen ${qh('namen')}<span class="sp"></span><span class="help" id="clN"></span></div>
       <div class="kl-names"><textarea id="cl" rows="7" aria-label="Namensliste" placeholder="Nachname, Vorname – je Zeile">${esc(names)}</textarea>
         <div class="kl-nt">${namesToolsHtml(H, CL, { q: false })}
@@ -157,6 +158,10 @@ export async function classForm(H, D, preset = {}) {
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   const clN = () => { const n = parseNames($('#cl', d.el).value).length; $('#clN', d.el).textContent = n ? `${n} ${n === 1 ? 'Name' : 'Namen'}` : ''; };
   $('#cl', d.el).addEventListener('input', clN); clN();
+  { // Haken „Leih-iPads“ entfernt (war gesetzt oder ist für 5–7 vorgeschlagen): deutlicher Datenschutz-Hinweis
+    const lb = $('#leih', d.el), was = lb.checked, w = $('#leihWarn', d.el);
+    lb.addEventListener('change', () => { w.hidden = lb.checked || !(was || leihGuess($('#cn', d.el).value)); if (!w.hidden) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+  }
   // Schülerverzeichnis: Kinder einer Stammklasse übernehmen bzw. die Namen des Kurses verbinden. STM: Name → Schüler-ID, kommt beim Speichern
   // in die verschlüsselte Namensliste (r.st). Die Kennung im Kurs (sid) bleibt – QR-Codes, Kopplungen und Prüfungen gelten weiter.
   const STM = new Map((D?.roster || []).filter(r => r.st && !r.test).map(r => [stKey(r), r.st])), sjK = c?.schuljahr || preset.schuljahr || S.sj;

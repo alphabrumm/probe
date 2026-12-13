@@ -81,6 +81,43 @@ export function qrSheetPdf(e, R, k = '') {
   return pdf.bytes();
 }
 
+/** QR-Code als Streifen in die PDF zeichnen (dunkle Module zeilenweise) */
+function qrDraw(pdf, text, x, y, size) {
+  const QM = qrMatrix(text), c = size / QM.length; pdf.color('#000000');
+  QM.forEach((row, yy) => { let s0 = -1; for (let xx = 0; xx <= row.length; xx++) { const on = xx < row.length && row[xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { pdf.ops.push(`${(x + s0 * c).toFixed(2)} ${(PAGE_H - y - (yy + 1) * c).toFixed(2)} ${((xx - s0) * c).toFixed(2)} ${c.toFixed(2)} re f`); s0 = -1; } } });
+}
+/**
+ * Ergebniskärtchen: je Kind Name, Prüfung, Ergebniscode und QR-Code zur Ergebnisseite – 8 Kärtchen je A4-Seite zum Ausschneiden.
+ * Für Kurse mit Leih-iPads: Dort behält das Gerät nach der Abgabe keinen Code (kein Screenshot), das Kind bekommt ihn auf Papier.
+ * L = [{ v, n, rc }] (nur Kinder mit Ergebniscode)
+ */
+export function resultCardsPdf(e, L) {
+  const pdf = new Pdf(`Ergebniskärtchen ${e.klasse} ${e.fach}`);
+  const MM = 72 / 25.4, M = 12 * MM, COLS = 2, ROWS = 4, W = (PAGE_W - 2 * M) / COLS, H = (PAGE_H - 2 * M) / ROWS, P = 6 * MM, Q = 27 * MM;
+  const titel = e.titel || `${e.fach} – ${e.art}`, sub = [e.klasse, e.fach, e.art, e.datum ? new Date(e.datum + 'T12:00').toLocaleDateString('de-DE') : ''].filter(Boolean).join(' · ');
+  const base = new URL('e.html', location.href).href.replace(/[?#].*$/, ''), site = base.replace(/^https?:\/\//, '');
+  L.forEach((r, i) => {
+    const k = i % (COLS * ROWS); if (i && !k) pdf.addPage();
+    const x = M + (k % COLS) * W, y = M + Math.floor(k / COLS) * H, tw = W - 2 * P - Q - 8;
+    if (!k) { // Schnittlinien der Seite (fein gestrichelt wirkt im PDF zu unruhig: dünne graue Linien)
+      for (let c = 0; c <= COLS; c++) pdf.line(M + c * W, M, M + c * W, M + ROWS * H, '#c9cdd6', 0.4);
+      for (let rr = 0; rr <= ROWS; rr++) pdf.line(M, M + rr * H, M + COLS * W, M + rr * H, '#c9cdd6', 0.4);
+    }
+    let ty = y + P + 14;
+    pdf.text(fit(`${r.v} ${r.n}`, 14, true, tw), x + P, ty, 14, { bold: true }); ty += 15;
+    pdf.text(fit(titel, 9.5, false, tw), x + P, ty, 9.5, { col: '#333333' }); ty += 12;
+    pdf.text(fit(sub, 8, false, tw), x + P, ty, 8, { col: '#666666' }); ty += 18;
+    pdf.rect(x + P, ty - 11, tw, 38, '#f3f5fa');
+    pdf.text('Dein Ergebniscode', x + P + 8, ty + 1, 7.5, { col: '#666666' });
+    pdf.text(r.rc, x + P + 8, ty + 19, 14, { bold: true, col: '#1f2a44' });
+    pdf.text(fit('Gut aufbewahren – ohne diesen Code kann niemand deine Ergebnisse öffnen.', 8.5, true, W - 2 * P), x + P, y + H - P - 10, 8.5, { bold: true, col: '#444444' });
+    pdf.text(fit(`Scannen oder Code eingeben auf ${site}`, 7, false, W - 2 * P), x + P, y + H - P + 2, 7, { col: '#777777' });
+    qrDraw(pdf, base + '#' + r.rc, x + W - P - Q, y + P, Q);
+    pdf.text('Zur Ergebnisseite', x + W - P - Q / 2, y + P + Q + 10, 7, { col: '#666666', align: 'center' });
+  });
+  return pdf.bytes();
+}
+
 /** kleines Hinweis-Popup an einem Element; schließt bei Tipp daneben */
 export function tip(anchor, html) {
   document.querySelectorAll('.tip-pop').forEach(t => t.remove());

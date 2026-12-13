@@ -967,3 +967,12 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .ex-start .chk-link { display: inline-flex; margin: 0 0 0 4px; }
 /* Prüfungen nach Kursen: steht die Prüfung oben unter „Aktuell“, zeigt der Kurs sie nur als Zeile mit diesem Hinweis */
 .chip.now-mk { padding: 1px 8px; font-size: 12px; background: var(--a1s); color: var(--a1); vertical-align: 1px; }
+/* Leih-iPads: Datenschutz-Hinweis im Kurs-Dialog (Haken entfernt) und in der Auswertung (Ergebniskärtchen) */
+.kl-warn { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--bad); background: var(--bads); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+.kl-warn[hidden] { display: none; }
+.kl-warn > svg { width: 24px; height: 24px; flex: none; color: var(--bad); margin-top: 1px; }
+.kl-warn b { color: var(--bad); }
+.ev-leih { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--a2s); color: var(--ink); }
+.ev-leih > svg { width: 20px; height: 20px; flex: none; color: var(--a2); }
+.ev-leih p { margin: 0; flex: 1; min-width: 220px; font-size: 14.5px; line-height: 1.4; }
+@media (prefers-color-scheme: dark) { .kl-warn { border-color: #ff8a7a; } .kl-warn > svg, .kl-warn b { color: #ff8a7a; } }
