@@ -209,7 +209,7 @@ function ufields(array $u): array {
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus']; // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
-function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); return $o; }
+function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); $o['apps_pin'] = apps_aus($p['apps_pin'] ?? []); $o['apps_weg'] = apps_aus($p['apps_weg'] ?? []); return $o; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
 function apps_aus($v): array { return array_slice(array_values(array_unique(array_filter(is_array($v) ? $v : [], fn($x) => is_string($x) && preg_match('/^[a-z0-9-]{1,40}$/', $x)))), 0, 50); }
 function user_faecher(int $id): array {
@@ -956,6 +956,7 @@ case 'set_prefs': {
     foreach (PREFS as $k) if (array_key_exists($k, $in)) $p[$k] = (bool)$in[$k];
     if (array_key_exists('theme', $in)) $p['theme'] = in_array($in['theme'], THEMES, true) ? $in['theme'] : 'gelb';
     if (array_key_exists('apps_aus', $in)) $p['apps_aus'] = apps_aus($in['apps_aus']);
+    foreach (['apps_pin', 'apps_weg'] as $k) if (array_key_exists($k, $in)) $p[$k] = apps_aus($in[$k]); // Leiste „Deine Apps“: angeheftet bzw. herausgenommen (nur App-Kennungen)
     db()->prepare('UPDATE users SET prefs = ? WHERE id = ?')->execute([json_encode($p), $u['id']]); out(['prefs' => $p]);
 }
 case 'my_faecher': { // Lehrkraft ergänzt oder ändert die eigenen Fächer
@@ -1856,6 +1857,14 @@ case 'lp_arch': { // Lernpaket ins Archiv legen bzw. zurückholen (Merker in met
     $pdo->prepare('UPDATE lpaths SET meta = ? WHERE id = ? AND owner_id = ?')->execute([$meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null, $id, $u['id']]); // „geändert“ bleibt
     out([]);
 }
+case 'lp_apps': { // Kennungen der Apps eines Lernpakets nachtragen (ältere Pakete; „geändert“ bleibt)
+    $u = teacher(); $id = (int)($in['id'] ?? 0); $pdo = db();
+    $st = $pdo->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); $m = $st->fetchColumn();
+    if ($m === false) fail('Lernpaket nicht gefunden', 404);
+    $meta = json_decode((string)$m, true) ?: []; $meta['apps'] = apps_aus($in['apps'] ?? []);
+    $pdo->prepare('UPDATE lpaths SET meta = ? WHERE id = ? AND owner_id = ?')->execute([json_encode($meta, JSON_UNESCAPED_UNICODE), $id, $u['id']]);
+    out([]);
+}
 case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im Klartext für die Liste
     $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $doc = str($in, 'doc_enc', 40_000_000, true);
     $title = str($in, 'title', 200); $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html'], true) ? $in['form'] : 'lernpfad';
@@ -1863,6 +1872,7 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
     $mn = (int)($m['min'] ?? 0); // geplante Dauer in Minuten (Umfang aus dem KI-Dialog bzw. Einstellungen)
     $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'min' => $mn >= 5 && $mn <= 600 ? $mn : null, 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
+    if (array_key_exists('apps', $m)) $meta['apps'] = apps_aus($m['apps']); // Kennungen der Apps im Lernpaket (für Leiste und Filter; kein Personenbezug) – auch leer, damit probe nicht nachträgt
     if ($id) { // Plenum (Präsentation vorhanden, verknüpfte Challenge für Schnellere) bleibt beim Speichern des Lernpfads erhalten
         $om = db()->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $om->execute([$id, $u['id']]); $om = json_decode((string)$om->fetchColumn(), true) ?: [];
         foreach (['pl', 'ch', 'arch'] as $k) if (isset($om[$k])) $meta[$k] = (int)$om[$k]; // arch: im Archiv (nur Ordnung, kein Personenbezug)

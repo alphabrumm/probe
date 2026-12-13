@@ -27,7 +27,7 @@ const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
 const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]; return n >= 5 && n <= 13 ? n : 0; };
-let LPF = { fach: '', jg: '', art: '', q: '', arch: false }; // Filter in „Lernpakete“ (arch: Archiv statt der aktiven Pakete)
+let LPF = { fach: '', jg: '', art: '', app: '', q: '', arch: false }; // Filter in „Lernpakete“ (arch: Archiv statt der aktiven Pakete)
 let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_list
 /** Name in den Tabellen; über den Tafel-QR-Code selbst eingetragene sind markiert */
 const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik und nicht zur Größe des Kurses">🧪 Test</span>' : ''}${r.self ? ` <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span> <button type="button" class="btn sm ghost danger" data-selfdel="${esc(r.sid)}" title="Versehentlich eingetragen? Aus dem Kurs entfernen (iPad abmelden)" aria-label="Selbst eingetragene Person entfernen">✕</button>` : ''}`;
@@ -45,9 +45,16 @@ const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTime
 const LPART = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: 'JPad', papp: 'Lernpfad mit App', html: 'HTML (fremd)' };
 const LPOPEN = new Map(), LPMORE = new Set(), LP_ROWS = 8; // auf-/zugeklappte Gruppen, „weitere anzeigen“ (nur in dieser Sitzung)
 const lpDraft = x => !!(x.meta?.ki || x.meta?.leer || x.meta?.conv);
-const lpFilterOn = () => !!(LPF.fach || LPF.jg || LPF.art || (LPF.q || '').trim());
+/** Kennungen der Apps eines Lernpakets (App-Aufgaben, dauerhaft eingeblendete App, JPad) – kommen als meta.apps in die Liste */
+const appIdsOf = d => { const o = new Set(Object.keys(d?.apps || {})); if (d?.app?.id) o.add(d.app.id); if (d?.form === 'jpad') o.add('jpad');
+  (d?.stations || []).forEach(st => (st.blocks || []).forEach(b => { if (b?.app && typeof b.app === 'string') o.add(b.app); }));
+  return [...o].filter(id => /^[a-z0-9-]{1,40}$/.test(id)).slice(0, 50); };
+let PAC = null, LPL = null; // App-Liste (Namen, Symbole) und Lernpakete der Übersicht – für die Spalte „Apps“, den App-Filter und die Leiste „Deine Apps“
+const appById = id => PAC?.apps.find(a => a.id === id) || null;
+const appChips = (H, x) => (x.meta?.apps || []).map(id => { const a = appById(id); return `<span class="pa-chip" title="${H.esc(a?.name || 'App')}">${H.esc(a?.icon || '🧩')}</span>`; }).join('');
+const lpFilterOn = () => !!(LPF.fach || LPF.jg || LPF.art || LPF.app || (LPF.q || '').trim());
 function lpMatch(x) {
-  if (LPF.fach && x.meta?.fach !== LPF.fach) return false; if (LPF.jg && +x.meta?.jg !== +LPF.jg) return false; if (LPF.art && x.form !== LPF.art) return false;
+  if (LPF.fach && x.meta?.fach !== LPF.fach) return false; if (LPF.jg && +x.meta?.jg !== +LPF.jg) return false; if (LPF.art && x.form !== LPF.art) return false; if (LPF.app && !(x.meta?.apps || []).includes(LPF.app)) return false;
   const q = (LPF.q || '').trim().toLowerCase(); return !q || [x.title, x.meta?.lbt, x.meta?.fach].some(v => String(v || '').toLowerCase().includes(q));
 }
 /** Aktionen eines Pakets für das „⋯“ (Liste und Kärtchen) */
@@ -77,14 +84,14 @@ function lpBody(H, L) {
   for (const x of list) { const f = x.meta?.fach || '', j = +x.meta?.jg || 0; if (!by.has(f)) by.set(f, new Map()); const J = by.get(f); if (!J.has(j)) J.set(j, []); J.get(j).push(x); }
   const fs = [...by.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'de'));
   const row = x => `<tr data-lp="${x.id}"${PULSE.has(x.id) ? ' class="lp-puls"' : ''}><td><button type="button" class="linkbtn lp-tt" ${x.form === 'html' ? `data-frview="${x.id}"` : `data-ed="${x.id}"`} title="${x.form === 'html' ? 'Ansehen' : 'Bearbeiten'}">${esc(x.title || 'ohne Titel')}</button></td>
-    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
+    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
     <td class="help nowrap">${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</td><td class="lp-act">${lpMoreBtn(H, x)}</td></tr>`;
   const grp = (k, def, cls, head, body) => { const o = on || (LPOPEN.has(k) ? LPOPEN.get(k) : def); return `<details class="lp-g ${cls}" data-lpg="${esc(k)}"${o ? ' open' : ''}><summary>${head}</summary>${body}</details>`; };
   const n = list.length;
   out += `<h3 class="lp-h">${LPF.arch ? 'Archiv' : on ? 'Gefunden' : 'Alle Lernpakete'} <span class="help">· ${n}${LPF.arch ? ' · <button type="button" class="linkbtn" data-archoff="1">zurück zu den Lernpaketen</button>' : ''}</span></h3>`;
   out += n ? `<section class="card lp-list">${fs.map(f => { const J = by.get(f), js = [...J.keys()].sort((a, b) => (a === 0) - (b === 0) || a - b), cnt = js.reduce((s2, j) => s2 + J.get(j).length, 0);
       return grp('f:' + f, fs.length <= 2, 'lp-gf', `<b>${esc(f || 'ohne Fach')}</b><span class="help">${cnt}</span>`, js.map(j => { const X = J.get(j).sort((a, b) => b.updated - a.updated), key = `j:${f}|${j}`, more = LPMORE.has(key) || on, shown = more ? X : X.slice(0, LP_ROWS);
-        return grp(key, js.length === 1, 'lp-gj', `<b>${j ? `${j}. Jahrgangsstufe` : 'ohne Jahrgang'}</b><span class="help">${X.length}</span>`, `<div class="scroll-x"><table class="t lp-tab"><tr><th>Titel</th><th>Art</th><th>Thema</th><th>geändert</th><th><span class="sr">Aktionen</span></th></tr>${shown.map(row).join('')}</table></div>${X.length > shown.length ? `<button type="button" class="linkbtn lp-morerows" data-lpmore="${esc(key)}">${X.length - shown.length} weitere anzeigen</button>` : ''}`); }).join('')); }).join('')}</section>`
+        return grp(key, js.length === 1, 'lp-gj', `<b>${j ? `${j}. Jahrgangsstufe` : 'ohne Jahrgang'}</b><span class="help">${X.length}</span>`, `<div class="scroll-x"><table class="t lp-tab"><tr><th>Titel</th><th>Art</th><th>Apps</th><th>Thema</th><th>geändert</th><th><span class="sr">Aktionen</span></th></tr>${shown.map(row).join('')}</table></div>${X.length > shown.length ? `<button type="button" class="linkbtn lp-morerows" data-lpmore="${esc(key)}">${X.length - shown.length} weitere anzeigen</button>` : ''}`); }).join('')); }).join('')}</section>`
     : `<p class="help">${on ? 'Nichts gefunden – Suche oder Filter ändern.' : LPF.arch ? 'Im Archiv liegt nichts.' : 'Alle Lernpakete stehen oben unter „In Arbeit“.'}</p>`;
   if (!LPF.arch && nArch) out += `<p><button type="button" class="linkbtn" data-archon="1">Archiv anzeigen (${nArch})</button></p>`;
   return out;
@@ -94,7 +101,7 @@ export async function viewUnterricht(H) {
   const { main, api, esc, S, fmtDate } = H;
   main.innerHTML = '<p class="help">lädt …</p>';
   let C, L; try { [C, L] = await Promise.all([api('ut_classes', { schuljahr: S.sj }), api('lp_list')]); } catch (er) { main.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
-  UAPPS = L.apps || UAPPS;
+  UAPPS = L.apps || UAPPS; LPL = L;
   L.items = L.items.filter(x => x.form !== 'app'); // eigene probe-Apps stehen unten unter „probe-Apps“
   main.innerHTML = `${H.cReqHint?.() || ''}<h1>Unterricht</h1><p class="sub">Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind. Schuljahr ${esc(C.schuljahr)}</p>
     <h2>Kurse</h2>
@@ -107,18 +114,19 @@ export async function viewUnterricht(H) {
     ${L.items.length ? `<div class="bar lp-filter"><label class="lp-q"><span class="sr">Suchen</span><input type="search" id="lfQ" placeholder="Titel oder Thema suchen …" value="${esc(LPF.q || '')}"></label>
       <select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgänge</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>
-      <select id="lfA" aria-label="Art"><option value="">alle Arten</option>${[...new Set(L.items.map(x => x.form))].map(f => `<option value="${f}"${LPF.art === f ? ' selected' : ''}>${esc(LPART[f] || f)}</option>`).join('')}</select></div>
+      <select id="lfA" aria-label="Art"><option value="">alle Arten</option>${[...new Set(L.items.map(x => x.form))].map(f => `<option value="${f}"${LPF.art === f ? ' selected' : ''}>${esc(LPART[f] || f)}</option>`).join('')}</select>
+      <select id="lfP" aria-label="App" hidden><option value="">alle Apps</option></select></div>
     <div id="lpBody">${lpBody(H, L)}</div>`
       : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus pathfinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „Unterricht vorbereiten“).</p>
-    <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
-    <p class="help" style="margin-top:0">probe-Apps sind interaktive Werkzeuge für Lernpfade und Challenges: Entweder ist eine App dauerhaft neben dem Lernpfad eingeblendet, oder einzelne App-Aufgaben öffnen eine App, bis „Erledigt“ getippt wird. App-Aufgaben prüfen, was die Schüler in der App tun. Du wählst Apps beim Erstellen mit KI (Schritt „Aufgaben“) oder über „Demo ansehen“.</p>
-    <div class="bar lp-filter"><span class="sp"></span><span class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</span><button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
-    <div id="paList"><p class="help">lädt …</p></div></div>`;
-  drawAppList(H); drawInbox(H); syncShares(H);
+    <section id="paSec" class="pa-sec" aria-labelledby="paH" hidden><div class="bar pa-head"><h2 id="paH">Deine Apps</h2><span class="help">aus deinen Lernpaketen und angeheftet</span><span class="sp"></span>
+      <button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
+    <p class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</p>
+    <div id="paList"><p class="help">lädt …</p></div></section>`;
+  drawAppList(H); drawInbox(H); syncShares(H); backfillApps(H, L);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   const drawLp = () => { const b = $('#lpBody'); if (b) b.innerHTML = lpBody(H, L); };
-  main.onchange = ev => { if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else return; drawLp(); };
+  main.onchange = ev => { if (ev.target.id === 'lfP') LPF.app = ev.target.value; else if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else return; drawLp(); };
   let qT = 0; main.oninput = ev => { if (ev.target.id !== 'lfQ') return; clearTimeout(qT); qT = setTimeout(() => { LPF.q = ev.target.value; drawLp(); }, 200); };
   menuWire($('#lpMore'), $('#lpMenu'));
   const lpCloseMenus = keep => main.querySelectorAll('.lp-more .ev-menu:not([hidden])').forEach(m => { if (m !== keep) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } });
@@ -154,7 +162,10 @@ export async function viewUnterricht(H) {
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else if (d?.form === 'html') FR.infoDialog(H, item.id, d, { save: (i, x) => saveLp(H, i, x), onDone: () => viewUnterricht(H) }); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
     const pl = ev.target.closest('[data-plenum]'); if (pl) { const x = L.items.find(y => y.id === +pl.dataset.plenum); if (x) PL.tileMenu(H, x, { onChange: () => viewUnterricht(H) }); return; }
     const pa = ev.target.closest('[data-pa]'); if (pa) return appAction(H, pa.dataset.pa, pa.dataset.app);
-    const pat = ev.target.closest('[data-pat]'); if (pat && !ev.target.closest('button,a,input,select')) return paToggle(pat);
+    const pat = ev.target.closest('[data-pat]'); if (pat) { PA_OPEN = PA_OPEN === pat.dataset.pat ? null : pat.dataset.pat; return drawAppList(H, { focus: pat.dataset.pat }); }
+    if (ev.target.closest('[data-paall]')) { PA_ALL = !PA_ALL; if (!PA_ALL && PA_OPEN && !paInDock(appById(PA_OPEN))) PA_OPEN = null; return drawAppList(H); }
+    const ppin = ev.target.closest('[data-papin]'); if (ppin) return paPin(H, ppin.dataset.papin);
+    const pfl = ev.target.closest('[data-pafilt]'); if (pfl) { LPF.app = pfl.dataset.pafilt; LPF.arch = false; drawLp(); appSelect(H); $('#lpBody')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const pd = ev.target.closest('[data-pad]'); if (pd) return draftAction(H, pd.dataset.pad, +pd.dataset.id);
     const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);
     const tk = ev.target.closest('[data-take]'), hd = ev.target.closest('[data-hide]'); if (tk) return takeShare(H, +tk.dataset.take); if (hd) { await api('lps_state', { id: +hd.dataset.hide, state: 'ausgeblendet' }); return drawInbox(H); }
@@ -385,30 +396,78 @@ function jpadDialog(H, id, doc) {
     try { await withBusy('wird verschlüsselt …', () => saveLp(H, id, m)); d.close(); toast('✓ Gespeichert'); viewUnterricht(H); } catch (er) { $('#err', d.el).textContent = er.message; }
   };
 }
-/* ---------- probe-Apps (Liste, Lernpfad + App bauen, eigene App) ---------- */
-let PA_OPEN = null; // aufgeklappte App-Kachel (immer nur eine; zugeklappt: Icon, Fächer, Jahrgang und Name)
-function paToggle(t) {
-  const id = t.dataset.pat, on = PA_OPEN !== id; PA_OPEN = on ? id : null;
-  document.querySelectorAll('#paList .pa-t[data-pat]').forEach(x => { const o = on && x === t; x.classList.toggle('open', o); x.setAttribute('aria-expanded', String(o)); });
+/* ---------- Deine Apps: Leiste mit den Apps aus den eigenen Lernpaketen und angehefteten, darunter „Alle Apps“ (13.12.2026) ----------
+   In der Leiste steht eine App, wenn ein Lernpaket sie nutzt (meta.apps) und sie nicht herausgenommen ist (prefs.apps_weg), oder wenn sie angeheftet ist (prefs.apps_pin).
+   Antippen öffnet den Steckbrief (immer nur einer). „in 3 Lernpaketen“ filtert die Lernpaket-Liste. */
+let PA_OPEN = null, PA_ALL = false;
+const paUsed = () => { const n = {}; for (const x of LPL?.items || []) if (!x.meta?.arch) for (const id of x.meta?.apps || []) n[id] = (n[id] || 0) + 1; return n; };
+let PAPREF = { pin: [], weg: [] };
+function paInDock(a, U = paUsed()) { if (!a) return false; const { pin, weg } = PAPREF; return pin.includes(a.id) || (!!U[a.id] && !weg.includes(a.id)); }
+async function paPin(H, id) {
+  const a = appById(id); if (!a) return; const on = paInDock(a), U = paUsed();
+  let pin = PAPREF.pin.filter(x => x !== id), weg = PAPREF.weg.filter(x => x !== id);
+  if (on) { if (U[id]) weg.push(id); PA_ALL = true; } else pin.push(id); // herausgenommen: steht dann unter „Alle Apps“ (aufgeklappt, Steckbrief bleibt offen)
+  PAPREF = { pin, weg }; if (H.S.user) H.S.user.prefs = { ...(H.S.user.prefs || {}), apps_pin: pin, apps_weg: weg }; drawAppList(H, { focus: id });
+  try { H.S.user.prefs = (await H.api('set_prefs', { prefs: { apps_pin: pin, apps_weg: weg } })).prefs; } catch (er) { H.toast('⚠ ' + H.esc(er.message)); }
 }
-async function drawAppList(H) {
+/** Auswahl „alle Apps“ in der Filterleiste: nur Apps, die in Lernpaketen vorkommen */
+function appSelect(H) {
+  const el = $('#lfP'); if (!el) return; const U = paUsed(), ids = Object.keys(U);
+  if (LPF.app && !ids.includes(LPF.app)) ids.push(LPF.app);
+  el.hidden = !ids.length && !LPF.app;
+  const nm = id => appById(id)?.name || id;
+  el.innerHTML = `<option value="">alle Apps</option>` + ids.sort((p, q) => nm(p).localeCompare(nm(q), 'de')).map(id => `<option value="${H.esc(id)}"${LPF.app === id ? ' selected' : ''}>${H.esc(nm(id))}</option>`).join('');
+}
+async function drawAppList(H, { focus = null } = {}) {
   const { esc } = H, el = $('#paList'); if (!el) return;
   let C; try { C = await PA.loadApps(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
-  const sec = $('#paSec'); if (sec) sec.hidden = !PA.anyApps(C); if (!PA.anyApps(C)) return; // keine Apps freigegeben (Admin): Kategorie ganz weg
+  const first = !PAC; PAC = C; PAPREF = { pin: H.S.user?.prefs?.apps_pin || PAPREF.pin, weg: H.S.user?.prefs?.apps_weg || PAPREF.weg };
+  if (first) { const b = $('#lpBody'); if (b && LPL) b.innerHTML = lpBody(H, LPL); } // Symbole in der Spalte „Apps“
+  appSelect(H);
+  const sec = $('#paSec'); if (sec) sec.hidden = !PA.anyApps(C); if (!PA.anyApps(C)) return; // keine Apps freigegeben (Admin): Bereich ganz weg
   if ($('#paOwn')) $('#paOwn').hidden = !PA.canOwn(C); if ($('#paOwnHint')) $('#paOwnHint').hidden = PA.canOwn(C);
   const A = C.apps.filter(a => PA.allowed(C, a)), DR = PA.canOwn(C) ? (C.drafts || []) : [], ch = a => DR.some(x => x.kind === 'aenderung' && x.target === a.id);
   const dname = x => x.kind === 'aenderung' ? (C.apps.find(a => a.id === x.target)?.name || x.name) : x.name;
-  el.innerHTML = `<div class="tiles">${DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target)).map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
-    <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}${A.map(a => `<div class="tile pa-t${PA_OPEN === a.id ? ' open' : ''}" data-pat="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${PA_OPEN === a.id}"><span class="k">${esc(a.icon || '🧩')} ${esc(a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App')}${a.fach ? ' · ' + esc(a.fach) : ''}${a.jg ? ' · <span class="nw">' + esc(a.jg) + '</span>' : ''}${ch(a) ? ' <span class="chip warn pa-mini" title="Änderung in Bearbeitung">✎</span>' : ''}${a.builtin && C.admin && a.newBase ? ' <span class="chip warn pa-mini" title="Neue Original-Fassung">neu</span>' : ''}${a.ready === false ? ' <span class="chip pa-mini">in Vorbereitung</span>' : ''}</span><span class="t" title="${esc(a.name)}">${esc(a.name)}</span><span class="pa-tog" aria-hidden="true">${ic('down')}</span><div class="pa-more">
-    <span class="m">${esc(a.beschreibung || '')}</span><span class="s">${a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-      : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen">🗑</button>` : ''}${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)">✕</button>` : ''}`}</span></div></div>`).join('')}</div>`;
-  el.onkeydown = ev => { const t = ev.target.closest?.('[data-pat]'); if (t && ev.target === t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); paToggle(t); } };
+  const U = paUsed(), dock = A.filter(a => paInDock(a, U)), rest = A.filter(a => !paInDock(a, U));
+  if (PA_OPEN && !A.some(a => a.id === PA_OPEN)) PA_OPEN = null;
+  const nUse = n => `in ${n} Lernpaket${n === 1 ? '' : 'en'}`;
+  const kindOf = a => a.own ? 'eigene App' : a.shared ? 'geteilt von ' + a.from : a.kind === 'jpad' ? 'App' : 'probe-App';
+  const meta = a => [a.fach, a.jg ? `Jgst. ${a.jg}` : ''].filter(Boolean).join(' · ');
+  const sym = (a, cls = '') => `<span class="pa-sym${cls}" aria-hidden="true">${esc(a.icon || '🧩')}</span>`;
+  const btns = a => a.ready === false ? '<span class="chip">in Vorbereitung</span>'
+    : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${a.kind !== 'jpad' ? `<button class="btn sm pri" data-pa="build" data-app="${esc(a.id)}" title="Lernpfad oder Challenge mit dieser App – die App ist im KI-Dialog schon gewählt">＋ Lernpaket mit dieser App</button>` : ''}${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen" aria-label="App löschen">🗑</button>` : ''}`;
+  const det = a => { const n = U[a.id] || 0, inD = paInDock(a, U);
+    return `<div class="pa-det" role="region" aria-label="Steckbrief ${esc(a.name)}">${sym(a, ' lg')}<div class="pa-det-t"><div class="pa-det-k"><b>${esc(a.name)}</b><span class="help">${esc(kindOf(a))}${meta(a) ? ' · ' + esc(meta(a)) : ''}</span></div>
+      ${a.beschreibung ? `<p class="help">${esc(a.beschreibung)}</p>` : ''}${n ? `<button type="button" class="linkbtn" data-pafilt="${esc(a.id)}">${nUse(n)} – in der Liste zeigen ↑</button>` : ''}</div>
+      <div class="pa-det-b">${btns(a)}<button class="btn sm" data-papin="${esc(a.id)}" title="${inD ? 'Aus der Leiste nehmen – die App bleibt unter „Alle Apps“' : 'In die Leiste „Deine Apps“ holen'}">${inD ? 'Aus der Leiste nehmen' : 'In die Leiste'}</button>${a.shared ? `<button class="btn sm ghost" data-pa="hide" data-app="${esc(a.id)}" title="Diese geteilte App ausblenden" aria-label="Geteilte App ausblenden">✕</button>` : ''}${a.beispiel ? `<button class="btn sm ghost" data-pa="aus" data-app="${esc(a.id)}" title="Beispiel-App ganz ausblenden (zurückholen: Nutzermenü → Beispiel-Apps einblenden)" aria-label="Beispiel-App ausblenden">✕</button>` : ''}</div></div>`; };
+  const mini = a => `${a.ready === false ? ' <span class="chip pa-mini">in Vorbereitung</span>' : ''}${ch(a) ? ' <span class="chip warn pa-mini" title="Änderung in Bearbeitung">✎</span>' : ''}${a.builtin && C.admin && a.newBase ? ' <span class="chip warn pa-mini" title="Neue Original-Fassung">neu</span>' : ''}`;
+  const openIn = list => PA_OPEN && list.some(a => a.id === PA_OPEN) ? det(list.find(a => a.id === PA_OPEN)) : '';
+  const drafts = DR.filter(x => x.kind === 'neu' || !C.apps.some(a => a.id === x.target));
+  el.innerHTML = `${drafts.length ? `<div class="tiles pa-drafts">${drafts.map(x => `<div class="tile pa-t pa-draft"><span class="k">🚧 eigene App · Entwurf vom ${new Date(x.at || Date.now()).toLocaleDateString('de-DE')}</span><span class="t">${esc(dname(x))}</span>
+    <span class="m">${esc(String(x.beschreibung || '').slice(0, 160))}</span><span class="s"><span class="chip warn">In Bearbeitung</span><button class="btn sm pri" data-pad="go" data-id="${x.lpid}" title="Den Dialog ausgefüllt wieder öffnen – dann die Antwort der KI einfügen">Weiter bauen</button><button class="btn sm ghost danger" data-pad="del" data-id="${x.lpid}" title="Entwurf löschen">🗑 Entwurf löschen</button></span></div>`).join('')}</div>` : ''}
+    ${dock.length ? `<div class="pa-dock">${dock.map(a => { const n = U[a.id] || 0; return `<button type="button" class="pa-ic${PA_OPEN === a.id ? ' open' : ''}" data-pat="${esc(a.id)}" aria-expanded="${PA_OPEN === a.id}" aria-label="${esc(a.name)}, ${n ? nUse(n) : 'angeheftet'}">${sym(a)}<span class="pa-n">${esc(a.name)}</span><span class="pa-u">${n ? `in ${n} Paket${n === 1 ? '' : 'en'}` : 'angeheftet'}${mini(a)}</span></button>`; }).join('')}</div>`
+      : `<p class="help">Noch keine App in deinen Lernpaketen. Unter „Alle Apps“ kannst du jede App ausprobieren (▶ Demo) und in die Leiste holen.</p>`}
+    ${openIn(dock)}
+    ${rest.length ? `<div class="bar pa-allbar"><button type="button" class="btn sm" data-paall aria-expanded="${PA_ALL}">${PA_ALL ? 'Alle Apps zuklappen' : `Alle Apps (${rest.length}) ›`}</button></div>` : ''}
+    ${PA_ALL && rest.length ? `<div class="pa-grid">${rest.map(a => `<button type="button" class="pa-row${PA_OPEN === a.id ? ' open' : ''}" data-pat="${esc(a.id)}" aria-expanded="${PA_OPEN === a.id}">${sym(a, ' sm')}<span class="pa-row-t"><b>${esc(a.name)}</b><span class="help">${esc(meta(a) || kindOf(a))}${mini(a)}</span></span></button>`).join('')}</div>${openIn(rest)}` : ''}`;
+  if (focus) el.querySelector(`[data-pat="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   const ownNew = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
   if ($('#paOwn')) $('#paOwn').onclick = () => { // offener Entwurf: lieber fortsetzen als einen zweiten anlegen
     const open = DR.filter(x => x.kind === 'neu'); if (!open.length) return ownNew();
     const d = H.dialog('＋ Eigene probe-App', `<p>Du hast noch ${open.length === 1 ? `einen Entwurf: <b>${esc(dname(open[0]))}</b>` : `${open.length} Entwürfe`}. Wartest du dort auf die Antwort der KI, setze ihn fort – dann musst du nichts neu eingeben.</p>
       <div class="btns">${open.length === 1 ? `<button class="btn pri" data-o="weiter">Entwurf fortsetzen</button>` : ''}<button class="btn" data-o="neu">Neue App beginnen</button></div>`);
     d.el.onclick = ev => { const o = ev.target.closest('[data-o]')?.dataset.o; if (!o) return; d.close(); if (o === 'neu') ownNew(); else draftAction(H, 'go', open[0].lpid); }; };
+}
+/** ältere Lernpakete ohne meta.apps: einmal öffnen und die App-Kennungen nachtragen (im Hintergrund, eins nach dem anderen) */
+const BF = new Set();
+async function backfillApps(H, L) {
+  const todo = L.items.filter(x => !Array.isArray(x.meta?.apps) && !['app', 'html'].includes(x.form) && !BF.has(x.id)); if (!todo.length) return;
+  let changed = false;
+  for (const x of todo) { BF.add(x.id);
+    try { const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc), apps = appIdsOf(d);
+      await H.api('lp_apps', { id: x.id, apps }); x.meta = { ...(x.meta || {}), apps }; if (apps.length) changed = true; } catch (e) { }
+    if (LPL !== L) return; } // Ansicht gewechselt
+  if (changed) { const b = $('#lpBody'); if (b) b.innerHTML = lpBody(H, L); drawAppList(H); }
 }
 /** Entwürfe von Apps (neu oder Änderung): verschlüsselt in den eigenen Lernpfaden (form 'app', nur ohne Steckbrief-HTML) */
 const draftApi = H => ({ save: (id, d) => saveLp(H, id, d), del: id => H.api('lp_del', { id }) });
@@ -463,6 +522,7 @@ async function appAction(H, what, appId, art = 'lernpfad') {
   const { esc, toast } = H;
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
   if (what === 'share') return shareLp(H, a.lpid, { app: true });
+  if (what === 'build') return appBuildDialog(H, a, C);
   if (what === 'aus') { // Beispiel-App ausblenden – fürs ganze Konto
     if (!confirm(`Beispiel-App „${a.name}“ ausblenden? Zurückholen kannst du sie im Nutzermenü mit „Beispiel-Apps einblenden“. Lernpfade damit funktionieren weiter.`)) return;
     try { H.S.user.prefs = (await H.api('set_prefs', { prefs: { apps_aus: [...(H.S.user.prefs?.apps_aus || []), a.id] } })).prefs; } catch (er) { toast('⚠ ' + esc(er.message)); return; }
@@ -548,7 +608,8 @@ async function fixApp(H, appId, d) {
   return PA.material(a, lp);
 }
 async function saveLp(H, id, d) {
-  return (await H.api('lp_save', { id: id || 0, title: plain(d.title), form: ['challenge', 'jpad', 'papp', 'app', 'html'].includes(d.form) ? d.form : 'lernpfad', meta: d.meta || {}, doc_enc: await H.K.seal(H.S.keys.pub_key, d) })).id;
+  const meta = d.form === 'app' ? (d.meta || {}) : { ...(d.meta || {}), apps: appIdsOf(d) }; // Apps des Pakets für Leiste und Filter (eigene App-Entwürfe: keine)
+  return (await H.api('lp_save', { id: id || 0, title: plain(d.title), form: ['challenge', 'jpad', 'papp', 'app', 'html'].includes(d.form) ? d.form : 'lernpfad', meta, doc_enc: await H.K.seal(H.S.keys.pub_key, d) })).id;
 }
 /* ---------- fremde HTML-Seiten (fremd.js): einlesen, konvertieren ---------- */
 function htmlUpload(H, name, text) {

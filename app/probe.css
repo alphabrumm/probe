@@ -519,6 +519,31 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .papp-cmp .pa-lab { padding: 4px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); background: var(--surface-2); }
 .papp-cmp .pa-app-in { flex: 1; min-height: 0; }
 .pa-t .s .pa-ed { margin-left: auto; }
+/* Deine Apps (13.12.2026): Leiste mit großen Symbolen, Steckbrief darunter, „Alle Apps“ als kompaktes Raster */
+.pa-sec { margin-top: 28px; padding: 16px 18px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+.pa-head { margin: 0; flex-wrap: wrap; align-items: baseline; } .pa-head h2 { margin: 0; } .pa-sec > .help, .pa-sec p.help { margin: 0; }
+.pa-dock { display: flex; flex-wrap: wrap; gap: 10px; }
+.pa-ic { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 4px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; color: var(--ink); }
+.pa-ic:hover .pa-sym { border-color: var(--a1); }
+.pa-sym { flex: none; width: 64px; height: 64px; border-radius: 17px; display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--surface-2); border: 1.5px solid var(--line); }
+.pa-sym.sm { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; } .pa-sym.lg { width: 56px; height: 56px; border-radius: 15px; font-size: 28px; }
+.pa-ic.open .pa-sym { border-color: var(--a1); box-shadow: 0 0 0 3px var(--a1s); background: var(--a1s); }
+.pa-ic:focus-visible, .pa-row:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.pa-n { font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.pa-u { font-size: 12px; color: var(--ink-2); text-align: center; }
+.pa-det { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid var(--a1); }
+.pa-det-t { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pa-det-t .linkbtn { align-self: flex-start; margin: 0; min-height: 36px; font-weight: 700; }
+.pa-det-k { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; } .pa-det-k b { font-size: 17px; }
+.pa-det-b { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pa-det .btn:not(.pri) { background: var(--surface); }
+.pa-allbar { margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.pa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.pa-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid transparent; background: var(--surface-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.pa-row:hover { border-color: var(--line); } .pa-row.open { border-color: var(--a1); background: var(--a1s); }
+.pa-row-t { display: flex; flex-direction: column; min-width: 0; } .pa-row-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-row-t .help { font-size: 13px; }
+.pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.lp-apps { white-space: nowrap; } .pa-chip { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; background: var(--surface-2); font-size: 16px; }
 /* probe-Apps: zugeklappt feste Größe – Kopf (Icon · Fächer · Jahrgang) höchstens 2 Zeilen, Name 1 Zeile mit „…“; aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
 #paList .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } /* iPad 10–13″: 3 nebeneinander, kleiner 2, Smartphone 1 */
 .tile.pa-t[data-pat] { height: 92px; min-height: 0; padding: 10px 14px; gap: 4px; user-select: none; overflow: hidden; justify-content: flex-start; }
