@@ -1373,7 +1373,8 @@ case 'c_assign': { // Zuteilung durch die Anlegende (Würfeln oder von Hand) –
     $tids = json_decode($c['tids'], true) ?: []; $skip = 0; $pdo->exec('BEGIN IMMEDIATE');
     foreach ((array)($in['assign'] ?? []) as $tid => $uid) {
         $uid = (int)$uid; if (!hexok((string)$tid) || !in_array($tid, $tids, true) || !in_array($uid, $M, true)) continue;
-        $cur = c_coach_of($c, $tid); if ($cur === $uid) continue;
+        $cur = c_coach_of($c, $tid);
+        if ($cur === $uid) { $pdo->prepare('INSERT OR IGNORE INTO coaching_assign (coaching_id, tid, user_id) VALUES (?,?,?)')->execute([$cid, $tid, $uid]); continue; } // Zuteilung gilt als gespeichert (Würfeln danach gesperrt)
         $k = $pdo->prepare('SELECT COUNT(*) FROM coaching_notes WHERE coaching_id = ? AND tid = ? AND owner_id = ? AND valid = 1'); $k->execute([$cid, $tid, $cur]);
         if ((int)$k->fetchColumn()) { $skip++; continue; }
         c_assign_to($cid, $tid, $uid);

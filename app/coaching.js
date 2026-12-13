@@ -56,7 +56,7 @@ async function load(H, id) {
     else if (n.author_id === me) { x.note = note; x.noteId = n.id; } else x.recv.push({ id: n.id, note, from: name(n.author_id) });
   }
   for (const h of r.has_notes || []) { const x = by.get(h.tid); if (x && h.user_id === x.coach) { x.coachNotes = true; x.coachDone = h.done; } }
-  return { c, R, extra, raw, ck, M, name, me, req: r.requests || [], shared: M.length > 1, rTpl: tplOf(c, 'r'), gTpl: tplOf(c, 'g') };
+  return { c, R, extra, raw, ck, M, name, me, req: r.requests || [], shared: M.length > 1, assigned: Object.keys(r.assign || {}).length > 0, rTpl: tplOf(c, 'r'), gTpl: tplOf(c, 'g') };
 }
 /** öffentlicher Schlüssel, für den Klassenliste und Fragebögen verschlüsselt werden */
 const sealKey = (H, c) => c.pub_key || H.S.keys.pub_key;
@@ -299,8 +299,9 @@ function reqClick(H, D, e) {
 function assignDialog(H, D) {
   const { api, dialog, esc, toast, withBusy } = H, P = D.R.slice().sort((a, b) => a.n.localeCompare(b.n, 'de') || a.v.localeCompare(b.v, 'de'));
   const cur = new Map(P.map(x => [x.tid, x.coach])), locked = x => !!x.coachNotes;
+  const dice = !D.assigned && !P.some(x => x.coachNotes || x.note); // Würfeln nur, solange nichts gespeichert und noch kein Gespräch begonnen ist
   const d = dialog('👥 Wer coacht wen?', `<p class="help">Alle Coaches sehen alle Fragebögen; die Gesprächsnotizen schreibt der zugeteilte Coach. Kinder mit Notizen wechseln nur über eine Anfrage („Mir zuteilen“).</p>
-    <div class="btns" style="justify-content:flex-start;margin-bottom:10px"><button class="btn" id="wu">🎲 Würfeln</button><span class="help">verteilt alle freien Kinder gleichmäßig und zufällig</span></div>
+    <div class="btns" style="justify-content:flex-start;margin-bottom:10px">${dice ? '<button class="btn" id="wu">🎲 Würfeln</button><span class="help">verteilt alle freien Kinder gleichmäßig und zufällig – nur bis zum ersten Speichern</span>' : `<button class="btn" disabled>🎲 Würfeln</button><span class="help">🔒 ${D.assigned ? 'Die Zuteilung ist gespeichert' : 'Das Coaching hat schon begonnen'} – Würfeln ist gesperrt, damit niemandem Kinder weggewürfelt werden. Einzelne Kinder kannst du unten weiter von Hand umstellen.</span>`}</div>
     <div class="c-assign" id="al"></div><div class="btns"><span class="help" id="cnt"></span><span class="sp" style="flex:1"></span><button class="btn pri" id="go">Speichern</button></div>`, { wide: true });
   const draw = () => {
     $('#al', d.el).innerHTML = P.map(x => `<label class="c-as${locked(x) ? ' c-lockd' : ''}"><span>${esc(x.n)}, ${esc(x.v)}</span><select data-t="${x.tid}"${locked(x) ? ' disabled' : ''}>${D.M.map(m => `<option value="${m.id}"${cur.get(x.tid) === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${locked(x) ? '<span class="help">hat Notizen</span>' : ''}</label>`).join('');
@@ -308,14 +309,14 @@ function assignDialog(H, D) {
   };
   draw();
   d.el.addEventListener('change', e => { const s = e.target.closest('[data-t]'); if (s) { cur.set(s.dataset.t, +s.value); draw(); } });
-  $('#wu', d.el).onclick = () => {
+  if (dice) $('#wu', d.el).onclick = () => {
     const free = P.filter(x => !locked(x)).map(x => x.tid), n = D.M.length, load = new Map(D.M.map(m => [m.id, P.filter(x => locked(x) && cur.get(x.tid) === m.id).length]));
     for (let i = free.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [free[i], free[j]] = [free[j], free[i]]; }
     for (const tid of free) { const m = [...load].sort((a, b) => a[1] - b[1] || Math.random() - .5)[0][0]; cur.set(tid, m); load.set(m, load.get(m) + 1); }
     void n; draw();
   };
   $('#go', d.el).onclick = async () => {
-    const assign = {}; for (const x of P) if (!locked(x) && cur.get(x.tid) !== x.coach) assign[x.tid] = cur.get(x.tid);
+    const assign = {}; for (const x of P) if (!locked(x)) assign[x.tid] = cur.get(x.tid); // alle (auch unveränderte): danach gilt die Zuteilung als gespeichert
     try { const r = await withBusy('speichert …', () => api('c_assign', { id: D.c.id, assign })); d.close(); toast(`✓ Zuteilung gespeichert${r.skipped ? ` (${r.skipped} mit Notizen übersprungen)` : ''}`); viewCoaching(H, D.c.id); }
     catch (er) { toast('⚠ ' + esc(er.message)); }
   };
