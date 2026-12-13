@@ -2,7 +2,8 @@
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
 import { makeSplit } from './split.js';
-import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
+import { kiBtn, kiCopy, KI_ICON } from '../vendor/pathfinder/core/pfki.js';
+import { ic } from './icons.js';
 import { readManifest, urlAppHtml, withAppUrl, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
 export { themeDesign }; // Design der App → doc.design (Gerüst eines App-Lernpfads)
 
@@ -247,13 +248,13 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
   const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const d = dialog(`✎ ${esc(oldM.icon || '🧩')} ${esc(oldM.name)} ${copy ? '– als eigene Kopie anpassen' : global ? '– für alle Lehrkräfte ändern' : 'anpassen'}`, `<div class="pa-steps">
     ${copy ? '<p class="help">Eingebaute Apps bleiben für alle unverändert – du passt eine <b>eigene Kopie</b> an, die nur du siehst.</p>' : ''}
-    ${a.appAdmin ? `<p class="help">🛡 Du bist <b>App-Admin</b>: Deine Änderung erreicht alle, mit denen ${esc(a.from || 'die Besitzerin')} die App geteilt hat, und ihre eigene Fassung.</p>` : ''}
-    ${global ? `<div class="pa-global"><p class="help">🛡 Als Admin änderst du die eingebaute App <b>für alle Lehrkräfte</b>${urlApp ? ' – bei dieser App mit eigener Adresse den <b>Steckbrief</b> und den <b>Demo-Lernpfad</b> (den Code ändert ihr Repository)' : ''}. Lernpfade, Einheiten und Prüfungen nutzen beim nächsten Öffnen die neue Fassung.
+    ${a.appAdmin ? `<p class="help">${ic('shield')} Du bist <b>App-Admin</b>: Deine Änderung erreicht alle, mit denen ${esc(a.from || 'die Besitzerin')} die App geteilt hat, und ihre eigene Fassung.</p>` : ''}
+    ${global ? `<div class="pa-global"><p class="help">${ic('shield')} Als Admin änderst du die eingebaute App <b>für alle Lehrkräfte</b>${urlApp ? ' – bei dieser App mit eigener Adresse den <b>Steckbrief</b> und den <b>Demo-Lernpfad</b> (den Code ändert ihr Repository)' : ''}. Lernpfade, Einheiten und Prüfungen nutzen beim nächsten Öffnen die neue Fassung.
       ${a.override ? `<br>Zuletzt geändert ${when(a.override.updated * 1000)}${a.override.by ? ' von ' + esc(a.override.by) : ''}.` : ''}</p>
-      ${a.newBase ? `<p class="warn" id="enew">🆕 Es gibt eine <b>neue mitgelieferte Fassung</b> der App. Du kannst sie übernehmen (deine Änderungen bleiben unter „Versionen“) oder deine Fassung behalten.
+      ${a.newBase ? `<p class="warn" id="enew">${ic('new')} Es gibt eine <b>neue mitgelieferte Fassung</b> der App. Du kannst sie übernehmen (deine Änderungen bleiben unter „Versionen“) oder deine Fassung behalten.
         <span class="btns" style="justify-content:flex-start"><button class="btn sm pri" id="eneu">Neue Fassung übernehmen</button><button class="btn sm" id="ekeep">Meine Fassung behalten</button></span></p>` : ''}
       <div class="btns" style="justify-content:flex-start">${a.override ? '<button class="btn sm ghost danger" id="ereset" title="Die geänderte Fassung verwerfen – alle nutzen wieder die mitgelieferte (deine bleibt unter „Versionen“)">↶ Auf Original zurücksetzen</button>' : ''}<button class="btn sm ghost" id="eown" title="Eine Kopie nur für dich – die App bleibt für alle unverändert">Stattdessen eigene Kopie anpassen</button></div></div>` : ''}
-    <div class="ed-tabs" role="tablist">${urlApp ? '' : '<button class="btn sm" data-tab="ki" aria-pressed="true">✨ Mit KI ändern</button>'}<button class="btn sm" data-tab="st"${urlApp ? ' aria-pressed="true"' : ''}>📝 Steckbrief</button><button class="btn sm" data-tab="demo">▶ Demo-Lernpfad</button>${versions.length || gver.length ? `<button class="btn sm" data-tab="ver">↶ Versionen (${versions.length || gver.length})</button>` : ''}</div>
+    <div class="ed-tabs" role="tablist">${urlApp ? '' : '<button class="btn sm" data-tab="ki" aria-pressed="true">' + KI_ICON + ' Mit KI ändern</button>'}<button class="btn sm" data-tab="st"${urlApp ? ' aria-pressed="true"' : ''}>${ic('note')} Steckbrief</button><button class="btn sm" data-tab="demo">${ic('play')} Demo-Lernpfad</button>${versions.length || gver.length ? `<button class="btn sm" data-tab="ver">${ic('undo')} Versionen (${versions.length || gver.length})</button>` : ''}</div>
     <div data-p="ki"${urlApp ? ' hidden' : ''}>
       <label class="f">Was soll sich ändern?<textarea id="ew" rows="3" placeholder="z. B. Die Karten sollen größer sein, und nach jeder richtigen Karte erscheint ein kurzer Satz, wozu der Teil da ist."></textarea></label>
       <div class="btns" style="justify-content:flex-start">${kiBtn('Prompt kopieren', { attrs: 'id="ecopy"' })}${kiBtn('Prüf-Prompt kopieren', { attrs: 'id="echeck" title="Die KI gleicht die ganze App mit allen Regeln von probe ab und passt nur an, was nicht passt – z. B. für Apps, die vor neuen Regeln gebaut wurden"' })}<span class="help" id="esize"></span></div>
