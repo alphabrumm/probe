@@ -49,6 +49,7 @@ export const PATHS = {
   hourglass: "M7 3.5h10M7 20.5h10M8 3.5v3a4 4 0 0 0 8 0v-3M8 20.5v-3a4 4 0 0 1 8 0v3",
   timer: "M5 13.5a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM12 10.5v3.5M10 3.5h4M12 3.5v3M18.5 7L20 5.5",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  school: "M3.5 20.5h17M5 20.5v-9.2l7-4.8 7 4.8v9.2M10 20.5v-4.5h4v4.5M12 6.5v-3h3",
   user: "M8.2 8.5a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0zM4.5 20a7.5 7.5 0 0 1 15 0",
   users: "M5.7 8.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0zM3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.3 3.3 0 0 1 0 6.3M17.5 14a6 6 0 0 1 3.5 5.5",
   full: "M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15",
@@ -87,7 +88,7 @@ export const LABEL = { eye: 'Ansehen', comment: 'Kommentar', apps: 'Apps', inbox
   plus: 'Neu', check: 'Erledigt', warn: 'Achtung', back: 'Zurück', swap: 'Zuordnen', undo: 'Rückgängig', redo: 'Wiederholen', key: 'Schlüssel', book: 'Lernpfad',
   bolt: 'Challenge', print: 'Drucken', clip: 'Kopieren', x: 'Schließen', file: 'Datei', share: 'Teilen', folder: 'Öffnen', box: 'Archiv', chart: 'Statistik',
   pause: 'Pause', alarm: 'Zeit', shield: 'Geschützt', note: 'Notiz', down: 'Aufklappen', up: 'Zuklappen', mail: 'Nachricht', hourglass: 'Warten', timer: 'Zeit',
-  link: 'Link', user: 'Person', users: 'Personen', full: 'Vollbild', board: 'Tafel', db: 'Datenbank', search: 'Suchen', flow: 'Flussdiagramm', camera: 'Foto',
+  link: 'Link', school: 'Schule', user: 'Person', users: 'Personen', full: 'Vollbild', board: 'Tafel', db: 'Datenbank', search: 'Suchen', flow: 'Flussdiagramm', camera: 'Foto',
   phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', cloud: 'Cloud-Speicher', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen', megaphone: 'Ansage', flag: 'Ziel', new: 'Neu', palette: 'Style',
   live: 'läuft', ended: 'beendet', copy_: 'private Kopie' };
 /** Icon als SVG-Text; label = Bezeichnung für Screenreader (sonst nur Schmuck) */

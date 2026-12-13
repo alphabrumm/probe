@@ -574,7 +574,10 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 /* Lernpfade teilen */
 .sh-opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .sh-o { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
-.sh-o:has(input:checked) { border-color: var(--a1); background: var(--a1s); }
+.sh-o:has(input:checked) { border-color: var(--a1); background: color-mix(in srgb, var(--a1) 10%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 18%, transparent); } /* Akzentfarbe des Farbschemas, nicht das blasse --a1s */
+.sh-o input { accent-color: var(--a1); }
+.sh-o b { display: inline-flex; align-items: center; gap: 8px; } .sh-o b svg { width: 18px; height: 18px; color: var(--a1); flex: none; }
+.sh-adm summary b { display: inline-flex; align-items: center; gap: 6px; vertical-align: -3px; } .sh-adm summary b svg { width: 17px; height: 17px; color: var(--a1); }
 .sh-o:has(input:disabled) { opacity: .6; cursor: default; }
 .sh-o input { margin-top: 3px; }
 .sh-o > span { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
