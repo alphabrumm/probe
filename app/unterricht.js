@@ -638,6 +638,8 @@ const appHtmlFor = H => async id => { const C = await PA.loadApps(H), a = C.apps
 /** pathfinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
+  { const U = paUsed(), pin = H.S.user?.prefs?.apps_pin || PAPREF.pin, weg = H.S.user?.prefs?.apps_weg || PAPREF.weg; // KI-Dialog (Lernpfad): zuerst die Apps aus „Deine Apps“, der Rest hinter „Mehr Apps …“
+    KIAPPS = KIAPPS.map(a => ({ ...a, dock: pin.includes(a.id) || (!!U[a.id] && !weg.includes(a.id)) })); }
   window.probeAppHtml = appHtmlFor(H);
   let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
   let kiPrompt = '', kiNow = null, kiT = null; // KI-Dialog: letzter Stand der Eingaben (auch ohne Prompt) → Kachel „In Bearbeitung“
