@@ -114,6 +114,27 @@ function papp_default(int $uid): void {
     $ins = db()->prepare('INSERT OR IGNORE INTO papp_grants (user_id, app_id) VALUES (?, ?)');
     foreach (PAPP_BUILTIN as $id => $fach) if ($fach === '') $ins->execute([$uid, $id]);
 }
+/** neue Standard-Apps (Beispiel-Apps für alle Fächer, Fach '' in PAPP_BUILTIN) einmal an alle bestehenden Lehrkräfte verteilen, die schon
+ *  Beispiel-Apps haben – wer vom Admin gar keine Beispiel-Apps bekommen hat, bleibt ohne. Schon verteilte Apps stehen in settings
+ *  „papp_beispiele“, damit eine vom Admin später entzogene App nicht wiederkommt. Fehlt der Eintrag, gelten alle Beispiel-Apps außer
+ *  Stromkreis-Labor und FlowPad als verteilt (die beiden kamen nach der Freigabe je Lehrkraft dazu bzw. galten vorher nur für Informatik). */
+function papp_beispiele_verteilen(): void {
+    $alle = array_keys(array_filter(PAPP_BUILTIN, fn($f) => $f === ''));
+    $s = setting('papp_beispiele'); $schon = $s === null ? array_values(array_diff($alle, ['stromkreislabor', 'flowpad'])) : (json_decode($s, true) ?: []);
+    $neu = array_values(array_diff($alle, $schon)); if (!$neu) return;
+    $pdo = db(); $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $s = setting('papp_beispiele'); if ($s !== null) { $schon = json_decode($s, true) ?: []; $neu = array_values(array_diff($alle, $schon)); } // ein gleichzeitiger Aufruf war schneller
+        if ($neu && $schon) {
+            $in = implode(',', array_fill(0, count($schon), '?'));
+            $st = $pdo->prepare("SELECT DISTINCT g.user_id FROM papp_grants g JOIN users x ON x.id = g.user_id WHERE x.is_demo = 0 AND g.app_id IN ($in)"); $st->execute($schon);
+            $ins = $pdo->prepare('INSERT OR IGNORE INTO papp_grants (user_id, app_id) VALUES (?, ?)');
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $uid) foreach ($neu as $id) $ins->execute([(int)$uid, $id]);
+        }
+        $pdo->prepare('INSERT INTO settings (k, v, updated) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = excluded.updated')->execute(['papp_beispiele', json_encode(array_values(array_unique(array_merge($schon, $neu)))), time()]);
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) { $pdo->exec('ROLLBACK'); throw $e; }
+}
 function papp_grants(array $u): ?array {
     if (!empty($u['is_admin']) || !empty($u['is_demo'])) return null;
     $st = db()->prepare('SELECT app_id FROM papp_grants WHERE user_id = ? ORDER BY app_id'); $st->execute([(int)$u['id']]); return $st->fetchAll(PDO::FETCH_COLUMN);
@@ -2393,7 +2414,7 @@ case 'ut_edit': { // JPad: Lehrkraft übernimmt den Code einer Person (lock → 
 }
 /* ---------- probe-Apps: Freigaben, Apps je Klasse, Anfragen und Geteiltes ---------- */
 case 'papp_rules': { // Freigaben der Apps (Admin): je App { alle, faecher: [Namen], lehrkraefte: [ids] }; ohne Eintrag gilt das Fach aus dem Steckbrief
-    $u = teacher(); $R = [];
+    $u = teacher(); $R = []; papp_beispiele_verteilen();
     foreach (db()->query('SELECT app_id, rule FROM papp_rules') as $x) $R[$x['app_id']] = json_decode($x['rule'], true);
     $f = db()->query('SELECT name FROM faecher WHERE aktiv = 1 ORDER BY sort, name')->fetchAll(PDO::FETCH_COLUMN);
     $m = db()->prepare('SELECT f.name FROM user_faecher x JOIN faecher f ON f.id = x.fach_id WHERE x.user_id = ?'); $m->execute([$u['id']]);
