@@ -264,7 +264,7 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
     </div>
     <div data-p="st"${urlApp ? '' : ' hidden'}>
       <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
-      <div class="pa-fl" role="group" aria-labelledby="sfL" style="margin-bottom:12px"><b id="sfL" style="font-size:14px">Fächer <span class="help">– keines gewählt = alle Fächer</span></b>${fachBoxes(esc, 'sf', faecher)}</div>
+      <div class="pa-fl" role="group" aria-labelledby="sfL" style="margin-bottom:12px"><b id="sfL" style="font-size:14px">Fächer <span class="help">– mehrere möglich</span></b>${fachBoxes(esc, 'sf', faecher)}</div>
       <label class="f">Beschreibung<textarea id="sb" rows="2" maxlength="600"></textarea></label>
       <label class="f"><span>Regeln für die KI <span class="h">(eine pro Zeile – kommen in jeden KI-Prompt für Lernpfade mit dieser App)</span></span><textarea id="sr" rows="4" maxlength="4000" placeholder="z. B. Zuerst immer die Tierzelle, dann die Pflanzenzelle."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="sapply">Übernehmen und prüfen</button></div>
@@ -441,19 +441,29 @@ const busyHtml = t => `<p class="help pa-busy" role="status"><span class="pa-hg"
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
 const mbs = n => (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB', BIG = 1048576;
 /** Fächer einer App als Checkboxen (mehrere möglich; keines = alle Fächer) – Wert im Steckbrief: „Kunst, Physik“ */
-/* sichtbar zuerst nur die eigenen Fächer der Lehrkraft (CACHE.meine), die übrigen hinter „+ weitere Fächer“ – sonst füllen über 30 Chips den Dialog (13.12.2026) */
+/* Fächer als Chips (13.12.2026): vorne der eigene Chip „Alle Fächer“ (Standard, schließt die anderen aus), dann die Fächer der Lehrkraft
+   (CACHE.meine), die übrigen angebotenen Fächer der Schule (Admin → Fächer „angeboten“) hinter „+ weitere Fächer“ */
 const fachBoxes = (esc, key, faecher) => {
-  const mine = (CACHE?.meine || []).map(x => String(x).toLowerCase()), fold = mine.length && faecher.length > mine.length + 2, isMine = f => mine.includes(String(f).toLowerCase());
+  const mine = (CACHE?.meine || []).map(x => String(x).toLowerCase()), isMine = f => mine.includes(String(f).toLowerCase());
+  const own = faecher.filter(isMine), rest = faecher.filter(f => !isMine(f)), fold = own.length > 0 && rest.length > 2;
   const chip = (f, hide) => `<label class="pa-fb${hide ? ' pa-fx' : ''}"${hide ? ' hidden' : ''}><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`;
-  const n = fold ? faecher.filter(f => !isMine(f)).length : 0;
-  return `<div class="pa-faecher" data-fb="${key}">${faecher.map(f => chip(f, fold && !isMine(f))).join('')}${n ? `<button type="button" class="pa-fmore" data-fmore>+ weitere Fächer (${n})</button>` : ''}</div>`;
+  return `<div class="pa-faecher" data-fb="${key}"><label class="pa-fb pa-fall"><input type="checkbox" value="" data-fall checked><span>Alle Fächer</span></label>${own.map(f => chip(f, false)).join('')}${rest.map(f => chip(f, fold)).join('')}${fold ? `<button type="button" class="pa-fmore" data-fmore>+ weitere Fächer (${rest.length})</button>` : ''}</div>`;
 };
 addEventListener('click', ev => { const b = ev.target.closest?.('[data-fmore]'); if (!b) return; b.parentElement.querySelectorAll('.pa-fx').forEach(x => { x.hidden = false; }); b.remove(); });
-const fachGet = (el, key) => [...el.querySelectorAll(`[data-fb="${key}"] input:checked`)].map(x => x.value).join(', ');
+/* „Alle Fächer“ und einzelne Fächer schließen sich aus; ist kein Fach mehr gewählt, gilt wieder „Alle Fächer“ */
+addEventListener('change', ev => {
+  const i = ev.target, box = i.closest?.('.pa-faecher'); if (!box || i.type !== 'checkbox') return;
+  const all = box.querySelector('[data-fall]'), subs = [...box.querySelectorAll('input:not([data-fall])')];
+  if (i === all) { if (all.checked) subs.forEach(x => { x.checked = false; }); else if (!subs.some(x => x.checked)) all.checked = true; }
+  else all.checked = !subs.some(x => x.checked);
+});
+const fachGet = (el, key) => [...el.querySelectorAll(`[data-fb="${key}"] input:checked:not([data-fall])`)].map(x => x.value).join(', ');
 function fachSet(el, key, val, esc) {
   const box = el.querySelector(`[data-fb="${key}"]`), want = String(val || '').split(',').map(x => x.trim()).filter(Boolean);
-  for (const f of want) if (![...box.querySelectorAll('input')].some(x => x.value.toLowerCase() === f.toLowerCase())) box.insertAdjacentHTML('beforeend', `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`); // z. B. „Natur und Technik“
-  box.querySelectorAll('input').forEach(x => { x.checked = want.some(f => f.toLowerCase() === x.value.toLowerCase()); if (x.checked) x.closest('label').hidden = false; }); // gewählte Fächer immer sichtbar
+  for (const f of want) if (![...box.querySelectorAll('input:not([data-fall])')].some(x => x.value.toLowerCase() === f.toLowerCase())) { const c = `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`, m = box.querySelector('[data-fmore]'); if (m) m.insertAdjacentHTML('beforebegin', c); else box.insertAdjacentHTML('beforeend', c); } // z. B. ein Fach, das nicht mehr angeboten wird
+  box.querySelectorAll('input:not([data-fall])').forEach(x => { x.checked = want.some(f => f.toLowerCase() === x.value.toLowerCase()); if (x.checked) x.closest('label').hidden = false; }); // gewählte Fächer immer sichtbar
+  box.querySelector('[data-fall]').checked = !want.length;
+  const mb = box.querySelector('[data-fmore]'), n = box.querySelectorAll('.pa-fx[hidden]').length; if (mb) { if (n) mb.textContent = `+ weitere Fächer (${n})`; else mb.remove(); } // Zahl der noch verborgenen
 }
 export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, drafts = null }) {
   const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false, big = null; // big: große Datei (über 1 MB) – steht nicht im Textfeld
@@ -462,7 +472,7 @@ export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, draf
     <section class="pa-sec2"><h3><span class="pa-no">1</span>Beschreibe deine App</h3>
     <div class="pa-2"><label class="f">Name<input type="text" id="an" maxlength="60" placeholder="z. B. Textwerkstatt"><span class="h">so heißt die App im Unterricht</span></label>
       <label class="f">Jahrgangsstufe<input type="text" id="aj" maxlength="10" placeholder="z. B. 5-7" inputmode="numeric"><span class="h">leer = alle</span></label></div>
-    <div class="pa-fl" role="group" aria-labelledby="afL"><b id="afL">Fächer <span class="h">– keines gewählt = alle Fächer</span></b>${fachBoxes(esc, 'af', faecher)}</div>
+    <div class="pa-fl" role="group" aria-labelledby="afL"><b id="afL">Fächer <span class="h">– mehrere möglich</span></b>${fachBoxes(esc, 'af', faecher)}</div>
     <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Einen Text auf einem Sepia-Blatt mit Zeilennummern bearbeiten: Stellen nach Kategorien farbig markieren (These, Argument, Stilmittel), den Text in Sinnabschnitte mit Überschriften gliedern, mit Zeilenangabe zitieren und Randnotizen schreiben."></textarea></label>
     <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. wie ein kleines Podcast-Studio aufgebaut: großer roter Aufnahmeknopf, Spuren untereinander, alles mit dem Finger bedienbar"></textarea></label>
     <label class="pa-exam"><input type="checkbox" id="apr" checked><span><b>Auch in Prüfungen einsetzbar</b><span class="h">Die KI baut den Prüfungsmodus ein: In Prüfungen zeigt die App den Schülern nicht, ob etwas richtig ist, und bewertet erst nach der Abgabe bei dir. Nur abwählen, wenn die App nie in Prüfungen vorkommen soll.</span></span></label></section>
