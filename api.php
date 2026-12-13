@@ -109,6 +109,11 @@ function lps_members(string $scope, ?int $target, int $me): array {
 function admin(): array { $u = me(); csrf(); need_keys($u); if (!$u['is_admin']) fail('Nur für Admins', 403); return $u; }
 function teacher(): array { $u = me(); csrf(); need_keys($u); return $u; }
 /** freigegebene probe-Apps der Lehrkraft (Admin); null = alle (Admin, Demo). „eigene“ = eigene Apps bauen und geteilte nutzen */
+/** neue Konten: die Beispiel-Apps für alle Fächer sind gleich freigegeben (Informatik-Apps und „eigene“ weiter nur über den Admin) */
+function papp_default(int $uid): void {
+    $ins = db()->prepare('INSERT OR IGNORE INTO papp_grants (user_id, app_id) VALUES (?, ?)');
+    foreach (PAPP_BUILTIN as $id => $fach) if ($fach === '') $ins->execute([$uid, $id]);
+}
 function papp_grants(array $u): ?array {
     if (!empty($u['is_admin']) || !empty($u['is_demo'])) return null;
     $st = db()->prepare('SELECT app_id FROM papp_grants WHERE user_id = ? ORDER BY app_id'); $st->execute([(int)$u['id']]); return $st->fetchAll(PDO::FETCH_COLUMN);
@@ -703,7 +708,7 @@ case 'lti_register': { // Lehrkraft legt ihr Konto selbst an – nur mit einem f
     if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
     $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1)')
         ->execute([$k, names_enc() ? '' : str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh]);
-    $id = (int)$pdo->lastInsertId(); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); tname_put($id, $in['name_enc'] ?? null); $pdo->commit();
+    $id = (int)$pdo->lastInsertId(); papp_default($id); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); tname_put($id, $in['name_enc'] ?? null); $pdo->commit();
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
@@ -851,7 +856,7 @@ case 'user_save': {
             $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true); if (!b64ok($salt) || !hexok($auth)) fail('Ungültiges Startpasswort');
             $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, is_berater, admin_notify, salt, login_hash, must_setup, created, start_at) VALUES (?,?,?,?,?,?,?,1,?,?)')
                 ->execute([$k, $name, $isAdmin, $isBer, $notify, $salt, password_hash($auth, PASSWORD_DEFAULT), time(), time()]);
-            $id = (int)$pdo->lastInsertId();
+            $id = (int)$pdo->lastInsertId(); papp_default($id);
         }
         $pdo->prepare('DELETE FROM fachleitungen WHERE user_id = ?')->execute([$id]);
         $st = $pdo->prepare('INSERT INTO fachleitungen (user_id, fachschaft_id) VALUES (?, ?)');
