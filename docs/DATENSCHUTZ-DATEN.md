@@ -103,7 +103,7 @@ Leser: Srv = Server/Hoster, Lk = Lehrkraft (Eigentümerin), Koll = alle Lehrkrä
 | ohne | Fahrplan einer laufenden Einheit (Tafel mit Startzeit, nur Unterrichtsinhalt) | units.board_enc, board_v | V | Lk, Kind | Kursschlüssel |
 | ohne | Challenge für Schnellere: erscheint nach Einheit X | units.after_id | K | Lk | – |
 | ohne | Zeitplan einer Einheit: startet/endet von selbst (v62) | units.start_at, end_at | K | Lk, Kind (nur „noch X Tage“) | – |
-| ohne | Lernpfad-Titel, Einordnung, Kennzahlen | lpaths.meta, units.title, stats | K | Lk | – |
+| ohne | Lernpfad-Titel, Einordnung (Fach, Jahrgang, Thema, genutzte Apps), Kennzahlen | lpaths.meta, units.title, stats | K | Lk | – |
 | ohne | Coaching-Vorlagen, Umfragebögen | ctemplates, surveys.pub_doc | K | Lk | – |
 | ohne | Betriebsstatistik (12.12.2026): je Minute Anzahl Anfragen, Serverfehler, von Geräten nachgemeldete Ausfälle, Summe der Antwortzeit, Lasttest getrennt; je Tag/Stunde Bitmuster (Bit = HMAC der Geräte-Kennung bzw. Prüfungs-/Kurs-ID mit Tages-Schlüssel) zum Schätzen der Anzahl verschiedener Geräte, Prüfungen und Kurse | Datei `data/statistik/JJJJ-MM-TT.bin` (60 Tage), danach nur Tageszeile in `data/statistik/tage.json` | K (nur Anzahlen) | Adm (Admin → Statistik) | – |
 
