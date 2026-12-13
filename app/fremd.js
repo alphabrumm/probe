@@ -1,7 +1,7 @@
 // probe – fremde HTML-Lernpfade (Lehrkraft): eine HTML-Seite, die z. B. eine andere KI gebaut hat, als Unterrichtseinheit nutzen.
 // Material „html“ (unter „Lernpakete“, Label „HTML · fremd“): { form: 'html', title, meta, app: { html, m }, lernpfad: null, fremd: { name, size, at, scan }, conv?, prev? }
 //  - läuft in Play wie eine probe-App ohne Lernpfad, abgeschottet und ohne Netz (fremdrt.js)
-//  - „Konvertieren“: Prompt für eine fremde KI → (a) Lernpfad im PathFinder-Format (Import-Dialog von PathFinder) oder
+//  - „Konvertieren“: Prompt für eine fremde KI → (a) Lernpfad im pathfinder-Format (Import-Dialog von pathfinder) oder
 //    (b) dieselbe Seite mit probe-Anbindung (Fortschritt, Stand). Eine offene Umwandlung bleibt an der Kachel („Umwandlung offen“, doc.conv),
 //    auch nach Neuladen oder auf einem anderen Gerät – sie liegt verschlüsselt beim Lernpfad.
 // Nie für Prüfungen: fremdes JavaScript lässt sich nicht verlässlich bewerten.
@@ -15,7 +15,7 @@ const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const MAX = 12e6; // wie probe-Apps
 const kb = n => n >= 1e6 ? (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB';
 
-/** HTML-Seite, die kein aus PathFinder exportierter Lernpfad ist? */
+/** HTML-Seite, die kein aus pathfinder exportierter Lernpfad ist? */
 export const isForeign = t => /<(html|body|head|div|script|main|section)\b/i.test(String(t || '').slice(0, 200000)) && !/id="pf-doc"/.test(t);
 
 export function titleOf(html, fname = '') {
@@ -117,7 +117,7 @@ export function uploadDialog(H, fname, html, { save, onSaved, convert }) {
   const { esc, dialog, toast, withBusy } = H;
   if (html.length > MAX) { toast(`Die Seite ist zu groß (${kb(html.length)}, höchstens 12 MB).`, 6000); return; }
   let cur = html, s = scanHtml(cur);
-  const d = dialog(`${ic('file')} Fremde HTML-Seite einlesen`, `<p class="help">„${esc(fname)}“ ist kein PathFinder-Lernpfad, sondern eine eigene HTML-Seite (z. B. von einer anderen KI gebaut). probe kann sie als <b>HTML-Einheit</b> im Unterricht starten – abgeschottet und ohne Internet, ohne Zugriff auf probe.</p>
+  const d = dialog(`${ic('file')} Fremde HTML-Seite einlesen`, `<p class="help">„${esc(fname)}“ ist kein pathfinder-Lernpfad, sondern eine eigene HTML-Seite (z. B. von einer anderen KI gebaut). probe kann sie als <b>HTML-Einheit</b> im Unterricht starten – abgeschottet und ohne Internet, ohne Zugriff auf probe.</p>
     <div id="frRep"></div>
     <label class="f">Titel<input type="text" id="frT" value="${esc(titleOf(cur, fname))}" maxlength="120"></label>
     <div class="err" id="err"></div>
@@ -146,7 +146,7 @@ export function uploadDialog(H, fname, html, { save, onSaved, convert }) {
 export function tile(H, x, { pulse = false } = {}) {
   const { esc, fmtDate } = H, conv = x.meta?.conv;
   const meta = [x.meta?.fach, x.meta?.jg ? `${x.meta.jg}. Jgst.` : ''].filter(Boolean).join(' · ');
-  return `<div class="tile lp-t fr-t${pulse ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k"><span class="chip fr-chip" title="Eigene HTML-Seite, nicht in PathFinder gebaut – läuft abgeschottet ohne Internet">HTML · fremd</span>${meta ? ' ' + esc(meta) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+  return `<div class="tile lp-t fr-t${pulse ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k"><span class="chip fr-chip" title="Eigene HTML-Seite, nicht in pathfinder gebaut – läuft abgeschottet ohne Internet">HTML · fremd</span>${meta ? ' ' + esc(meta) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
     <span class="m">${conv ? `<span class="chip warn" title="Der Prompt ist erstellt – die Antwort der KI fehlt noch">${ic('hourglass')} Umwandlung offen</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}` : `geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}`}</span>
     <span class="s">${conv ? `<button class="btn sm pri" data-frconv="${x.id}" title="Den Dialog dort fortsetzen, wo du warst – Antwort der KI als Text oder Datei einsetzen">${ic('edit')} Antwort einsetzen</button>`
       : `<button class="btn sm" data-frconv="${x.id}" title="Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt">${ic('swap')} Konvertieren</button>`}<button class="btn sm" data-frview="${x.id}" title="Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)">${ic('eye')}</button><button class="btn sm" data-ed="${x.id}" title="Infos, Titel, Einordnung">${ic('info')}</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">${ic('share')}</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">${ic('trash')}</button></span></div>`;
@@ -271,11 +271,11 @@ export function convertDialog(H, id, d, { save, toLernpfad, onDone }) {
   const dl = dialog(`${ic('swap')} „${esc(d.title || 'HTML-Seite')}“ konvertieren`, `<p class="help" style="margin-top:0">Eine KI deiner Wahl (z. B. ByLKI oder Claude) baut die Seite um. probe erstellt dafür einen Prompt, du gibst ihn der KI und setzt ihre Antwort hier ein. <b>Das Original bleibt immer erhalten.</b> Du kannst zwischendurch in probe weiterarbeiten oder das Gerät wechseln – die Kachel zeigt „Umwandlung offen“, und „Antwort einsetzen“ macht dort weiter.</p>
     <div class="fr-opts">
       <button type="button" class="fr-opt" data-cv="lp"><span class="fr-oh">${ic('book')} In einen probe-Lernpfad umwandeln</span>
-        <span class="fr-ol"><b>Du bekommst:</b> einen neuen Lernpfad oder eine Challenge im PathFinder-Format, den du selbst weiter bearbeiten kannst – mit Fortschritt je Station, Live-Ansicht, Lösungen und Tipps, Rechenweg und „Für die Klasse korrigieren“.</span>
-        <span class="fr-ol"><b>Dafür:</b> Das Aussehen ist das von probe, nicht das Original. Was es in PathFinder nicht gibt (z. B. Simulationen, Spiele), listet die KI unter „Nicht übernommen“ auf.</span></button>
+        <span class="fr-ol"><b>Du bekommst:</b> einen neuen Lernpfad oder eine Challenge im pathfinder-Format, den du selbst weiter bearbeiten kannst – mit Fortschritt je Station, Live-Ansicht, Lösungen und Tipps, Rechenweg und „Für die Klasse korrigieren“.</span>
+        <span class="fr-ol"><b>Dafür:</b> Das Aussehen ist das von probe, nicht das Original. Was es in pathfinder nicht gibt (z. B. Simulationen, Spiele), listet die KI unter „Nicht übernommen“ auf.</span></button>
       <button type="button" class="fr-opt" data-cv="app"><span class="fr-oh">${ic('link')} HTML behalten, nur an probe anbinden</span>
         <span class="fr-ol"><b>Du bekommst:</b> dieselbe Seite, im Stil exakt wie bisher – aber sie meldet probe ihren Stand und Fortschritt in Prozent. Du siehst die Kinder live (Auge im Dashboard), ihr Stand wird gesichert.</span>
-        <span class="fr-ol"><b>Dafür:</b> Die Inhalte bleiben eine fertige Seite – in PathFinder bearbeiten kannst du sie nicht. Die vorige Fassung lässt sich zurückholen.</span></button>
+        <span class="fr-ol"><b>Dafür:</b> Die Inhalte bleiben eine fertige Seite – in pathfinder bearbeiten kannst du sie nicht. Die vorige Fassung lässt sich zurückholen.</span></button>
     </div>
     <details class="help fr-more"><summary>Wie kommt die Seite zur KI?</summary>
       <p>Beim Umwandeln steckt der Inhalt der Seite (Texte, Aufgaben, Skripte – ohne Gestaltung und große Bilder) im Prompt; sehr große Seiten lädst du zusätzlich als Datei in der KI hoch.
@@ -369,10 +369,10 @@ export function aboutDialog(H, bridged = null) {
     ${bridged === false ? `<div class="fr-warn" style="margin:8px 0">Diese Seite ist <b>nicht an probe angebunden</b>: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das ändert „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</div>`
       : bridged === true ? `<div class="fr-good" style="margin:8px 0">Diese Seite ist an probe angebunden: Sie meldet Stand und Fortschritt, die Live-Ansicht (Auge) funktioniert.</div>` : ''}
     <h3 class="fr-h">Vorteile</h3>
-    <ul class="fr-list good">${li(['Das Aussehen bleibt genau wie im Original.', 'Sie kann Interaktives, das PathFinder nicht kann: Simulationen, Animationen, Werkstätten, Spiele.', 'Fertiges Material ist sofort einsatzbereit, ohne Umbau.'])}</ul>
+    <ul class="fr-list good">${li(['Das Aussehen bleibt genau wie im Original.', 'Sie kann Interaktives, das pathfinder nicht kann: Simulationen, Animationen, Werkstätten, Spiele.', 'Fertiges Material ist sofort einsatzbereit, ohne Umbau.'])}</ul>
     <h3 class="fr-h">Nachteile</h3>
     <ul class="fr-list">${li([
-      '<b>Nicht in PathFinder bearbeitbar:</b> Jeder Tippfehler und jede neue Aufgabe geht über einen neuen KI-Durchlauf. „Für die Klasse korrigieren“ gibt es nicht – zum Nachbessern die Einheit beenden und neu starten.',
+      '<b>Nicht in pathfinder bearbeitbar:</b> Jeder Tippfehler und jede neue Aufgabe geht über einen neuen KI-Durchlauf. „Für die Klasse korrigieren“ gibt es nicht – zum Nachbessern die Einheit beenden und neu starten.',
       '<b>Dashboard gröber:</b> nur eine Zahl und eine Textzeile von der Seite selbst – keine Spalten je Station, keine Tipps, keine Zeit je Station, kein „alles gelöst“. Was die Prozente bedeuten, hat die KI beim Anbinden festgelegt.',
       '<b>Live-Ansicht</b> nur so gut wie die Wiederherstellung, die die KI eingebaut hat; kein „Zur Station springen“. „Vorlage ansehen“ zeigt die Seite, keine Ansicht mit allen Lösungen.',
       '<b>Ohne probe-Werkzeuge:</b> kein Rechenweg, keine App-Bausteine, keine Zusammenfassung fürs Heft; Schriftgröße und Dunkelmodus nur, wenn die Seite sie selbst mitbringt.',

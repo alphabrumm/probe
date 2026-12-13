@@ -149,7 +149,7 @@ export async function viewPlan(H, id) {
     ${kl ? '<p class="help sol-vlog"><button class="linkbtn" id="sVlog">Wer hatte hier „Vertretung heute“?</button></p>' : ''}
     ${tasksHtml(H, P, TK, act)}
     ${PPR ? `<section class="card"><div class="bar"><h2 style="margin:0">Prüfungsplan</h2><span class="sp"></span>${PPR.kl ? '<button class="btn sm" id="ppLog">Protokoll</button>' : ''}${PPR.edit && P.ck ? '<button class="btn sm pri" id="ppAdd">＋ Termin</button>' : ''}</div>
-      <p class="help">Die Kinder sehen den Plan in PathFinder Play unter „Mein Lernplan“. Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test) der verbundenen Kurse erscheinen von selbst. Terminbeauftragte: ${PPR.roles.length ? PPR.roles.map(s => { const r = P.roster.find(x => x.sid === s); return r ? esc(r.v + ' ' + r.n) : 'Kind'; }).join(', ') : 'noch niemand'}${kl ? ' – festlegen unten bei „Kinder“' : ''}.</p>
+      <p class="help">Die Kinder sehen den Plan in pathfinder Play unter „Mein Lernplan“. Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test) der verbundenen Kurse erscheinen von selbst. Terminbeauftragte: ${PPR.roles.length ? PPR.roles.map(s => { const r = P.roster.find(x => x.sid === s); return r ? esc(r.v + ' ' + r.n) : 'Kind'; }).join(', ') : 'noch niemand'}${kl ? ' – festlegen unten bei „Kinder“' : ''}.</p>
       ${PPm.planHtml(PPL, { edit: PPR.edit && !!P.ck, rules: PPR.rules, who: x => { if (x.by_sid) { const r = P.roster.find(y => y.sid === x.by_sid); return r ? r.v + ' ' + r.n : 'Kind'; } return PPR.kuerzel[x.by_user] || ''; } })}</section>` : ''}
     <section class="card"><div class="bar"><h2 style="margin:0">Lehrkräfte der Klasse</h2><span class="sp"></span>${act ? '<button class="btn sm" id="sJoin2">＋ Weiteren Kurs verbinden</button>' : ''}</div>
       <p class="help">Lehrkräfte tragen sich selbst ein – mit ihrem Kurs und Fach, bei geteilten Fächern (z. B. Religion) nur mit einem Teil der Kinder. ${kl ? 'Gehört jemand nicht zur Klasse, widersprichst du – er ist dann ausgetragen, bis du ihn wieder freigibst.' : 'Die Klassleitung kann widersprechen.'}</p>
@@ -175,7 +175,7 @@ export async function viewPlan(H, id) {
   $('#ppAdd') && ($('#ppAdd').onclick = () => ppEdit(null));
   $('#ppRole') && ($('#ppRole').onclick = () => {
     const kids2 = [...P.roster].sort(byName), on = new Set(PPR.roles);
-    const d = H.dialog('Terminbeauftragte', `<p class="help">Höchstens zwei Kinder. Sie tragen in PathFinder Play Termine in den Prüfungsplan ein; alle Kinder der Klasse sehen ihn. Jede Änderung steht im Protokoll.</p>
+    const d = H.dialog('Terminbeauftragte', `<p class="help">Höchstens zwei Kinder. Sie tragen in pathfinder Play Termine in den Prüfungsplan ein; alle Kinder der Klasse sehen ihn. Jede Änderung steht im Protokoll.</p>
       <div class="sol-kids">${kids2.map(r => `<label class="chip"><input type="checkbox" data-pr="${esc(r.sid)}"${on.has(r.sid) ? ' checked' : ''}> ${esc(r.v)} ${esc(r.n)}${paired[r.sid] == null ? ' <span class="help">(nicht gekoppelt)</span>' : ''}</label>`).join('')}</div><p class="err" id="prErr"></p>`, { onClose: go });
     d.el.addEventListener('change', safe(async e => { const c = e.target.closest('[data-pr]'); if (!c) return; $('#prErr', d.el).textContent = '';
       try { PPR.roles = (await api('pp_role', { id, sid: c.dataset.pr, on: c.checked ? 1 : 0 })).roles; } catch (er) { c.checked = !c.checked; $('#prErr', d.el).textContent = er.message; return; }

@@ -18,7 +18,7 @@ const schwelleTxt = v => v >= 1 ? 'nicht die volle Punktzahl' : `unter ${Math.ro
 const CHECKS = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']); // wie CHECK_TYPES in pftext.js
 const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const uid = () => Math.random().toString(36).slice(2, 10);
-/** Umgebung für den PathFinder-Text (wie pfpapp: ohne Editor) */
+/** Umgebung für den pathfinder-Text (wie pfpapp: ohne Editor) */
 async function textEnv() {
   const T = await import('../vendor/pathfinder/core/pftext.js'), PM = await import('../vendor/pathfinder/core/pfpapp.js'), CC = new Set(T.CHECK_TYPES);
   const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
@@ -68,7 +68,7 @@ export async function buildPrompt(S2, A, title, nrs0 = chosen(S2, A)) {
   const sel = new Set(nrs.map(nr => key.tasks[nr - 1].id)), text = await examText(e.draft, sel, new Set(key.tasks.map(t => t.id)), [PM.pappPlugin]);
   const APPS = Object.values(await examApps(S2, nrs)), appNr = nrs.filter(nr => key.tasks[nr - 1].type === 'papp');
   const L = [`# Übungs-Challenge zur Verbesserung · ${e.fach} · ${e.klasse} · ${e.art}`, '',
-    'Du hilfst einer Lehrkraft (Plattform probe). Nach einer Prüfung sollen Schülerinnen und Schüler Aufgaben üben, die ihnen schwergefallen sind. Unten stehen die Prüfungsaufgaben mit Musterlösungen. Erstelle daraus EINE Challenge im PathFinder-Textformat.', '',
+    'Du hilfst einer Lehrkraft (Plattform probe). Nach einer Prüfung sollen Schülerinnen und Schüler Aufgaben üben, die ihnen schwergefallen sind. Unten stehen die Prüfungsaufgaben mit Musterlösungen. Erstelle daraus EINE Challenge im pathfinder-Textformat.', '',
     '## Deine Aufgabe', '',
     `- Lege ${nrs.length === 1 ? `zur Prüfungsaufgabe ${nrs[0]}` : `zu JEDER der Prüfungsaufgaben ${nrs.join(', ')}`} genau EINE Station an. Die Stationszeile lautet genau: „## Station: Aufgabe <Nr> – <kurzer Titel> | Übung zu Aufgabe <Nr>“ (Nummer wie in der Prüfung).`,
     '- In jede Station kommen GENAU 2 neue Aufgaben, die der Prüfungsaufgabe sehr ähnlich sind: gleicher Aufgabentyp (Quiz bleibt Quiz, Lückentext bleibt Lückentext, Freitext bleibt Freitext, Rechnung bleibt Rechnung), gleiche Anforderung und gleicher Schwierigkeitsgrad – aber mit anderen Zahlen, Beispielen, Texten oder Begriffen. Freitext-Aufgaben sind ausdrücklich erlaubt.',
@@ -77,10 +77,10 @@ export async function buildPrompt(S2, A, title, nrs0 = chosen(S2, A)) {
     ...(appNr.length ? [`- Aufgabe ${appNr.join(', ')} ${appNr.length === 1 ? 'ist eine App-Aufgabe' : 'sind App-Aufgaben'}: Die Übungen dazu sind ebenfalls „### App-Aufgabe“-Abschnitte für dieselbe App. Jede bekommt die Zeile „App: <Kennung>“ (genau wie in der Prüfungsaufgabe: ${APPS.map(a => `„App: ${a.id}“`).join(' bzw. ')}), einen Arbeitsauftrag, eine neue Vorlage (\`\`\`vorlage-Block, ohne Lösung) und eine dazu passende „Prüfung:“-Zeile – Format wie in der Prüfungsaufgabe und in den Regeln der App unten. Anders als in der Prüfung sind hier „Tipp:“, „Lösung:“ und „XP:“ erwünscht, „Punkte:“ und „Erwartung:“ nicht.`] : []),
     '- Keine Namen, keine Bezüge auf einzelne Schüler, keine Noten oder Punkte.', '',
     '## Antwortformat', '',
-    'Antworte mit GENAU EINEM Codeblock mit dem vollständigen PathFinder-Text (enthält er selbst ```, dann den Block mit ~~~~ einfassen), beginnend mit:', '',
+    'Antworte mit GENAU EINEM Codeblock mit dem vollständigen pathfinder-Text (enthält er selbst ```, dann den Block mit ~~~~ einfassen), beginnend mit:', '',
     '```', `# ${title}`, 'Art: Challenge', '', `## Station: Aufgabe ${nrs[0] ?? 1} – … | Übung zu Aufgabe ${nrs[0] ?? 1}`, '…', '```', '',
     ...APPS.filter(a => a.m).flatMap(a => [`## Regeln der App „${a.name}“ (Kennung: ${a.id})`, '', PM.appPromptRules({ ...a.m, id: a.id }).trim(), '', 'Hinweis: In dieser Challenge öffnet sich die App neben der Aufgabe; jede App-Aufgabe nennt ihre App mit „App: ' + a.id + '“.', '']),
-    '## Formatbeschreibung (PathFinder-Text)', '', T.formatHelp({ ...env, withApp: APPS.length > 0 }, 'challenge'), '',
+    '## Formatbeschreibung (pathfinder-Text)', '', T.formatHelp({ ...env, withApp: APPS.length > 0 }, 'challenge'), '',
     '## Die Prüfungsaufgaben (mit Lösungen)', '', ...fenced(text || '(Text der Prüfung nicht verfügbar – nutze die Übersicht unten)'), '',
     '## Aufgabenübersicht', ''];
   for (const nr of nrs) { const t = key.tasks[nr - 1]; L.push(`- Aufgabe ${nr}: „${t.title}“ – ${typName(t, key)}, ${fmt(t.pts)} P.`); }

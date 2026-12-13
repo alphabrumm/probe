@@ -2,11 +2,11 @@
 
 Stand: 12. Dezember 2026 · Datenbank v65 (Fotos handschriftlicher Prüfungslösungen getrennt gespeichert; Testinstanz), davor v64 (Leih-iPads; zweiter Zugang in Safari über ByCS) und Projekt-Sicherung der Kinder in eigener Datei `data/projekte.sqlite` (Testinstanz) · live: v63
 Ansicht für Menschen: Artifact „probe · Datenschutz-Landkarte“ (slug `a3db1f36-bb6b-44d2-8b9e-2eea00686b0a`, https://claude.ai/artifact/MEYw9JDJ6tBaXsw1M147Kf).
-Gleiche Fassung im Projekt „Probe & PathFinder“ als `claude/probe-datenschutz-daten.md`.
+Gleiche Fassung im Projekt „Probe & pathfinder“ als `claude/probe-datenschutz-daten.md`.
 
 ## Pflegeregel (für jede Sitzung, Chat oder Code)
 
-Bei jedem neuen oder umgebauten Feature in probe/PathFinder prüfen:
+Bei jedem neuen oder umgebauten Feature in probe/pathfinder prüfen:
 1. Kommt eine neue Tabelle/Spalte, ein neues API-Feld, eine Logdatei oder ein Export dazu? (`intern/db.php` migrate_steps, `api.php`, `lti.php`, Dateien unter `data/`)
 2. Steht darin etwas über Personen (Schüler, Lehrkräfte) im Klartext, pseudonym oder verschlüsselt? Mit welchem Schlüssel, wer kann lesen?
 3. Ändert sich etwas → den Nutzer **ausdrücklich darauf hinweisen** (vor dem Bau, wenn Klartext-Personenbezug neu entsteht), dann diese Datei, die Projekt-Doku und das Artifact (Array `D`, `LOG`, `STAND` im Script) aktualisieren und neu veröffentlichen.

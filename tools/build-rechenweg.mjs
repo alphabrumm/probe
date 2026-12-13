@@ -1,4 +1,4 @@
-// Baut die probe-App „Rechenweg“ (apps/rechenweg.html) aus dem Rechenweg-Werkzeug von PathFinder:
+// Baut die probe-App „Rechenweg“ (apps/rechenweg.html) aus dem Rechenweg-Werkzeug von pathfinder:
 //   node tools/build-rechenweg.mjs          schreibt die Datei
 //   node tools/build-rechenweg.mjs --check  meldet nur, ob sie veraltet ist
 // Rechenkern (pfrwcore.js) und Oberfläche (pfrechenweg.js) werden unverändert übernommen – es gibt nur eine Fassung des

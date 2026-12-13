@@ -1,4 +1,4 @@
-// PathFinder Play – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
+// pathfinder Play – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
 // Einmal den QR-Code der Lehrkraft scannen: play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name> → das Gerät wird mit der Klasse
 // gekoppelt (Geräteschlüssel). Der Teil hinter „#“ geht nie an den Server. Danach zeigt die Seite je Klasse eine Kachel; in der Klasse:
 //   🟢 laufende Einheiten (der Stand geht verschlüsselt an die Lehrkraft), 🔴 beendete (nur ansehen),
@@ -382,7 +382,7 @@ function leihFirst(v, n) {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<div class="u-top"><h1 class="u-sr">PathFinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
+const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

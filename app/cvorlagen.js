@@ -119,10 +119,10 @@ export const VORLAGEN = {
 export const REFLEXION = Object.values(VORLAGEN).filter(v => v.kind === 'reflexion');
 export const GESPRAECH = Object.values(VORLAGEN).filter(v => v.kind === 'gespraech');
 export const questions = tpl => [...tpl.sections.flatMap(s => s.qs.filter(q => q.t !== 'info')), ...(tpl.consent ? [tpl.consent] : [])];
-/** Vorlage eines Coachings: Vorlage der Schule (Kopie im Coaching, aus PathFinder) oder eingebaute Vorlage */
+/** Vorlage eines Coachings: Vorlage der Schule (Kopie im Coaching, aus pathfinder) oder eingebaute Vorlage */
 export const tplOf = (c, w) => (w === 'r' ? c.rspec : c.gspec) || VORLAGEN[w === 'r' ? c.vorlage : c.gbogen];
 
-/* ---------- Vorlagen der Schule (in PathFinder gestaltet) ---------- */
+/* ---------- Vorlagen der Schule (in pathfinder gestaltet) ---------- */
 /** Bögen einer Art für Schulberatung und Auswahl: vorgeladene Beispiele (eine angepasste Fassung steht an ihrer Stelle) und eigene Vorlagen.
     T = ct_list.templates, cfg = ct_list.cfg ({ aus, std, ersetzt }). Liefert [{ id, label, ex, ct, base, active, std, tpl }] */
 export function tplCatalog(T = [], cfg = {}, kind) {
@@ -138,16 +138,16 @@ export function tplCatalog(T = [], cfg = {}, kind) {
   for (const x of L) x.std = x === std;
   return L;
 }
-/** aus surveySpec (PathFinder) eine Coaching-Vorlage machen; id = „x“ + Nummer der Schulvorlage */
+/** aus surveySpec (pathfinder) eine Coaching-Vorlage machen; id = „x“ + Nummer der Schulvorlage */
 export function tplFromSpec(spec, kind, id, label) {
   const T = (label || spec.title || 'Eigene Vorlage').trim();
   return { id, kind, label: T, own: true, head: 'LERNCOACHING | ' + T.toUpperCase(), sub: spec.sub || '',
     sections: spec.sections.map(s => ({ title: s.title || '', qs: s.qs })), ...(spec.consent ? { consent: { ...spec.consent, stat: true } } : {}) };
 }
 const sgn = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : String(x);
-/** Standard-Design der Reflexionsbögen für Schüler: PathFinder-Stil „Stickeralbum“ (12.12.2026) */
+/** Standard-Design der Reflexionsbögen für Schüler: pathfinder-Stil „Stickeralbum“ (12.12.2026) */
 export const STICKER = { theme: 'album', font: 'hand', shape: 'rund' };
-/** eingebaute Vorlage als PathFinder-Dokument (Startpunkt für eigene Vorlagen der Schulberatung) */
+/** eingebaute Vorlage als pathfinder-Dokument (Startpunkt für eigene Vorlagen der Schulberatung) */
 export function vorlageDoc(tpl) {
   let k = 0; const uid = () => 'v' + (++k).toString(36) + Math.random().toString(36).slice(2, 6);
   const blk = q => {
@@ -164,7 +164,7 @@ export function vorlageDoc(tpl) {
   if (tpl.consent) stations[stations.length - 1].blocks.push(blk(tpl.consent));
   return { id: uid(), form: 'befragung', title: tpl.label, subtitle: tpl.sub || '', kicker: 'Lerncoaching', pointsOn: false, cert: { on: false }, design: tpl.kind === 'reflexion' ? { ...STICKER } : { theme: 'lumi', font: 'schlicht', shape: 'eckig' }, stations };
 }
-/** Hinweistexte aus PathFinder (Text, Infokasten, Bild, Tabelle) bereinigen: nur einfache Formatierung, Bilder nur als data: */
+/** Hinweistexte aus pathfinder (Text, Infokasten, Bild, Tabelle) bereinigen: nur einfache Formatierung, Bilder nur als data: */
 const OK_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'UL', 'OL', 'LI', 'SMALL', 'SUB', 'SUP', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'IMG', 'SPAN', 'DIV', 'H3', 'H4']);
 export function safeHtml(html) {
   if (typeof DOMParser === 'undefined') return esc(String(html).replace(/<[^>]+>/g, ' '));

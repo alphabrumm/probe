@@ -70,7 +70,7 @@ async function show() {
     finally { b.disabled = false; }
   };
 }
-/** Prüfung mit Musterlösung: PathFinder schreibgeschützt (Ansicht mit Lösungen + Vorschau zum Ausprobieren), ohne Export */
+/** Prüfung mit Musterlösung: pathfinder schreibgeschützt (Ansicht mit Lösungen + Vorschau zum Ausprobieren), ohne Export */
 function look(doc) {
   const wrap = document.createElement('div'); wrap.className = 'editor';
   wrap.innerHTML = '<iframe src="editor.html" title="Prüfung mit Musterlösung"></iframe>';
@@ -84,7 +84,7 @@ function look(doc) {
   };
   addEventListener('message', onMsg);
 }
-/** PathFinder legt im Browser Kopien an – nach dem Ansehen wieder entfernen */
+/** pathfinder legt im Browser Kopien an – nach dem Ansehen wieder entfernen */
 function clean() { try { for (const k of Object.keys(localStorage)) if (/^probe\.(doc\.|docs$|cur$)|^pathfinder\.vorschau\./.test(k)) localStorage.removeItem(k); } catch (e) { } }
 addEventListener('hashchange', show);
 show();

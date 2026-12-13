@@ -3,8 +3,8 @@
 - **Zweige:** gearbeitet wird nur auf `main` (alle Sitzungen; keine eigenen Arbeitszweige auf `test` oder `live` pushen).
   `test` und `live` sind nur Spiegel: Testinstanz (coach.pandapy.de) = `git push origin main:test`, echte Seite = `git push origin main:live`.
   Vor dem Pushen `git pull --ff-only` – arbeitet eine andere Sitzung parallel, deren Stand übernehmen, nie mit `--force` überschreiben.
-- **Prüfungsformat** (Aufgabenarten, Textformat, Bewertung) gehört PathFinder: `vendor/pathfinder/core/pftext.js`, `core/pfsplit.js`.
-  Ändert sich daran etwas Relevantes, in PathFinder `node tools/doku.mjs` ausführen und dem Nutzer den aktualisierten
+- **Prüfungsformat** (Aufgabenarten, Textformat, Bewertung) gehört pathfinder: `vendor/pathfinder/core/pftext.js`, `core/pfsplit.js`.
+  Ändert sich daran etwas Relevantes, in pathfinder `node tools/doku.mjs` ausführen und dem Nutzer den aktualisierten
   Claude-Skill „probe-pruefung“ (`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) zum Speichern vorschlagen.
 - Neue Datenbank-Migration (`intern/db.php`, `migrate_steps`): `DB_VERSION` erhöhen. Vor jedem Umbau sichert probe die Datenbank
   automatisch nach `data/sicherungen/`; Migrationen laufen in einer Transaktion.
@@ -27,7 +27,7 @@
   „probe · Datenschutz-Landkarte“): Bei jedem neuen oder umgebauten Feature prüfen, ob sich ändert, welche Personendaten im Klartext,
   pseudonym oder verschlüsselt (mit welchem Schlüssel, für wen) liegen. Den Nutzer **immer darauf hinweisen**, neuer Klartext-Personenbezug
   vorher absprechen; dann Datei, Projekt-Doku und Artifact aktualisieren. Keine Namenskopien von Lehrkräften in anderen Tabellen speichern.
-- **Dunkelmodus:** Jede neue oder geänderte Oberfläche in probe und PathFinder im hellen UND dunklen Modus prüfen (Playwright mit `colorScheme: 'dark'`), bevor sie auf `test` geht – Schrift muss auf ihrem Hintergrund in beiden Modi lesbar sein.
+- **Dunkelmodus:** Jede neue oder geänderte Oberfläche in probe und pathfinder im hellen UND dunklen Modus prüfen (Playwright mit `colorScheme: 'dark'`), bevor sie auf `test` geht – Schrift muss auf ihrem Hintergrund in beiden Modi lesbar sein.
 - **Inbox** (`app/inbox.js`, Play `inboxRun` in `app/unterricht-s.js`, Server `stamm_inbox`): In ein Päckchen darf **ausschließlich** ein Kopplungs-Code für einen Unterrichtskurs (`kursPaket`) – nie Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Nach jeder Änderung an diesen Stellen `node tools/test-inbox.mjs` ausführen; der Einwurf läuft ohne Sitzung (kein Absender in der Datenbank). Jahrgang 5–7 (geteilte iPads) bekommt keine Geräteschlüssel.
 - **Leih-iPads** (Kurs-Schalter `classes.leih`; Play `LEIH`, `leihEnd`, `leihWipe` in `app/unterricht-s.js`; Server `leih_why`, `leih_sweep` in `api.php`): Auf dem iPad darf nichts bleiben – Kopplung, Stände und App-Speicher nur im Speicher der Sitzung (`probe-unterricht-leih-<id>`), nie in `probe-unterricht`. Abmelden nach 15 Minuten ohne Eingabe, 100 Minuten, Ende der Einheit, „Fertig“. Namen gehen nur verschlüsselt (Lehrkraft) und als Kennzeichen (HMAC mit dem Kursschlüssel) an den Server. Nach Änderungen den Ablauf (Anmelden, Abmelden, Wiederanmelden mit gleichem Namen, Vertipper, „Fertig“, Ende der Einheit) mit Playwright im hellen und dunklen Modus durchspielen.
 - **Projekt-Sicherung** (`intern/proj.php`, eigene Datei `data/projekte.sqlite`; Play `projSync` in `app/unterricht-s.js`): eigene Projekte der Kinder aus JPad, QPad, FlowPad, HyperPad und wEOS, nur verschlüsselt mit dem Kursschlüssel (nie Klartext, auch kein Titel), höchstens 400 KB je Projekt, nur die neueste Fassung. Keine Ansicht für Lehrkräfte bauen (sie sehen Projekte nur über „Teilen“). Weitere Apps nur nach Absprache in `PROJ_APPS` (Server und Play) aufnehmen. Admin sieht nur Summen je App (`proj_usage`).

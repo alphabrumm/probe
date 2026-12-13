@@ -1,7 +1,7 @@
 # probe – digitale Prüfungen
 
 probe ist eine leichtgewichtige Prüfungsplattform für das iPad im Klassenzimmer. Prüfungen entstehen mit
-[PathFinder](https://github.com/alphabrumm/pathfinder) (als Untermodul in `vendor/pathfinder` eingebunden), Schüler brauchen
+[pathfinder](https://github.com/alphabrumm/pathfinder) (als Untermodul in `vendor/pathfinder` eingebunden), Schüler brauchen
 kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
 
 > Der Name: Eine *probe* ist eine Raumsonde – und in Bayern heißt der Leistungsnachweis „probe“.
@@ -18,19 +18,19 @@ kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
   Klasse verweisen Prüfungen und Unterricht auf „Klassen“. Beim ersten Login erklärt ein **Willkommensdialog** den Aufbau (Nutzermenü → 👋 Einführung).
 * **Lehrkraft:** erstes Anmelden mit Startpasswort → eigenes Passwort und Wiederherstellungscode. Übersicht
   Schuljahr → Klassen → Prüfungen. Neue Prüfung mit Klasse, Fach, Datum, Art (Schulaufgabe, Kurzarbeit, AKL, Übungsprüfung),
-  Bearbeitungszeit, Teilnehmerzahl, Einlass-PIN, Notenskala. Inhalt mit dem eingebetteten PathFinder (mit KI, leer oder als
+  Bearbeitungszeit, Teilnehmerzahl, Einlass-PIN, Notenskala. Inhalt mit dem eingebetteten pathfinder (mit KI, leer oder als
   fertige Prüfung laden – Text einer externen KI oder gesicherte `.probe.json`; „Diese Prüfung sichern“ im „…“-Menü). Klassenliste als CSV oder zum Einfügen.
 * **Durchführung:** QR-Code und PIN (auch für den Beamer), Live-Liste mit Klassenliste, Zeit für alle oder einzelne verlängern,
   automatische Abgabe abschaltbar, Schließen/Beenden, Notfall-Abgabe per Datei.
 * **Auswertung:** Notenschlüssel per Regler, Freitext bewerten, Antworten akzeptieren, Aufgaben streichen, Ergebnisseiten
   mit Ergebniscode veröffentlichen, Kommentare der Schüler.
-  * **⇩ Prüfung laden:** Dialog „nur die Prüfungsvorlage, keine Schülerergebnisse“, dann die Prüfung mit Lösungen als .json (wie „Prüfungsdatei für probe“ in PathFinder) – z. B. als
+  * **⇩ Prüfung laden:** Dialog „nur die Prüfungsvorlage, keine Schülerergebnisse“, dann die Prüfung mit Lösungen als .json (wie „Prüfungsdatei für probe“ in pathfinder) – z. B. als
     Nachschrift über „Prüfungsdatei laden“ in einer neuen Prüfung.
   * **Prüfungsprotokoll (PDF):** Übersicht, dann die **Prüfung mit Musterlösung** (Text, Bilder als JPEG, Lösungen grün), dann je Prüfling
     eine Seite. Bilder bettet `pdf.js` ein (`toJpeg`, `image()`); das Protokoll entsteht deshalb asynchron.
   * **„👁 Prüfung ansehen“ auf der Ergebnisseite:** Beim Veröffentlichen wird die Prüfung (mit Musterlösung) einmal mit einem zufälligen
     Schlüssel verschlüsselt (`exams.pubdoc_enc`, DB v20); der Schlüssel steht in jedem Ergebnisbericht (`dk`). Die Schüler öffnen sie
-    schreibgeschützt in PathFinder: „Mit Lösungen“ und Vorschau zum selbst Ausprobieren, ohne Export, Dokumente oder KI. `r_doc` liefert
+    schreibgeschützt in pathfinder: „Mit Lösungen“ und Vorschau zum selbst Ausprobieren, ohne Export, Dokumente oder KI. `r_doc` liefert
     sie nur zu einem gültigen Ergebniscode; beim Zurückziehen der Veröffentlichung bzw. nach Ablauf wird sie gelöscht.
 * **Archivierung** (`app/archiv.js`, `app/zip.js`, DB v21):
   * **📦 Archivieren** (Auswertung) bzw. **📦 Schuljahr archivieren** (Übersicht): Archiv-Datei je Prüfung (`<Klasse>_<Fach>_<Art>_<Datum>_<Login>.probe-archiv.json`,
@@ -49,7 +49,7 @@ kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
   1. Aufgaben wählen (empfohlen: wo getippt oder geschrieben wird; reine Auswahlaufgaben ausgegraut; gemerkt in `g.kiSel`) und
   Export erstellen, 2. Datei laden oder Text kopieren und in einer KI (z. B. ByLKI, Claude) abschicken, 3. Antwort der KI
   einfügen (auch viele einzelne JSON-Schnipsel; direkt erreichbar, wenn man später mit der Antwort zurückkommt). Der Export
-  enthält nur die gewählten Aufgaben im PathFinder-Textformat (mit Lösungen, Erwartungshorizont und Material davor), eine
+  enthält nur die gewählten Aufgaben im pathfinder-Textformat (mit Lösungen, Erwartungshorizont und Material davor), eine
   Anleitung für die KI und die Antworten aller Schüler – ohne Namen, je Schüler eine Korrektur-Kennung `S-XXXXXX` (aus dem
   Ergebniscode abgeleitet, nicht umkehrbar). Vorschläge liegen in der verschlüsselten Bewertung (`g.ki`), pink mit KI-Sternen
   je Aufgabe; übernehmen oder ablehnen.
@@ -105,7 +105,7 @@ Lerncoaching der Klassleitung (`app/coaching.js`, `app/cvorlagen.js`, Schülerse
 * KI-Funktionen haben keinen Zugriff auf Coaching-Daten. „Beispiel anlegen“ erzeugt eine erfundene Klasse zum Ausprobieren.
 
 **Vorlagen der Schule:** Die Schulberatung gestaltet Selbstreflexion und Gesprächsbogen im Reiter *Schulberatung* in
-PathFinder (neu, als Text oder ausgehend von einer eingebauten Vorlage) und gibt sie frei; Klassleitungen wählen sie beim Anlegen.
+pathfinder (neu, als Text oder ausgehend von einer eingebauten Vorlage) und gibt sie frei; Klassleitungen wählen sie beim Anlegen.
 Ein Coaching speichert eine Kopie der Vorlage (`coachings.rspec/gspec`) – spätere Änderungen betreffen nur neue Coachings.
 Vorlagen enthalten nur Fragen (Klartext, Tabelle `ctemplates`); Hinweistexte werden vor dem Anzeigen bereinigt. Skala, Auswahl
 und Raster gehen in die Statistik ein, Fragen mit „Weitergabe“ in die Übergabe, die Einwilligung bleibt `weitergabe`.
@@ -124,7 +124,7 @@ zurückspielen (vorher `probe.sqlite-wal` und `-shm` entfernen).
 
 ## Handschriftliche Aufgaben
 
-Baustein „Handschriftliche Aufgabe“ (PathFinder, `### Handschrift` mit `Erwartung:` und `Lösung:`): Die Schüler fotografieren ihre
+Baustein „Handschriftliche Aufgabe“ (pathfinder, `### Handschrift` mit `Erwartung:` und `Lösung:`): Die Schüler fotografieren ihre
 Lösung, das iPad macht daraus ein zugeschnittenes Schwarz-Weiß-Bild (`core/pfscan.js`). Die Musterlösung (Text/LaTeX,
 `core/pfmath.js`) steht nie in der Schülerfassung; sie sehen Lehrkraft, Respizienz und nach dem Veröffentlichen die Ergebnisseite.
 Korrektur (`app/handkorr.js`): Foto antippen → groß, grün frei zeichnen oder stempeln (✓ ✗ unterringelt, fehlt, Konsequenzfehler – ohne Abzug, A, R, S, G) und Textfelder,
@@ -142,7 +142,7 @@ für Screenreader. Neues Icon: Pfad in `PATHS`, Emoji in `EMOJI`, Bezeichnung in
 ## Farbschemata
 
 Konto-Menü → „Farbe“: Gelb (Standard, dunkelblau auf Gelb), Blau, Nachtblau, Weiß, Nachtblau und Gold, Sepia und Bunt (das bunte `app/icon.svg`); die Schemata (`app/themes/<name>.css` setzen nur Farb-Variablen, auch für Kopfleiste
-und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, Tab und links im eingebauten PathFinder; Schülerseiten zeigen das gelbe Standard-Symbol). Gespeichert am Konto
+und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, Tab und links im eingebauten pathfinder; Schülerseiten zeigen das gelbe Standard-Symbol). Gespeichert am Konto
 (`prefs.theme`); `app/theme-boot.js` merkt sich nur den Namen auf dem Gerät, damit beim Laden nichts aufflackert.
 
 ## Modul SOL (selbst organisiertes Lernen) – Schritt 1: Grundgerüst
@@ -150,7 +150,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 `app/sol.js`, DB v38 (`classes.kind = 'sol'`, `sol_tkid`, `sol_tkey`, `sol_members`, `sol_links`), Aktionen `sol_*`. Im Konto-Menü unter „Module“ (Standard an).
 
 * **Begriffe:** *Klasse* = Schülergruppe (z. B. 7d) mit 1–2 Klassleitungen; *Kurs* = bisherige „Klasse“ in probe (z. B. 7d Physik) – das Modul heißt jetzt „Kurse“.
-  Je Klasse ein **Lernplan** (bei den Kindern „Mein Lernplan“ oben in PathFinder Play).
+  Je Klasse ein **Lernplan** (bei den Kindern „Mein Lernplan“ oben in pathfinder Play).
 * **Anlegen** nur durch die Klassleitung („＋ Lernplan anlegen“, Häkchen „Ich bin Klassleitung“, Namensliste wie bei Kursen; ein Lernplan je Klasse und Schuljahr).
   Gekoppelt wird wie im Unterricht („▦ Kinder koppeln“ → persönliche QR-Codes oder Tafel-QR-Code); die Seite ist die Kursseite ohne Unterricht.
   „＋ Zweite Klassleitung“ verwaltet mit (Namensliste, Lehrkräfte); die Kopplung bleibt bei der Klassleitung, die angelegt hat.
@@ -170,7 +170,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   „zu spät“ (z. B. 12 min) und – für die Lehrkräfte der Klasse – Namen je Status; vergangene Aufträge eingeklappt. Ändern/Löschen: wer gestellt hat, und die Klassleitung.
 * **Belastung** (`sol_load`): je Kind offene Aufträge und Minuten in den nächsten 7 Tagen, Ø und Maximum; Wochenstreifen (Ø Minuten je Kalendertag, ab 90 min gelb)
   auf der Kachel und im Lernplan; „je Kind“ nur für Lehrkräfte der Klasse. Kurs-Kachel (Kurse): „SOL 7/21“, solange ein SOL-Auftrag aus dem Kurs läuft.
-* **Mein Lernplan** (Schritt 3, DB v40): oben in PathFinder Play ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
+* **Mein Lernplan** (Schritt 3, DB v40): oben in pathfinder Play ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
   `ut_poll` liefert die Aufträge des Kindes (höchstens 11 Monate zurück), Play entschlüsselt sie mit dem Klassenschlüssel und fragt alle 10 s nach.
   Antippen: Arbeitsauftrag, Links, „Anfangen“, „✓ Erledigt“, im Archiv „Zurückholen“ (`ut_sol_set`). **Ziehen:** Karte kurz gedrückt halten (Maus: einfach ziehen)
   und in eine andere Spalte legen = Anfangen / Erledigt / Zurückholen; Lernpfad-Aufträge nur zwischen Neu und In Arbeit, nach der Fälligkeit ohne Nachreichen fest. Nach der Fälligkeit: ohne Nachreichen „nicht erledigt“
@@ -187,7 +187,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 
 ### Prüfungsplan und Sonderrollen (Datenbank-Version 43)
 
-- Am Lernplan hängt ein **Prüfungsplan**: alle Kinder sehen ihn in PathFinder Play unter „Mein Lernplan“, die Lehrkräfte der Klasse im Lernplan in probe (`app/pplan.js`, gemeinsam für beide Seiten).
+- Am Lernplan hängt ein **Prüfungsplan**: alle Kinder sehen ihn in pathfinder Play unter „Mein Lernplan“, die Lehrkräfte der Klasse im Lernplan in probe (`app/pplan.js`, gemeinsam für beide Seiten).
 - Einträge (Datum, Fach, Art, Stoff) sind mit dem Klassenschlüssel verschlüsselt (`pdates`); jede Änderung steht im Protokoll (`pdates_log`, nur für die Klassleitung).
 - **Sonderrolle „Terminbeauftragte:r“** (`uroles`, nur Kennung): vergibt die Klassleitung unter „Kinder“ → „Terminbeauftragte festlegen“, höchstens zwei. Sie tragen in Play ein (`ut_pp_save`), der Server prüft die Rolle.
 - Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test – keine Übungsprüfungen) der verbundenen Kurse erscheinen von selbst („aus probe“), bei Teilgruppen nur für deren Kinder.
@@ -195,7 +195,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 - Beim Stellen eines SOL-Auftrags zeigt probe die Prüfungen rund um die Fälligkeit.
 ## Rechenweg an Rechenaufgaben
 
-In Lernpfaden und Challenges der MINT-Fächer steht an jeder Aufgabe mit Ergebnis der Knopf **Rechenweg** (PathFinder,
+In Lernpfaden und Challenges der MINT-Fächer steht an jeder Aufgabe mit Ergebnis der Knopf **Rechenweg** (pathfinder,
 `vendor/pathfinder/core/pfrechenweg.js`): Gegeben/Gesucht, Formeln und Umformungen Zeile für Zeile – als schwebendes
 Fenster oder geteilte Ansicht, mit einstellbarer Führung (frei, halb, geführt; Angaben im Lernpfad: `Rechenweg: …`).
 Play gibt dafür das Fach des Kurses an den Player (`fach`); ohne Fach-Angabe erscheint der Knopf bei Zahlen-Ergebnissen.
@@ -206,7 +206,7 @@ dort im Nur-Lesen aufklappbar. In Prüfungen gibt es das Werkzeug (noch) nicht. 
 Dasselbe Werkzeug gibt es als probe-App **Rechenweg** (`apps/rechenweg.html`, MINT-Fächer): ein Blatt je App-Aufgabe, Vorlage
 mit Führung, Startgleichung, Gegeben, Gesucht und Formeln, Prüfung über das Ergebnis (mit Einheit und Toleranz), Ereignisse
 für die einzelnen Handgriffe. Der Demo-Lernpfad der App erklärt die Bedienung Schritt für Schritt und zeigt die drei
-Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt: nach Änderungen am Rechenweg
+Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt: nach Änderungen am Rechenweg
 `node tools/build-rechenweg.mjs` (`--check` meldet, ob sie veraltet ist) – nicht von Hand ändern.
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
@@ -219,7 +219,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,
 `classes.ukey_enc`), Aktionen `lp_*` und `ut_*`. Im Konto-Menü unter „Module“ einschalten.
 
-* **Lernpakete** (früher „Lernpakete“; Lernpfad bzw. Challenge mit Fahrplan): im PathFinder-Editor (Formen Lernpfad und Challenge) erstellen oder einen aus PathFinder exportierten Lernpfad einlesen (HTML-Datei, auch Originaldesign, SCORM-/ZIP-Paket oder .json – übernommen wird nur das eingebettete Dokument `pf-doc`, nicht der Player); Fach, Jahrgangsstufe und Lernbereich aus der PathFinder-Einordnung (⚙ Allgemein) stehen auf der Kachel und dienen als Filter (`lpaths.meta`, Klartext, ohne Inhalt). Beim Starten stehen passende Lernpfade (gleiches Fach, Jahrgangsstufe aus dem Klassennamen) oben;
+* **Lernpakete** (früher „Lernpakete“; Lernpfad bzw. Challenge mit Fahrplan): im pathfinder-Editor (Formen Lernpfad und Challenge) erstellen oder einen aus pathfinder exportierten Lernpfad einlesen (HTML-Datei, auch Originaldesign, SCORM-/ZIP-Paket oder .json – übernommen wird nur das eingebettete Dokument `pf-doc`, nicht der Player); Fach, Jahrgangsstufe und Lernbereich aus der pathfinder-Einordnung (⚙ Allgemein) stehen auf der Kachel und dienen als Filter (`lpaths.meta`, Klartext, ohne Inhalt). Beim Starten stehen passende Lernpfade (gleiches Fach, Jahrgangsstufe aus dem Klassennamen) oben;
   verschlüsselt für die Lehrkraft gespeichert, auf allen Geräten gleich.
 * **Klasse** (dieselbe wie bei Prüfungen) trägt die **QR-Kopplung**: je Schüler ein Einmal-QR-Code
   `play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name>` (der Teil hinter „#“ geht nie an den Server; der Server speichert nur den
@@ -229,7 +229,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   nächsten Abgleich von selbst auf (anders als Kommentare), jede nur einmal; mit dem Klassenschlüssel verschlüsselt (`uannounce`,
   `uannounce_seen`, DB v36). Unter der Einheit: Uhrzeit, Empfänger, „gesehen x/y“.
 * **Für die Klasse korrigieren** (laufende Einheit, nur Lernpfad/Challenge – nie Prüfungen): „✎ Für die Klasse korrigieren“ öffnet die Kopie der
-  Einheit in PathFinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
+  Einheit in pathfinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
   „Für die Klasse übernehmen“ (auf Wunsch auch unter „Lernpakete“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten
   Abgleich (`units.doc_v`, `ut_poll` mit `have_v`), der Stand bleibt (Kennungen der Bausteine). „↶ Vorige Fassung“ (`prev_doc_enc`) – DB v35.
 * **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Lernpakete“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
@@ -238,12 +238,12 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   `data/sitzungen/` und gelten wie die Abmeldung nach Inaktivität 8 Stunden (der Webspace räumte sie sonst nach ~24 Minuten auf).
 * **JPad-Lernumgebung bauen:** „＋ Lernpaket ▾“ → „JPad-Lernpfad“ → „Mit KI erstellen“ (Art und Fach Informatik vorgewählt) → im Schritt „Aufgaben“
   „Als Java-Projekt realisieren“ (SQL- und Tabellen-Projekt stehen schon da, haben aber noch keine Funktion).
-  JPad öffnet sich im Modus `?pfapp=autor`: links Startcode, rechts der Lernpfad-Editor von JPad (PathFinder mit Programmier-Aufgaben).
+  JPad öffnet sich im Modus `?pfapp=autor`: links Startcode, rechts der Lernpfad-Editor von JPad (pathfinder mit Programmier-Aufgaben).
   Code, Lernpfad (als HTML wie in JPad-Projektdateien) und Titel werden laufend verschlüsselt als Material „JPad“ gespeichert;
   „✎ Bearbeiten“ öffnet es wieder dort. Leere Entwürfe aus dem Startdialog werden nicht mehr gespeichert.
 * **JPad-Projekte** (☕ JPad-Projekt bzw. JPad-Projektdatei über „Datei einlesen“): Material mit JCode (JPad lädt Startcode und
   Lernpfad selbst), Projektdatei oder leerem Projekt. Auf dem Schüler-Gerät läuft JPad im Lernmodus (`?pfapp=unterricht`, Adresse aus
-  config `apps_unterricht`, Standard jpad.pandapy.de; Test-Deploy: GitHub Pages) im Vollbild-Fenster von PathFinder (`core/pfapp.js`).
+  config `apps_unterricht`, Standard jpad.pandapy.de; Test-Deploy: GitHub Pages) im Vollbild-Fenster von pathfinder (`core/pfapp.js`).
   Der eigene Stand liegt im Gerät (IndexedDB, Store `u`) und geht bei Änderungen verschlüsselt an die Lehrkraft (Dateien, letzter Lauf).
   Dashboard: Code-Umfang und letzter Lauf je Person, **👁 Ansehen** = Live-Ansicht (JPad schreibgeschützt, neuer Stand alle 3 s);
   das Gerät zeigt dann „Deine Lehrkraft schaut gerade zu“ und sendet schneller (`ut_watch`, Datenbank v25).
@@ -265,9 +265,9 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 * **Unterrichtseinheit:** „▶ Unterricht starten“ (ganze Klasse oder Auswahl) – der Lernpfad wird mit dem Klassenschlüssel verschlüsselt
   und erscheint auf den gekoppelten Geräten (Abfrage alle 10 s). Er läuft über mehrere Stunden, bis die Lehrkraft „Beenden“ tippt
   (wieder öffnen möglich). Schüler senden ihren Stand nur bei Änderungen (gebündelt, für die Lehrkraft verschlüsselt) plus
-  Lebenszeichen alle 45 s; „Abgeben“ markiert die Abgabe. PathFinder meldet den Stand über `host.onProgress` (Kurzfassung je Station).
-* **PathFinder Play** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „Play“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
-  (Stand geht an die Lehrkraft), 🔴 beendete (nur ansehen, `opts.readonly` in PathFinder), 🟡 **private Kopien** und eigene Projekte
+  Lebenszeichen alle 45 s; „Abgeben“ markiert die Abgabe. pathfinder meldet den Stand über `host.onProgress` (Kurzfassung je Station).
+* **pathfinder Play** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „Play“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
+  (Stand geht an die Lehrkraft), 🔴 beendete (nur ansehen, `opts.readonly` in pathfinder), 🟡 **private Kopien** und eigene Projekte
   (IndexedDB-Store `p`, nur auf dem iPad). „✎ Private Kopie“ einer beendeten Einheit; „📤 An Lehrkraft schicken“ (`ut_share`, für die
   Lehrkraft verschlüsselt, mit Prüfsumme). Die Lehrkraft sieht unter **📥 Anfragen** Kopien und geteilte Projekte: 👁 ansehen,
   **Übernehmen** (wird der Stand in der Einheit, auch nachgereicht nach dem Ende), **Ablehnen**, 💬 Kommentar (Klassenschlüssel).
@@ -293,7 +293,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 * **Stand nach neuer Kopplung:** Das Gerät schickt seinen Stand zusätzlich mit dem Klassenschlüssel verschlüsselt (`uprogress.mine_enc`, DB v37;
   beim „Übernehmen“ einer Kopie schreibt die Lehrkraft ihn mit). Fehlt auf dem iPad der Stand einer Einheit (Symbol gelöscht, neues Gerät, neu
   gekoppelt), holt Play ihn mit `ut_mine` zurück – auch für beendete Einheiten und JPad – und zeigt „Dein Stand wurde wiederhergestellt“.
-* **Live-Ansicht für Lernpfad, Challenge und Lernpfad + App:** 👁 neben dem Namen öffnet den Stand der Person (`lv.html`: PathFinder
+* **Live-Ansicht für Lernpfad, Challenge und Lernpfad + App:** 👁 neben dem Namen öffnet den Stand der Person (`lv.html`: pathfinder
   schreibgeschützt mit `setProgress`, bei Lernpfad + App links die App mit ihrem Stand), alle 2 s neu; „📍 mitgehen“ springt zur Station,
   in der die Person gerade ist (`prog.here`). Das iPad zeigt „👁 Deine Lehrkraft schaut zu“ und sendet schneller (`ut_watch`, Abfrage alle 8 s).
   **💬 Kommentar** (optional zur aktuellen Station): auf dem iPad blinkt oben ein grüner Punkt, der Kommentar öffnet sich als Fenster mit
@@ -303,7 +303,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   Ständen und legt nur die Zahlen (Ø, Bester, Anzahl) an der Einheit ab (`ut_stats`, `units.stats`, Datenbank v28) – sie aktualisieren sich,
   solange das Dashboard offen ist. Im Dashboard dieselbe Leiste je Zeile; Zeilen mehr als 20 % (relativ) hinter dem Ø pastellrot, mehr als
   20 % davor pastellgrün (ab Ø 10 %); Bearbeitungszeit als +/− % zum Ø, in der Bearbeitungsstatistik je Einheit und im Schnitt.
-* **probe-Apps** (`app/papps.js`, Protokoll in PathFinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
+* **probe-Apps** (`app/papps.js`, Protokoll in pathfinder `core/pfpapp.js`, `docs/PROBE-APPS.md`): kleine HTML-Lern-Apps, die links neben
   einem Lernpfad laufen; App-Aufgaben im Lernpfad sind gelöst, wenn die App ein Ereignis meldet. Eingebaut als **Beispiel-Apps** (jede Lehrkraft
   sieht sie unabhängig vom Fach; ✕ blendet sie fürs Konto aus, Nutzermenü „Beispiel-Apps einblenden“ holt sie zurück, `prefs.apps_aus`;
   Freigaben des Admins gelten weiter): **Zellaufbau** (`apps/zellaufbau.html`, Natur und Technik/Biologie), **Textwerkstatt** (Deutsch:
@@ -371,7 +371,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   das Fach aus dem Steckbrief der App; eigene Apps nur für die Lehrkraft, die sie angelegt hat.
 * **Dashboard:** laufende Einheiten live (alle 7 s; zuletzt aktiv, Fortschritt, Stationen, Tipps, Zeit, Abgabe), beendete Einheiten
   (die letzten 3 als Kacheln, ältere eingeklappt), **Bearbeitungsstatistik** (Schüler × Einheiten, keine Note), Kopplung.
-* **Fremde HTML-Seiten** (`app/fremd.js`, Laufzeit `app/fremdrt.js`): „Datei einlesen“ erkennt HTML-Seiten, die kein PathFinder-Export
+* **Fremde HTML-Seiten** (`app/fremd.js`, Laufzeit `app/fremdrt.js`): „Datei einlesen“ erkennt HTML-Seiten, die kein pathfinder-Export
   sind (z. B. von einer anderen KI gebaut), und legt sie als Material `html` an (Kachel „HTML · fremd“). Beim Einlesen ein Bericht, was in probe
   nicht geht (Dateien aus dem Internet, fetch, IndexedDB, eingebettete Seiten); „Dateien aus dem Internet einbetten“ lädt Skripte, Stylesheets,
   Schriften und Bilder einmal im Browser der Lehrkraft und baut sie ein – Schüler-Geräte verbinden sich nie mit fremden Servern.
@@ -379,13 +379,13 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
   Brücke davor: Ersatz für localStorage/sessionStorage (der Stand landet als `state.ls` verschlüsselt beim Gerät und bei der Lehrkraft und
   ist beim nächsten Öffnen schon eingebacken), alert/confirm als Hinweis in der Seite. Dashboard: „geöffnet“, Fokus, Abgabe; Prozent nur mit
   Anbindung (`summary.pct` → `sum`). **Nie in Prüfungen.**
-  **Konvertieren:** (a) in einen Lernpfad/eine Challenge – Import-Dialog von PathFinder (`openKIImport`, Vorgaben über
+  **Konvertieren:** (a) in einen Lernpfad/eine Challenge – Import-Dialog von pathfinder (`openKIImport`, Vorgaben über
   `startDialog: 'import'`/`importPreset`, `host.importStarted`/`importDone`), die KI listet „Nicht übernommen:“ auf; (b) „HTML behalten, nur
   anbinden“ – Antwort als Änderungsblöcke oder Datei, probe-Check, vorige Fassung bleibt (`doc.prev`). Die Seite kommt im Prompt (bis 100 KB)
   oder als Datei zur KI (dann enthält der Prompt nur das Protokoll); eingebettete Bibliotheken, große minifizierte Blöcke und große Bilder ersetzt
   `slimHtml` durch Platzhalter (`PROBE-EINGEBETTET-n`), `fatHtml` setzt sie beim Übernehmen wieder ein.
   Dashboard: 👁 nur bei angebundenen Seiten (sonst Hinweis „nicht angebunden“).
-* **Vorlage ansehen** (jede Einheit): die Fassung der Klasse schreibgeschützt – Lernpfad/Challenge in PathFinder mit Lösungen (`readOnly`),
+* **Vorlage ansehen** (jede Einheit): die Fassung der Klasse schreibgeschützt – Lernpfad/Challenge in pathfinder mit Lösungen (`readOnly`),
   Lernpfad + App mit der App links, fremde Seite als Vorschau, JPad ohne Speichern.
   Eine offene Umwandlung steht verschlüsselt im Material (`doc.conv`) und im Klartext nur als `meta.conv` (`lp`/`app`) für das Label
   „Umwandlung offen“ – „Antwort einsetzen“ setzt den Dialog dort fort, auch auf einem anderen Gerät.
@@ -393,7 +393,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den PathFinder-Quellen erzeugt
 ## Module
 
 Die Einträge im oberen Menü sind **Module**: Prüfungen, Unterricht, Notizen, Umfragen und Coaching (Lernpfade, Challenges und
-Prüfungen baut probe mit dem eingebauten PathFinder – kein eigenes Modul, damit nichts nur im Browser des freien PathFinder landet). Jede Lehrkraft schaltet
+Prüfungen baut probe mit dem eingebauten pathfinder – kein eigenes Modul, damit nichts nur im Browser des freien pathfinder landet). Jede Lehrkraft schaltet
 sie im Konto-Menü (Kürzel ▾ oben rechts) unter „Module“ ein oder aus (`users.prefs`, Aktion `set_prefs`). Ohne eigene Wahl
 sind Prüfungen und Coaching an, der Rest aus (`PREFS_ON`). Ausschalten blendet nur aus – Daten bleiben. Ist „Prüfungen“ aus,
 startet probe im ersten eingeschalteten Modul. **Respizienz** (Fachleitung) und **Schulberatung** gehören zur Rolle und sind
@@ -445,7 +445,7 @@ mit den Coaching-Daten.
 
 ## Umfragen
 
-Reiter **Umfragen**: Fragebogen im eingebetteten PathFinder gestalten (Art „Befragung“, Stil Lumi) – leer, aus einer Vorlage
+Reiter **Umfragen**: Fragebogen im eingebetteten pathfinder gestalten (Art „Befragung“, Stil Lumi) – leer, aus einer Vorlage
 (Feedback zum Unterricht, Klassenklima, Stimmungsbarometer), mit der KI („Umfrage erstellen“) oder als Text einer anderen KI.
 Drei Arten der Teilnahme:
 
@@ -458,29 +458,29 @@ Drei Arten der Teilnahme:
 Antworten, Teilnehmerliste und der Entwurf des Fragebogens sind mit dem Schlüssel der Lehrkraft verschlüsselt; im Klartext
 liegen nur Titel, Gruppe, Zähler und der veröffentlichte Fragebogen (die Fragen). Die Mindestzahl prüft der Server: Vorher
 liefert er die Antworten gar nicht aus. Auswertung je Frage (Mittelwert, Verteilung, Raster, Freitexte in zufälliger
-Reihenfolge), Druck. Teilnehmende: `u.html?u=<Code>` (Player von PathFinder); auf dem Gerät bleibt nach dem Abschicken nur der
+Reihenfolge), Druck. Teilnehmende: `u.html?u=<Code>` (Player von pathfinder); auf dem Gerät bleibt nach dem Abschicken nur der
 Vermerk „schon teilgenommen“ (IndexedDB, ohne Inhalt) bei anonymen Umfragen.
 
 ## Operatoren in Prüfungen der Jahrgangsstufen 5–10 („Pfadi sagt“)
 
 Schon **beim Öffnen und direkt nach dem Generieren** einer Prüfung für einen Kurs der Jgst. 5–10 (Zahl am Anfang des Kursnamens,
-nicht Oberstufe) setzt PathFinder (probe gibt `opsPfadi` mit) oben in den
+nicht Oberstufe) setzt pathfinder (probe gibt `opsPfadi` mit) oben in den
 ersten Teil einen Baustein „Figur sagt“ mit Pfadi: „So sind die Arbeitsaufträge gemeint“ und je ein kurzer Satz zu jedem Operator,
 der in den Aufgaben vorkommt (Nenne, Beschreibe, Begründe, Berechne, Ordne zu, Gib an …), in der Reihenfolge des ersten Auftretens.
-Katalog, Erkennung und Fach-Varianten (z. B. „Berechne“ in Mathematik ohne Einheit) stehen in PathFinder `core/pfops.js` –
-derselbe Katalog, mit dem PathFinder Operatoren in Aufgabentexten für Schüler fett hervorhebt; den Baustein baut `app/operatoren.js`.
+Katalog, Erkennung und Fach-Varianten (z. B. „Berechne“ in Mathematik ohne Einheit) stehen in pathfinder `core/pfops.js` –
+derselbe Katalog, mit dem pathfinder Operatoren in Aufgabentexten für Schüler fett hervorhebt; den Baustein baut `app/operatoren.js`.
 - Erkannt werden die Du-Form und „… Sie“ (groß), trennbare Verben nur mit ihrem Teil im selben Satz („Ordne … zu“, „Gib … an“).
-- Beim Fertigstellen gleicht probe den Baustein noch einmal mit den Aufgaben ab (`pfadiOps` aus PathFinder `core/pfops.js`). Hat die Lehrkraft den Text geändert, bleibt er stehen;
+- Beim Fertigstellen gleicht probe den Baustein noch einmal mit den Aufgaben ab (`pfadiOps` aus pathfinder `core/pfops.js`). Hat die Lehrkraft den Text geändert, bleibt er stehen;
   hat sie den Baustein gelöscht, kommt er nicht wieder (`doc.pfadiOps = 'aus'`).
 - Der Baustein ist ein normaler Info-Baustein: er geht unverändert in die Schülerfassung und zählt nicht in die Bewertung.
 
 ## Prüfungsformat und Claude-Skill
 
-Prüfungen sind Texte im PathFinder-Textformat mit `Art: Prüfung`. Format, Aufgabenarten und Bewertung stehen in
+Prüfungen sind Texte im pathfinder-Textformat mit `Art: Prüfung`. Format, Aufgabenarten und Bewertung stehen in
 [PRUEFUNGSFORMAT.md](https://github.com/alphabrumm/pathfinder/blob/main/docs/PRUEFUNGSFORMAT.md) (im Untermodul:
 `vendor/pathfinder/docs/PRUEFUNGSFORMAT.md`). Der Claude-Skill **probe-pruefung**
 (`vendor/pathfinder/docs/skill/probe-pruefung/SKILL.md`) erstellt damit in jedem Claude-Chat Prüfungen, die probe unter
-„Fertige Prüfung laden“ direkt einliest. Beides wird in PathFinder mit `node tools/doku.mjs` aus dem Code erzeugt.
+„Fertige Prüfung laden“ direkt einliest. Beides wird in pathfinder mit `node tools/doku.mjs` aus dem Code erzeugt.
 **Ändert sich das Prüfungsformat, muss der Skill aktualisiert werden.**
 
 ## Verschlüsselung
@@ -520,8 +520,8 @@ Alles wird im Browser verschlüsselt (WebCrypto), der Server speichert nur Chiff
 2. Aufrufen, Admin-Konto anlegen.
 3. Admin → **Sicherheit** prüfen: Die Datenbank darf von außen nicht abrufbar sein. Besser liegt der Datenordner außerhalb
    des Web-Verzeichnisses: `config.local.php` neben `api.php` mit `<?php return ['data' => '/pfad/ausserhalb/probe-daten'];`
-4. PathFinder und probe am besten unter derselben Domain betreiben – dann findet probe beim Anlegen die Lernpfade,
-   die im selben Browser in PathFinder gespeichert sind.
+4. pathfinder und probe am besten unter derselben Domain betreiben – dann findet probe beim Anlegen die Lernpfade,
+   die im selben Browser in pathfinder gespeichert sind.
 
 ## Veröffentlichen
 
@@ -548,7 +548,7 @@ Datenbank (`data/` im Test-Ordner) – also eigene Konten und Prüfungen, nichts
 
 ## Programmier-Aufgaben (JPad, später QPad und FlowPad)
 
-`### JPad: Titel` im Prüfungstext (Aufgabenart `app` in PathFinder): Die Schüler programmieren in JPad, das sich als Vollbild-Fenster
+`### JPad: Titel` im Prüfungstext (Aufgabenart `app` in pathfinder): Die Schüler programmieren in JPad, das sich als Vollbild-Fenster
 über der Prüfung öffnet; der Stand (Dateien und letzter Programmlauf) ist ihre Antwort und wird wie alle Antworten verschlüsselt.
 Mehrere Aufgaben mit `Projekt: Name` bauen am selben Programm weiter. Bewertet wird automatisch nach Ausgabe und Pflicht-Code –
 oder mit `Erwartung:` von der Lehrkraft. In der Auswertung öffnet „▶ In JPad öffnen“ den Code des Schülers zum Ausführen.
@@ -574,6 +574,6 @@ php -S localhost:8800
 | --- | --- |
 | `index.html`, `app/probe.js`, `app/probe.css` | Oberfläche (Einrichtung, Anmeldung, Prüfungen, Admin) |
 | `app/crypto.js` | Schlüssel, Passwort-Ableitung, Ver- und Entschlüsseln |
-| `editor.html` | PathFinder, eingebettet (nur Prüfungen), wird als Vollbild-Rahmen geöffnet |
+| `editor.html` | pathfinder, eingebettet (nur Prüfungen), wird als Vollbild-Rahmen geöffnet |
 | `api.php`, `intern/db.php` | Schnittstelle und Datenbank (SQLite, eine Datei) |
-| `vendor/pathfinder` | PathFinder als Git-Untermodul |
+| `vendor/pathfinder` | pathfinder als Git-Untermodul |

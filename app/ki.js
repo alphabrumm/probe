@@ -1,5 +1,5 @@
 // probe – KI-gestützte Korrektur mit einer externen KI.
-// Export: Prüfung im PathFinder-Textformat (mit Lösungen und Erwartungshorizont) + Antworten aller Schüler, OHNE Namen.
+// Export: Prüfung im pathfinder-Textformat (mit Lösungen und Erwartungshorizont) + Antworten aller Schüler, OHNE Namen.
 //   Jeder Schüler bekommt eine Korrektur-Kennung (S-XXXXXX), aus dem Ergebniscode abgeleitet, aber nicht umkehrbar –
 //   der Ergebniscode selbst öffnet die Ergebnisseite (mit Namen) und bleibt deshalb in probe.
 // Import: JSON der KI → Vorschläge in der (verschlüsselten) Bewertung: g.ki = { pid: { taskId: { pts, why, st } } }
@@ -45,7 +45,7 @@ const fmt = n => String(Math.round(n * 2) / 2).replace('.', ',');
 const block = s => { const t = String(s ?? '').replace(/\s+$/, ''); const f = t.includes('```') ? '~~~~' : '```'; return `${f}\n${t || '(leer)'}\n${f}`; };
 
 /**
- * Prüfungstext für die KI: PathFinder-Text ohne Anhang (Bilder) und ohne Gestaltungszeilen – nur die gewählten Aufgaben
+ * Prüfungstext für die KI: pathfinder-Text ohne Anhang (Bilder) und ohne Gestaltungszeilen – nur die gewählten Aufgaben
  * (sel: Set der Aufgaben-IDs) und das Material, das in ihrer Station davor steht (Text, Tabellen, Code, Abbildungen).
  */
 export async function examText(doc, sel, taskIds, plugins = []) { // plugins: z. B. pappPlugin, damit App-Aufgaben mit Vorlage und Prüfung im Text stehen
@@ -99,7 +99,7 @@ export async function buildExport(S2, RS, selIds = null) {
     'Halte die Begründungen kurz (höchstens 15 Wörter), damit alles in die eine Antwort passt. Nur falls deine Antwort trotzdem abbrechen würde: höre nach einem vollständigen Schüler auf, schließe den Block korrekt ab und schreibe darunter „Fortsetzung folgt“ – die Lehrkraft fordert den Rest an und liest beide Teile nacheinander ein.', '');
   const text = await examText(e.draft, sel, new Set(key.tasks.map(t => t.id)));
   L.push(sel ? '## Die Aufgaben aus der Prüfung (mit Lösungen und Erwartungshorizont)' : '## Die Prüfung (mit Lösungen und Erwartungshorizont)', '',
-    `Format: PathFinder-Text. „### …“ beginnt eine Aufgabe${sel ? '; davor steht das Material der Station, auf das sich die Aufgabe bezieht' : ''}. Die Nummern stehen in der Aufgabenübersicht unten. „Lösung“, „Erwartung“, „Antwort“, \`\`\`java lösung\`\`\` und [x] beim Quiz sehen nur Lehrkraft und KI.`, '');
+    `Format: pathfinder-Text. „### …“ beginnt eine Aufgabe${sel ? '; davor steht das Material der Station, auf das sich die Aufgabe bezieht' : ''}. Die Nummern stehen in der Aufgabenübersicht unten. „Lösung“, „Erwartung“, „Antwort“, \`\`\`java lösung\`\`\` und [x] beim Quiz sehen nur Lehrkraft und KI.`, '');
   if (text) L.push(block(text), '');
   L.push('## Aufgabenübersicht', '');
   for (const { t, nr } of tasks) {

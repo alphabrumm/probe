@@ -1,7 +1,7 @@
 // probe – Demo-Modus: „Player für Schüler:innen ansehen“
 // Legt im Demo-Konto einmal die Kurse der 7d an (Physik, Englisch, Deutsch, Mathematik) mit laufenden Einheiten, Ansage, Kommentar und
 // Lernplattform-Link, koppelt Anna Alm über den normalen Weg (Einmal-Geheimnis, nur der Hash geht an den Server) mit diesen Kursen und dem
-// Lernplan 7d und öffnet PathFinder Play mit play.html#demo=… – Play speichert dann nur in einem eigenen Demo-Speicher, der beim Beenden
+// Lernplan 7d und öffnet pathfinder Play mit play.html#demo=… – Play speichert dann nur in einem eigenen Demo-Speicher, der beim Beenden
 // (und beim nächsten normalen Start) gelöscht wird. Alles im Demo-Konto verschwindet nach 4 Stunden mit dem Konto.
 import { loadClass, keepSids } from './klassen.js';
 import { demoDoc } from '../vendor/pathfinder/core/pfpapp.js';

@@ -563,7 +563,7 @@ export async function viewBerater(H) {
     const R = all.filter(r => r.schuljahr === sj), jg = [...new Set(R.map(r => r.jgst))].sort((a, b) => a - b);
     main.innerHTML = `${tabsHtml('b', S)}<h1>Schulberatung: Lerncoaching</h1><p class="sub">Vorlagen der Schule und anonymisierte Zahlen der Klassleitungen – keine Namen, keine Freitexte.</p>
       <section class="card" style="margin-bottom:18px"><div class="bar"><h2 style="margin:0">Vorlagen der Schule</h2><span class="sp"></span><button class="btn" data-ctnew="reflexion">＋ Selbstreflexion</button><button class="btn" data-ctnew="gespraech">＋ Gesprächsbogen</button><button class="btn" data-ctpair title="Standard-Selbstreflexion und Standard-Gesprächsbogen als DIN A4 zum Ausfüllen von Hand">🖨 Standard-Bögen leer</button></div>
-        <p class="help">Die Bögen sind Beispiele – passt sie in PathFinder an oder legt eigene an. Aktive Bögen stehen allen Lehrkräften beim Anlegen eines Coachings zur Wahl, der Standard ist dabei vorausgewählt. Laufende Coachings behalten die Fassung, mit der sie angelegt wurden. Fragen mit „↪ Weitergabe“ darf die Lehrkraft mit Einwilligung an die nächste Klassleitung weitergeben.</p>
+        <p class="help">Die Bögen sind Beispiele – passt sie in pathfinder an oder legt eigene an. Aktive Bögen stehen allen Lehrkräften beim Anlegen eines Coachings zur Wahl, der Standard ist dabei vorausgewählt. Laufende Coachings behalten die Fassung, mit der sie angelegt wurden. Fragen mit „↪ Weitergabe“ darf die Lehrkraft mit Einwilligung an die nächste Klassleitung weitergeben.</p>
         ${['reflexion', 'gespraech'].map(kind => `<h3 class="ct-h">${kind === 'reflexion' ? 'Selbstreflexion der Schüler:innen' : 'Gesprächsbogen'}</h3><div class="ct-list">${tplCatalog(T, CFG, kind).map(x => `<div class="ct">
           <label class="ck ct-std" title="Beim Anlegen eines Coachings vorausgewählt"><input type="radio" name="std-${kind}" data-ctstd="${x.id}" data-kind="${kind}"${x.std ? ' checked' : ''}> Standard</label>
           <b>${esc(x.label)}</b><span class="help">${questions(x.tpl).length} Fragen</span>
@@ -617,7 +617,7 @@ export async function viewBerater(H) {
   draw();
 }
 
-/* ---------- Schulberatung: Vorlage in PathFinder gestalten ---------- */
+/* ---------- Schulberatung: Vorlage in pathfinder gestalten ---------- */
 function tplEditor(H, t, kind) {
   const { api, toast, withBusy } = H; let id = t?.id || 0, busy = Promise.resolve();
   const builtin = (kind === 'reflexion' ? REFLEXION : GESPRAECH).map(v => ({ title: v.label, sub: 'eingebaute Vorlage – übernehmen und anpassen', doc: vorlageDoc(v) }));

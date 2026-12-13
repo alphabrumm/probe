@@ -4,7 +4,7 @@
 // Die Breite wird pro Gerät gemerkt (localStorage, nur eine Zahl). Ein Lernpfad kann die App je Station aus- bzw. einblenden (station()).
 // Seite: appRight = App rechts (Standard, Lernpfad links – für Rechtshänder; Lernpfad-Einstellung „App-Seite: links“ dreht es um) (Lernpfad-Einstellung „App-Seite“). Mit swapKey zeigt der Griff „⇄“ – die Person tauscht (swap: true = ⇄ ohne Merken, z. B. Lehrer-Vorschau)
 // die Seiten selbst, die Wahl gilt auf diesem Gerät für alle Lernpfade. Die Reihenfolge entsteht per CSS-order, iFrames werden nie umgehängt.
-// Der Lernpfad-Bereich bekommt data-pf-stops="links|rechts": seitliche Stationsleisten der PathFinder-Themes stehen gegenüber der App.
+// Der Lernpfad-Bereich bekommt data-pf-stops="links|rechts": seitliche Stationsleisten der pathfinder-Themes stehen gegenüber der App.
 
 const MIN_APP = 320, MIN_LP = 300;
 const CSS = `

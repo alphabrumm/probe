@@ -280,7 +280,7 @@
   .tf-album .tf-tl li:nth-child(even) .tf-t { transform: rotate(3deg); } .tf-album .tf-tl li:nth-child(5n+2) .tf-t { background: #4cc9f0; } .tf-album .tf-tl li:nth-child(5n+3) .tf-t { background: #06d6a0; } .tf-album .tf-tl li:nth-child(5n+4) .tf-t { background: #f15bb5; color: #fff; } .tf-album .tf-tl li:nth-child(5n) .tf-t { background: #9b5de5; color: #fff; }
   .tf-album .tf-tl li.cur { background: #fff4cc; } .tf-album .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; color: #6a3fd1; }
   .tf-album .tf-ch .tf-t { background: #fff !important; color: #6a3fd1 !important; border: 3px dashed #9b5de5; box-shadow: none; font-size: 1.15em; } .tf-album .tf-ch { color: #6a3fd1; font-weight: 700; }
-  /* weitere Designs nach den PathFinder-Themes (Notizbuch bis Weihnachten) */
+  /* weitere Designs nach den pathfinder-Themes (Notizbuch bis Weihnachten) */
   .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 30px 10px; position: relative; }
   .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-head h1 { margin: 0; font-size: calc(36px * var(--tft, 1)); line-height: 1.05; } .tafel:where(:not(.tf-zeitung, .tf-album, .tf-standard)) .tf-meta { font-size: 18px; font-weight: 700; white-space: nowrap; }
   .tafel .tf-tl li.cur span::after { content: " · jetzt"; font-weight: 800; }
@@ -708,7 +708,7 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
 
   /* ================= Plenumstafel: EINE Tafel für den Einstieg in die Stunde =================
      Drei Bausteine – „Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf mit Uhrzeiten (ab dem Öffnen, auf 5 Minuten
-     gerundet) – in drei Designs passend zu PathFinder (standard, zeitung, album). Kurs, Fach und Schriften bringt die Aufgabe mit (T.tafel).
+     gerundet) – in drei Designs passend zu pathfinder (standard, zeitung, album). Kurs, Fach und Schriften bringt die Aufgabe mit (T.tafel).
      Im Vortrag erscheinen die drei Bausteine nacheinander; die laufende Phase ist markiert und wandert mit der Uhr weiter. */
   const isTafel = d => !!d && d.k === 'f' && d.sl.length > 0 && d.sl[0].lay === 'tafel';
   const TF_DESIGNS = [['notiz', 'Notizbuch'], ['zeitung', 'Zeitung'], ['chat', 'Chat'], ['album', 'Stickeralbum'], ['forscher', 'Forscherheft'], ['karte', 'Schatzkarte'], ['level', 'Level-Auswahl'],

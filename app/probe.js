@@ -200,12 +200,12 @@ async function admNotify() {
 }
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
-/** Demo-Konto: schwebende Pille unten rechts – öffnet PathFinder Play als Schülerin Anna Alm (app/playdemo.js) */
+/** Demo-Konto: schwebende Pille unten rechts – öffnet pathfinder Play als Schülerin Anna Alm (app/playdemo.js) */
 function playPill() {
   let p = $('#playPill'); const on = !!(S.user?.is_demo && S.priv && S.user.prefs?.unterricht !== false); // nur wenn in der Demo „Unterricht“ gewählt ist
   if (!on) { p?.remove(); return; } if (p) return;
   p = document.createElement('button'); p.id = 'playPill'; p.type = 'button'; p.className = 'play-pill';
-  p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'PathFinder Play als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
+  p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'pathfinder Play als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
   p.onclick = async () => { const win = window.open('', '_blank'); // sofort öffnen (iPad: Fenster nur direkt nach dem Tippen)
     try { win?.document.write('<p style="font:16px system-ui;padding:24px">Play wird vorbereitet …</p>'); } catch (e) { }
     (await import('./playdemo.js')).openPlayDemo(helpers(), win); };
@@ -940,7 +940,7 @@ async function saveRoster(e, L) {
   toast(`✓ ${L.length} Namen übernommen`); viewExam(e.id);
 }
 
-/* ---------- Inhalt: PathFinder eingebettet ---------- */
+/* ---------- Inhalt: pathfinder eingebettet ---------- */
 const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
 const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
 let lastFremd = [];
@@ -958,15 +958,15 @@ async function saveDraft(e, d, fertig = false, EA = []) {
   }
   return api('exam_draft', data);
 }
-/** PathFinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
+/** pathfinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
 async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
-  if (document.querySelector('.editor')) return; // schon offen – ein zweiter Tipp (z. B. während PathFinder lädt) öffnet keinen zweiten Editor
-  // Apps mit Prüfungsmodus für App-Aufgaben: parallel zum Laden von PathFinder holen, nicht vorher (sonst wirkt der erste Tipp wie tot)
+  if (document.querySelector('.editor')) return; // schon offen – ein zweiter Tipp (z. B. während pathfinder lädt) öffnet keinen zweiten Editor
+  // Apps mit Prüfungsmodus für App-Aufgaben: parallel zum Laden von pathfinder holen, nicht vorher (sonst wirkt der erste Tipp wie tot)
   const eaP = import('./papps.js').then(m => m.examApps(helpers())).catch(() => []);
   const wrap = document.createElement('div'); wrap.className = 'editor';
-  // Vorgaben für den KI-Dialog in PathFinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
+  // Vorgaben für den KI-Dialog in pathfinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
   const q = new URLSearchParams({ fach: e.fach, klasse: e.klasse, kopf: `${e.fach} · ${e.klasse} · ${e.art}` }); if (e.dauer) q.set('min', e.dauer);
-  wrap.innerHTML = `<div class="editor-wait">PathFinder wird geladen …</div><iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`; // Hinweis scheint durch, bis PathFinder gezeichnet hat
+  wrap.innerHTML = `<div class="editor-wait">pathfinder wird geladen …</div><iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`; // Hinweis scheint durch, bis pathfinder gezeichnet hat
   document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
   const fr = $('iframe', wrap);
   let timer = null, pending = null, saving = Promise.resolve();
@@ -1000,7 +1000,7 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
   // falls jemand die Seite verlässt: letzten Stand noch senden
   addEventListener('pagehide', flush, { once: true });
 }
-/** PathFinder legt im Browser Kopien an (storage „probe“) – nach dem Bearbeiten wieder entfernen */
+/** pathfinder legt im Browser Kopien an (storage „probe“) – nach dem Bearbeiten wieder entfernen */
 function cleanLocal() { try { for (const k of Object.keys(localStorage)) if (/^probe\.(doc\.|docs$|cur$)/.test(k)) localStorage.removeItem(k); } catch (e) { } }
 
 /* ---------- Admin ---------- */
@@ -1065,7 +1065,7 @@ async function viewAdmin() {
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
-  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in PathFinder Play an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
+  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in pathfinder Play an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
     <div id="lnbox">lädt …</div>`;
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut, und einmal am Tag, wenn sich ein Admin anmeldet (nie während einer Prüfung). Es bleiben die letzten 10 Sicherungen vor Updates bzw. von Hand und die letzten 7 täglichen; ältere werden gelöscht. Jede Sicherung ist eine vollständige Kopie.

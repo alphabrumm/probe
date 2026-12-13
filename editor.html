@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="app/pf-look.css"><!-- probe-Look für die Bedienung (nur Aussehen; Datei entfernen = alter Look) -->
 </head>
 <body>
-<!-- PathFinder, eingebettet in probe: wird von der probe-Seite gestartet (window.probeEdit) -->
+<!-- pathfinder, eingebettet in probe: wird von der probe-Seite gestartet (window.probeEdit) -->
 <div class="app" id="app">
   <section class="lpwrap" aria-label="Prüfung">
     <div class="ed-bar" id="edBar">
@@ -41,7 +41,7 @@ if (+q.get('min') > 0 && !SV) ki.min = +q.get('min');
 if (q.get('kopf')) ki.kopf = q.get('kopf');
 // Adressen der Apps (JPad …) für Programmier-Aufgaben – kommen nachträglich, das Objekt wird erst beim Öffnen gelesen
 const apps = {}; fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"a":"cfg"}' }).then(r => r.json()).then(j => Object.assign(apps, j.apps || {})).catch(() => { });
-/* Symbol links im PathFinder: passend zum Farbschema der Lehrkraft (probe merkt sich den Namen auf dem Gerät), Standard Gelb */
+/* Symbol links im pathfinder: passend zum Farbschema der Lehrkraft (probe merkt sich den Namen auf dem Gerät), Standard Gelb */
 const TICO = (() => { let t = ''; try { t = localStorage.getItem('probe.theme') || ''; } catch (e) { } if (!/^(nacht|blau|weiss|gold|gelb|sepia|bunt)$/.test(t)) t = 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; })();
 document.getElementById('pfBrandIco')?.setAttribute('src', TICO);
 window.probeEdit = opts => startPathFinder({ appName: 'probe', logo: TICO, heroLogo: false, storage: 'probe', forms: [SV ? 'befragung' : 'pruefung'], lernpfadStorage: 'pathfinder', examFromLernpfad: false, ki, apps, ...opts, ...withApps(opts) })

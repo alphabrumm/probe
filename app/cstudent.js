@@ -1,5 +1,5 @@
 // probe – Coaching, Schülerseite: Fragebogen vor dem Coachinggespräch. Nur mit persönlichem QR-Code.
-// Der Bogen läuft im PathFinder Play, Stil „Stickeralbum“ mit der animierten Eule Lumi als Kopfbild (12.12.2026).
+// Der Bogen läuft im pathfinder Play, Stil „Stickeralbum“ mit der animierten Eule Lumi als Kopfbild (12.12.2026).
 // Name und Antworten verschlüsselt dieses Gerät mit dem öffentlichen Schlüssel der Klassleitung – nur sie kann sie lesen.
 // Nichts bleibt dauerhaft auf dem Gerät: ein Entwurf liegt nur bis zum Schließen des Tabs im sessionStorage.
 import './icons.js';
@@ -44,7 +44,7 @@ async function boot() {
   if (!info.open) { card(`<h2>Der Fragebogen ist geschlossen</h2><p>Sprich mit deiner Coaching-Lehrkraft, wenn du ihn noch ausfüllen möchtest.</p>`); return; }
   const tpl = info.spec || VORLAGEN[info.vorlage]; if (!tpl || !info.pub_key) { card('<h2>Dieser Fragebogen ist nicht eingerichtet.</h2>'); return; }
   let draft = {}; try { draft = JSON.parse(sessionStorage.getItem(DK) || '{}'); } catch (e) { }
-  // eingebaute oder eigene Vorlage als Befragung für PathFinder; Fragen behalten ihre Kennungen (Antworten wie bisher je q.id)
+  // eingebaute oder eigene Vorlage als Befragung für pathfinder; Fragen behalten ihre Kennungen (Antworten wie bisher je q.id)
   const doc = { ...vorlageDoc(tpl), id: 'coaching-' + code, title: `Hallo ${me.v || me.n}!`, subtitle: `${info.titel || 'Lerncoaching'} · Klasse ${info.klasse}`, kicker: tpl.label || 'Lerncoaching',
     design: { ...STICKER, hero: 'hintergrund', heroImg: LUMI_OWL } }; // Kopf: Lumi (animiert)
   doc.stations.unshift({ id: 'start', title: 'Los geht\'s', sub: '', blocks: [{ id: 'hinweis', type: 'info', kind: 'tipp', title: 'Nur für deine Coaching-Lehrkraft',

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PathFinder Play</title>
+<title>pathfinder Play</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
   /* Streifen hinter der Statusleiste (nur als Symbol auf dem Home-Bildschirm > 0): Uhrzeit bleibt lesbar, auch auf hellen Seiten */
   body.pf-player::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #18203a; z-index: 200; pointer-events: none; }
   .screen { padding-top: calc(18px + env(safe-area-inset-top)); }
-  /* Startseite: die Seite selbst scrollt (PathFinder sperrt das Scrollen von body für den Lernpfad) */
+  /* Startseite: die Seite selbst scrollt (pathfinder sperrt das Scrollen von body für den Lernpfad) */
   html:has(body.pf-player > #home:not([hidden])) { height: auto; }
   body.pf-player:has(> #home:not([hidden])) { height: auto; min-height: 100%; overflow: visible; }
   .u-home h1 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 6px 0 4px; } .u-home h1 img { width: 34px; height: 34px; }

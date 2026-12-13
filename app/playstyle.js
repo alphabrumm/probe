@@ -1,4 +1,4 @@
-// PathFinder Play – „Style Me“: Kinder gestalten den Player selbst (Startseite, Mein Lernplan, Kacheln, Kopfleiste, Fenster).
+// pathfinder Play – „Style Me“: Kinder gestalten den Player selbst (Startseite, Mein Lernplan, Kacheln, Kopfleiste, Fenster).
 // Lernpfade und Challenges behalten immer das Design der Lehrkraft. Die KI liefert nur einen kleinen Steckbrief (JSON mit festen Feldern),
 // kein CSS: jeder Wert wird geprüft, unbekannte Werte werden ignoriert, zu schwacher Kontrast wird korrigiert. Gespeichert nur auf dem iPad.
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -134,7 +134,7 @@ export function apply(t, img = null) {
 
 /* ---------- KI-Prompt ---------- */
 export function prompt(wish) {
-  return `Du bist Designer:in für die Lern-App „PathFinder Play“ (eine Schul-App auf dem iPad). Erstelle ein Farb-Thema nach diesem Wunsch eines Kindes:
+  return `Du bist Designer:in für die Lern-App „pathfinder Play“ (eine Schul-App auf dem iPad). Erstelle ein Farb-Thema nach diesem Wunsch eines Kindes:
 
 „${String(wish || '').trim() || 'Überrasch mich mit etwas Buntem!'}“
 

@@ -1,5 +1,5 @@
 // probe – Beispielprüfung Englisch (6. Klasse, AKL): Zeiten, Relativsätze, Question Tags – damit auch Sprachlehrkräfte
-// gleich ein Beispiel aus ihrem Fach haben. Inhalt im PathFinder-Format (wie eine gesicherte .probe.json).
+// gleich ein Beispiel aus ihrem Fach haben. Inhalt im pathfinder-Format (wie eine gesicherte .probe.json).
 export const ENGLISCH_TITLE = 'Grammatik-Prüfung: Zeiten, Relativsätze, Question Tags';
 const DOC = {
  "v": 2,

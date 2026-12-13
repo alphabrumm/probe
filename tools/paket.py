@@ -39,7 +39,7 @@ def main():
     n = 0
     for base, _, names in os.walk(out):
         if os.sep + 'vendor' in base:
-            continue  # PathFinder selbst bleibt unverändert; seine Dateien schützt der Cache-Header in .htaccess
+            continue  # pathfinder selbst bleibt unverändert; seine Dateien schützt der Cache-Header in .htaccess
         for name in names:
             if name.endswith(('.html', '.js')):
                 p = os.path.join(base, name)

@@ -1,6 +1,6 @@
 /* probe Play · Mappe zur Lerneinheit als ein PDF – entsteht nur auf dem iPad (nichts geht an den Server):
-   1. Fahrplan der Stunde (A4), 2. Notizen (je Seite ein Bild), 3. Rechenwege (PathFinder), 4. Nachweis/Zertifikat von Lernpfad und Challenge.
-   Fahrplan und Notizen schreibt diese Datei selbst; Rechenwege und Nachweise kommen als fertige PDFs von PathFinder und werden angehängt
+   1. Fahrplan der Stunde (A4), 2. Notizen (je Seite ein Bild), 3. Rechenwege (pathfinder), 4. Nachweis/Zertifikat von Lernpfad und Challenge.
+   Fahrplan und Notizen schreibt diese Datei selbst; Rechenwege und Nachweise kommen als fertige PDFs von pathfinder und werden angehängt
    (beide Schreiber erzeugen einfache, unkomprimierte PDFs mit /Length an jedem Datenstrom – nur solche fügt mergePdfs zusammen). */
 import { pageJpeg, hasNotes } from './pnotiz.js';
 
@@ -90,7 +90,7 @@ function write(objs, producer) {
   return out + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (${producer}) >> >>\nstartxref\n${xref}\n%%EOF`;
 }
 
-/* ---------- PDFs aneinanderhängen (nur die einfachen, unkomprimierten von probe/PathFinder) ---------- */
+/* ---------- PDFs aneinanderhängen (nur die einfachen, unkomprimierten von probe/pathfinder) ---------- */
 function parsePdf(u8) {
   const s = latin(u8), O = new Map(), re = /(\d+) 0 obj\n/g; let m;
   while ((m = re.exec(s))) {

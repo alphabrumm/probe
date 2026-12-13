@@ -16,7 +16,7 @@ const plain = h => { const d = document.createElement('div'); d.innerHTML = h ||
 let APP_HTML = null;
 export const appHtml = async () => APP_HTML || (APP_HTML = await fetch('apps/textefolien.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Die App „Texte & Folien“ lässt sich nicht laden.'); return r.text(); }));
 
-/* Schriften der PathFinder-Themes für die Tafel (die App lädt nichts nach – sie bekommt sie als data:-Adressen) */
+/* Schriften der pathfinder-Themes für die Tafel (die App lädt nichts nach – sie bekommt sie als data:-Adressen) */
 let FONTS = null;
 const FONT_FILES = { pixel: 'PixelifySans.ttf', hand: 'Caveat.ttf', body: 'AtkinsonHyperlegible-Regular.ttf' };
 export async function tafelFonts() {
@@ -26,7 +26,7 @@ export async function tafelFonts() {
 }
 /** Design der Tafel aus dem Theme des Lernpfads */
 const SIDE = ['notiz', 'zeitung', 'chat', 'album', 'forscher', 'karte', 'level'], FX = ['comic', 'bauplan', 'synth', 'aquarell', 'winter'];
-let PAL = null; // Farbpaletten von PathFinder (für Comic, Bauplan, Synthwave, Aquarell, Weihnachten)
+let PAL = null; // Farbpaletten von pathfinder (für Comic, Bauplan, Synthwave, Aquarell, Weihnachten)
 async function palFx(i) { try { PAL = PAL || (await import('../vendor/pathfinder/core/pathfinder.js')).PALETTES; return PAL[i]?.fx || ''; } catch (e) { return ''; } }
 /** Design der Tafel aus dem Theme des Lernpfads (die 14 Themes von Notizbuch bis Weihnachten); sonst das Stickeralbum */
 export async function tafelDesign(doc) {
@@ -78,7 +78,7 @@ function cleanAnswer(t) {
   return s;
 }
 
-/* ---------- Übernahme aus dem KI-Dialog von PathFinder: Challenge für Schnellere und Präsentation ---------- */
+/* ---------- Übernahme aus dem KI-Dialog von pathfinder: Challenge für Schnellere und Präsentation ---------- */
 export async function applyKiExtras(H, lpId, x, saveLp) {
   if (!lpId || !x) return;
   try {

@@ -1,4 +1,4 @@
-/* probe · PathFinder-Editor im probe-Look (Stufe 1 des Redesigns, nur Aussehen – keine Funktion hängt daran).
+/* probe · pathfinder-Editor im probe-Look (Stufe 1 des Redesigns, nur Aussehen – keine Funktion hängt daran).
    Wird in editor.html NACH pathfinder.css geladen und gilt nur mit <html class="probe-look">.
    Färbt nur die Bedienung (Leiste, Seitenleiste, Menüs, Dialoge, Bausteinwerkzeuge) – die Seite der Schüler
    behält die Gestaltung des Lernpfads bzw. der Prüfung. Entfernen dieser Datei stellt den alten Look wieder her. */

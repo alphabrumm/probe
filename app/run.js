@@ -499,11 +499,11 @@ function drawEval() {
   $('#resp') && ($('#resp').onclick = async () => { try { const more = S2.paket?.length ? await X.withBusy('Nachholprüfungen werden geladen …', () => paketLoad(S2.paket)) : []; if (await respSubmit(S2, S2.resp, more)) { S2.resp = await respState(S2.e, X); drawEval(); } } catch (er) { X.toast('⚠ ' + X.esc(er.message), 5000); } });
   $('#ansehen').onclick = () => X.view(e);
   $('#archx').onclick = async () => { const r = await archiveExams(X, [S2.e]); if (r?.[0]) { S2.e = { ...S2.e, ...r[0] }; drawEval(); } };
-  $('#pfjson').onclick = () => { // Prüfungsvorlage als PathFinder-Projekt (wie „Prüfungsdatei für probe“ in PathFinder) – ohne Schülerdaten
+  $('#pfjson').onclick = () => { // Prüfungsvorlage als pathfinder-Projekt (wie „Prüfungsdatei für probe“ in pathfinder) – ohne Schülerdaten
     if (!e.draft) { X.toast('⚠ Kein Inhalt gespeichert'); return; }
     const d = X.dialog('⇩ Prüfung laden', `<p>Heruntergeladen wird nur die <b>Prüfungsvorlage</b>: die Aufgaben mit Lösungen, Punkten und Erwartungshorizont.</p>
       <p><b>Nicht enthalten</b> sind die Ergebnisse der Schüler – keine Namen, Antworten, Fotos, Korrekturen oder Noten.</p>
-      <p class="help">Die Datei (.json) lässt sich in probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder in PathFinder bearbeiten.</p>
+      <p class="help">Die Datei (.json) lässt sich in probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder in pathfinder bearbeiten.</p>
       <div class="btns"><button class="btn pri" id="go">⇩ Herunterladen</button></div>`);
     $('#go', d.el).onclick = () => { d.close(); dl(); };
   };
@@ -814,7 +814,7 @@ function acceptDialog(tid) {
     g.accept[tid] = n; saveGrading(); d.close(); drawEval();
   };
 }
-/** KI-Symbol (Funkelsterne) wie in PathFinder */
+/** KI-Symbol (Funkelsterne) wie in pathfinder */
 const KI = '<svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9L19 11.5l-5.4 1.8a3 3 0 0 0-1.9 1.9L10 20.5l-1.7-5.3a3 3 0 0 0-1.9-1.9L1 11.5l5.4-1.8a3 3 0 0 0 1.9-1.9z"/><path fill="currentColor" d="M19 1.5l.8 2.2a1.4 1.4 0 0 0 .8.8l2.2.8-2.2.8a1.4 1.4 0 0 0-.8.8l-.8 2.2-.8-2.2a1.4 1.4 0 0 0-.8-.8l-2.2-.8 2.2-.8a1.4 1.4 0 0 0 .8-.8z"/></svg>';
 /* ---------- KI-gestützte Korrektur (app/ki.js): Export ohne Namen, Vorschläge einlesen, je Aufgabe übernehmen oder ablehnen ---------- */
 const kiOf = (pid, tid) => S2.key.tasks.find(t => t.id === tid)?.hand || S2.people.find(p => p.id === pid)?.ans?.__paper?.[tid] ? null : S2.g.ki?.[pid]?.[tid] || null; // Handschrift und Papierlösungen: nie KI-Vorschläge

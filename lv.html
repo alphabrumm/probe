@@ -14,7 +14,7 @@
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { pappPlugin, createAppHost } from './vendor/pathfinder/core/pfpapp.js';
 let ctx = null;
-/* Symbol links im PathFinder: passend zum Farbschema der Lehrkraft (probe merkt sich den Namen auf dem Gerät), Standard Gelb */
+/* Symbol links im pathfinder: passend zum Farbschema der Lehrkraft (probe merkt sich den Namen auf dem Gerät), Standard Gelb */
 const TICO = (() => { let t = ''; try { t = localStorage.getItem('probe.theme') || ''; } catch (e) { } if (!/^(nacht|blau|weiss|gold|gelb|sepia|bunt)$/.test(t)) t = 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; })();
 window.lvStart = o => {
   // o.demo: „Demo ansehen“ – zum Ausprobieren (nichts wird gespeichert), App-Ereignisse kommen über lvEvent/lvSolved, Vorlagen gehen an parent.pappTask

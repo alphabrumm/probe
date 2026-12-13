@@ -1,4 +1,4 @@
-// probe – Prüfungsplan am Lernplan (SOL): gemeinsam für probe (Lehrkräfte der Klasse) und PathFinder Play (alle Kinder lesen,
+// probe – Prüfungsplan am Lernplan (SOL): gemeinsam für probe (Lehrkräfte der Klasse) und pathfinder Play (alle Kinder lesen,
 // Terminbeauftragte schreiben). Einträge { d: 'JJJJ-MM-TT', f: Fach, a: Art, t: Stoff/Notiz } sind mit dem Klassenschlüssel des Lernplans
 // verschlüsselt; digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test) kommen vom Server dazu („aus probe“).
 // Warnungen (an einem Tag / in einer Woche zu viele Schulaufgaben, zu kurzfristig angekündigt) sperren nichts.

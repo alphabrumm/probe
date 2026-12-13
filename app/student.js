@@ -1,4 +1,4 @@
-// probe – Schüler-Seite: Einlass mit Namen (und PIN), Prüfung im PathFinder-Abspieler, Zwischenstände, Abgabe, Ergebniscode.
+// probe – Schüler-Seite: Einlass mit Namen (und PIN), Prüfung im pathfinder-Abspieler, Zwischenstände, Abgabe, Ergebniscode.
 // Antworten und Name gehen nur verschlüsselt an den Server (mit dem öffentlichen Schlüssel der Lehrkraft).
 import './icons.js';
 import { startPathFinder } from '../vendor/pathfinder/core/pathfinder.js';
@@ -322,7 +322,7 @@ function fullscreenScroll() {
   document.addEventListener('fullscreenchange', nudge); document.addEventListener('webkitfullscreenchange', nudge);
 }
 // Fokusverlust: Verlässt der Schüler den Browser, sieht es die Lehrkraft
-// Kamera für eine handschriftliche Aufgabe (PathFinder setzt data-pf-camera beim Öffnen): kein Fokuswechsel
+// Kamera für eine handschriftliche Aufgabe (pathfinder setzt data-pf-camera beim Öffnen): kein Fokuswechsel
 const camOpen = () => { const t = +document.documentElement.getAttribute('data-pf-camera') || 0; return t && Date.now() - t < 5 * 60e3; };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && st.token && !st.done && !camOpen()) { st.fokus = (st.fokus || 0) + 1; keep(); dirty = true; send(false); }
   if (document.visibilityState === 'visible' && camOpen()) setTimeout(() => document.documentElement.removeAttribute('data-pf-camera'), 1500); });

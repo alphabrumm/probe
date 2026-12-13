@@ -101,7 +101,7 @@ export async function viewUnterricht(H) {
     ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
       <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
       : '<div class="card"><p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Kursen</a></div></div>'}
-    <div class="bar lp-head"><h2>Lernpakete</h2><span class="sp"></span><button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus PathFinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">${ic('upload')} Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Neues Lernpaket: Lernpfad oder Challenge – einfach oder mit einer App">${ic('plus')} Lernpaket ${ic('down')}</button>
+    <div class="bar lp-head"><h2>Lernpakete</h2><span class="sp"></span><button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus pathfinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">${ic('upload')} Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Neues Lernpaket: Lernpfad oder Challenge – einfach oder mit einer App">${ic('plus')} Lernpaket ${ic('down')}</button>
       <div class="ev-more"><button class="btn" id="lpMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: alle sichern, Archiv" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="lpMenu" role="menu" hidden>${L.items.length ? `<button role="menuitem" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">${ic('download')} Alle sichern (ZIP)</button>` : ''}<button role="menuitem" id="lpArchT">${ic('box')} ${LPF.arch ? 'Archiv ausblenden' : 'Archiv anzeigen'}</button></div></div></div>
     <div id="lpIn"></div>
     ${L.items.length ? `<div class="bar lp-filter"><label class="lp-q"><span class="sr">Suchen</span><input type="search" id="lfQ" placeholder="Titel oder Thema suchen …" value="${esc(LPF.q || '')}"></label>
@@ -109,7 +109,7 @@ export async function viewUnterricht(H) {
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgänge</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>
       <select id="lfA" aria-label="Art"><option value="">alle Arten</option>${[...new Set(L.items.map(x => x.form))].map(f => `<option value="${f}"${LPF.art === f ? ' selected' : ''}>${esc(LPART[f] || f)}</option>`).join('')}</select></div>
     <div id="lpBody">${lpBody(H, L)}</div>`
-      : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus PathFinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
+      : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus pathfinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „Unterricht vorbereiten“).</p>
     <div id="paSec" hidden><h2 style="margin:28px 0 4px">probe-Apps</h2>
     <p class="help" style="margin-top:0">probe-Apps sind interaktive Werkzeuge für Lernpfade und Challenges: Entweder ist eine App dauerhaft neben dem Lernpfad eingeblendet, oder einzelne App-Aufgaben öffnen eine App, bis „Erledigt“ getippt wird. App-Aufgaben prüfen, was die Schüler in der App tun. Du wählst Apps beim Erstellen mit KI (Schritt „Aufgaben“) oder über „Demo ansehen“.</p>
@@ -300,12 +300,12 @@ async function fromUnitFile(u) {
   if (!['lernpfad', 'challenge'].includes(d.form)) d.form = 'lernpfad'; delete d.exam;
   const drop = await PA.checkBundled(d); return { ...d, meta, title: d.title || u.title, ...(drop.length ? { _drop: drop } : {}) };
 }
-/** Lernpfad aus einer Datei: PathFinder-JSON, aus PathFinder exportierte HTML-Datei (auch im Originaldesign) oder SCORM-/ZIP-Paket.
-    Aus HTML wird nur das eingebettete PathFinder-Dokument übernommen – der Player bleibt draußen. */
+/** Lernpfad aus einer Datei: pathfinder-JSON, aus pathfinder exportierte HTML-Datei (auch im Originaldesign) oder SCORM-/ZIP-Paket.
+    Aus HTML wird nur das eingebettete pathfinder-Dokument übernommen – der Player bleibt draußen. */
 async function readLp(f) {
   const fromHtml = html => {
     const m = html.match(/<script type="application\/json" id="pf-doc">([\s\S]*?)<\/script>/);
-    if (!m) throw new Error('In dieser HTML-Datei steckt kein PathFinder-Lernpfad (nur Lernpfade, die mit PathFinder exportiert wurden, lassen sich einlesen; ältere bitte erst in PathFinder öffnen).');
+    if (!m) throw new Error('In dieser HTML-Datei steckt kein pathfinder-Lernpfad (nur Lernpfade, die mit pathfinder exportiert wurden, lassen sich einlesen; ältere bitte erst in pathfinder öffnen).');
     return JSON.parse(m[1]);
   };
   let d;
@@ -326,7 +326,7 @@ async function readLp(f) {
   }
   if (d?.probe === 'unterricht') return fromUnitFile(d); // mit „⤓“ gesicherte Einheit
   if (d?.form === 'papp') return PA.importMaterial(d); // Lernpfad + App (z. B. fertiger App-Lernpfad als Datei)
-  if (!Array.isArray(d?.stations)) throw new Error('Keine PathFinder-Datei');
+  if (!Array.isArray(d?.stations)) throw new Error('Keine pathfinder-Datei');
   if (!['lernpfad', 'challenge'].includes(d.form)) d.form = 'lernpfad';
   delete d.exam; return d;
 }
@@ -340,7 +340,7 @@ function jpadFromProject(p, fname = '') {
   return { form: 'jpad', title: String(p.name || fname.replace(/\.json$/i, '').replace(/^JPad-/, '') || 'JPad-Projekt').slice(0, 120), project: keep };
 }
 /** JPad-Lernumgebung bauen bzw. bearbeiten: JPad (Modus „autor“) mit Startcode und Lernpfad nebeneinander; der Lernpfad-Editor
-    (PathFinder mit Programmier-Aufgaben) läuft in JPad. Jeder Stand – Code, Lernpfad (HTML), Titel – wird verschlüsselt gespeichert. */
+    (pathfinder mit Programmier-Aufgaben) läuft in JPad. Jeder Stand – Code, Lernpfad (HTML), Titel – wird verschlüsselt gespeichert. */
 async function authorJPad(H, id, m, lernpfadDoc = null) {
   const { esc, toast } = H, A = await import('../vendor/pathfinder/core/pfapp.js');
   let t = null, saving = Promise.resolve(), dirty = !id; // neu: sofort speichern
@@ -369,7 +369,7 @@ function jpadDialog(H, id, doc) {
       <label class="pref"><input type="radio" name="js" value="datei"${src0 === 'datei' ? ' checked' : ''}><span><b>Projektdatei</b><small>in JPad über ⋯ → Datei sichern bzw. Export gespeichert (.json)</small></span></label>
       <div><button class="btn sm" id="jf">⤒ Datei wählen</button> <span class="help" id="jfn">${proj ? esc(`${proj.modules.length} Datei${proj.modules.length === 1 ? '' : 'en'}${proj.lernpfadHtml ? ' + Lernpfad' : ''}`) : ''}</span></div>
       <label class="pref"><input type="radio" name="js" value="leer"${src0 === 'leer' ? ' checked' : ''}><span><b>Leeres Projekt</b><small>die Schüler beginnen mit dem Hauptprogramm</small></span></label></fieldset>
-    <p class="help">Gestartet wird das Projekt in einem Kurs („▶ Unterricht starten“). Die Schüler arbeiten in JPad im PathFinder Play; du siehst live ihren Code.</p>
+    <p class="help">Gestartet wird das Projekt in einem Kurs („▶ Unterricht starten“). Die Schüler arbeiten in JPad im pathfinder Play; du siehst live ihren Code.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`);
   $('#jf', d.el).onclick = () => pickFile('.json,application/json', async f => {
     try { let j = JSON.parse(await f.text()); if (Array.isArray(j)) j = j[0]; if (!j || !Array.isArray(j.modules)) throw new Error('Das ist keine JPad-Projektdatei.');
@@ -554,7 +554,7 @@ async function saveLp(H, id, d) {
 function htmlUpload(H, name, text) {
   FR.uploadDialog(H, name, text, { save: d => saveLp(H, null, d), onSaved: async id => { PULSE.add(id); await viewUnterricht(H); document.querySelector(`[data-lp="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, convert: id => htmlConvert(H, id) });
 }
-/** „Konvertieren“ bzw. „Antwort einsetzen“: in einen Lernpfad (Import-Dialog von PathFinder) oder nur anbinden; die offene Umwandlung steht in doc.conv */
+/** „Konvertieren“ bzw. „Antwort einsetzen“: in einen Lernpfad (Import-Dialog von pathfinder) oder nur anbinden; die offene Umwandlung steht in doc.conv */
 async function htmlConvert(H, id) {
   const { api, esc, toast, S, K } = H;
   let d; try { const { item } = await api('lp_get', { id }); d = await K.open(S.priv, item.doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
@@ -574,7 +574,7 @@ const blankDoc = d => !plain(d?.title) && !(d?.stations || []).some(s => plain(s
 let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Editors geladen
 /** HTML einer App (Vorschau im Editor: App-Aufgaben öffnen ihre App neben dem Lernpfad) */
 const appHtmlFor = H => async id => { const C = await PA.loadApps(H), a = C.apps.find(x => x.id === id); return a ? (a.html || '') : ''; };
-/** PathFinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
+/** pathfinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
   window.probeAppHtml = appHtmlFor(H);
@@ -679,7 +679,7 @@ async function fixUnit(H, P, uid) {
   const edit = start => editUnitDoc(H, start, async d => { if (d) await confirmFix(H, P, u, ck, old, d, edit); });
   edit(JSON.parse(JSON.stringify(old)));
 }
-/** PathFinder wie gewohnt, aber ohne laufendes Speichern: erst „Fertig“ zeigt, was sich ändert */
+/** pathfinder wie gewohnt, aber ohne laufendes Speichern: erst „Fertig“ zeigt, was sich ändert */
 function editUnitDoc(H, doc, onDone) {
   const w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad für die Klasse korrigieren"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
@@ -929,7 +929,7 @@ function draw(H, P) {
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
       <div class="ev-more u-more"><button class="btn" id="uMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden><button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im PathFinder Play frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
+      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden><button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder Play frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
       <span class="sp"></span><button class="btn u-reqtop" id="uReqTop" title="Kopien zum Übernehmen und mit dir geteilte Projekte"${shareN(P) ? '' : ' hidden'}>${ic('inbox')} Anfragen${shareBadge(P)}</button></div>`}
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
@@ -985,7 +985,7 @@ function unitCard(H, P, u) {
   const vwM = u.form === 'board' ? '' : mi(`data-uview="${u.id}"`, 'eye', 'Vorlage ansehen', u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)');
   const vwB = u.form === 'board' ? `<button class="btn sm pri" data-uboard="${u.id}" title="Board ansehen, selbst Kärtchen anheften, Kärtchen entfernen, sperren">${ic('pin')} Board öffnen</button>` : '';
   const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgM = u.after_id || st === 'beendet' ? '' : mi(`data-utg="${u.id}"`, 'users', `Für wen: ${nT ? `${nT} von ${P.roster.length}` : 'ganze Klasse'}`, 'Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand');
-  const fixM = live && (u.form === 'lernpfad' || u.form === 'challenge') ? mi(`data-ufix="${u.id}"`, 'edit', 'Für die Klasse korrigieren', 'Die Kopie der Klasse in PathFinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt') + (+u.has_prev ? mi(`data-uundo="${u.id}"`, 'undo', 'Vorige Fassung', 'Die vorige Fassung wiederherstellen') : '') : '';
+  const fixM = live && (u.form === 'lernpfad' || u.form === 'challenge') ? mi(`data-ufix="${u.id}"`, 'edit', 'Für die Klasse korrigieren', 'Die Kopie der Klasse in pathfinder korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt') + (+u.has_prev ? mi(`data-uundo="${u.id}"`, 'undo', 'Vorige Fassung', 'Die vorige Fassung wiederherstellen') : '') : '';
   const delM = ready || st === 'beendet' ? `<hr>${mi(`data-udel="${u.id}"`, 'trash', 'Einheit löschen', ready ? 'Vorbereitete Einheit löschen' : 'Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik', 'danger')}` : '';
   const annB = `<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">${ic('megaphone')} Ansage</button>`;
   const endB = `<button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">${ic('stop')} Beenden</button>`;
@@ -1044,7 +1044,7 @@ async function loadShares(H, P) {
 async function classApps(H, P) {
   const { dialog, esc, toast, K } = H; let C; try { C = await PA.loadApps(H, true); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   const A = C.apps.filter(a => a.ready !== false && a.kind !== 'pfapp' && PA.allowed(C, a, P.c.fach)), on = new Set(P.c.apps || []);
-  const d = dialog('🧩 Apps für ' + P.c.name, `<p class="help">Diese Apps sehen die Schüler der Klasse im PathFinder Play unter „Apps“ und können damit <b>eigene Projekte</b> anlegen. Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden zusätzlich verschlüsselt gesichert (mit dem Kursschlüssel, höchstens 400 KB je Projekt) – so sind sie auf jedem Gerät des Kindes da und gehen mit einem iPad nicht verloren; alle anderen liegen nur auf dem iPad. Du siehst ein Projekt erst, wenn ein Kind es mit „📤 Mit Lehrkraft teilen“ schickt (unter „📥 Anfragen“). Während einer Prüfung in dieser Klasse sind die Apps gesperrt.</p>
+  const d = dialog('🧩 Apps für ' + P.c.name, `<p class="help">Diese Apps sehen die Schüler der Klasse im pathfinder Play unter „Apps“ und können damit <b>eigene Projekte</b> anlegen. Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden zusätzlich verschlüsselt gesichert (mit dem Kursschlüssel, höchstens 400 KB je Projekt) – so sind sie auf jedem Gerät des Kindes da und gehen mit einem iPad nicht verloren; alle anderen liegen nur auf dem iPad. Du siehst ein Projekt erst, wenn ein Kind es mit „📤 Mit Lehrkraft teilen“ schickt (unter „📥 Anfragen“). Während einer Prüfung in dieser Klasse sind die Apps gesperrt.</p>
     ${A.length ? `<div class="u-appsel">${A.map(a => `<label><input type="checkbox" value="${esc(a.id)}"${on.has(a.id) ? ' checked' : ''}><span class="ai">${esc(a.icon || '🧩')}</span><span class="at"><b>${esc(a.name)}</b>${a.beschreibung ? `<span class="help">${esc(a.beschreibung)}</span>` : ''}</span></label>`).join('')}</div>` : '<p class="help">Für dieses Fach ist noch keine App freigegeben.</p>'}
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`);
   $('#go', d.el).onclick = async () => {
@@ -1254,7 +1254,7 @@ async function unitDoc(H, P, u) {
   let d = DOCC.get(u.id); if (d) return d;
   d = await H.K.openExamDoc(await ukeyOf(H, P, u), (await H.api('ut_unit', { unit: u.id, op: 'doc' })).doc_enc); DOCC.set(u.id, d); return d;
 }
-/** „Vorlage ansehen“: die Fassung der Klasse, schreibgeschützt – Lernpfad und Challenge in PathFinder mit Lösungen; mit App links die App;
+/** „Vorlage ansehen“: die Fassung der Klasse, schreibgeschützt – Lernpfad und Challenge in pathfinder mit Lösungen; mit App links die App;
     fremde HTML-Seite als Vorschau; JPad mit Startcode und Lernpfad (nichts wird gespeichert) */
 async function viewUnit(H, P, uid) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
@@ -1443,7 +1443,7 @@ async function showBoard(H, P) {
   const link = `${new URL('play.html', location.href).href.replace(/[?#].*$/, '')}#t=${P.cid}.${t.s}.${await classKey(H, P)}`;
   $('.u-board')?.remove();
   const el = document.createElement('div'); el.className = 'u-board'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Tafel-QR-Code');
-  el.innerHTML = `<div class="ub-top"><b>${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</b> · PathFinder Play<span class="sp"></span><button class="btn" data-bclose>Schließen</button><button class="btn ghost danger" data-bend>Tafel-Code beenden</button></div>
+  el.innerHTML = `<div class="ub-top"><b>${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</b> · pathfinder Play<span class="sp"></span><button class="btn" data-bclose>Schließen</button><button class="btn ghost danger" data-bend>Tafel-Code beenden</button></div>
     <div class="ub-main"><div class="ub-qr">${qrSvg(link, { title: 'Tafel-QR-Code' })}</div>
       <div class="ub-side"><div class="ub-l">PIN</div><div class="ub-pin">${esc(t.pin)}</div>
         <ol><li>QR-Code mit der Kamera scannen</li><li>PIN eingeben</li><li>Vor- und Nachnamen eintragen</li></ol>
@@ -1757,7 +1757,7 @@ function qrPdf(P, cards) {
     pdf.line(x0 + 4, y0 + 4, x0 + W - 4, y0 + 4, '#dddddd', 0.4); // Schnittlinien angedeutet
     let y = y0 + 30;
     pdf.text(fit(`${r.v} ${r.n}`, 17, true, W - 24), x0 + 12, y, 17, { bold: true }); y += 17;
-    pdf.text(fit(`${P.c.name}${P.c.fach ? ' · ' + P.c.fach : ''} · PathFinder Play`, 10.5, false, W - 24), x0 + 12, y, 10.5, { col: '#555555' }); y += 12;
+    pdf.text(fit(`${P.c.name}${P.c.fach ? ' · ' + P.c.fach : ''} · pathfinder Play`, 10.5, false, W - 24), x0 + 12, y, 10.5, { col: '#555555' }); y += 12;
     const QM = qrMatrix(link), c = Q / QM.length, qx = x0 + (W - Q) / 2, qy = y + 4;
     pdf.color('#000000');
     QM.forEach((row, yy) => { let s0 = -1; for (let xx = 0; xx <= row.length; xx++) { const on = xx < row.length && row[xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { pdf.ops.push(`${(qx + s0 * c).toFixed(2)} ${(PAGE_H - qy - (yy + 1) * c).toFixed(2)} ${((xx - s0) * c).toFixed(2)} ${c.toFixed(2)} re f`); s0 = -1; } } });

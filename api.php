@@ -117,7 +117,7 @@ function papp_grants(array $u): ?array {
 function papp_ok(?array $g, string $id): bool { return $g === null || in_array(preg_match('~^(own|sh)\d+$~', $id) ? 'eigene' : $id, $g, true); }
 const PAPP_ID_RE = '~^[a-z0-9-]{1,40}$~';
 function fake_salt(string $k): string { return base64_encode(substr(hash_hmac('sha256', mb_strtolower($k), server_secret(), true), 0, 16)); }
-/** Adressen der Apps für Programmier-Aufgaben (JPad …); leer = Standard aus PathFinder (core/pfapp.js).
+/** Adressen der Apps für Programmier-Aufgaben (JPad …); leer = Standard aus pathfinder (core/pfapp.js).
  *  Testinstanz: in config.local.php z. B. 'apps' => ['jpad' => 'https://alphabrumm.github.io/jpad/'] */
 function apps_cfg(): ?array {
     $a = probe_config()['apps'] ?? null; if (!is_array($a)) return null;
@@ -135,7 +135,7 @@ function uapps(): array {
     return $o;
 }
 /** Apps mit eigener Kopie in probe (z. B. flowpad/ – nur diese Domain gibt das MDM in Prüfungen frei); legt der Deploy an (webspace.yml).
- *  Prüfungs-Aufgaben laden sie von dort, abgeschottet im Rahmen (PathFinder mountApp: gleicher Ursprung → sandbox). */
+ *  Prüfungs-Aufgaben laden sie von dort, abgeschottet im Rahmen (pathfinder mountApp: gleicher Ursprung → sandbox). */
 const LOCAL_APPS = ['flowpad'];
 function local_apps(): array { return array_values(array_filter(LOCAL_APPS, fn($id) => is_file(__DIR__ . "/$id/index.html"))); }
 function ip(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
@@ -1242,7 +1242,7 @@ case 'cl_delete': { // nur leere Klassen: solange es Prüfungen gibt, gehört di
     if ($n) fail("Die Klasse enthält noch $n Prüfung" . ($n === 1 ? '' : 'en') . ' – lösche sie zuerst oder ordne sie einer anderen Klasse zu.', 409);
     db()->prepare('DELETE FROM classes WHERE id = ?')->execute([$c['id']]); out([]);
 }
-case 'exam_draft': { // Inhalt aus PathFinder: Entwurf (verschlüsselt), beim Fertigstellen auch Lösungsschlüssel und Schülerfassung
+case 'exam_draft': { // Inhalt aus pathfinder: Entwurf (verschlüsselt), beim Fertigstellen auch Lösungsschlüssel und Schülerfassung
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     if ($e['status'] !== 'entwurf') fail('Die Prüfung wurde schon gestartet und lässt sich nicht mehr ändern', 409);
     $draft = blob($in, 'draft_enc'); if ($draft === null) fail('Inhalt fehlt');
@@ -1492,7 +1492,7 @@ case 't_save': {
 }
 case 't_delete': { $u = teacher(); foreach ((array)($in['ids'] ?? []) as $i) db()->prepare('DELETE FROM talks WHERE id = ? AND owner_id = ?')->execute([(int)$i, $u['id']]); out([]); }
 case 't_exported': { $u = teacher(); foreach ((array)($in['ids'] ?? []) as $i) db()->prepare('UPDATE talks SET exported = ? WHERE id = ? AND owner_id = ?')->execute([time(), (int)$i, $u['id']]); out([]); }
-/* Vorlagen der Schule: Selbstreflexion und Gesprächsbogen, gestaltet von der Schulberatung in PathFinder */
+/* Vorlagen der Schule: Selbstreflexion und Gesprächsbogen, gestaltet von der Schulberatung in pathfinder */
 case 'ct_list': { // alle sichtbaren Vorlagen (für die Auswahl beim Anlegen nur freigegebene, für die Schulberatung alle)
     $u = teacher();
     $st = db()->prepare('SELECT t.id, t.kind, t.label, t.active, t.spec, t.updated, t.owner_id, COALESCE(NULLIF(o.name, \'\'), o.kuerzel, \'\') AS von, o.kuerzel AS von_k FROM ctemplates t LEFT JOIN users o ON o.id = t.owner_id
@@ -1502,7 +1502,7 @@ case 'ct_list': { // alle sichtbaren Vorlagen (für die Auswahl beim Anlegen nur
         'updated' => (int)$t['updated'], 'von' => $t['von'], 'von_k' => $t['von_k'], 'mine' => (int)$t['owner_id'] === (int)$u['id']], $st->fetchAll()), 'cfg' => ct_cfg($u), 'editor' => (bool)($u['is_berater'] || $u['is_admin'] || $u['is_demo'])]);
 }
 case 'ct_get': { $u = teacher(); ct_editor($u); $t = ct_visible($u, (int)($in['id'] ?? 0)) ?: fail('Vorlage nicht gefunden', 404); out(['doc' => json_decode($t['doc'], true)]); }
-case 'ct_save': { // Schulberatung: Vorlage anlegen oder ändern (PathFinder-Dokument und die daraus berechnete Vorlage)
+case 'ct_save': { // Schulberatung: Vorlage anlegen oder ändern (pathfinder-Dokument und die daraus berechnete Vorlage)
     $u = teacher(); ct_editor($u);
     $id = (int)($in['id'] ?? 0); $kind = str($in, 'kind', 10, true); if (!in_array($kind, ['reflexion', 'gespraech'], true)) fail('Unbekannte Art');
     $doc = blob($in, 'doc', 6_000_000); $spec = blob($in, 'spec', 400_000); if (!$doc || !$spec) fail('Inhalt fehlt');
@@ -1546,7 +1546,7 @@ case 'c_submit': {
     out([]);
 }
 /* ---------- Umfragen ----------
-   Fragebogen aus PathFinder (Art „Befragung“). Antworten verschlüsselt der Browser der Teilnehmenden mit dem Schlüssel der
+   Fragebogen aus pathfinder (Art „Befragung“). Antworten verschlüsselt der Browser der Teilnehmenden mit dem Schlüssel der
    Lehrkraft. Drei Arten: tafel (ein QR-Code für alle, anonym), einmal (jede:r einen Code, der nur einmal gilt – verbrauchte
    Codes liegen getrennt von den Antworten, Antworten ohne Code und ohne Zeit), name (persönliche QR-Codes, mit Namen). */
 case 'u_list': {
@@ -1580,7 +1580,7 @@ case 'u_save': { // anlegen oder ändern: Gruppe, Titel, Art, Teilnehmende bzw. 
     }
     out(['survey' => u_meta(own_survey($u, $id))]);
 }
-case 'u_doc': { // Fragebogen aus PathFinder: Entwurf (verschlüsselt); beim Fertigstellen auch die Fassung für die Teilnehmenden
+case 'u_doc': { // Fragebogen aus pathfinder: Entwurf (verschlüsselt); beim Fertigstellen auch die Fassung für die Teilnehmenden
     $u = teacher(); $s = own_survey($u, (int)($in['id'] ?? 0));
     $enc = blob($in, 'doc_enc', 20_000_000); if (!$enc) fail('Inhalt fehlt');
     $pub = blob($in, 'pub_doc', 12_000_000);

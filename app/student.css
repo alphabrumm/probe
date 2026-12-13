@@ -1,4 +1,4 @@
-/* probe – Schüler-Seite: Leiste oben, PathFinder darunter, Einlass- und Abgabe-Bildschirme */
+/* probe – Schüler-Seite: Leiste oben, pathfinder darunter, Einlass- und Abgabe-Bildschirme */
 @font-face { font-family: "Atkinson Hyperlegible"; src: url(../vendor/pathfinder/fonts/AtkinsonHyperlegible-Regular.ttf); font-weight: 400; }
 @font-face { font-family: "Atkinson Hyperlegible"; src: url(../vendor/pathfinder/fonts/AtkinsonHyperlegible-Bold.ttf); font-weight: 700; }
 body.pf-player { display: flex; flex-direction: column; font-family: "Atkinson Hyperlegible", -apple-system, system-ui, sans-serif; }
@@ -45,7 +45,7 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 /* Ansage der Lehrkraft: springt von selbst auf, über allem (auch über JPad und Apps) */
 .u-annpop { z-index: 2000; }
 .u-annpop .u-anntext { font-size: 1.2em; line-height: 1.45; margin: 10px 0 6px; white-space: normal; }
-/* Mein Lernplan (SOL) in PathFinder Play */
+/* Mein Lernplan (SOL) in pathfinder Play */
 .u-sol h2 { margin-bottom: 10px !important; }
 .u-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 700px) { .u-board { grid-template-columns: 1fr; } }
@@ -129,7 +129,7 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
 .u-testband { pointer-events: none; }
 .u-demoband span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .u-demoband button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #2b2340; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-.u-lockpg { position: fixed; inset: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; background: #eef1f8; } /* eigene Fläche: hinter dem Sperrbildschirm liegt sonst das helle PathFinder-Grau */
+.u-lockpg { position: fixed; inset: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; background: #eef1f8; } /* eigene Fläche: hinter dem Sperrbildschirm liegt sonst das helle pathfinder-Grau */
 .u-lock { max-width: 520px; padding: 32px 28px; border-radius: 20px; background: #fff; color: #18203a; box-shadow: 0 4px 24px #0002; font: 17px/1.5 system-ui, sans-serif; text-align: center; }
 .u-lock .help { color: #556; }
 .u-lock-ic { color: #2b46b5; } .u-lock-ic svg { width: 64px; height: 64px; }

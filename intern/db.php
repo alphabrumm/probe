@@ -262,7 +262,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 10;
         SQL);
     }
-    if ($v < 11) { // Umfragen: Fragebogen aus PathFinder (Befragung), anonym (Tafel-QR), anonym mit Einmal-Codes oder mit Namen
+    if ($v < 11) { // Umfragen: Fragebogen aus pathfinder (Befragung), anonym (Tafel-QR), anonym mit Einmal-Codes oder mit Namen
         $pdo->exec(<<<SQL
         CREATE TABLE surveys (
             id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -286,12 +286,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 11;
         SQL);
     }
-    if ($v < 12) { // Coaching-Vorlagen der Schule: von der Schulberatung in PathFinder gestaltet (nur Fragen, keine Personendaten)
+    if ($v < 12) { // Coaching-Vorlagen der Schule: von der Schulberatung in pathfinder gestaltet (nur Fragen, keine Personendaten)
         $pdo->exec(<<<SQL
         CREATE TABLE ctemplates (
             id INTEGER PRIMARY KEY, owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
             kind TEXT NOT NULL,                                               -- reflexion | gespraech
-            label TEXT NOT NULL DEFAULT '', doc TEXT NOT NULL, spec TEXT NOT NULL, -- PathFinder-Dokument, daraus die Vorlage
+            label TEXT NOT NULL DEFAULT '', doc TEXT NOT NULL, spec TEXT NOT NULL, -- pathfinder-Dokument, daraus die Vorlage
             active INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL
         );
         ALTER TABLE coachings ADD COLUMN rspec TEXT;                          -- Kopie der Schulvorlage (Selbstreflexion) beim Anlegen
@@ -463,7 +463,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 28;
         SQL);
     }
-    if ($v < 29) { // PathFinder Play: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
+    if ($v < 29) { // pathfinder Play: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
         $pdo->exec(<<<SQL
         ALTER TABLE ucouplings ADD COLUMN move_hash TEXT;
         ALTER TABLE ucouplings ADD COLUMN move_until INTEGER;

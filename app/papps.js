@@ -164,11 +164,11 @@ export async function importMaterial(d) {
   const id = String(d.app.id || m.name || 'app').replace(/[^\w-]/g, '').slice(0, 40) || 'app';
   return { ...material({ id, m, html }, lp), ...(d.meta && typeof d.meta === 'object' ? { meta: d.meta } : {}) };
 }
-/** eingebauter Lernpfad der App (Steckbrief: lernpfad oder lernpfadText) als PathFinder-Dokument */
+/** eingebauter Lernpfad der App (Steckbrief: lernpfad oder lernpfadText) als pathfinder-Dokument */
 export async function builtinLernpfad(a) {
   if (a.m?.lernpfad) return JSON.parse(JSON.stringify(a.m.lernpfad));
   if (!a.m?.lernpfadText) return null;
-  return (await demoDoc(a.m)).doc; // Demo im PathFinder-Textformat, im Design der App
+  return (await demoDoc(a.m)).doc; // Demo im pathfinder-Textformat, im Design der App
 }
 
 /* ---------- Bauen: links die App (zum Ausprobieren), rechts der Lernpfad-Editor mit „App-Aufgaben“ ---------- */
