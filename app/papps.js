@@ -16,7 +16,7 @@ export const BUILTIN = [
   { id: 'jpad', kind: 'jpad', name: 'JPad', icon: '☕', fach: 'Informatik', label: 'Als Java-Projekt realisieren', hint: 'Lernpfad und Code nebeneinander in JPad, mit Programmier-Aufgaben', beschreibung: 'Java programmieren am iPad (Online-IDE)', ready: true },
   // große Apps mit eigener Adresse (probe-App-Protokoll, ?probeapp=1): Steckbrief kommt von der App (probe-app.json), sonst aus apps/<id>.json
   { id: 'qpad', kind: 'url', label: 'Als SQL-Projekt realisieren', ready: true },
-  { id: 'flowpad', kind: 'url', label: 'Als FlowPad-Projekt realisieren', ready: true },
+  { id: 'flowpad', kind: 'url', label: 'Als FlowPad-Projekt realisieren', ready: true, beispiel: true, alleFaecher: true }, // Standard-App für alle Fächer (Tabellenkalkulation, z. B. Mathe/Physik) – Fach aus dem Steckbrief wird übergangen
   { id: 'hyperpad', kind: 'url', label: 'Als HTML-Projekt realisieren (HyperPad)', ready: true },
   { id: 'weos', kind: 'url', label: 'Als EOS-Projekt realisieren (wEOS)', ready: true },
   // Beispiel-Apps: jede Lehrkraft sieht sie (unabhängig vom Fach), bis sie sie ausblendet (✕; Nutzermenü „Beispiel-Apps einblenden“)
@@ -54,7 +54,7 @@ export async function loadApps(H, force = false) {
       if (!raw) try { raw = await (await fetch(`apps/${b.id}.json`, { cache: 'no-cache' })).json(); } catch (e) { continue; }
       const ov = R.overrides?.[b.id], origHash = await sha20(JSON.stringify(raw)); // ein Admin hat den Steckbrief für alle geändert (Demo, Design, Regeln)
       let man = raw; if (ov?.kind === 'url') try { man = JSON.parse(ov.manifest); } catch (e) { }
-      try { const html = urlAppHtml(url, man), { m } = readManifest(html); if (!m) continue; out.push({ ...a, kind: 'html', url, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html,
+      try { const html = urlAppHtml(url, man), { m } = readManifest(html); if (!m) continue; out.push({ ...a, kind: 'html', url, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: b.alleFaecher ? '' : m.fach, jg: m.jg, m, html,
         origHash, ...(ov ? { override: ov, newBase: !!ov.base_hash && ov.base_hash !== origHash } : {}) }); } catch (e) { }
       continue;
     }

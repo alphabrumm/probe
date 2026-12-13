@@ -3,7 +3,7 @@
  "icon": "🔀",
  "version": "1",
  "beschreibung": "Tabellenkalkulation und Datenflussdiagramme fürs iPad: Formeln in Zellen schreiben (Bezüge, $, Funktionen wie SUMME, MITTELWERT, WENN, RUNDEN), zu jeder Zelle das Datenflussdiagramm in Schulnotation zeichnen lassen (fx → DFD) oder selbst bauen und daraus die Formel machen (DFD → Zelle), Werte im Ablauf durch das Diagramm fließen lassen.",
- "fach": "Informatik",
+ "fach": "",
  "jg": "7-10",
  "summary": "grobe Aktivität: 10 % je Formel bzw. Diagramm in den Tabellen (höchstens 100 %)",
  "layout": "geteilt",
