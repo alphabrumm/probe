@@ -33,6 +33,7 @@ export const BUILTIN = [
   { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true },
   { id: 'farbenlehre', kind: 'html', file: 'apps/farbenlehre.html', ready: true, beispiel: true }, // Kunst 5–13: Farben mischen im Malkasten (subtraktiv) und mit Licht (additiv) // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
   { id: 'stromkreislabor', kind: 'html', file: 'apps/stromkreislabor.html', ready: true, beispiel: true }, // Physik 7–11: Gleich- und Wechselstromkreise mit Multimetern wie im Physiksaal (Verkabelung wird geprüft), Spulen, Transformator, Kompass
+  { id: 'experiment', kind: 'html', file: 'apps/experiment.html', ready: true, beispiel: true }, // Naturwissenschaften 5–13: Experiment in 7 Schritten (Frage, Hypothese, Messreihe, Bilder/Stroboskop, Auswertung mit Modellen, Ergebnis, PDF-Protokoll); Bilder im Speicher des Players (speicher: true)
 ];
 
 let CACHE = null;

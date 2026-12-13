@@ -117,10 +117,10 @@ function papp_default(int $uid): void {
 /** neue Standard-Apps (Beispiel-Apps für alle Fächer, Fach '' in PAPP_BUILTIN) einmal an alle bestehenden Lehrkräfte verteilen, die schon
  *  Beispiel-Apps haben – wer vom Admin gar keine Beispiel-Apps bekommen hat, bleibt ohne. Schon verteilte Apps stehen in settings
  *  „papp_beispiele“, damit eine vom Admin später entzogene App nicht wiederkommt. Fehlt der Eintrag, gelten alle Beispiel-Apps außer
- *  Stromkreis-Labor und FlowPad als verteilt (die beiden kamen nach der Freigabe je Lehrkraft dazu bzw. galten vorher nur für Informatik). */
+ *  Stromkreis-Labor, FlowPad und Experiment als verteilt (die beiden kamen nach der Freigabe je Lehrkraft dazu bzw. galten vorher nur für Informatik). */
 function papp_beispiele_verteilen(): void {
     $alle = array_keys(array_filter(PAPP_BUILTIN, fn($f) => $f === ''));
-    $s = setting('papp_beispiele'); $schon = $s === null ? array_values(array_diff($alle, ['stromkreislabor', 'flowpad'])) : (json_decode($s, true) ?: []);
+    $s = setting('papp_beispiele'); $schon = $s === null ? array_values(array_diff($alle, ['stromkreislabor', 'flowpad', 'experiment'])) : (json_decode($s, true) ?: []);
     $neu = array_values(array_diff($alle, $schon)); if (!$neu) return;
     $pdo = db(); $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -152,7 +152,7 @@ function apps_cfg(): ?array {
 }
 /** Apps im Modul Unterricht (volle Fassung mit Lernpfaden, nicht die Prüfungsfassung); config 'apps_unterricht' => ['jpad' => …] */
 /** eingebaute Apps, die ein Admin für alle ändern kann: Datei-Apps (ganz) bzw. Apps mit eigener Adresse (Steckbrief) – Dateien siehe appfile.php */
-const PAPP_KIND = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'samplepad' => 'file', 'chemietoolbox' => 'file', 'textefolien' => 'file', 'rechenweg' => 'file', 'inspectormusic' => 'file', 'farbenlehre' => 'file', 'stromkreislabor' => 'file',
+const PAPP_KIND = ['zellaufbau' => 'file', 'textwerkstatt' => 'file', 'quellenwerkbank' => 'file', 'skillbox' => 'file', 'sprachwerkstatt' => 'file', 'podcaststudio' => 'file', 'samplepad' => 'file', 'chemietoolbox' => 'file', 'textefolien' => 'file', 'rechenweg' => 'file', 'inspectormusic' => 'file', 'farbenlehre' => 'file', 'stromkreislabor' => 'file', 'experiment' => 'file',
     'qpad' => 'url', 'flowpad' => 'url', 'hyperpad' => 'url', 'weos' => 'url'];
 const UAPPS = ['jpad' => 'https://jpad.pandapy.de/', 'qpad' => 'https://qpad.pandapy.de/', 'flowpad' => 'https://flowpad.pandapy.de/', 'hyperpad' => 'https://hyperpad.pandapy.de/', 'weos' => 'https://weos.pandapy.de/'];
 function uapps(): array {

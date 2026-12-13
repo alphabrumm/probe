@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Experiment</title>
+<script type="application/json" id="probe-app">
+{
+  "name": "Experiment",
+  "icon": "🧪",
+  "beschreibung": "Experimentieren wie in der Forschung: Frage und Hypothese festhalten, faire Messreihen in mehreren Durchläufen aufnehmen, Fotos und Stroboskopaufnahmen machen und beschriften, Zusammenhänge im Diagramm prüfen und alles als PDF-Protokoll fürs Heft sichern. In drei Stufen von kindgerecht bis Oberstufe.",
+  "fach": "Biologie, Chemie, Mathematik, Physik, Natur und Technik",
+  "jg": "5-13",
+  "version": "2",
+  "speicher": true,
+  "events": [
+    {
+      "name": "vermutung-notiert",
+      "text": "Die Hypothese (Vermutung) wurde festgehalten."
+    },
+    {
+      "name": "tabelle-festgelegt",
+      "text": "Die Spalten der Messtabelle (Größen, Formelzeichen, Einheiten) wurden festgelegt."
+    },
+    {
+      "name": "durchlauf-fertig",
+      "text": "Ein Durchlauf der Messreihe mit mindestens 2 vollständigen Wertepaaren wurde abgeschlossen."
+    },
+    {
+      "name": "foto-aufgenommen",
+      "text": "Ein Foto wurde aufgenommen oder aus den Fotos gewählt."
+    },
+    {
+      "name": "stroboskop-erstellt",
+      "text": "Aus einem Video wurde eine Stroboskopaufnahme (Überlagerung oder Bildreihe) erstellt."
+    },
+    {
+      "name": "bild-markiert",
+      "text": "In einem Bild oder einer Skizze wurde mit Stift/Marker gezeichnet oder ein Maßstab/Messpunkt gesetzt."
+    },
+    {
+      "name": "diagramm-erstellt",
+      "text": "Ein Diagramm mit mindestens 2 Wertepaaren wurde erstellt (auch bei Wechsel der Achsen)."
+    },
+    {
+      "name": "zusammenhang-geprueft",
+      "text": "Ein Zusammenhang wurde geprüft: Modell gewählt (Mittel-/Oberstufe) bzw. Je-desto-Trend bestätigt (Unterstufe)."
+    },
+    {
+      "name": "ergebnis-gesichert",
+      "text": "Ergebnis (Antwort auf die Frage, Urteil über die Hypothese) wurde gesichert."
+    },
+    {
+      "name": "protokoll-erstellt",
+      "text": "Das Versuchsprotokoll wurde als PDF erstellt und gesichert/geteilt."
+    }
+  ],
+  "summary": "Anteil der erledigten Schritte des aktiven Experiments (Frage, Hypothese, Messreihe, Bilder, Auswertung, Ergebnis, Protokoll – je 1/7).",
+  "regeln": "Die App bildet das Standardvorgehen eines Experiments in 7 Schritten ab (Reiter oben): 🔍 Frage (Titel, Forscherfrage, Material, Aufbau/Durchführung, Material aus dem Lernpfad), 💭 Hypothese (Satzbaukasten „Je … desto …“, eigene Worte, Begründung; Oberstufe zusätzlich erwarteter funktionaler Zusammenhang; wird festgehalten, bevor gemessen wird), 📋 Messreihe (Spalten mit Größe, Formelzeichen, Einheit, Art unabhängig/abhängig/Notiz, Oberstufe Messunsicherheit ±; konstant gehaltene Größen/Kontrollvariablen; beliebig viele Durchläufe mit Tabellen, bis 40 Zeilen, Checkliste „Faire Messreihe“; ab Mittelstufe Mittelwerttabelle, Oberstufe mit Standardabweichung), 📷 Bilder (Einzelfoto über die iPad-Kamera, Bild aus Fotos, Skizze auf Karopapier, Stroboskop aus einem kurzen Video: Ausschnitt, Δt, Zeitlupenfaktor, Überlagerung oder Bildreihe, max. 30 Bilder; Bild-Editor mit Stift, Textmarker, Radierer, 6 Farben mit Namen; ab Mittelstufe Maßstab 📏 und Messpunkte 📍, aus denen mit Δt eine t-s-Messreihe in die Tabelle übernommen wird), 📈 Auswertung (Diagramm der Wertepaare mit Achsenwahl, Datenquelle alle Durchläufe/einzelner Durchlauf/Mittelwerte; Unterstufe: Punkte verbinden und Je-desto-Trend; Mittelstufe: Modelle proportional (mit Quotiententabelle), linear, antiproportional (mit Produkttabelle) mit Passung ●●● bis ○○○; Oberstufe zusätzlich quadratisch, Potenzfunktion, exponentiell, R², Fehlerbalken und Linearisieren über umgerechnete Achsen x², √x, x⁻¹, ln x), ✅ Ergebnis (Antwort, Hypothese bestätigt/teilweise/widerlegt, Fehlerquellen bzw. systematische/zufällige Abweichungen, Merksatz) und 📄 Protokoll (PDF aus allen Schritten, wahlweise mit Bildern, Tabellen, Diagramm; wird über den Player geteilt/gesichert). Drei Stufen: Unterstufe (kindgerechte Sprache, große Bedienelemente, keine Formelzeichen), Mittelstufe, Oberstufe – Wahl oben rechts, per Vorlage festlegbar. Ohne Vorlage arbeiten Schüler im „freien Experiment“ und legen alles selbst fest; jede Aufgabe mit Vorlage hat ihr eigenes Experiment, umschaltbar in der Leiste oder über ⋯. Formelzeichen und Einheiten schreiben Schüler mit _ und ^ (v_0, v_{Anfang}, m/s^2); die App setzt sie tief-/hochgestellt. Lernpfade können Bilder (data:-URL), SVG-Grafiken/-Animationen (CSS/SMIL, Skripte werden entfernt) und HTML-Animationen (laufen in einem abgeschotteten Rahmen ohne Internet) mitgeben; Bilder und SVG lassen sich in die Bilder übernehmen und beschriften. Grenzen: Die Kamera öffnet die App über die Kamera-Funktion des iPads (kein Live-Bild in der App); Fotos und Stroboskopbilder liegen nur auf dem Schüler-iPad (Speicher des Players) – die Lehrkraft sieht Platzhalter mit den Markierungen; über ⋯ → „Projekt sichern“ entsteht eine Projektdatei mit Bildern, die man wieder öffnen kann. Die Stroboskop-Überlagerung erkennt bewegte Objekte vor ruhigem Hintergrund; das iPad muss stillstehen. Keine automatische Objektverfolgung: Messpunkte setzt man per Finger/Stift. Das PDF ist eine Bild-PDF (Text nicht markierbar). Kein Prüfungsmodus.",
+  "vorlagen": "JSON-Objekt (als Text). Alle Felder optional: \"titel\" (Text), \"niveau\" (\"unterstufe\" | \"mittelstufe\" | \"oberstufe\"), \"niveauFest\" (true = Schüler können die Stufe nicht ändern), \"frage\" (Forscherfrage; ist sie gesetzt, kann sie nicht geändert werden), \"material\" (Liste von Texten), \"aufbau\" (Text zu Aufbau/Durchführung), \"hypotheseTipp\" (Hinweis beim Formulieren), \"spalten\" (Liste, höchstens 8, je { \"name\": Größe, \"sym\": Formelzeichen mit _ und ^ wie \"F_G\" oder \"v_{0}\", \"einheit\": z. B. \"m/s^2\", \"art\": \"unabhaengig\" | \"abhaengig\" | \"notiz\" (Notiz-Spalten sind Text und kommen nicht ins Diagramm), \"unsicherheit\": Zahl (nur Oberstufe sichtbar) }), \"spaltenFest\" (true = Spalten vorgegeben, nicht änderbar; fehlt es, können Schüler die Spalten bearbeiten und festlegen), \"vorgabeWerte\" (Objekt: Formelzeichen oder Name einer Spalte → Liste von Zahlen, die in jedem Durchlauf vorausgefüllt werden), \"konstanten\" (Liste von { \"name\", \"wert\" } für konstant gehaltene Größen), \"durchlaeufe\" (1–10 leere Durchläufe zu Beginn), \"zeilen\" (1–40 Zeilen je Durchlauf, Standard 5), \"minWerte\" (empfohlene Zahl Wertepaare für die Checkliste), \"modelle\" (Auswahl der angebotenen Modelle: \"proportional\", \"linear\", \"antiproportional\", \"quadratisch\", \"potenz\", \"exponentiell\"; die letzten drei nur in der Oberstufe), \"medien\" (Liste von { \"titel\", und genau eines von: \"bild\": data:image/…-URL, \"svg\": SVG-Text (Attribute in einfachen Anführungszeichen, gern mit SMIL- oder CSS-Animation), \"html\": vollständige HTML-Seite für eine Animation ohne externe Quellen }). Ohne Spalten startet die Tabelle mit einer unabhängigen und einer abhängigen leeren Spalte. Eine Aufgabe ohne Vorlage (nur Ereignis) arbeitet im zuletzt geöffneten Experiment weiter.",
+  "vorlageBeispiel": "{\"titel\":\"Dehnung einer Feder\",\"niveau\":\"mittelstufe\",\"frage\":\"Wie hängt die Verlängerung einer Feder von der Gewichtskraft ab, die an ihr zieht?\",\"material\":[\"Schraubenfeder am Stativ\",\"Wägestücke (je 50 g)\",\"Lineal\"],\"aufbau\":\"Hänge die Feder an das Stativ. Hänge nacheinander 1, 2, 3, 4 und 5 Wägestücke an und miss jedes Mal die Verlängerung s.\",\"hypotheseTipp\":\"Was passiert mit der Verlängerung, wenn die Kraft doppelt so groß ist?\",\"spalten\":[{\"name\":\"Gewichtskraft\",\"sym\":\"F_G\",\"einheit\":\"N\",\"art\":\"unabhaengig\",\"unsicherheit\":0.01},{\"name\":\"Verlängerung\",\"sym\":\"s\",\"einheit\":\"cm\",\"art\":\"abhaengig\",\"unsicherheit\":0.1}],\"spaltenFest\":true,\"vorgabeWerte\":{\"F_G\":[0.5,1,1.5,2,2.5]},\"konstanten\":[{\"name\":\"dieselbe Feder\",\"wert\":\"\"}],\"durchlaeufe\":2,\"zeilen\":5,\"modelle\":[\"proportional\",\"linear\",\"antiproportional\"],\"medien\":[{\"titel\":\"Die Feder dehnt sich (Animation)\",\"svg\":\"<svg viewBox='0 0 240 200'><rect width='240' height='200' fill='#fffdf8'/><rect x='50' y='10' width='140' height='10' rx='3' fill='#4f5867'/><g transform='translate(0,20)'><path d='M120 0 v8 l-18 5 l36 10 l-36 10 l36 10 l-36 10 l36 10 l-18 5 v8' fill='none' stroke='#1b6a86' stroke-width='4' stroke-linejoin='round'><animateTransform attributeName='transform' type='scale' values='1 1;1 1.45;1 1' dur='2.4s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/></path><g><rect x='100' y='76' width='40' height='30' rx='4' fill='#9c4a16'/><rect x='106' y='82' width='28' height='4' rx='2' fill='#f8e6d6'/><animateTransform attributeName='transform' type='translate' values='0 0;0 34;0 0' dur='2.4s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/></g></g><path d='M190 96 v70 M184 96 h12 M184 166 h12' stroke='#4f5867' stroke-width='2'/><g fill='#4f5867'><rect x='186' y='110' width='8' height='2'/><rect x='186' y='124' width='8' height='2'/><rect x='186' y='138' width='8' height='2'/><rect x='186' y='152' width='8' height='2'/></g></svg>\"}]}",
+  "pruefung": "JSON-Objekt; alle angegebenen Bedingungen müssen erfüllt sein: \"vermutung\": true (Hypothese festgehalten), \"tabelle\": true (Tabelle festgelegt), \"spalten\": [\"t\",\"s\"] (diese Formelzeichen oder Namen kommen als Spalten vor), \"durchlaeufe\": n (mindestens n abgeschlossene Durchläufe mit je mindestens \"werte\" vollständigen Wertepaaren; \"werte\" allein bedeutet 1 Durchlauf), \"werte\": n, \"bilder\": n (mindestens n Bilder), \"foto\": true, \"skizze\": true, \"stroboskop\": true, \"markiert\": true (mind. ein Bild mit Markierung/Messpunkt), \"diagramm\": true, \"zusammenhang\": \"proportional\" | \"linear\" | \"antiproportional\" | \"quadratisch\" | \"potenz\" | \"exponentiell\" (dieses Modell wurde gewählt) oder \"trend\" (Unterstufe: Je-desto-Trend bestätigt) oder true (irgendein Zusammenhang geprüft), \"ergebnis\": true (Ergebnis gesichert), \"hypothese\": \"ja\" | \"teils\" | \"nein\" (Urteil über die Hypothese), \"protokoll\": true (PDF erstellt).",
+  "pruefungBeispiel": "{\"vermutung\":true,\"durchlaeufe\":1,\"werte\":5,\"diagramm\":true,\"zusammenhang\":\"proportional\",\"ergebnis\":true}",
+  "demo": "# Experiment – so funktioniert's\nArt: Lernpfad\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Planen und messen\nStations-Deko: anhang:roehrchen | rechts\nDie App **Experiment** führt Schritt für Schritt durch ein Experiment: Frage → Hypothese → Messreihe → Bilder → Auswertung → Ergebnis → Protokoll. Oben rechts wählst du die Stufe (Unterstufe, Mittelstufe, Oberstufe).\n\n### App-Aufgabe: Frage und Hypothese\nLies im Schritt 🔍 die Frage, schau dir die Animation an und halte im Schritt 💭 deine Hypothese fest – danach bewertet die App das ganze Experiment.\n```vorlage\n{\n \"titel\": \"Dehnung einer Feder\",\n \"niveau\": \"mittelstufe\",\n \"frage\": \"Wie hängt die Verlängerung einer Feder von der Gewichtskraft ab, die an ihr zieht?\",\n \"material\": [\n  \"Schraubenfeder am Stativ\",\n  \"Wägestücke (je 50 g)\",\n  \"Lineal\"\n ],\n \"aufbau\": \"Hänge die Feder an das Stativ. Hänge nacheinander 1, 2, 3, 4 und 5 Wägestücke an und miss jedes Mal die Verlängerung s.\",\n \"hypotheseTipp\": \"Was passiert mit der Verlängerung, wenn die Kraft doppelt so groß ist?\",\n \"spalten\": [\n  {\n   \"name\": \"Gewichtskraft\",\n   \"sym\": \"F_G\",\n   \"einheit\": \"N\",\n   \"art\": \"unabhaengig\",\n   \"unsicherheit\": 0.01\n  },\n  {\n   \"name\": \"Verlängerung\",\n   \"sym\": \"s\",\n   \"einheit\": \"cm\",\n   \"art\": \"abhaengig\",\n   \"unsicherheit\": 0.1\n  }\n ],\n \"spaltenFest\": true,\n \"vorgabeWerte\": {\n  \"F_G\": [\n   0.5,\n   1,\n   1.5,\n   2,\n   2.5\n  ]\n },\n \"konstanten\": [\n  {\n   \"name\": \"dieselbe Feder\",\n   \"wert\": \"\"\n  }\n ],\n \"durchlaeufe\": 2,\n \"zeilen\": 5,\n \"modelle\": [\n  \"proportional\",\n  \"linear\",\n  \"antiproportional\"\n ],\n \"medien\": [\n  {\n   \"titel\": \"Die Feder dehnt sich (Animation)\",\n   \"svg\": \"<svg viewBox='0 0 240 200'><rect width='240' height='200' fill='#fffdf8'/><rect x='50' y='10' width='140' height='10' rx='3' fill='#4f5867'/><g transform='translate(0,20)'><path d='M120 0 v8 l-18 5 l36 10 l-36 10 l36 10 l-36 10 l36 10 l-18 5 v8' fill='none' stroke='#1b6a86' stroke-width='4' stroke-linejoin='round'><animateTransform attributeName='transform' type='scale' values='1 1;1 1.45;1 1' dur='2.4s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/></path><g><rect x='100' y='76' width='40' height='30' rx='4' fill='#9c4a16'/><rect x='106' y='82' width='28' height='4' rx='2' fill='#f8e6d6'/><animateTransform attributeName='transform' type='translate' values='0 0;0 34;0 0' dur='2.4s' calcMode='spline' keySplines='.4 0 .6 1;.4 0 .6 1' repeatCount='indefinite'/></g></g><path d='M190 96 v70 M184 96 h12 M184 166 h12' stroke='#4f5867' stroke-width='2'/><g fill='#4f5867'><rect x='186' y='110' width='8' height='2'/><rect x='186' y='124' width='8' height='2'/><rect x='186' y='138' width='8' height='2'/><rect x='186' y='152' width='8' height='2'/></g></svg>\"\n  }\n ]\n}\n```\nPrüfung: {\"vermutung\":true,\"durchlaeufe\":1,\"werte\":5,\"diagramm\":true,\"zusammenhang\":\"proportional\",\"ergebnis\":true}\nEreignis: vermutung-notiert\nTipp: Je … desto … – nenne beide Größen.\nXP: 20\n\n### App-Aufgabe: Faire Messreihe\nTrag im Schritt 📋 zu jeder Gewichtskraft F_{G} die Verlängerung s ein und tippe auf „Durchlauf abschließen“.\nEreignis: durchlauf-fertig\nTipp: Die Kräfte sind schon eingetragen. Ein zweiter Durchlauf liefert Mittelwerte.\nXP: 10\n\n### App-Aufgabe: Foto vom Aufbau\nFotografiere im Schritt 📷 deinen Versuchsaufbau.\nEreignis: foto-aufgenommen\nTipp: Halte das iPad ruhig und gerade.\nXP: 5\n\n### App-Aufgabe: Markieren\nÖffne dein Foto und markiere mit Stift oder Marker, wo du die Verlängerung abliest.\nEreignis: bild-markiert\nTipp: Mit 📏 legst du einen Maßstab fest, mit 📍 setzt du Messpunkte.\nXP: 5\n\n### App-Aufgabe: Stroboskop\nFilm die schwingende Feder 3 Sekunden lang und erstelle daraus eine Stroboskopaufnahme mit Δt = 0,1 s.\nEreignis: stroboskop-erstellt\nTipp: Ruhiger, heller Hintergrund – dann wird die Bewegung gut sichtbar.\nXP: 10\n\n## Station: Auswerten und sichern\nIm Schritt 📈 entsteht das Diagramm automatisch aus der Tabelle. Tippst du ein Modell an, zeichnet die App die Ausgleichskurve. Proportional heißt: Der Quotient $\\frac{s}{F_{G}}$ ist immer gleich, die Punkte liegen auf einer Ursprungsgeraden.\n\n### App-Aufgabe: Diagramm\nÖffne den Schritt 📈 und schau dir deine Messpunkte an.\nEreignis: diagramm-erstellt\nTipp: Unter „Daten“ kannst du die Mittelwerte wählen.\nXP: 5\n\n### App-Aufgabe: Zusammenhang prüfen\nTippe „proportional“ an und prüfe, ob der Quotient fast gleich bleibt.\nEreignis: zusammenhang-geprueft\nTipp: ●●● heißt: Das Modell passt sehr gut.\nXP: 10\n\n### App-Aufgabe: Ergebnis sichern\nBeantworte im Schritt ✅ die Forscherfrage, beurteile deine Hypothese und sichere das Ergebnis.\nEreignis: ergebnis-gesichert\nTipp: Ein Merksatz hilft beim Lernen.\nXP: 10\n\n### App-Aufgabe: Protokoll fürs Heft\nErstelle im Schritt 📄 das Protokoll und sichere es als PDF.\nEreignis: protokoll-erstellt\nTipp: Wähle aus, ob Bilder, Tabellen und Diagramm hinein sollen.\nXP: 10\n\n### App-Aufgabe: Eigenes Experiment planen\nWechsle über ⋯ zum freien Experiment, stelle die Stufe auf Oberstufe und lege eine eigene Tabelle mit Formelzeichen, Einheiten und Unsicherheiten fest.\nEreignis: tabelle-festgelegt\nTipp: Für tiefgestellte Zeichen tippst du einen Unterstrich, für hochgestellte ein Dach-Zeichen.\nXP: 10\n\n### Quiz\n? Woran erkennst du im Diagramm einen proportionalen Zusammenhang?\n[x] Die Punkte liegen auf einer Geraden durch den Ursprung.\n[ ] Die Punkte steigen irgendwie an.\n[ ] Die Punkte liegen auf einer waagrechten Linie.\n\n## Anhang\nkopf: <svg viewBox='0 0 200 200'><rect width='200' height='200' rx='36' fill='#dfeef3'/><g stroke='#1b6a86' stroke-opacity='.18'><path d='M20 40h160M20 70h160M20 100h160M20 130h160M20 160h160M40 20v160M70 20v160M100 20v160M130 20v160M160 20v160'/></g><path d='M84 36h32M89 36v42L56 142a12 12 0 0 0 10 18h68a12 12 0 0 0 10-18L111 78V36' fill='#fffdf8' stroke='#1d2430' stroke-width='6' stroke-linejoin='round'/><path d='M68 118h64l14 26a8 8 0 0 1-7 12H61a8 8 0 0 1-7-12z' fill='#1b6a86'/><circle cx='92' cy='132' r='6' fill='#fffdf8'/><circle cx='110' cy='104' r='5' fill='#9c4a16'/><circle cx='100' cy='86' r='3.5' fill='#1b6a86'/><path d='M138 56l14 -14l12 8l14 -20' fill='none' stroke='#9c4a16' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='138' cy='56' r='4' fill='#9c4a16'/><circle cx='152' cy='42' r='4' fill='#9c4a16'/><circle cx='164' cy='50' r='4' fill='#9c4a16'/><circle cx='178' cy='30' r='4' fill='#9c4a16'/></svg>\nroehrchen: <svg viewBox='0 0 80 300'><path d='M40 0v120' stroke='#8a8170' stroke-width='2'/><rect x='26' y='118' width='28' height='10' rx='3' fill='#4f5867'/><path d='M30 128v120a10 10 0 0 0 20 0V128' fill='#fffdf8' stroke='#1d2430' stroke-width='3'/><path d='M31 200h18v48a9 9 0 0 1-18 0z' fill='#1b6a86'/><circle cx='40' cy='184' r='3' fill='#1b6a86'/><circle cx='36' cy='168' r='2' fill='#9c4a16'/><circle cx='43' cy='152' r='2.5' fill='#1b6a86'/></svg>\n",
+  "theme": {
+    "farben": {
+      "hell": {
+        "hintergrund": "#ece8dc",
+        "flaeche": "#fffdf8",
+        "schrift": "#1d2430",
+        "linien": "#d3cbb7",
+        "akzent1": "#1b6a86",
+        "akzent2": "#9c4a16",
+        "knoepfe": "#1b6a86",
+        "kopf": [
+          "#dfeef3",
+          "#f8e6d6"
+        ],
+        "kopfschrift": "#1d2430"
+      },
+      "dunkel": {
+        "hintergrund": "#11161c",
+        "flaeche": "#1a2129",
+        "schrift": "#e8edf3",
+        "linien": "#35414f",
+        "akzent1": "#62bddb",
+        "akzent2": "#f1a76c",
+        "knoepfe": "#2a7896",
+        "kopf": [
+          "#1b3340",
+          "#3a2a1d"
+        ],
+        "kopfschrift": "#e8edf3"
+      }
+    },
+    "stationen": "rund",
+    "bausteine": "leicht rund, Schatten, Fläche",
+    "knoepfe": "Pille, gefüllt",
+    "schrift": "schlicht",
+    "trenner": "Gestrichelt",
+    "muster": "Raster",
+    "deko": "Reagenzgläser an einem Faden, Messkolben mit Bläschen, Millimeterpapier, kleine Messpunkte"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#ece8dc;--paper:#fffdf8;--paper2:#f6f1e4;--ink:#1d2430;--muted:#4f5867;--line:#d3cbb7;
+  --grid:rgba(27,106,134,.10);--acc:#1b6a86;--acc-ink:#ffffff;--acc2:#9c4a16;--soft:#dfeef3;--soft2:#f8e6d6;
+  --ok:#1d6b3a;--okbg:#e2f1e6;--warn:#7a4f00;--warnbg:#fbefd2;--shadow:0 1px 0 rgba(0,0,0,.05),0 6px 16px rgba(60,45,10,.09);
+  --r:14px;--font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11161c;--paper:#1a2129;--paper2:#212a35;--ink:#e8edf3;--muted:#aeb8c5;--line:#35414f;
+  --grid:rgba(108,195,223,.07);--acc:#62bddb;--acc-ink:#0b171c;--acc2:#f1a76c;--soft:#1b3340;--soft2:#3a2a1d;
+  --ok:#86d9a0;--okbg:#17301f;--warn:#f2c66d;--warnbg:#33290f;--shadow:0 1px 0 rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.35);color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;-webkit-text-size-adjust:100%}
+body.lvl-u{--r:22px;font-family:ui-rounded,"SF Pro Rounded",var(--font);font-size:18px}
+body.lvl-o{font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100%;min-height:0}
+#warte{flex:1;display:grid;place-items:center;color:var(--muted)}
+/* Kopf */
+#kopf{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--paper);border-bottom:2px solid var(--line);flex-wrap:wrap}
+#schritte{display:flex;gap:4px;flex:1 1 300px;overflow-x:auto;scrollbar-width:none;min-width:0}
+#schritte::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;position:relative;display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;font-weight:600}
+.tab .ic{font-size:1.25em;display:inline-block;transition:transform .3s}
+.tab[aria-current="true"]{background:var(--soft);color:var(--ink)}
+.tab[aria-current="true"] .ic{animation:hops .5s ease}
+.tab .dot{position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-size:11px;line-height:16px;text-align:center}
+.kopfR{display:flex;gap:6px;align-items:center}
+.kopfR select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--paper2);padding:0 8px;font-weight:600}
+.icbtn{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--paper2);cursor:pointer;font-weight:700;padding:0 10px}
+@keyframes hops{0%{transform:translateY(0)}40%{transform:translateY(-5px) rotate(-8deg)}100%{transform:none}}
+@media (max-width:640px){.tab .lab{display:none}.tab[aria-current="true"] .lab{display:inline}.kopfR .lang{display:none}}
+#leiste{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--paper2);border-bottom:1px solid var(--line);font-size:.92em}
+#leiste:empty{display:none}
+#leiste select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:0 8px;max-width:100%}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--warnbg);color:var(--warn);font-weight:700}
+/* Hauptfläche */
+#haupt{flex:1;min-height:0;overflow:auto;padding:12px;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;-webkit-overflow-scrolling:touch}
+#haupt.voll{overflow:hidden;display:flex;flex-direction:column}
+.ansicht{animation:rein .35s ease;min-width:0}
+@keyframes rein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.karte{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;min-width:0;margin-bottom:12px}
+.raster>.karte{margin-bottom:0}
+.karte h3{margin:0 0 8px;font-size:1.05em;display:flex;align-items:center;gap:8px;color:var(--acc)}
+.karte h3 .ic{font-size:1.2em}
+.hinweis{color:var(--muted);font-size:.92em;margin:4px 0 8px}
+label.lab{display:block;font-weight:600;margin:10px 0 4px;font-size:.95em}
+textarea,input[type=text],input:not([type]),select.feld{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--paper2);padding:10px;min-height:44px;outline:none}
+textarea{resize:vertical;min-height:84px;line-height:1.4}
+textarea:focus,input:focus,select:focus{border-color:var(--acc)}
+input:disabled,textarea:disabled,select:disabled{opacity:.75}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.sek{background:transparent;color:var(--acc)}
+.btn.klein{min-height:44px;padding:0 12px;font-size:.92em}
+.btn.warn{border-color:var(--acc2);background:var(--acc2);color:var(--paper)}
+.btn:active{transform:scale(.97)}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--paper2);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{border-color:var(--acc);background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc)}
+.chip .pass{font-size:.8em;letter-spacing:1px;color:var(--muted)}
+body.ro [data-act]:not(.nav),body.ro .nurSchreiben{opacity:.45;pointer-events:none}
+body.ro .roHinweis{display:inline-flex}
+.roHinweis{display:none}
+/* Satzbaukasten */
+.satz{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:1.1em;line-height:1.3}
+.satz input{width:auto;flex:1 1 140px;min-width:120px}
+.satz select{width:auto;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper2);padding:0 8px;font-weight:700}
+.stempel{position:relative;padding:16px;border:3px solid var(--acc);border-radius:var(--r);background:var(--soft)}
+.stempel .marke{position:absolute;right:10px;top:-14px;background:var(--acc);color:var(--acc-ink);padding:3px 12px;border-radius:8px;font-weight:800;transform:rotate(4deg);animation:stempel .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stempel{from{transform:scale(2.2) rotate(-12deg);opacity:0}to{transform:rotate(4deg);opacity:1}}
+.zitat{font-size:1.1em;font-weight:600;margin:4px 0}
+/* Tabelle */
+.tabwrap{overflow-x:auto;margin-top:8px;border-radius:10px;border:1px solid var(--line)}
+table.mess{border-collapse:collapse;width:100%;min-width:max-content;background:var(--paper)}
+table.mess th{background:var(--paper2);font-size:.88em;padding:6px 6px;border-bottom:2px solid var(--line);text-align:center;font-weight:700;line-height:1.25;min-width:84px}
+table.mess th .sym{font-weight:500;color:var(--muted)}
+table.mess td{border-bottom:1px solid var(--line);padding:3px;text-align:center}
+table.mess td.nr{color:var(--muted);font-size:.85em;width:34px;min-width:34px}
+table.mess input.zelle{width:100%;min-width:78px;max-width:150px;text-align:center;padding:8px 4px;min-height:44px;border:2px solid transparent;background:var(--paper2);border-radius:8px}
+table.mess input.zelle.txt{max-width:220px;text-align:left}
+table.mess input.zelle:focus{border-color:var(--acc)}
+table.mess input.zelle.falsch{border-color:var(--acc2);background:var(--soft2)}
+table.mess td.wert{padding:10px 8px;font-variant-numeric:tabular-nums}
+.mini{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1.05em;border-radius:10px}
+.laufkopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.laufkopf h3{margin:0;flex:1}
+.status{font-size:.9em;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--paper2);color:var(--muted)}
+.status.ok{background:var(--okbg);color:var(--ok)}
+.liste{list-style:none;margin:0;padding:0}
+.liste li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.liste li:last-child{border-bottom:0}
+.liste .zeichen{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--paper2);color:var(--muted);border:2px solid var(--line)}
+.liste li.ok .zeichen{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.spalteEd{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--paper2);align-items:end}
+.spalteEd label{font-size:.8em;font-weight:700;color:var(--muted);display:block;margin-bottom:2px}
+.spalteEd input,.spalteEd select{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--paper);padding:6px 8px}
+.festSp{display:flex;flex-wrap:wrap;gap:6px}
+.festSp span{padding:6px 12px;border-radius:999px;background:var(--paper2);border:1px solid var(--line)}
+.festSp span b{color:var(--acc)}
+/* Medien und Bilder */
+.medium{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#ffffff;margin-top:8px}
+.medium .mtitel{padding:6px 10px;background:var(--paper2);font-weight:700;font-size:.92em;color:var(--ink)}
+.medium img,.medium svg{display:block;width:100%;height:auto;max-height:50vh;object-fit:contain}
+.medium iframe{display:block;width:100%;height:320px;border:0;background:#fff}
+.galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.bildkarte{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.bildkarte canvas{display:block;width:100%;aspect-ratio:4/3;background:var(--paper2);cursor:pointer}
+.bildkarte .unten{padding:8px;display:flex;flex-direction:column;gap:6px}
+.bildkarte .art{font-size:.8em;color:var(--muted);font-weight:700}
+.aufnahme{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.gross{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;border-radius:var(--r);border:2px dashed var(--acc);background:var(--soft);cursor:pointer;font-weight:700;color:var(--ink);padding:8px;text-align:center}
+.gross .ic{font-size:2em}
+.gross small{font-weight:500;color:var(--muted)}
+.versteckt{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* Overlays */
+.overlay{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.overlay .leiste{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;background:var(--paper);border-bottom:2px solid var(--line);align-items:center}
+.overlay .flaeche{flex:1;min-height:0;position:relative;touch-action:none;background:#5d6570}
+.overlay .flaeche canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.overlay .fuss{padding:8px;background:var(--paper);border-top:2px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-height:40%;overflow:auto}
+.werkzeug{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--paper2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;font-weight:700}
+.werkzeug[aria-pressed="true"]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.farbe{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);cursor:pointer;font-weight:800;font-size:13px;display:grid;place-items:center}
+.farbe[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+.trenn{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,14,20,.5);display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:rein .25s}
+.modal h2{margin:0 0 8px;font-size:1.2em}
+.pop{position:fixed;z-index:55;right:8px;top:56px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;min-width:230px}
+.pop button{min-height:48px;text-align:left;border:0;background:transparent;padding:0 12px;border-radius:10px;cursor:pointer;font-weight:600}
+.pop button:hover{background:var(--paper2)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:600;z-index:70;transition:.3s;pointer-events:none;max-width:90%;text-align:center}
+#toast.zeig{opacity:1;transform:translateX(-50%)}
+/* Auswertung */
+.ausw{display:flex;flex-wrap:wrap;gap:12px;flex:1;min-height:0;min-width:0;max-width:100%}
+.qwrap{overflow-x:auto;max-width:100%}
+.plotBox{flex:3 1 380px;min-width:0;min-height:300px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);position:relative;overflow:hidden;display:flex}
+.plotBox svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.steuer{flex:1 1 300px;min-width:0;overflow:auto;max-height:100%}
+#haupt.voll .ausw{overflow:auto}
+@media (max-width:700px){#haupt.voll{overflow:auto}.ausw{flex-direction:column;flex-wrap:nowrap;flex:none}.ausw>*{width:100%}.plotBox{flex:none;height:min(62vh,420px)}.steuer{max-height:none;overflow:visible}}
+.pt{animation:pop .45s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.leer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;width:100%;padding:20px}
+.leer svg{width:120px;height:120px}
+.blase{animation:steig 2.4s ease-in infinite}
+@keyframes steig{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
+.trend{display:flex;align-items:center;gap:12px;font-size:1.15em;font-weight:700}
+.trend .pfeil{font-size:2.2em;display:inline-block;animation:wipp 1.6s ease-in-out infinite}
+@keyframes wipp{50%{transform:translateY(-4px) scale(1.08)}}
+.ergebnisKarte{padding:12px;border-radius:12px;background:var(--paper2);border:1px solid var(--line);margin-top:10px}
+.ergebnisKarte math{font-size:1.15em}
+table.klein{border-collapse:collapse;margin-top:6px;font-size:.9em}
+table.klein td,table.klein th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.passung{font-weight:700}
+/* Protokoll */
+.seiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
+.seiten img{width:100%;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);background:#fff}
+.feier{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+.feier span{position:absolute;bottom:-40px;font-size:28px;animation:auf 1.8s ease-out forwards}
+@keyframes auf{to{transform:translateY(-75vh) rotate(25deg);opacity:0}}
+.ladebalken{height:10px;border-radius:999px;background:var(--paper2);overflow:hidden;border:1px solid var(--line)}
+.ladebalken i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+video.vorschau{width:100%;max-height:42vh;background:#000;border-radius:10px;display:block}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="warte">Experiment wird geladen …</div>
+</div>
+<input type="file" id="dateiFoto" class="versteckt" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1">
+<input type="file" id="dateiBild" class="versteckt" accept="image/*" aria-hidden="true" tabindex="-1">
+<input type="file" id="dateiVideo" class="versteckt" accept="video/*" capture="environment" aria-hidden="true" tabindex="-1">
+<input type="file" id="dateiVideoWahl" class="versteckt" accept="video/*" aria-hidden="true" tabindex="-1">
+<input type="file" id="dateiProjekt" class="versteckt" accept=".json,application/json" aria-hidden="true" tabindex="-1">
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+let state = null, readonly = false, loaded = false, task = null, exam = false;
+const send = m => parent.postMessage(Object.assign({ type: 'probe-app' }, m), '*');
+const hi = setInterval(() => { if (!loaded) send({ action: 'ready', v: 2 }); else clearInterval(hi); }, 1000); send({ action: 'ready', v: 2 });
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.type !== 'probe-app') return;
+  if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; state = m.state || neuerStand(); zeigeStand(); }
+  if (m.action === 'flush') send({ action: 'state', state, summary: zusammenfassung(), req: m.req });
+  if (m.action === 'task') { task = m.task; ladeVorlage(task); }                  // nur wenn die App Vorlagen kann (siehe 4.)
+  if (m.action === 'load' && m.caps) caps = m.caps;
+  if (m.req != null && m.action !== 'flush' && wartend.has(m.req)) { const f = wartend.get(m.req); wartend.delete(m.req); f(m); }
+});
+function speichern() { if (!readonly) send({ action: 'state', state, summary: zusammenfassung() }); }   // nach JEDER Änderung aufrufen
+function ereignis(name) { if (!readonly) send({ action: 'event', name }); }       // Namen genau wie im Steckbrief
+function geloest() { if (!readonly && !exam && task) send({ action: 'solved', task: task.id }); } // die Prüfung der geöffneten Aufgabe ist erfüllt
+function neuerStand() { return { v: 1, aktiv: 'frei', ansicht: 'frage', exps: { frei: neuesExp(null) } }; }
+function zeigeStand() {
+  if (!gueltig(state)) state = repariere(state);
+  document.body.classList.toggle('ro', readonly);
+  ansicht = SCHRITTE.some(s => s.k === state.ansicht) ? state.ansicht : 'frage';
+  if (wartenderTask !== undefined) { const t = wartenderTask; wartenderTask = undefined; ladeVorlage(t); return; }
+  baueGeruest(); render();
+}
+function zusammenfassung() {
+  if (!state || !state.exps) return { pct: 0, text: '' };
+  const e = state.exps[state.aktiv] || state.exps.frei; if (!e) return { pct: 0, text: '' };
+  const f = SCHRITTE.filter(s => schrittFertig(e, s.k)).length;
+  const dl = e.laeufe.filter(l => l.fertig).length;
+  return { pct: Math.round(f / SCHRITTE.length * 100), text: f + ' von ' + SCHRITTE.length + ' Schritten' + (dl ? ' · ' + dl + (dl === 1 ? ' Durchlauf' : ' Durchläufe') : '') };
+}
+
+/* ================= Grundlagen ================= */
+let caps = {}; const wartend = new Map(); let reqN = 0;
+let ansicht = 'frage', roAktiv = null, roTemp = null, wartenderTask = undefined;
+const vorlagen = {}, pruefungen = {}, geloestSchon = {}, bildCache = {};
+const SVGNS = 'ht' + 'tp://www.w3.org/2000/svg';
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const int = v => { const n = parseInt(v, 10); return isFinite(n) ? n : 0; };
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const dunkel = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const STUFEN = { u: 'Unterstufe', m: 'Mittelstufe', o: 'Oberstufe' };
+const SCHRITTE = [
+  { k: 'frage', i: '🔍', t: ['Frage', 'Frage', 'Fragestellung'] },
+  { k: 'vermutung', i: '💭', t: ['Vermutung', 'Hypothese', 'Hypothese'] },
+  { k: 'messen', i: '📋', t: ['Messen', 'Messreihe', 'Messreihe'] },
+  { k: 'bilder', i: '📷', t: ['Bilder', 'Bilder', 'Bilder'] },
+  { k: 'auswertung', i: '📈', t: ['Diagramm', 'Auswertung', 'Auswertung'] },
+  { k: 'ergebnis', i: '✅', t: ['Ergebnis', 'Ergebnis', 'Ergebnis'] },
+  { k: 'protokoll', i: '📄', t: ['Heft', 'Protokoll', 'Protokoll'] }
+];
+const STIFTE = [
+  { n: 'Schwarz', k: 'S', hex: '#1d2430', tx: '#ffffff' }, { n: 'Blau', k: 'B', hex: '#0b62a3', tx: '#ffffff' },
+  { n: 'Orange', k: 'O', hex: '#e07000', tx: '#1d2430' }, { n: 'Gelb', k: 'G', hex: '#f5c800', tx: '#1d2430' },
+  { n: 'Pink', k: 'P', hex: '#c8246a', tx: '#ffffff' }, { n: 'Weiß', k: 'W', hex: '#ffffff', tx: '#1d2430' }
+];
+const EINHEITEN = ['mm', 'cm', 'm', 'km', 's', 'min', 'h', 'g', 'kg', 'N', 'm/s', 'km/h', 'm/s^2', '°C', 'K', 'ml', 'l', 'cm^3', 'V', 'A', 'Ω', 'W', 'J', 'Hz', 'Pa', 'hPa', '%'];
+function zahl(v) { const s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-'); if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN; return parseFloat(s); }
+function fz(v, sig) { if (!isFinite(v)) return '–'; if (v === 0) return '0'; const n = Number(v.toPrecision(sig || 3)); const a = Math.abs(n); if (a >= 1e6 || a < 1e-4) { const [m, ex] = n.toExponential((sig || 3) - 1).split('e'); return m.replace('.', ',') + ' · 10' + String(+ex).split('').map(ch => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+ch] || '⁻').join(''); } return n.toLocaleString('de-DE', { maximumFractionDigits: 10 }); }
+function L(e, u, m, o) { const n = (e || E()).niveau; return n === 'u' ? u : n === 'o' ? (o === undefined ? m : o) : m; }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('zeig'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('zeig'), 2600); }
+function anfrage(nachricht, ms) { return new Promise(res => { const req = 'r' + (++reqN) + uid(); const to = setTimeout(() => { wartend.delete(req); res({ ok: false, event: 'timeout' }); }, ms || 6000); wartend.set(req, m => { clearTimeout(to); res(m); }); send(Object.assign({ req }, nachricht)); }); }
+function storePut(key, value) { return anfrage({ action: 'store', cmd: 'put', key, value }, 8000); }
+async function storeGet(key) { if (bildCache[key]) return bildCache[key]; const r = await anfrage({ action: 'store', cmd: 'get', key }, 6000); if (r && r.ok && typeof r.value === 'string') { bildCache[key] = r.value; return r.value; } return null; }
+function storeDel(key) { delete bildCache[key]; if (!readonly) send({ action: 'store', cmd: 'del', key, req: 'd' + uid() }); }
+
+/* Formelzeichen: v_{Anfang}, m/s^2 → Teile */
+function teile(s) {
+  s = String(s == null ? '' : s); const out = []; let buf = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if ((c === '_' || c === '^') && i + 1 < s.length) {
+      if (buf) { out.push({ t: buf, m: 'n' }); buf = ''; }
+      let t = '';
+      if (s[i + 1] === '{') { const j = s.indexOf('}', i + 2); if (j < 0) { t = s.slice(i + 2); i = s.length; } else { t = s.slice(i + 2, j); i = j + 1; } }
+      else { let j = i + 1; const re = c === '^' ? /[-−\d.,]/ : /[A-Za-z0-9äöüÄÖÜß]/; if (c === '^' && !/[-−\d]/.test(s[j])) { t = s[j]; j++; } else while (j < s.length && re.test(s[j])) { t += s[j]; j++; } i = j; }
+      out.push({ t, m: c === '_' ? 'sub' : 'sup' });
+    } else { buf += c; i++; }
+  }
+  if (buf) out.push({ t: buf, m: 'n' });
+  return out;
+}
+const rich = s => teile(s).map(g => g.m === 'n' ? esc(g.t) : `<${g.m}>${esc(g.t)}</${g.m}>`).join('');
+const richSVG = s => teile(s).map(g => g.m === 'n' ? `<tspan>${esc(g.t)}</tspan>` : `<tspan baseline-shift="${g.m === 'sub' ? 'sub' : 'super'}" font-size="70%">${esc(g.t)}</tspan>`).join('');
+function mlTeil(t) { t = String(t); if (/^[-−]?[\d.,]+$/.test(t)) return `<mn>${esc(t)}</mn>`; return t.length > 1 ? `<mi mathvariant="normal">${esc(t)}</mi>` : `<mi>${esc(t)}</mi>`; }
+function symML(s) {
+  const g = teile(s); let out = '';
+  for (let i = 0; i < g.length; i++) {
+    const a = g[i];
+    if (a.m !== 'n') { out += `<msup><mi></mi>${mlTeil(a.t)}</msup>`; continue; }
+    const b = g[i + 1], c = g[i + 2];
+    if (b && b.m === 'sub' && c && c.m === 'sup') { out += `<msubsup>${mlTeil(a.t)}${mlTeil(b.t)}${mlTeil(c.t)}</msubsup>`; i += 2; }
+    else if (b && b.m !== 'n') { out += `<${b.m === 'sub' ? 'msub' : 'msup'}>${mlTeil(a.t)}${mlTeil(b.t)}</${b.m === 'sub' ? 'msub' : 'msup'}>`; i++; }
+    else out += mlTeil(a.t);
+  }
+  return out || '<mi>?</mi>';
+}
+/* Formel als Token-Liste: ['h','=','4,9','·','t^2'] → MathML */
+function formelML(tok) { return '<math>' + tok.map(t => t === '=' || t === '·' || t === '+' || t === '−' ? `<mo>${t}</mo>` : t && t.frac ? `<mfrac><mrow>${symML(t.frac[0])}</mrow><mrow>${symML(t.frac[1])}</mrow></mfrac>` : symML(t)).join('') + '</math>'; }
+function formelText(tok) { return tok.map(t => t && t.frac ? t.frac[0] + ' · ' + t.frac[1] + '^{-1}' : t).join(' '); }
+
+/* ================= Stand ================= */
+function normSpalte(c, i) {
+  c = c || {}; const art = { unabhaengig: 'u', abhaengig: 'a', notiz: 'n', u: 'u', a: 'a', n: 'n' }[c.art] || (i === 0 ? 'u' : 'a');
+  return { id: 'c' + i + uid().slice(0, 3), name: String(c.name || '').slice(0, 40), sym: String(c.sym || '').slice(0, 16), einheit: String(c.einheit || '').slice(0, 16), art, u: c.unsicherheit != null ? String(c.unsicherheit).replace('.', ',') : '' };
+}
+function neuerLauf(sp, n) { const z = []; for (let i = 0; i < n; i++) { const r = {}; sp.forEach(c => r[c.id] = ''); z.push(r); } return { id: uid(), zeilen: z, fertig: false }; }
+function neuesExp(vl, niveau) {
+  vl = vl && typeof vl === 'object' ? vl : {};
+  const sp = (Array.isArray(vl.spalten) && vl.spalten.length ? vl.spalten.slice(0, 8) : [{ art: 'u' }, { art: 'a' }]).map(normSpalte);
+  const n = clamp(int(vl.zeilen) || 5, 1, 40), dl = clamp(int(vl.durchlaeufe) || 1, 1, 10);
+  const laeufe = []; for (let i = 0; i < dl; i++) laeufe.push(neuerLauf(sp, n));
+  if (vl.vorgabeWerte && typeof vl.vorgabeWerte === 'object') {
+    sp.forEach((c, ci) => { const src = (vl.spalten || [])[ci] || {}; const w = vl.vorgabeWerte[src.sym] || vl.vorgabeWerte[src.name]; if (Array.isArray(w)) laeufe.forEach(l => w.slice(0, n).forEach((v, zi) => l.zeilen[zi][c.id] = String(v).replace('.', ','))); });
+  }
+  const nv = { unterstufe: 'u', mittelstufe: 'm', oberstufe: 'o', unter: 'u', mittel: 'm', ober: 'o', u: 'u', m: 'm', o: 'o' }[String(vl.niveau || '').toLowerCase()] || niveau || 'm';
+  return {
+    titel: String(vl.titel || '').slice(0, 80), frage: String(vl.frage || '').slice(0, 600),
+    material: Array.isArray(vl.material) ? vl.material.join('\n').slice(0, 1000) : String(vl.material || '').slice(0, 1000),
+    aufbau: String(vl.aufbau || '').slice(0, 2000), niveau: nv,
+    fest: { spalten: !!vl.spaltenFest, niveau: !!(vl.niveau && vl.niveauFest), frage: !!vl.frage },
+    tipp: String(vl.hypotheseTipp || '').slice(0, 200),
+    modelle: Array.isArray(vl.modelle) ? vl.modelle.filter(m => MODELLE[m]) : [],
+    minWerte: clamp(int(vl.minWerte) || 0, 0, 40),
+    hyp: { je1: 'größer', a: '', je2: 'größer', b: '', text: '', grund: '', modell: '', fest: false },
+    spalten: sp, tabFest: false, konst: (Array.isArray(vl.konstanten) ? vl.konstanten.slice(0, 10) : []).map(k => ({ name: String(k.name || '').slice(0, 60), wert: String(k.wert || '').slice(0, 40) })),
+    laeufe, ausw: { x: '', y: '', quelle: 'alle', modell: '', tx: 'x', ty: 'y', verb: false, trend: false },
+    erg: { text: '', hyp: '', fehler: '', sys: '', zuf: '', merk: '', fest: false },
+    bilder: [], status: { diagramm: false, protokoll: false }, prot: { bilder: true, tabellen: true, diagramm: true }
+  };
+}
+function expGueltig(e) { return e && typeof e === 'object' && Array.isArray(e.spalten) && e.spalten.length && Array.isArray(e.laeufe) && e.laeufe.length && Array.isArray(e.bilder) && Array.isArray(e.konst) && e.hyp && e.ausw && e.erg && e.status && e.prot && e.fest && STUFEN[e.niveau]; }
+function gueltig(s) { return s && typeof s === 'object' && s.v === 1 && s.exps && typeof s.exps === 'object' && Object.keys(s.exps).length && Object.values(s.exps).every(expGueltig) && s.exps[s.aktiv]; }
+function repariere(s) {
+  if (!s || typeof s !== 'object' || s.v !== 1 || !s.exps || typeof s.exps !== 'object') return neuerStand();
+  const n = { v: 1, aktiv: s.aktiv, ansicht: s.ansicht || 'frage', exps: {} };
+  for (const k in s.exps) if (expGueltig(s.exps[k])) n.exps[k] = s.exps[k];
+  if (!n.exps.frei) n.exps.frei = neuesExp(null);
+  if (!n.exps[n.aktiv]) n.aktiv = 'frei';
+  return n;
+}
+function expKey() { return readonly && roAktiv ? roAktiv : state.aktiv; }
+function E() { const k = expKey(); if (state.exps[k]) return state.exps[k]; if (roTemp && roTemp.k === k) return roTemp.e; return state.exps[state.aktiv] || state.exps.frei; }
+function ladeVorlage(t) {
+  if (!state) { wartenderTask = t; return; }
+  if (!t || t.vorlage == null || t.vorlage === '') { if ($('#kopf')) render(); else { baueGeruest(); render(); } return; }
+  let vl = null;
+  try {
+    let txt = t.vorlage;
+    if (typeof txt === 'string' && txt.startsWith('data:')) { const b = txt.split(',')[1] || ''; txt = /;base64/.test(txt.split(',')[0]) ? new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))) : decodeURIComponent(b); }
+    vl = typeof txt === 'string' ? JSON.parse(txt) : txt;
+  } catch (err) { vl = null; }
+  if (!$('#kopf')) baueGeruest();
+  if (!vl || typeof vl !== 'object') { toast('Die Vorlage konnte nicht gelesen werden.'); render(); return; }
+  vorlagen[t.id] = vl;
+  try { pruefungen[t.id] = t.pruefung ? (typeof t.pruefung === 'string' ? JSON.parse(t.pruefung) : t.pruefung) : null; } catch (err) { pruefungen[t.id] = null; }
+  const k = 'T:' + t.id;
+  if (readonly) { roAktiv = k; if (!state.exps[k]) roTemp = { k, e: neuesExp(vl) }; }
+  else { let geaendert = false; if (!state.exps[k]) { state.exps[k] = neuesExp(vl); geaendert = true; } if (state.aktiv !== k) { state.aktiv = k; geaendert = true; } if (geaendert) speichern(); }
+  render(); pruefeAufgabe();
+}
+let spTimer = null;
+function geaendert() { clearTimeout(spTimer); spTimer = null; speichern(); pruefeAufgabe(); }
+function spaeter() { clearTimeout(spTimer); spTimer = setTimeout(geaendert, 450); }
+function pruefeAufgabe() {
+  if (!task || readonly || exam) return; const k = 'T:' + task.id; const p = pruefungen[task.id];
+  if (!p || state.aktiv !== k || !state.exps[k]) return;
+  const ok = erfuellt(state.exps[k], p);
+  if (ok && !geloestSchon[k]) { geloestSchon[k] = true; geloest(); feier('🎉'); } if (!ok) geloestSchon[k] = false;
+}
+/* ---- Auswertbares ---- */
+const numSp = e => e.spalten.filter(c => c.art !== 'n');
+function zeileVoll(e, z) { const ns = numSp(e); return ns.length > 0 && ns.every(c => isFinite(zahl(z[c.id]))); }
+const volleZeilen = (e, l) => l.zeilen.filter(z => zeileVoll(e, z)).length;
+const minWerte = e => e.minWerte || ({ u: 4, m: 5, o: 6 })[e.niveau];
+function erfuellt(e, p) {
+  const fertig = e.laeufe.filter(l => l.fertig);
+  const checks = [];
+  if (p.vermutung || p.hypothese === true) checks.push(e.hyp.fest);
+  if (p.tabelle) checks.push(e.tabFest);
+  if (p.spalten) checks.push([].concat(p.spalten).every(s => e.spalten.some(c => c.sym.trim() === String(s).trim() || c.name.trim().toLowerCase() === String(s).trim().toLowerCase())));
+  if (p.durchlaeufe || p.werte) { const w = int(p.werte) || 1; checks.push(fertig.filter(l => volleZeilen(e, l) >= w).length >= (int(p.durchlaeufe) || 1)); }
+  if (p.bilder) checks.push(e.bilder.length >= int(p.bilder));
+  if (p.foto) checks.push(e.bilder.some(b => b.art === 'foto'));
+  if (p.stroboskop) checks.push(e.bilder.some(b => b.art === 'strobo'));
+  if (p.skizze) checks.push(e.bilder.some(b => b.art === 'skizze'));
+  if (p.markiert) checks.push(e.bilder.some(b => (b.striche && b.striche.length) || (b.pkt && b.pkt.length)));
+  if (p.diagramm) checks.push(e.status.diagramm);
+  if (p.zusammenhang) checks.push(p.zusammenhang === true ? !!(e.ausw.modell || e.ausw.trend) : p.zusammenhang === 'trend' ? e.ausw.trend : e.ausw.modell === p.zusammenhang);
+  if (p.ergebnis) checks.push(e.erg.fest);
+  if (typeof p.hypothese === 'string') checks.push(e.erg.hyp === p.hypothese);
+  if (p.protokoll) checks.push(e.status.protokoll);
+  return checks.length > 0 && checks.every(Boolean);
+}
+function schrittFertig(e, k) {
+  switch (k) {
+    case 'frage': return e.frage.trim().length > 3;
+    case 'vermutung': return e.hyp.fest;
+    case 'messen': return e.laeufe.some(l => l.fertig);
+    case 'bilder': return e.bilder.length > 0;
+    case 'auswertung': return e.status.diagramm && !!(e.ausw.modell || e.ausw.trend);
+    case 'ergebnis': return e.erg.fest;
+    case 'protokoll': return e.status.protokoll;
+  }
+  return false;
+}
+
+/* ================= Gerüst & Navigation ================= */
+function baueGeruest() {
+  $('#app').innerHTML = `
+  <header id="kopf">
+    <nav id="schritte" aria-label="Schritte"></nav>
+    <div class="kopfR">
+      <select id="stufe" aria-label="Stufe" class="nurSchreiben"></select>
+      <button class="icbtn nurSchreiben" data-act="neuFrage" title="Neu beginnen" aria-label="Neu beginnen">↺<span class="lang">&nbsp;Neu</span></button>
+      <button class="icbtn nav" data-act="menue" aria-label="Mehr">⋯</button>
+    </div>
+  </header>
+  <div id="leiste"></div>
+  <main id="haupt"></main>`;
+  $('#stufe').addEventListener('change', ev => { if (readonly) return; const e = E(); if (e.fest.niveau) return; e.niveau = ev.target.value; geaendert(); render(); });
+}
+function render() {
+  if (!state || !$('#kopf')) return;
+  const e = E();
+  document.body.classList.remove('lvl-u', 'lvl-m', 'lvl-o'); document.body.classList.add('lvl-' + e.niveau);
+  document.body.classList.toggle('ro', readonly);
+  renderTabs(e);
+  const akt = $('#schritte [aria-current="true"]'), nav = $('#schritte'); if (akt && nav.scrollWidth > nav.clientWidth) { const l = akt.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + akt.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, l - 20); }
+  const st = $('#stufe'); st.innerHTML = Object.entries(STUFEN).map(([k, v]) => `<option value="${k}" ${k === e.niveau ? 'selected' : ''}>${v}</option>`).join(''); st.disabled = readonly || e.fest.niveau;
+  // Leiste: Experiment-Wahl
+  const keys = Object.keys(state.exps); if (roTemp && !keys.includes(roTemp.k)) keys.push(roTemp.k);
+  let lei = '';
+  if (readonly) lei += '<span class="badge">👁 Nur ansehen</span>';
+  if (keys.length > 1) lei += `<label for="expWahl" style="font-weight:700">Experiment:</label><select id="expWahl" class="nav">${keys.map(k => { const x = state.exps[k] || (roTemp && roTemp.e); return `<option value="${esc(k)}" ${k === expKey() ? 'selected' : ''}>${k === 'frei' ? '🧪 Freies Experiment' : '📌 ' + esc(x.titel || 'Aufgabe')}</option>`; }).join('')}</select>`;
+  else if (e.titel) lei += `<b>${esc(e.titel)}</b>`;
+  $('#leiste').innerHTML = lei;
+  const ew = $('#expWahl'); if (ew) ew.onchange = () => { if (readonly) { roAktiv = ew.value; } else { state.aktiv = ew.value; geaendert(); } render(); };
+  const h = $('#haupt'); h.className = ansicht === 'auswertung' ? 'voll' : '';
+  const V = { frage: vFrage, vermutung: vVermutung, messen: vMessen, bilder: vBilder, auswertung: vAuswertung, ergebnis: vErgebnis, protokoll: vProtokoll }[ansicht];
+  h.innerHTML = `<div class="ansicht" style="${ansicht === 'auswertung' ? 'display:flex;flex-direction:column;flex:1;min-height:0' : ''}">${V(e)}</div>`;
+  if (readonly) h.querySelectorAll('input,textarea,select').forEach(x => { if (!x.classList.contains('nav')) x.disabled = true; });
+  nachRender(e);
+}
+function renderTabs(e) {
+  const ni = { u: 0, m: 1, o: 2 }[e.niveau];
+  $('#schritte').innerHTML = SCHRITTE.map(s => `<button class="tab nav" data-act="zu" data-k="${s.k}" aria-current="${ansicht === s.k}"><span class="ic" aria-hidden="true">${s.i}</span><span class="lab">${s.t[ni]}</span>${schrittFertig(e, s.k) ? '<span class="dot" aria-label="erledigt">✓</span>' : ''}</button>`).join('');
+}
+function nachRender(e) {
+  if (ansicht === 'bilder') zeichneThumbs(e);
+  if (ansicht === 'auswertung') zeichnePlot();
+  if (ansicht === 'messen') nebenbei();
+  if (ansicht === 'protokoll' && protSeiten.length) zeigeSeiten();
+}
+const dis = () => readonly ? ' disabled' : '';
+const karte = (ic, titel, inhalt, extra) => `<section class="karte ${extra || ''}"><h3><span class="ic" aria-hidden="true">${ic}</span>${titel}</h3>${inhalt}</section>`;
+const ta = (f, v, ph, rows, max) => `<textarea data-f="${f}" rows="${rows || 3}" maxlength="${max || 2000}" placeholder="${esc(ph || '')}"${dis()}>${esc(v)}</textarea>`;
+const inp = (f, v, ph, extra) => `<input type="text" data-f="${f}" value="${esc(v)}" maxlength="80" placeholder="${esc(ph || '')}" ${extra || ''}${dis()}>`;
+
+/* ================= Ansicht: Frage ================= */
+function vFrage(e) {
+  const vl = aktVorlage();
+  let medien = '';
+  if (vl && Array.isArray(vl.medien) && vl.medien.length) medien = karte('🎬', L(e, 'Schau genau hin', 'Material aus dem Lernpfad', 'Material aus dem Lernpfad'), vl.medien.map((m, i) => medium(m, i)).join(''));
+  return `<div class="raster">
+    ${karte('🔍', L(e, 'Was wollen wir herausfinden?', 'Forscherfrage', 'Fragestellung'),
+      `${e.titel || !e.fest.frage ? `<label class="lab" for="f-titel">Titel</label><input id="f-titel" type="text" data-f="titel" value="${esc(e.titel)}" maxlength="80" placeholder="${L(e, 'z. B. Wie weit rollt das Auto?', 'z. B. Dehnung einer Feder', 'z. B. Freier Fall')}"${dis()}${e.fest.frage ? ' disabled' : ''}>` : ''}
+       <label class="lab">${L(e, 'Unsere Frage', 'Frage', 'Fragestellung')}</label>
+       ${e.fest.frage ? `<p class="zitat">${esc(e.frage)}</p>` : ta('frage', e.frage, L(e, 'Was passiert, wenn …?', 'Wie hängt … von … ab?', 'Welcher funktionale Zusammenhang besteht zwischen … und …?'), 3, 600)}`)}
+    ${karte('🧰', L(e, 'Was brauchen wir?', 'Material', 'Material und Geräte'), `<p class="hinweis">${L(e, 'Schreib jedes Ding in eine eigene Zeile.', 'Eine Zeile pro Gegenstand.', 'Eine Zeile pro Gerät, gern mit Messbereich/Auflösung.')}</p>${ta('material', e.material, L(e, 'Lineal\nKugel', 'Feder\nWägestücke\nLineal', 'Lichtschranke (Auflösung 1 ms)\n…'), 4, 1000)}`)}
+    ${karte('🛠️', L(e, 'So machen wir es', 'Aufbau und Durchführung', 'Aufbau und Durchführung'), `${ta('aufbau', e.aufbau, L(e, 'Zuerst …, dann …', 'Beschreibe den Aufbau und wie du misst.', 'Aufbau, Messverfahren, Vorgehen bei der Variation der unabhängigen Größe.'), 5)}<div class="reihe"><button class="btn sek klein" data-act="zu" data-k="bilder">📷 ${L(e, 'Foto oder Skizze dazu', 'Skizze oder Foto ergänzen', 'Skizze oder Foto ergänzen')}</button></div>`)}
+    ${medien}
+  </div>`;
+}
+function aktVorlage() { const k = expKey(); return k.startsWith('T:') ? vorlagen[k.slice(2)] || null : null; }
+function saubereSVG(s) { return String(s).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/(href\s*=\s*["'])\s*(?!#|data:)[^"']*/gi, '$1#'); }
+function medienSrc(m) { if (!m) return null; if (m.bild && /^data:image\//.test(m.bild)) return m.bild; if (m.svg) { let s = saubereSVG(m.svg); if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="' + SVGNS + '"'); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); } return null; }
+function medium(m, i) {
+  if (!m || typeof m !== 'object') return '';
+  const t = `<div class="mtitel">${esc(m.titel || 'Material ' + (i + 1))}</div>`;
+  let inhalt = '';
+  if (m.bild && /^data:image\//.test(m.bild)) inhalt = `<img src="${esc(m.bild)}" alt="${esc(m.titel || 'Bild')}">`;
+  else if (m.svg) inhalt = saubereSVG(m.svg);
+  else if (m.html) inhalt = `<iframe sandbox="allow-scripts" title="${esc(m.titel || 'Animation')}" srcdoc="${esc(m.html)}"></iframe>`;
+  if (!inhalt) return '';
+  const uebern = (m.bild || m.svg) ? `<div style="padding:6px;background:var(--paper2)"><button class="btn sek klein" data-act="medienBild" data-i="${i}">✏️ In Bilder übernehmen und beschriften</button></div>` : '';
+  return `<div class="medium">${t}${inhalt}${uebern}</div>`;
+}
+
+/* ================= Ansicht: Vermutung ================= */
+function vVermutung(e) {
+  const h = e.hyp, gr = groessenNamen(e);
+  const dl = `<datalist id="grListe">${gr.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  if (h.fest) {
+    return `<div class="raster">${karte('💭', L(e, 'Meine Vermutung', 'Meine Hypothese', 'Hypothese'), `<div class="stempel"><span class="marke">✓ festgehalten</span>
+      ${hypSatz(e) ? `<p class="zitat">${esc(hypSatz(e))}</p>` : ''}${h.text ? `<p>${esc(h.text)}</p>` : ''}${h.grund ? `<p><b>${L(e, 'Weil', 'Begründung', 'Begründung')}:</b> ${esc(h.grund)}</p>` : ''}${h.modell && MODELLE[h.modell] ? `<p><b>Erwarteter Zusammenhang:</b> ${MODELLE[h.modell].name}</p>` : ''}</div>
+      <p class="hinweis">${L(e, 'Jetzt wird gemessen! Danach prüfst du, ob du richtig lagst.', 'Die Hypothese steht fest, bevor du misst – so ist der Test ehrlich.', 'Die Hypothese wurde vor der Messung festgelegt und wird in der Auswertung geprüft.')}</p>
+      <div class="reihe"><button class="btn" data-act="zu" data-k="messen">📋 ${L(e, 'Zum Messen', 'Zur Messreihe', 'Zur Messreihe')}</button><button class="btn sek klein" data-act="hypAendern">✏️ Ändern</button></div>`)}</div>`;
+  }
+  const je = f => `<select data-f="hyp.${f}" aria-label="größer oder kleiner"${dis()}>${['größer', 'kleiner', 'länger', 'kürzer', 'schneller', 'langsamer', 'höher', 'tiefer', 'schwerer', 'leichter', 'mehr', 'weniger'].map(w => `<option ${h[f] === w ? 'selected' : ''}>${w}</option>`).join('')}</select>`;
+  return `<div class="raster">${karte('💭', L(e, 'Was glaubst du?', 'Hypothese aufstellen', 'Hypothese formulieren'), `
+    ${e.frage ? `<p class="hinweis">Frage: <b>${esc(e.frage)}</b></p>` : ''}${e.tipp ? `<p class="hinweis">💡 ${esc(e.tipp)}</p>` : ''}
+    <div class="satz"><span>${L(e, 'Ich vermute: Je', 'Je', 'Je')}</span>${je('je1')}<input type="text" list="grListe" data-f="hyp.a" value="${esc(h.a)}" maxlength="60" placeholder="${L(e, 'Ding A', 'Größe A', 'unabh. Größe')}"${dis()}><span>, desto</span>${je('je2')}<input type="text" list="grListe" data-f="hyp.b" value="${esc(h.b)}" maxlength="60" placeholder="${L(e, 'Ding B', 'Größe B', 'abh. Größe')}"${dis()}><span>.</span></div>${dl}
+    ${e.niveau !== 'u' ? `<label class="lab">${L(e, '', 'In eigenen Worten (genauer)', 'Präzise Hypothese')}</label>${ta('hyp.text', h.text, L(e, '', 'z. B. Doppelte Masse – doppelte Dehnung.', 'z. B. Die Fallstrecke wächst quadratisch mit der Zeit.'), 2)}` : ''}
+    <label class="lab">${L(e, 'Weil …', 'Begründung', 'Begründung (physikalisch/chemisch/biologisch)')}</label>${ta('hyp.grund', h.grund, L(e, 'Ich denke das, weil …', 'Ich vermute das, weil …', 'Theoretische Begründung, Vorwissen …'), 2)}
+    ${e.niveau === 'o' ? `<label class="lab" for="hm">Erwarteter funktionaler Zusammenhang</label><select id="hm" class="feld" data-f="hyp.modell"${dis()}><option value="">– noch offen –</option>${Object.entries(MODELLE).map(([k, m]) => `<option value="${k}" ${h.modell === k ? 'selected' : ''}>${m.name}</option>`).join('')}</select>` : ''}
+    <div class="reihe"><button class="btn" data-act="hypFest">📌 ${L(e, 'Vermutung festhalten', 'Hypothese festhalten', 'Hypothese festlegen')}</button></div>`)}
+    ${karte('🧭', L(e, 'Tipp', 'So geht eine gute Hypothese', 'Kriterien'), `<ul class="liste">${L(e, ['Sag, was sich ändert.', 'Sag, was dann passiert.', 'Du darfst dich irren – das ist Forschen!'], ['Sie nennt zwei Größen.', 'Sie sagt, wie die eine von der anderen abhängt.', 'Man kann sie durch Messen prüfen.'], ['Unabhängige und abhängige Größe sind benannt.', 'Der erwartete Zusammenhang ist präzise (proportional, quadratisch …).', 'Sie ist falsifizierbar und wird vor der Messung festgelegt.']).map(t => `<li><span class="zeichen">•</span><span>${t}</span></li>`).join('')}</ul>`)}
+  </div>`;
+}
+function groessenNamen(e) { return e.spalten.map(c => c.name).filter(Boolean); }
+function hypSatz(e) { const h = e.hyp; if (!h.a.trim() || !h.b.trim()) return ''; return `${e.niveau === 'u' ? 'Ich vermute: ' : ''}Je ${h.je1} ${h.a.trim()}, desto ${h.je2} ${h.b.trim()}.`; }
+
+/* ================= Ansicht: Messen ================= */
+const ARTNAME = { u: ['verändere ich', 'unabhängig (verändert)', 'unabhängige Größe'], a: ['messe ich', 'abhängig (gemessen)', 'abhängige Größe'], n: ['Notiz', 'Notiz (Text)', 'Notiz (Text)'] };
+function kopfZelle(e, c) { const ni = e.niveau; const unit = c.einheit ? (ni === 'u' ? ' (' + rich(c.einheit) + ')' : ' in ' + rich(c.einheit)) : ''; return `${esc(c.name || '…')}<br><span class="sym">${ni !== 'u' && c.sym ? rich(c.sym) : ''}${unit}${ni === 'o' && c.u ? '<br>± ' + esc(c.u) + (c.einheit ? ' ' + rich(c.einheit) : '') : ''}</span>`; }
+function vMessen(e) {
+  const ni = { u: 0, m: 1, o: 2 }[e.niveau];
+  const darfSp = !e.fest.spalten && !e.tabFest;
+  let spalten;
+  if (darfSp) {
+    spalten = e.spalten.map((c, i) => `<div class="spalteEd">
+      <div><label>${L(e, 'Was?', 'Größe', 'Größe')}</label><input type="text" data-f="spalten.${i}.name" data-kopf="1" value="${esc(c.name)}" maxlength="40" placeholder="${L(e, 'z. B. Höhe', 'z. B. Masse', 'z. B. Fallhöhe')}"${dis()}></div>
+      ${ni ? `<div><label>Formelzeichen</label><input type="text" data-f="spalten.${i}.sym" data-kopf="1" value="${esc(c.sym)}" maxlength="16" placeholder="z. B. m, v_0"${dis()}></div>` : ''}
+      <div><label>Einheit</label><input type="text" list="einhListe" data-f="spalten.${i}.einheit" data-kopf="1" value="${esc(c.einheit)}" maxlength="16" placeholder="z. B. cm"${dis()}></div>
+      <div><label>Art</label><select data-f="spalten.${i}.art" data-rr="1"${dis()}>${['u', 'a', 'n'].map(a => `<option value="${a}" ${c.art === a ? 'selected' : ''}>${ARTNAME[a][ni]}</option>`).join('')}</select></div>
+      ${ni === 2 && c.art !== 'n' ? `<div><label>Unsicherheit ±</label><input type="text" inputmode="decimal" data-f="spalten.${i}.u" data-kopf="1" value="${esc(c.u)}" maxlength="12" placeholder="z. B. 0,01"${dis()}></div>` : ''}
+      <div><button class="mini" data-act="spalteWeg" data-i="${i}" aria-label="Spalte löschen">🗑️</button></div></div>`).join('') +
+      `<datalist id="einhListe">${EINHEITEN.map(u => `<option value="${u}">`).join('')}</datalist>
+      ${ni ? '<p class="hinweis">Formelzeichen und Einheiten: tiefgestellt mit _ (v_0, v_{Anfang}), hochgestellt mit ^ (m/s^2).</p>' : ''}${e.spalten.some(c => c.art === 'n') ? `<p class="hinweis">${L(e, 'Notiz-Spalten sind für Wörter – sie kommen nicht ins Diagramm.', 'Notiz-Spalten enthalten Text und kommen nicht ins Diagramm.', 'Notiz-Spalten (Text) gehen nicht in Diagramm und Auswertung ein.')}</p>` : ''}
+      <div class="reihe"><button class="btn sek klein" data-act="spalteNeu">＋ ${L(e, 'Noch etwas messen', 'Spalte', 'Spalte')}</button><button class="btn klein" data-act="tabFest">✓ ${L(e, 'Fertig – so messen wir', 'Tabelle festlegen', 'Tabelle festlegen')}</button></div>`;
+  } else {
+    spalten = `<div class="festSp">${e.spalten.map(c => `<span><b>${ARTNAME[c.art][ni]}:</b> ${esc(c.name || '…')}${ni && c.sym ? ' (' + rich(c.sym) + ')' : ''}${c.einheit ? ' in ' + rich(c.einheit) : ''}${ni === 2 && c.u ? ', ± ' + esc(c.u) : ''}</span>`).join('')}</div>
+      ${!e.fest.spalten ? '<div class="reihe"><button class="btn sek klein" data-act="tabAendern">✏️ Spalten ändern</button></div>' : '<p class="hinweis">Die Spalten gibt der Lernpfad vor.</p>'}`;
+  }
+  const konst = `<p class="hinweis">${L(e, 'Damit es fair ist, bleibt alles andere gleich.', 'Für eine faire Messreihe bleiben alle anderen Bedingungen gleich.', 'Kontrollvariablen: alle Einflussgrößen außer der unabhängigen werden konstant gehalten.')}</p>
+    ${e.konst.map((k, i) => `<div class="reihe" style="margin-top:6px"><input type="text" data-f="konst.${i}.name" value="${esc(k.name)}" maxlength="60" placeholder="${L(e, 'Was?', 'Größe', 'Größe')}" style="flex:2 1 140px"${dis()}><input type="text" data-f="konst.${i}.wert" value="${esc(k.wert)}" maxlength="40" placeholder="Wert" style="flex:1 1 90px"${dis()}><button class="mini" data-act="konstWeg" data-i="${i}" aria-label="löschen">🗑️</button></div>`).join('')}
+    <div class="reihe"><button class="btn sek klein" data-act="konstNeu">＋ ${L(e, 'Das bleibt gleich', 'Konstante Größe', 'Kontrollvariable')}</button></div>`;
+  const laeufe = e.laeufe.map((l, li) => `<section class="karte">
+    <div class="laufkopf"><h3><span class="ic" aria-hidden="true">🧪</span>${L(e, 'Messung', 'Durchlauf', 'Durchlauf')} ${li + 1}</h3><span id="laufInfo-${li}" class="status"></span></div>
+    <div class="tabwrap"><table class="mess"><thead id="kopf-${li}">${kopfZeile(e)}</thead><tbody>
+    ${l.zeilen.map((z, zi) => `<tr><td class="nr">${zi + 1}</td>${e.spalten.map(c => { const v = z[c.id] == null ? '' : z[c.id]; const bad = c.art !== 'n' && String(v).trim() && !isFinite(zahl(v)); return `<td><input class="zelle ${c.art === 'n' ? 'txt' : ''} ${bad ? 'falsch' : ''}" data-f="laeufe.${li}.zeilen.${zi}.${c.id}" data-art="${c.art}" value="${esc(v)}" maxlength="40" inputmode="${c.art === 'n' ? 'text' : 'decimal'}" aria-label="${esc((c.name || 'Wert') + ' Zeile ' + (zi + 1))}"${dis()}></td>`; }).join('')}<td><button class="mini" data-act="zeileWeg" data-l="${li}" data-z="${zi}" aria-label="Zeile löschen">✕</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="reihe"><button class="btn sek klein" data-act="zeileNeu" data-l="${li}">＋ Zeile</button>
+      <button class="btn klein ${l.fertig ? 'sek' : ''}" data-act="laufFertig" data-l="${li}">${l.fertig ? '↩ Wieder öffnen' : '✓ ' + L(e, 'Fertig gemessen', 'Durchlauf abschließen', 'Durchlauf abschließen')}</button>
+      ${e.laeufe.length > 1 ? `<button class="mini" data-act="laufWeg" data-l="${li}" aria-label="Durchlauf löschen">🗑️</button>` : ''}</div></section>`).join('');
+  return `<div class="raster">
+    ${karte('📐', L(e, 'Was messen wir?', 'Was wird gemessen?', 'Messgrößen'), spalten)}
+    ${karte('⚖️', L(e, 'Faire Messung', 'Faire Messreihe', 'Faire Messreihe'), `<ul class="liste" id="fairBox"></ul>`)}
+    ${karte('🔒', L(e, 'Das bleibt gleich', 'Konstant halten', 'Kontrollvariablen'), konst)}
+  </div>
+  <div style="margin-top:12px">${laeufe}</div>
+  <div class="reihe" style="margin-bottom:12px"><button class="btn sek" data-act="laufNeu">＋ ${L(e, 'Noch einmal messen', 'Neuer Durchlauf', 'Neuer Durchlauf (Wiederholung)')}</button></div>
+  <div id="mittelBox"></div>`;
+}
+function kopfZeile(e) { return `<tr><th>Nr.</th>${e.spalten.map(c => `<th>${kopfZelle(e, c)}</th>`).join('')}<th></th></tr>`; }
+function nebenbei() {
+  const e = E(); if (ansicht !== 'messen') return;
+  e.laeufe.forEach((l, li) => { const el = $('#laufInfo-' + li); if (!el) return; const n = volleZeilen(e, l); el.className = 'status' + (l.fertig ? ' ok' : ''); el.textContent = (l.fertig ? '✓ fertig · ' : '') + n + ' ' + (n === 1 ? 'Wertepaar' : 'Wertepaare'); });
+  e.laeufe.forEach((l, li) => { const k = $('#kopf-' + li); if (k) k.innerHTML = kopfZeile(e); });
+  const fb = $('#fairBox'); if (fb) fb.innerHTML = fairListe(e).map(([ok, t]) => `<li class="${ok ? 'ok' : ''}"><span class="zeichen" aria-hidden="true">${ok ? '✓' : '○'}</span><span>${t}<span class="versteckt">${ok ? ' – erfüllt' : ' – offen'}</span></span></li>`).join('');
+  const mb = $('#mittelBox'); if (mb) mb.innerHTML = mittelTabelle(e);
+}
+function fairListe(e) {
+  const nu = e.spalten.filter(c => c.art === 'u').length, na = e.spalten.filter(c => c.art === 'a').length;
+  const best = Math.max(0, ...e.laeufe.map(l => volleZeilen(e, l))), mw = minWerte(e);
+  const wied = e.laeufe.filter(l => volleZeilen(e, l) >= 2).length;
+  const r = [];
+  r.push([nu === 1, L(e, 'Du veränderst nur eine Sache.', 'Genau eine Größe wird verändert (unabhängig).', 'Genau eine unabhängige Größe.')]);
+  r.push([na >= 1, L(e, 'Du misst, was dabei passiert.', 'Mindestens eine Größe wird gemessen (abhängig).', 'Mindestens eine abhängige Größe.')]);
+  r.push([e.konst.some(k => k.name.trim()), L(e, 'Du hast notiert, was gleich bleibt.', 'Konstant gehaltene Größen sind notiert.', 'Kontrollvariablen sind dokumentiert.')]);
+  r.push([best >= mw, L(e, `Mindestens ${mw} Messungen.`, `Mindestens ${mw} vollständige Wertepaare.`, `Mindestens ${mw} Messpunkte, sinnvoll über den Bereich verteilt.`)]);
+  if (e.niveau !== 'u') r.push([wied >= (e.niveau === 'o' ? 3 : 2), e.niveau === 'o' ? 'Mindestens 3 Durchläufe (Mittelwert und Streuung).' : 'Messung wiederholt (mind. 2 Durchläufe).']);
+  if (e.niveau === 'o') r.push([numSp(e).every(c => isFinite(zahl(c.u))), 'Messunsicherheiten aller Größen angegeben.']);
+  return r;
+}
+function mittelwerte(e) {
+  const ns = numSp(e), laeufe = e.laeufe.filter(l => volleZeilen(e, l) > 0); if (laeufe.length < 2) return null;
+  const n = Math.max(...laeufe.map(l => l.zeilen.length)), rows = [];
+  for (let i = 0; i < n; i++) {
+    const r = {}; let ok = true;
+    ns.forEach(c => { const v = laeufe.map(l => l.zeilen[i] ? zahl(l.zeilen[i][c.id]) : NaN).filter(isFinite); if (!v.length) { ok = false; return; } const m = v.reduce((a, b) => a + b, 0) / v.length; const sd = v.length > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / (v.length - 1)) : 0; r[c.id] = { m, sd, n: v.length }; });
+    if (ok) rows.push(r);
+  }
+  return rows.length ? rows : null;
+}
+function mittelTabelle(e) {
+  if (e.niveau === 'u') return '';
+  const rows = mittelwerte(e); if (!rows) return '';
+  const ns = numSp(e);
+  return karte('🧮', e.niveau === 'o' ? 'Mittelwerte und Standardabweichung' : 'Mittelwerte aller Durchläufe', `<div class="tabwrap"><table class="mess"><thead><tr><th>Nr.</th>${ns.map(c => `<th>${kopfZelle(e, c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr><td class="nr">${i + 1}</td>${ns.map(c => `<td class="wert">${fz(r[c.id].m, 4)}${e.niveau === 'o' && r[c.id].n > 1 ? ' ± ' + fz(r[c.id].sd, 2) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+}
+
+/* ================= Ansicht: Bilder ================= */
+function vBilder(e) {
+  const aufn = readonly ? '' : `<div class="aufnahme">
+    <button class="gross" data-act="foto"><span class="ic">📷</span>${L(e, 'Foto machen', 'Foto aufnehmen', 'Einzelaufnahme')}<small>${L(e, 'mit der Kamera', 'Kamera', 'Kamera')}</small></button>
+    <button class="gross" data-act="bildWahl"><span class="ic">🖼️</span>Bild wählen<small>aus deinen Fotos</small></button>
+    <button class="gross" data-act="skizze"><span class="ic">✏️</span>Skizze<small>${L(e, 'selbst malen', 'zeichnen', 'Versuchsskizze')}</small></button>
+    <button class="gross" data-act="strobo"><span class="ic">🎞️</span>${L(e, 'Bewegungs-Foto', 'Stroboskop', 'Stroboskopaufnahme')}<small>aus einem kurzen Video</small></button>
+  </div>`;
+  const gal = e.bilder.length ? `<div class="galerie">${e.bilder.map((b, i) => `<div class="bildkarte"><canvas data-b="${i}" width="400" height="300" data-act2="bildAuf" aria-label="Bild öffnen"></canvas><div class="unten">
+      <span class="art">${{ foto: '📷 Foto', skizze: '✏️ Skizze', strobo: '🎞️ Stroboskop' + (b.dt ? ` · Δt = ${fz(b.dt, 3)} s · ${b.n} Bilder` : ''), vorlage: '📎 Aus dem Lernpfad' }[b.art] || ''}</span>
+      <input type="text" data-f="bilder.${i}.titel" value="${esc(b.titel)}" maxlength="60" placeholder="Beschriftung"${dis()}>
+      <div class="reihe" style="margin-top:0"><button class="btn klein nav" data-act="bildAuf" data-i="${i}">${readonly ? '🔍 Ansehen' : '✏️ ' + L(e, 'Malen', 'Markieren', 'Bearbeiten')}</button>
+      <label class="chip" style="min-height:44px"><input type="checkbox" data-f="bilder.${i}.pdf" ${b.pdf !== false ? 'checked' : ''}${dis()}> ${L(e, 'ins Heft', 'ins Protokoll', 'ins Protokoll')}</label>
+      <button class="mini" data-act="bildWeg" data-i="${i}" aria-label="Bild löschen">🗑️</button></div></div></div>`).join('')}</div>`
+    : `<div class="leer">${kolbenSVG()}<p>${L(e, 'Noch keine Bilder. Mach ein Foto oder male eine Skizze!', 'Noch keine Bilder. Dokumentiere Aufbau und Beobachtungen.', 'Noch keine Aufnahmen.')}</p></div>`;
+  return `${aufn ? karte('📸', L(e, 'Bilder für dein Experiment', 'Aufnehmen und dokumentieren', 'Aufnahmen'), aufn + `<p class="hinweis">${L(e, 'Beim Bewegungs-Foto filmst du kurz und die App legt viele Bilder übereinander.', 'Stroboskop: Film die Bewegung, die App setzt daraus ein Bild mit gleichen Zeitabständen zusammen. Danach kannst du Messpunkte setzen.', 'Stroboskop: aus einem Video werden Bilder im Abstand Δt überlagert; mit Maßstab und Messpunkten entsteht eine t-s-Messreihe.')}</p>`) : ''}
+    ${karte('🗂️', 'Deine Bilder', gal)}
+    <p class="hinweis">🔐 Fotos liegen nur auf diesem iPad. ${readonly ? '' : 'Sichere dein Projekt über ⋯ → „Projekt sichern“.'}</p>`;
+}
+function kolbenSVG() { return `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M48 18h24M52 18v28L28 92a8 8 0 0 0 7 12h50a8 8 0 0 0 7-12L68 46V18" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M38 78h44l10 16a6 6 0 0 1-5 9H33a6 6 0 0 1-5-9z" fill="var(--acc)" opacity=".35"/><circle class="blase" cx="56" cy="88" r="4" fill="var(--acc)"/><circle class="blase" style="animation-delay:.8s" cx="66" cy="92" r="3" fill="var(--acc2)"/><circle class="blase" style="animation-delay:1.5s" cx="60" cy="84" r="2.5" fill="var(--acc)"/></svg>`; }
+async function bildQuelle(b) {
+  if (b.art === 'skizze') return null;
+  if (b.art === 'vorlage') { const vl = b.tid ? vorlagen[b.tid] : null; return vl && vl.medien ? medienSrc(vl.medien[b.mi]) : null; }
+  if (b.key) return await storeGet(b.key);
+  return null;
+}
+function ladeImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+async function zeichneThumbs(e) {
+  const cvs = document.querySelectorAll('canvas[data-b]');
+  cvs.forEach(cv => cv.onclick = () => oeffneEditor(int(cv.dataset.b)));
+  for (const cv of cvs) {
+    const b = e.bilder[int(cv.dataset.b)]; if (!b) continue;
+    const img = await ladeImg(await bildQuelle(b)); if (!cv.isConnected) return;
+    const ctx = cv.getContext('2d'); const W = cv.width, H = cv.height;
+    ctx.fillStyle = dunkel() ? '#212a35' : '#f6f1e4'; ctx.fillRect(0, 0, W, H);
+    const ar = b.h / b.w; let w = W, h = W * ar; if (h > H) { h = H; w = H / ar; }
+    zeichneBild(ctx, b, img, (W - w) / 2, (H - h) / 2, w, h);
+  }
+}
+function zeichneBild(ctx, b, img, x, y, w, h, opt) {
+  opt = opt || {};
+  ctx.save();
+  if (img) ctx.drawImage(img, x, y, w, h);
+  else {
+    ctx.fillStyle = b.art === 'skizze' ? '#ffffff' : '#cfd4da'; ctx.fillRect(x, y, w, h);
+    if (b.art === 'skizze') { ctx.strokeStyle = '#e3e8ee'; ctx.lineWidth = 1; const st = w / 25; for (let gx = x; gx <= x + w; gx += st) { ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke(); } for (let gy = y; gy <= y + h; gy += st) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); } }
+    else { ctx.fillStyle = '#3a4350'; ctx.font = `600 ${Math.max(11, w / 26)}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(readonly ? 'Foto liegt auf dem Schüler-iPad' : 'Foto nicht gefunden', x + w / 2, y + h / 2); ctx.textAlign = 'left'; }
+  }
+  const s = w / 1000; ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  (b.striche || []).forEach(st => {
+    const p = st.p; if (!p || p.length < 2) return; const f = STIFTE[st.c] || STIFTE[0];
+    ctx.globalAlpha = st.m ? 0.38 : 1; ctx.strokeStyle = f.hex; ctx.fillStyle = f.hex; ctx.lineWidth = Math.max(1, st.w * s);
+    if (p.length === 2) { ctx.beginPath(); ctx.arc(x + p[0] * s, y + p[1] * s, Math.max(1, st.w * s / 2), 0, 7); ctx.fill(); return; }
+    ctx.beginPath(); ctx.moveTo(x + p[0] * s, y + p[1] * s); for (let i = 2; i < p.length; i += 2) ctx.lineTo(x + p[i] * s, y + p[i + 1] * s); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  const m = b.mass; if (m) {
+    const ax = x + m.x1 * s, ay = y + m.y1 * s, bx = x + m.x2 * s, by = y + m.y2 * s; const fs = Math.max(11, 22 * s);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(4, 8 * s); linie(ctx, ax, ay, bx, by); ctx.strokeStyle = '#0b62a3'; ctx.lineWidth = Math.max(2, 4 * s); linie(ctx, ax, ay, bx, by);
+    const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1, t = 14 * s / nl * 1.5;
+    [[ax, ay], [bx, by]].forEach(([px, py]) => linie(ctx, px - nx * t, py - ny * t, px + nx * t, py + ny * t));
+    if (m.l) { const txt = `${m.l} ${m.e || ''}`; ctx.font = `700 ${fs}px ${FONT}`; const tw = ctx.measureText(txt).width; const mx = (ax + bx) / 2, my = (ay + by) / 2 - fs; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(mx - tw / 2 - 4, my - fs, tw + 8, fs * 1.3); ctx.fillStyle = '#0b3e66'; ctx.fillText(txt, mx - tw / 2, my); }
+  }
+  const pk = b.pkt || []; const r = Math.max(5, 9 * s);
+  for (let i = 0; i < pk.length; i += 2) {
+    const px = x + pk[i] * s, py = y + pk[i + 1] * s;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, r + 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#c8246a'; ctx.lineWidth = Math.max(2, 3 * s); ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - r * .5, py); ctx.lineTo(px + r * .5, py); ctx.moveTo(px, py - r * .5); ctx.lineTo(px, py + r * .5); ctx.stroke();
+    ctx.font = `800 ${Math.max(10, 18 * s)}px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.strokeText(String(i / 2), px + r + 2, py - r); ctx.fillStyle = '#8a1546'; ctx.fillText(String(i / 2), px + r + 2, py - r);
+  }
+  ctx.restore();
+}
+function linie(ctx, a, b, c, d) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+function bildDazu(b) {
+  const e = E(); if (e.bilder.length >= 16) { toast('Höchstens 16 Bilder pro Experiment.'); return false; }
+  e.bilder.push(Object.assign({ id: uid(), titel: '', striche: [], pkt: [], mass: null, pdf: true }, b)); geaendert(); return true;
+}
+function verkleinere(img, max, q) { const sc = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); const w = Math.round((img.naturalWidth || img.width) * sc), h = Math.round((img.naturalHeight || img.height) * sc); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); return { url: c.toDataURL('image/jpeg', q || .82), w, h }; }
+async function speichereFoto(url, w, h, art, extra) {
+  const key = 'exp-bild-' + uid(); bildCache[key] = url;
+  const r = await storePut(key, url);
+  if (!r || !r.ok) toast('Hinweis: Das Bild bleibt nur bis zum Schließen erhalten – sichere dein Projekt!');
+  if (bildDazu(Object.assign({ art, key, w, h, titel: art === 'strobo' ? 'Stroboskopaufnahme' : 'Foto' }, extra || {}))) { ereignis(art === 'strobo' ? 'stroboskop-erstellt' : 'foto-aufgenommen'); render(); }
+}
+async function fotoDatei(f) {
+  if (!f) return; const url = URL.createObjectURL(f); const img = await ladeImg(url); URL.revokeObjectURL(url);
+  if (!img) { toast('Das Bild konnte nicht geöffnet werden.'); return; }
+  const v = verkleinere(img, 1600, .82); await speichereFoto(v.url, v.w, v.h, 'foto');
+}
+
+/* ================= Bild-Editor (Stift, Marker, Messpunkte) ================= */
+let ed = null;
+function oeffneEditor(bi) {
+  const e = E(), b = e.bilder[bi]; if (!b) return;
+  const ni = e.niveau;
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'editor';
+  ov.innerHTML = `<div class="leiste">
+      <button class="btn klein nav" data-ed="zu">✓ Fertig</button><span class="trenn"></span>
+      ${readonly ? '<span class="badge">👁 Nur ansehen</span>' : `
+      <button class="werkzeug" data-tool="stift" aria-label="Stift">✏️<span class="lab">Stift</span></button>
+      <button class="werkzeug" data-tool="marker" aria-label="Textmarker">🖍️<span class="lab">Marker</span></button>
+      <button class="werkzeug" data-tool="radierer" aria-label="Radierer">🧽<span class="lab">Radierer</span></button>
+      ${ni !== 'u' ? `<button class="werkzeug" data-tool="mass" aria-label="Maßstab">📏<span class="lab">Maßstab</span></button><button class="werkzeug" data-tool="punkt" aria-label="Messpunkte">📍<span class="lab">Punkte</span></button>` : ''}
+      <span class="trenn"></span>${STIFTE.map((f, i) => `<button class="farbe" data-farbe="${i}" style="background:${f.hex};color:${f.tx}" aria-label="${f.n}" title="${f.n}">${f.k}</button>`).join('')}
+      <span class="trenn"></span><button class="werkzeug" data-dicke="1" aria-label="Strichdicke">●<span class="lab" id="dickeLab">mittel</span></button>
+      <button class="werkzeug" data-ed="undo" aria-label="Rückgängig">↶</button><button class="werkzeug" data-ed="leeren" aria-label="Alles löschen">🗑️</button>`}
+    </div><div class="flaeche"><canvas></canvas></div><div class="fuss" id="edFuss"></div>`;
+  document.body.appendChild(ov);
+  ed = { bi, b, tool: 'stift', farbe: b.art === 'skizze' ? 0 : 3, dicke: 1, img: null, cv: ov.querySelector('canvas'), ov, aktiv: null, view: null, hist: [] };
+  ed.ctx = ed.cv.getContext('2d');
+  ov.addEventListener('click', edKlick);
+  const fl = ov.querySelector('.flaeche'); fl.style.background = b.art === 'skizze' ? '#e9edf1' : '#4a525c';
+  ed.ro = new ResizeObserver(() => edLayout()); ed.ro.observe(fl);
+  ed.cv.addEventListener('pointerdown', edDown); ed.cv.addEventListener('pointermove', edMove); ed.cv.addEventListener('pointerup', edUp); ed.cv.addEventListener('pointercancel', edUp);
+  edWerkzeuge(); edFuss();
+  bildQuelle(b).then(ladeImg).then(img => { if (ed && ed.b === b) { ed.img = img; edZeichne(); } });
+}
+function schliesseEditor() { if (!ed) return; ed.ro.disconnect(); ed.ov.remove(); ed = null; render(); }
+function edLayout() {
+  if (!ed) return; const fl = ed.cv.parentElement; const W = fl.clientWidth, H = fl.clientHeight, dpr = window.devicePixelRatio || 1;
+  ed.cv.width = Math.round(W * dpr); ed.cv.height = Math.round(H * dpr);
+  const ar = ed.b.h / ed.b.w; let w = W - 16, h = w * ar; if (h > H - 16) { h = H - 16; w = h / ar; }
+  ed.view = { x: (W - w) / 2, y: (H - h) / 2, w, h, s: w / 1000, dpr }; edZeichne();
+}
+function edZeichne() {
+  if (!ed || !ed.view) return; const c = ed.ctx, v = ed.view; c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); c.clearRect(0, 0, ed.cv.width, ed.cv.height);
+  c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 12; c.fillStyle = '#fff'; c.fillRect(v.x, v.y, v.w, v.h); c.restore();
+  const tmp = ed.aktiv && ed.aktiv.st ? Object.assign({}, ed.b, { striche: (ed.b.striche || []).concat([ed.aktiv.st]) }) : ed.aktiv && ed.aktiv.mass ? Object.assign({}, ed.b, { mass: ed.aktiv.mass }) : ed.b;
+  zeichneBild(c, tmp, ed.img, v.x, v.y, v.w, v.h);
+}
+function edPunkt(ev) { const r = ed.cv.getBoundingClientRect(), v = ed.view; return [Math.round((ev.clientX - r.left - v.x) / v.s), Math.round((ev.clientY - r.top - v.y) / v.s)]; }
+function imBild(p) { return p[0] >= 0 && p[0] <= 1000 && p[1] >= 0 && p[1] <= 1000 * ed.b.h / ed.b.w; }
+function edDown(ev) {
+  if (!ed || readonly || ed.aktiv) return; ev.preventDefault(); const p = edPunkt(ev); ed.pid = ev.pointerId; ed.cv.setPointerCapture(ev.pointerId);
+  const t = ed.tool;
+  if (t === 'stift' || t === 'marker') { if (gesamtPunkte() > 15000) { toast('Sehr viele Striche – lösche zuerst alte Markierungen.'); return; } ed.aktiv = { st: { c: ed.farbe, w: t === 'marker' ? [18, 28, 44][ed.dicke] : [3, 6, 11][ed.dicke], m: t === 'marker' ? 1 : 0, p: p.slice() } }; }
+  else if (t === 'radierer') { ed.aktiv = { rad: true }; radiere(p); }
+  else if (t === 'mass') { ed.aktiv = { mass: { x1: p[0], y1: p[1], x2: p[0], y2: p[1], l: ed.b.mass ? ed.b.mass.l : '', e: ed.b.mass ? ed.b.mass.e : 'cm' } }; }
+  else if (t === 'punkt') { if (!imBild(p)) return; ed.b.pkt = ed.b.pkt || []; if (ed.b.pkt.length >= 120) { toast('Höchstens 60 Messpunkte.'); return; } ed.b.pkt.push(p[0], p[1]); ed.hist.push('p'); geaendert(); ereignis('bild-markiert'); edZeichne(); edFuss(); }
+  edZeichne();
+}
+function edMove(ev) {
+  if (!ed || !ed.aktiv || ev.pointerId !== ed.pid) return; const p = edPunkt(ev);
+  if (ed.aktiv.st) { const q = ed.aktiv.st.p; const lx = q[q.length - 2], ly = q[q.length - 1]; if (Math.hypot(p[0] - lx, p[1] - ly) >= 4 && q.length < 400) { q.push(p[0], p[1]); edZeichne(); } }
+  else if (ed.aktiv.rad) radiere(p);
+  else if (ed.aktiv.mass) { ed.aktiv.mass.x2 = p[0]; ed.aktiv.mass.y2 = p[1]; edZeichne(); }
+}
+function edUp(ev) {
+  if (!ed || !ed.aktiv || ev.pointerId !== ed.pid) return; const a = ed.aktiv; ed.aktiv = null;
+  if (a.st) { ed.b.striche = ed.b.striche || []; ed.b.striche.push(a.st); while (ed.b.striche.length > 300) ed.b.striche.shift(); ed.hist.push('s'); geaendert(); ereignis('bild-markiert'); }
+  else if (a.rad) { geaendert(); }
+  else if (a.mass) { if (Math.hypot(a.mass.x2 - a.mass.x1, a.mass.y2 - a.mass.y1) > 10) { ed.b.mass = a.mass; geaendert(); ereignis('bild-markiert'); edFuss(); } }
+  edZeichne();
+}
+function radiere(p) { const n = (ed.b.striche || []).length; ed.b.striche = (ed.b.striche || []).filter(st => { for (let i = 0; i < st.p.length; i += 2) if (Math.hypot(st.p[i] - p[0], st.p[i + 1] - p[1]) < 18 + st.w / 2) return false; return true; }); if (ed.b.striche.length !== n) edZeichne(); }
+function gesamtPunkte() { let n = 0; Object.values(state.exps).forEach(e => e.bilder.forEach(b => (b.striche || []).forEach(s => n += s.p.length / 2))); return n; }
+function edWerkzeuge() {
+  if (!ed) return; ed.ov.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === ed.tool));
+  ed.ov.querySelectorAll('[data-farbe]').forEach(b => b.setAttribute('aria-pressed', int(b.dataset.farbe) === ed.farbe));
+  const dl = ed.ov.querySelector('#dickeLab'); if (dl) dl.textContent = ['dünn', 'mittel', 'dick'][ed.dicke];
+}
+function edFuss() {
+  if (!ed) return; const b = ed.b, f = ed.ov.querySelector('#edFuss'), e = E();
+  let h = `<input type="text" data-ef="titel" value="${esc(b.titel)}" maxlength="60" placeholder="Beschriftung" style="flex:1 1 180px"${dis()}>`;
+  if (e.niveau !== 'u' && (b.mass || (b.pkt && b.pkt.length) || ed.tool === 'mass' || ed.tool === 'punkt')) {
+    h += `<span class="trenn"></span>📏 Maßstab: ${b.mass ? `<input type="text" inputmode="decimal" data-ef="ml" value="${esc(b.mass.l)}" placeholder="Länge" style="width:90px"${dis()}><select data-ef="me" style="min-height:44px;border-radius:10px"${dis()}>${['mm', 'cm', 'm'].map(u => `<option ${b.mass.e === u ? 'selected' : ''}>${u}</option>`).join('')}</select>` : '<span class="hinweis">Zieh eine Linie über etwas, dessen Länge du kennst.</span>'}
+      <span class="trenn"></span>📍 ${(b.pkt || []).length / 2} Punkte · Δt <input type="text" inputmode="decimal" data-ef="dt" value="${b.dt ? fz(b.dt, 4) : ''}" placeholder="s" style="width:80px"${dis()}> s
+      <button class="btn klein" data-ed="uebernehmen">📋 In Messreihe</button>`;
+  }
+  f.innerHTML = h;
+  f.querySelectorAll('[data-ef]').forEach(inpEl => inpEl.addEventListener(inpEl.tagName === 'SELECT' ? 'change' : 'input', () => {
+    if (readonly) return; const k = inpEl.dataset.ef, v = inpEl.value;
+    if (k === 'titel') b.titel = v.slice(0, 60); else if (k === 'ml' && b.mass) b.mass.l = v.slice(0, 12); else if (k === 'me' && b.mass) b.mass.e = v; else if (k === 'dt') { const z = zahl(v); b.dt = isFinite(z) && z > 0 ? z : 0; }
+    edZeichne(); spaeter();
+  }));
+}
+function edKlick(ev) {
+  const t = ev.target.closest('button'); if (!t || !ed) return;
+  if (t.dataset.ed === 'zu') return schliesseEditor();
+  if (readonly) return;
+  if (t.dataset.tool) { ed.tool = t.dataset.tool; edWerkzeuge(); edFuss(); }
+  if (t.dataset.farbe != null) { ed.farbe = int(t.dataset.farbe); if (ed.tool !== 'stift' && ed.tool !== 'marker') ed.tool = 'stift'; edWerkzeuge(); }
+  if (t.dataset.dicke) { ed.dicke = (ed.dicke + 1) % 3; edWerkzeuge(); }
+  if (t.dataset.ed === 'undo') { const last = ed.hist.pop(); if (last === 'p' && ed.b.pkt.length) ed.b.pkt.splice(-2, 2); else if (ed.b.striche && ed.b.striche.length) ed.b.striche.pop(); else if (ed.b.pkt && ed.b.pkt.length) ed.b.pkt.splice(-2, 2); geaendert(); edZeichne(); edFuss(); }
+  if (t.dataset.ed === 'leeren') frage('Alle Markierungen löschen?', 'Striche, Maßstab und Messpunkte auf diesem Bild werden entfernt.', 'Löschen', () => { ed.b.striche = []; ed.b.pkt = []; ed.b.mass = null; ed.hist = []; geaendert(); edZeichne(); edFuss(); });
+  if (t.dataset.ed === 'uebernehmen') uebernehmePunkte();
+}
+function uebernehmePunkte() {
+  const b = ed.b, e = E(), pk = b.pkt || [];
+  if (pk.length < 4) return toast('Setze mindestens 2 Messpunkte.');
+  if (!b.mass || !isFinite(zahl(b.mass.l)) || zahl(b.mass.l) <= 0) return toast('Gib zuerst die Länge des Maßstabs an.');
+  if (!(b.dt > 0)) return toast('Gib den Zeitabstand Δt an.');
+  const fak = zahl(b.mass.l) / Math.hypot(b.mass.x2 - b.mass.x1, b.mass.y2 - b.mass.y1);
+  let ct = e.spalten.find(c => c.sym === 't'), cs = e.spalten.find(c => c.sym === 's');
+  if (!ct || !cs) {
+    if (e.fest.spalten) return toast('Die Tabelle im Lernpfad hat keine Spalten t und s.');
+    const leer = e.spalten.every(c => !c.name && !c.sym && !c.einheit);
+    if (leer) e.spalten = [];
+    if (!ct) { ct = normSpalte({ name: 'Zeit', sym: 't', einheit: 's', art: 'u' }, e.spalten.length); e.spalten.push(ct); }
+    if (!cs) { cs = normSpalte({ name: 'Weg', sym: 's', einheit: b.mass.e, art: 'a' }, e.spalten.length); e.spalten.push(cs); }
+    e.laeufe.forEach(l => l.zeilen.forEach(z => e.spalten.forEach(c => { if (z[c.id] == null) z[c.id] = ''; })));
+  }
+  const n = pk.length / 2, l = neuerLauf(e.spalten, n);
+  for (let i = 0; i < n; i++) { const d = Math.hypot(pk[2 * i] - pk[0], pk[2 * i + 1] - pk[1]) * fak; l.zeilen[i][ct.id] = fz(i * b.dt, 4); l.zeilen[i][cs.id] = fz(d, 3); }
+  const leerLauf = e.laeufe.findIndex(x => x.zeilen.every(z => e.spalten.every(c => !String(z[c.id] || '').trim())));
+  if (leerLauf >= 0) e.laeufe[leerLauf] = l; else { if (e.laeufe.length >= 10) return toast('Höchstens 10 Durchläufe.'); e.laeufe.push(l); }
+  if (!e.ausw.x) { e.ausw.x = ct.id; e.ausw.y = cs.id; }
+  geaendert(); toast('Messreihe übernommen ✓'); schliesseEditor(); ansicht = 'messen'; if (!readonly) state.ansicht = 'messen'; render();
+}
+
+/* ================= Stroboskop ================= */
+let sb = null;
+function oeffneStrobo(file) {
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'strobo';
+  const url = URL.createObjectURL(file);
+  ov.innerHTML = `<div class="leiste"><button class="btn klein sek" data-sb="abbr">✕ Abbrechen</button><b style="flex:1">🎞️ Stroboskopaufnahme</b></div>
+  <div style="flex:1;overflow:auto;padding:12px"><div class="raster">
+   <section class="karte"><h3>1 · Ausschnitt wählen</h3><video class="vorschau" playsinline muted preload="auto" src="${url}"></video>
+    <input type="range" id="sbZeit" min="0" max="1000" value="0" aria-label="Zeitpunkt im Video"><div class="reihe" style="margin-top:0"><span id="sbT">0,00 s</span></div>
+    <div class="reihe"><button class="btn sek klein" data-sb="start">⏮ Start hier: <span id="sbA">0,00 s</span></button><button class="btn sek klein" data-sb="ende">⏭ Ende hier: <span id="sbB">–</span></button></div></section>
+   <section class="karte"><h3>2 · Einstellungen</h3>
+    <label class="lab" for="sbDt">Zeitabstand im Video Δt (in s)</label><div class="chips">${['0,033', '0,05', '0,1', '0,2'].map(v => `<button class="chip" data-sbdt="${v}">${v} s</button>`).join('')}</div><input type="text" id="sbDt" inputmode="decimal" value="0,1" style="margin-top:6px">
+    <label class="lab" for="sbZl">Zeitlupe</label><select id="sbZl" class="feld"><option value="1">normal</option><option value="4">Zeitlupe 4× (120 Bilder/s)</option><option value="8">Zeitlupe 8× (240 Bilder/s)</option></select>
+    <label class="lab" for="sbModus">Darstellung</label><select id="sbModus" class="feld"><option value="ueber">Bewegung überlagern (ein Bild)</option><option value="reihe">Bildreihe nebeneinander</option></select>
+    <p class="hinweis">Tipp: Stell das iPad fest hin, ruhiger Hintergrund, viel Licht. Höchstens 30 Bilder.</p>
+    <div class="reihe"><button class="btn" data-sb="los">✨ Erstellen</button></div><div class="ladebalken" style="margin-top:10px"><i id="sbBalken"></i></div></section>
+   <section class="karte" id="sbErg" style="display:none"><h3>3 · Ergebnis</h3><canvas id="sbCv" style="width:100%;border-radius:10px;background:#000"></canvas><div class="reihe"><button class="btn" data-sb="ok">✓ Übernehmen</button><button class="btn sek klein" data-sb="los">↻ Neu erstellen</button></div></section>
+  </div></div>`;
+  document.body.appendChild(ov);
+  const v = ov.querySelector('video');
+  sb = { ov, v, url, t0: 0, t1: null, busy: false };
+  v.addEventListener('loadedmetadata', () => { sb.t1 = v.duration; ov.querySelector('#sbB').textContent = fz(v.duration, 3) + ' s'; const p = v.play(); if (p && p.then) p.then(() => v.pause()).catch(() => { }); });
+  v.addEventListener('error', () => toast('Dieses Video kann nicht geöffnet werden.'));
+  ov.querySelector('#sbZeit').addEventListener('input', ev => { if (!isFinite(v.duration)) return; const t = ev.target.value / 1000 * v.duration; v.currentTime = t; ov.querySelector('#sbT').textContent = fz(t, 3) + ' s'; });
+  ov.addEventListener('click', async ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.sbdt) ov.querySelector('#sbDt').value = b.dataset.sbdt;
+    const a = b.dataset.sb;
+    if (a === 'abbr') schliesseStrobo();
+    if (a === 'start') { sb.t0 = v.currentTime; ov.querySelector('#sbA').textContent = fz(sb.t0, 3) + ' s'; }
+    if (a === 'ende') { sb.t1 = v.currentTime; ov.querySelector('#sbB').textContent = fz(sb.t1, 3) + ' s'; }
+    if (a === 'los') stroboErstellen();
+    if (a === 'ok' && sb.erg) { const r = sb.erg; schliesseStrobo(); await speichereFoto(r.url, r.w, r.h, 'strobo', { dt: r.dt, n: r.n }); }
+  });
+}
+function schliesseStrobo() { if (!sb) return; try { URL.revokeObjectURL(sb.url); } catch (e) { } sb.ov.remove(); sb = null; }
+function seek(v, t) { return new Promise(res => { let fertig = false; const f = () => { if (fertig) return; fertig = true; v.removeEventListener('seeked', f); setTimeout(res, 30); }; v.addEventListener('seeked', f); v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.001)); setTimeout(f, 2500); }); }
+async function stroboErstellen() {
+  if (!sb || sb.busy) return; const v = sb.v, ov = sb.ov;
+  if (!v.videoWidth) return toast('Das Video ist noch nicht geladen.');
+  const dtv = zahl(ov.querySelector('#sbDt').value); if (!(dtv > 0)) return toast('Gib einen Zeitabstand an.');
+  const zl = int(ov.querySelector('#sbZl').value) || 1, modus = ov.querySelector('#sbModus').value;
+  let t0 = Math.min(sb.t0, sb.t1 == null ? v.duration : sb.t1), t1 = Math.max(sb.t0, sb.t1 == null ? v.duration : sb.t1);
+  const zeiten = []; for (let t = t0; t <= t1 + 1e-6 && zeiten.length < 30; t += dtv) zeiten.push(t);
+  if (zeiten.length < 2) return toast('Der Ausschnitt ist zu kurz für diesen Zeitabstand.');
+  sb.busy = true; const balken = ov.querySelector('#sbBalken'); const prog = x => balken.style.width = Math.round(x * 100) + '%';
+  try {
+    const sc = Math.min(1, (modus === 'reihe' ? 480 : 1100) / Math.max(v.videoWidth, v.videoHeight));
+    const W = Math.round(v.videoWidth * sc), H = Math.round(v.videoHeight * sc);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
+    const out = ov.querySelector('#sbCv');
+    if (modus === 'reihe') {
+      const sp = Math.ceil(Math.sqrt(zeiten.length * 1.3)), zei = Math.ceil(zeiten.length / sp), lab = Math.round(H * .12);
+      out.width = sp * W; out.height = zei * (H + lab); const oc = out.getContext('2d'); oc.fillStyle = '#fff'; oc.fillRect(0, 0, out.width, out.height);
+      for (let i = 0; i < zeiten.length; i++) { await seek(v, zeiten[i]); const x = (i % sp) * W, y = Math.floor(i / sp) * (H + lab); oc.drawImage(v, x, y + lab, W, H); oc.fillStyle = '#1d2430'; oc.font = `700 ${Math.round(lab * .7)}px ${FONT}`; oc.fillText(`${i}: t = ${fz(i * dtv / zl, 3)} s`, x + 6, y + lab * .8); oc.strokeStyle = '#fff'; oc.strokeRect(x + .5, y + .5, W - 1, H + lab - 1); prog((i + 1) / zeiten.length); }
+    } else {
+      const proben = []; const ns = Math.min(9, zeiten.length);
+      for (let k = 0; k < ns; k++) { const t = zeiten[Math.round(k * (zeiten.length - 1) / Math.max(1, ns - 1))]; await seek(v, t); cx.drawImage(v, 0, 0, W, H); proben.push(cx.getImageData(0, 0, W, H).data); prog(.4 * (k + 1) / ns); }
+      const N = W * H * 4, hg = new Uint8ClampedArray(N), tmp = new Array(ns);
+      for (let i = 0; i < N; i++) { if ((i & 3) === 3) { hg[i] = 255; continue; } for (let k = 0; k < ns; k++) tmp[k] = proben[k][i]; tmp.length = ns; tmp.sort((a, b) => a - b); hg[i] = tmp[ns >> 1]; }
+      const erg = new Uint8ClampedArray(hg);
+      for (let f = 0; f < zeiten.length; f++) {
+        await seek(v, zeiten[f]); cx.drawImage(v, 0, 0, W, H); const d = cx.getImageData(0, 0, W, H).data;
+        for (let i = 0; i < N; i += 4) { if (Math.abs(d[i] - hg[i]) + Math.abs(d[i + 1] - hg[i + 1]) + Math.abs(d[i + 2] - hg[i + 2]) > 75) { erg[i] = d[i]; erg[i + 1] = d[i + 1]; erg[i + 2] = d[i + 2]; } }
+        prog(.4 + .6 * (f + 1) / zeiten.length);
+      }
+      out.width = W; out.height = H; out.getContext('2d').putImageData(new ImageData(erg, W, H), 0, 0);
+    }
+    const url = out.toDataURL('image/jpeg', .85);
+    sb.erg = { url, w: out.width, h: out.height, dt: dtv / zl, n: zeiten.length };
+    ov.querySelector('#sbErg').style.display = ''; ov.querySelector('#sbErg').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) { toast('Das hat leider nicht geklappt. Versuch ein kürzeres Video.'); }
+  sb && (sb.busy = false);
+}
+
+/* ================= Auswertung ================= */
+const MODELLE = {
+  proportional: { name: 'proportional', kurz: 'y ~ x', st: 'm' },
+  linear: { name: 'linear', kurz: 'y = m·x + b', st: 'm' },
+  antiproportional: { name: 'antiproportional', kurz: 'y ~ 1/x', st: 'm' },
+  quadratisch: { name: 'quadratisch', kurz: 'y ~ x²', st: 'o' },
+  potenz: { name: 'Potenzfunktion', kurz: 'y = a·xⁿ', st: 'o' },
+  exponentiell: { name: 'exponentiell', kurz: 'y = a·eᵏˣ', st: 'o' }
+};
+const einfach = s => !/[_^/·\s()]/.test(s) && s.length <= 3;
+const TRANS = { x: { f: v => v, l: s => s }, y: { f: v => v, l: s => s }, q: { f: v => v * v, l: s => einfach(s) ? s + '^2' : '(' + s + ')^2' }, w: { f: v => v >= 0 ? Math.sqrt(v) : NaN, l: s => '√(' + s + ')' }, i: { f: v => v !== 0 ? 1 / v : NaN, l: s => (/[_^]/.test(s) ? '(' + s + ')' : s) + '^{-1}' }, ln: { f: v => v > 0 ? Math.log(v) : NaN, l: s => 'ln(' + s + ')' } };
+const TX = e => e.niveau === 'o' && TRANS[e.ausw.tx] ? e.ausw.tx : 'x', TY = e => e.niveau === 'o' && TRANS[e.ausw.ty] ? e.ausw.ty : 'y';
+function achse(e, id) { return e.spalten.find(c => c.id === id && c.art !== 'n'); }
+function achsen(e) { const ns = numSp(e); const x = achse(e, e.ausw.x) || ns.find(c => c.art === 'u') || ns[0]; const y = achse(e, e.ausw.y) || ns.find(c => c.art === 'a' && c !== x) || ns.find(c => c !== x); return { x, y }; }
+function serien(e) {
+  const { x, y } = achsen(e); if (!x || !y) return [];
+  const q = e.ausw.quelle; const out = [];
+  const ux = e.niveau === 'o' ? zahl(x.u) : NaN, uy = e.niveau === 'o' ? zahl(y.u) : NaN;
+  if (q === 'mittel') { const mw = mittelwerte(e); if (mw) out.push({ name: 'Mittelwerte', form: 4, pts: mw.map(r => ({ x: r[x.id].m, y: r[y.id].m, ex: e.niveau === 'o' ? Math.max(r[x.id].sd, isFinite(ux) ? ux : 0) : 0, ey: e.niveau === 'o' ? Math.max(r[y.id].sd, isFinite(uy) ? uy : 0) : 0 })) }); }
+  else e.laeufe.forEach((l, li) => { if (q !== 'alle' && q !== 'L' + li) return; const pts = l.zeilen.map(z => ({ x: zahl(z[x.id]), y: zahl(z[y.id]), ex: isFinite(ux) ? ux : 0, ey: isFinite(uy) ? uy : 0 })).filter(p => isFinite(p.x) && isFinite(p.y)); if (pts.length) out.push({ name: (e.niveau === 'u' ? 'Messung ' : 'Durchlauf ') + (li + 1), form: li % 4, pts }); });
+  return out;
+}
+function allePunkte(e) { const tx = TRANS[TX(e)], ty = TRANS[TY(e)]; return serien(e).flatMap(s => s.pts).map(p => ({ x: tx.f(p.x), y: ty.f(p.y) })).filter(p => isFinite(p.x) && isFinite(p.y)); }
+function r2(pts, f) { const my = pts.reduce((a, p) => a + p.y, 0) / pts.length; let ssr = 0, sst = 0; pts.forEach(p => { const d = p.y - f(p.x); ssr += d * d; sst += (p.y - my) ** 2; }); return sst > 0 ? 1 - ssr / sst : (ssr < 1e-12 ? 1 : 0); }
+function linReg(pts) { const n = pts.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; pts.forEach(p => { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }); const d = n * sxx - sx * sx; if (Math.abs(d) < 1e-15) return null; const m = (n * sxy - sx * sy) / d; return { m, b: (sy - m * sx) / n }; }
+function passeAn(key, pts) {
+  if (pts.length < 2) return null; let f, par = {}, ok = true, extra = {};
+  if (key === 'proportional') { let a = 0, b = 0; pts.forEach(p => { a += p.x * p.y; b += p.x * p.x; }); if (!b) return null; const k = a / b; f = x => k * x; par = { k }; const qs = pts.filter(p => p.x !== 0).map(p => p.y / p.x); if (qs.length) { const m = qs.reduce((s, v) => s + v, 0) / qs.length; extra = { qs, cv: Math.sqrt(qs.reduce((s, v) => s + (v - m) ** 2, 0) / qs.length) / Math.abs(m || 1) }; } }
+  else if (key === 'linear') { const r = linReg(pts); if (!r) return null; f = x => r.m * x + r.b; par = r; }
+  else if (key === 'antiproportional') { const q = pts.filter(p => p.x !== 0); if (q.length < 2) return null; let a = 0, b = 0; q.forEach(p => { a += p.y / p.x; b += 1 / (p.x * p.x); }); const c = a / b; f = x => c / x; par = { c }; const ps = q.map(p => p.x * p.y); const m = ps.reduce((s, v) => s + v, 0) / ps.length; extra = { ps, cv: Math.sqrt(ps.reduce((s, v) => s + (v - m) ** 2, 0) / ps.length) / Math.abs(m || 1) }; }
+  else if (key === 'quadratisch') { let a = 0, b = 0; pts.forEach(p => { a += p.y * p.x * p.x; b += p.x ** 4; }); if (!b) return null; const k = a / b; f = x => k * x * x; par = { a: k }; }
+  else if (key === 'potenz') { const q = pts.filter(p => p.x > 0 && p.y > 0); if (q.length < 2) return null; const r = linReg(q.map(p => ({ x: Math.log(p.x), y: Math.log(p.y) }))); if (!r) return null; const a = Math.exp(r.b), n = r.m; f = x => x > 0 ? a * Math.pow(x, n) : NaN; par = { a, n }; }
+  else if (key === 'exponentiell') { const q = pts.filter(p => p.y > 0); if (q.length < 2 || q.length < pts.length) return null; const r = linReg(q.map(p => ({ x: p.x, y: Math.log(p.y) }))); if (!r) return null; const a = Math.exp(r.b), k = r.m; f = x => a * Math.exp(k * x); par = { a, k }; }
+  if (!f) return null;
+  const R = r2(pts, f); let note = R >= 0.99 ? 3 : R >= 0.95 ? 2 : R >= 0.85 ? 1 : 0;
+  if (extra.cv != null && extra.cv > 0.12) note = Math.min(note, 1);
+  if (key === 'proportional' || key === 'antiproportional' || key === 'quadratisch') { const lr = linReg(pts); if (key === 'proportional' && lr) { const span = Math.max(...pts.map(p => Math.abs(p.y))) || 1; if (Math.abs(lr.b) / span > 0.15) note = Math.min(note, 1); } }
+  return { key, f, par, r2: R, note, extra };
+}
+const PASS = ['passt nicht', 'passt kaum', 'passt gut', 'passt sehr gut'];
+const PUNKTE = n => '●'.repeat(n) + '○'.repeat(3 - n);
+function modellListe(e) { let ks = Object.keys(MODELLE).filter(k => e.niveau === 'o' || MODELLE[k].st === 'm'); if (e.modelle && e.modelle.length) ks = ks.filter(k => e.modelle.includes(k)); return ks; }
+function vAuswertung(e) {
+  const ns = numSp(e), { x, y } = achsen(e), ni = e.niveau;
+  if (ns.length < 2) return `<div class="karte leer">${kolbenSVG()}<p>${L(e, 'Lege zuerst fest, was du misst – dann kann hier ein Diagramm entstehen.', 'Für ein Diagramm brauchst du zwei Messgrößen in deiner Tabelle.', 'Für die Auswertung werden zwei numerische Größen benötigt.')}</p><button class="btn" data-act="zu" data-k="messen">📋 Zur Tabelle</button></div>`;
+  const opt = (sel, id) => ns.map(c => `<option value="${c.id}" ${c === sel ? 'selected' : ''}>${esc(c.name || c.sym || '…')}${ni !== 'u' && c.sym ? ' (' + esc(c.sym.replace(/[_^{}]/g, '')) + ')' : ''}</option>`).join('');
+  const quellen = [['alle', ni === 'u' ? 'alle Messungen' : 'alle Durchläufe']].concat(e.laeufe.map((l, i) => ['L' + i, (ni === 'u' ? 'Messung ' : 'Durchlauf ') + (i + 1)]));
+  if (ni !== 'u' && mittelwerte(e)) quellen.splice(1, 0, ['mittel', 'Mittelwerte']);
+  let steuer = karte('📊', L(e, 'Was zeigt das Diagramm?', 'Achsen', 'Achsen und Daten'), `
+    <label class="lab" for="axX">${L(e, 'Nach rechts (x)', 'x-Achse (unabhängig)', 'x-Achse')}</label><select id="axX" class="feld" data-f="ausw.x" data-rr="1"${dis()}>${opt(x)}</select>
+    <label class="lab" for="axY">${L(e, 'Nach oben (y)', 'y-Achse (abhängig)', 'y-Achse')}</label><select id="axY" class="feld" data-f="ausw.y" data-rr="1"${dis()}>${opt(y)}</select>
+    <label class="lab" for="axQ">Daten</label><select id="axQ" class="feld" data-f="ausw.quelle" data-rr="1"${dis()}>${quellen.map(([k, t]) => `<option value="${k}" ${e.ausw.quelle === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${ni === 'o' ? `<div class="reihe"><label style="flex:1">x-Achse als<select class="feld" data-f="ausw.tx" data-rr="1"${dis()}>${[['x', 'x'], ['q', 'x²'], ['w', '√x'], ['i', 'x⁻¹'], ['ln', 'ln x']].map(([k, t]) => `<option value="${k}" ${e.ausw.tx === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label style="flex:1">y-Achse als<select class="feld" data-f="ausw.ty" data-rr="1"${dis()}>${[['x', 'y'], ['q', 'y²'], ['w', '√y'], ['i', 'y⁻¹'], ['ln', 'ln y']].map(([k, t]) => `<option value="${k}" ${e.ausw.ty === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><p class="hinweis">Linearisieren: Wird das Diagramm mit umgerechneter Achse zur Geraden, kennst du den Zusammenhang.</p>` : ''}
+    ${ni === 'u' ? `<div class="reihe"><button class="chip" data-act="verbinden" aria-pressed="${!!e.ausw.verb}">〰️ Punkte verbinden</button></div>` : ''}`);
+  const pts = allePunkte(e);
+  if (ni === 'u') {
+    const tr = trend(pts);
+    steuer += karte('🔎', 'Was siehst du?', pts.length < 2 ? '<p class="hinweis">Trag mindestens zwei Messungen ein.</p>' : `<div class="trend"><span class="pfeil" aria-hidden="true">${tr.pfeil}</span><span>${esc(tr.satz(x.name || 'x', y.name || 'y'))}</span></div>
+      <div class="reihe"><button class="btn ${e.ausw.trend ? 'sek' : ''}" data-act="trendOk">${e.ausw.trend ? '✓ Notiert!' : '👀 Ja, das sehe ich!'}</button></div>`);
+  } else {
+    const transf = TX(e) !== 'x' || TY(e) !== 'y';
+    const ks = transf ? ['linear', 'proportional'] : modellListe(e);
+    const fits = ks.map(k => passeAn(k, pts));
+    steuer += karte('🔎', transf ? 'Gerade im linearisierten Diagramm?' : L(e, '', 'Welcher Zusammenhang?', 'Modell anpassen'), pts.length < 2 ? '<p class="hinweis">Mindestens zwei Wertepaare nötig.</p>' : `<p class="hinweis">${L(e, '', 'Tippe ein Modell an – die App zeichnet die passende Kurve.', 'Wähle ein Modell; angezeigt werden Ausgleichskurve und Bestimmtheitsmaß R².')}</p>
+      <div class="chips">${ks.map((k, i) => `<button class="chip" data-act="modell" data-m="${k}" aria-pressed="${e.ausw.modell === k}">${MODELLE[k].name}${fits[i] ? ` <span class="pass" aria-label="${PASS[fits[i].note]}">${PUNKTE(fits[i].note)}</span>` : ''}</button>`).join('')}</div>
+      ${ergebnisModell(e, pts)}`);
+  }
+  return `<div class="ausw"><div class="plotBox" id="plotBox" role="img" aria-label="Diagramm der Messwerte"></div><div class="steuer">${steuer}</div></div>`;
+}
+function trend(pts) {
+  const leer = { pfeil: '❔', satz: () => 'Noch zu wenige Messungen.', k: 0 }; if (pts.length < 2) return leer;
+  const n = pts.length, mx = pts.reduce((a, p) => a + p.x, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0; pts.forEach(p => { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; syy += (p.y - my) ** 2; });
+  const r = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
+  if (Math.abs(r) < 0.4) return { pfeil: '➡️', k: 0, satz: (a, b) => `„${b}“ bleibt ungefähr gleich, egal wie „${a}“ ist.` };
+  return r > 0 ? { pfeil: '↗️', k: 1, satz: (a, b) => `Wenn „${a}“ größer wird, wird auch „${b}“ größer.` } : { pfeil: '↘️', k: -1, satz: (a, b) => `Wenn „${a}“ größer wird, wird „${b}“ kleiner.` };
+}
+function symVon(c, fallback) { return c ? (c.sym || fallback) : fallback; }
+function formelTok(e, fit) {
+  const { x, y } = achsen(e); const tx = TRANS[TX(e)], ty = TRANS[TY(e)];
+  let xs = symVon(x, 'x'), ys = symVon(y, 'y'); if (TX(e) !== 'x') xs = tx.l(xs); if (TY(e) !== 'y') ys = ty.l(ys);
+  const p = fit.par, v = n => fz(n, 3);
+  switch (fit.key) {
+    case 'proportional': return [ys, '=', v(p.k), '·', xs];
+    case 'linear': return [ys, '=', v(p.m), '·', xs, p.b < 0 ? '−' : '+', v(Math.abs(p.b))];
+    case 'antiproportional': return [ys, '=', { frac: [v(p.c), xs] }];
+    case 'quadratisch': return [ys, '=', v(p.a), '·', xs + '^2'];
+    case 'potenz': return [ys, '=', v(p.a), '·', xs + '^{' + v(p.n) + '}'];
+    case 'exponentiell': return [ys, '=', v(p.a), '·', 'e^{' + v(p.k) + '·' + xs.replace(/[_^{}]/g, '') + '}'];
+  }
+  return [];
+}
+function ergebnisModell(e, pts) {
+  const k = e.ausw.modell; if (!k || !MODELLE[k]) return ''; const fit = passeAn(k, pts); if (!fit) return '<div class="ergebnisKarte">Dieses Modell passt nicht zu diesen Daten (z. B. Nullwerte oder negative Werte).</div>';
+  const { x, y } = achsen(e), xs = symVon(x, 'x'), ys = symVon(y, 'y');
+  let h = `<div class="ergebnisKarte"><div>${formelML(formelTok(e, fit))}</div><p class="passung">${PUNKTE(fit.note)} ${PASS[fit.note]}${e.niveau === 'o' ? ` · R² = ${fz(fit.r2, 4)}` : ''}</p>`;
+  if (k === 'proportional' && fit.extra.qs && TX(e) === 'x' && TY(e) === 'y') h += `<p>Quotient ${formelML([{ frac: [ys, xs] }])} je Wertepaar:</p><div class="qwrap"><table class="klein"><tr>${fit.extra.qs.slice(0, 12).map(q => `<td>${fz(q, 3)}</td>`).join('')}</tr></table></div><p class="hinweis">${fit.extra.cv < 0.08 ? 'Der Quotient ist fast immer gleich → Hinweis auf Proportionalität.' : 'Der Quotient schwankt deutlich → eher nicht proportional.'} Liegen die Punkte auf einer Geraden durch den Ursprung?</p>`;
+  if (k === 'antiproportional' && fit.extra.ps) h += `<p>Produkt ${formelML([xs, '·', ys])} je Wertepaar:</p><div class="qwrap"><table class="klein"><tr>${fit.extra.ps.slice(0, 12).map(q => `<td>${fz(q, 3)}</td>`).join('')}</tr></table></div><p class="hinweis">${fit.extra.cv < 0.08 ? 'Das Produkt ist fast immer gleich → Hinweis auf Antiproportionalität.' : 'Das Produkt schwankt deutlich.'}</p>`;
+  if (k === 'proportional' && x && y && (x.einheit || y.einheit) && TX(e) === 'x' && TY(e) === 'y') h += `<p class="hinweis">Proportionalitätsfaktor: ${fz(fit.par.k, 3)} ${y.einheit && x.einheit ? `<math><mfrac>${symML(y.einheit)}${symML(x.einheit)}</mfrac></math>` : rich(y.einheit || '')}</p>`;
+  if (e.niveau === 'o' && e.hyp.modell && MODELLE[e.hyp.modell]) h += `<p class="hinweis">Deine Hypothese erwartete: <b>${MODELLE[e.hyp.modell].name}</b>.</p>`;
+  return h + '</div>';
+}
+let plotRO = null;
+function zeichnePlot() {
+  const box = $('#plotBox'); if (!box) return; const e = E();
+  const W = Math.max(260, box.clientWidth), H = Math.max(220, box.clientHeight);
+  const r = plotSVG(e, W, H, dunkel() ? PAL.d : PAL.h, true);
+  box.innerHTML = r.svg; svgOhneMass(box);
+  if (r.n >= 2 && !readonly) {
+    const sig = expKey() + '|' + e.ausw.x + '|' + e.ausw.y;
+    if (zeichnePlot.sig !== sig) { zeichnePlot.sig = sig; ereignis('diagramm-erstellt'); }
+    if (!e.status.diagramm) { e.status.diagramm = true; geaendert(); renderTabs(e); }
+  }
+  if (!plotRO) { plotRO = new ResizeObserver(() => { clearTimeout(plotRO.t); plotRO.t = setTimeout(() => { const b = $('#plotBox'); if (b) { const e2 = E(); const rr = plotSVG(e2, Math.max(260, b.clientWidth), Math.max(220, b.clientHeight), dunkel() ? PAL.d : PAL.h, false); b.innerHTML = rr.svg; svgOhneMass(b); } }, 120); }); }
+  plotRO.disconnect(); plotRO.observe(box);
+}
+function svgOhneMass(box) { const sv = box.querySelector('svg'); if (sv) { sv.removeAttribute('width'); sv.removeAttribute('height'); } }
+const PAL = {
+  h: { bg: '#fffdf8', ink: '#1d2430', muted: '#4f5867', grid: '#e7e1d2', ax: '#1d2430', fit: '#9c4a16', s: ['#0b62a3', '#b34d00', '#6a3d9a', '#007a5e', '#1d2430'] },
+  d: { bg: '#1a2129', ink: '#e8edf3', muted: '#aeb8c5', grid: '#2b3540', ax: '#e8edf3', fit: '#f1a76c', s: ['#6cb8f0', '#f6b26b', '#c9a7f0', '#5fd1b0', '#e8edf3'] }
+};
+function nice(min, max, n) { if (!(max > min)) { const d = Math.abs(min) || 1; min -= d * .5; max += d * .5; } const st0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(st0))), r = st0 / mag; const st = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag; const a = Math.floor(min / st + 1e-9) * st, b = Math.ceil(max / st - 1e-9) * st; const t = []; for (let v = a; v <= b + st * 1e-6; v += st) t.push(Math.abs(v) < st * 1e-9 ? 0 : v); return { a, b, st, t }; }
+function tickTxt(v, st) { const d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); return v.toLocaleString('de-DE', { minimumFractionDigits: Math.min(d, 6), maximumFractionDigits: Math.min(d, 6) }); }
+function marker(form, x, y, r, col, bg, anim, i) {
+  const cl = anim ? ` class="pt" style="animation-delay:${Math.min(i * 40, 800)}ms;transform-origin:${x}px ${y}px"` : '';
+  const st = `fill="${col}" stroke="${bg}" stroke-width="1.5"`;
+  switch (form) {
+    case 1: return `<rect${cl} x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" ${st}/>`;
+    case 2: return `<path${cl} d="M${x} ${y - r * 1.2}L${x + r * 1.1} ${y + r * .8}L${x - r * 1.1} ${y + r * .8}Z" ${st}/>`;
+    case 3: return `<path${cl} d="M${x} ${y - r * 1.25}L${x + r * 1.25} ${y}L${x} ${y + r * 1.25}L${x - r * 1.25} ${y}Z" ${st}/>`;
+    case 4: return `<path${cl} d="M${x} ${y - r * 1.4}L${x + r * 1.4} ${y}L${x} ${y + r * 1.4}L${x - r * 1.4} ${y}Z" fill="${bg}" stroke="${col}" stroke-width="3"/>`;
+    default: return `<circle${cl} cx="${x}" cy="${y}" r="${r}" ${st}/>`;
+  }
+}
+function achsTitel(e, c, tr) { if (!c) return ''; if (tr === 'y') tr = 'x'; let s = (e.niveau === 'u' ? c.name : (c.sym ? (tr && tr !== 'x' ? TRANS[tr].l(c.sym) : c.sym) : c.name)) || '…'; if (e.niveau !== 'u' && !c.sym && tr && tr !== 'x') s = TRANS[tr].l(c.name || 'x'); let u = c.einheit; if (u && tr && tr !== 'x') u = tr === 'q' ? (einfach(u) ? u + '^2' : '(' + u + ')^2') : tr === 'i' ? (/[\/^]/.test(u) ? '(' + u + ')' : u) + '^{-1}' : tr === 'ln' ? '' : '√(' + u + ')'; return e.niveau === 'u' ? s + (u ? ' (' + u + ')' : '') : (c.sym && c.name && e.niveau === 'm' ? c.name + ' ' : '') + s + (u ? ' in ' + u : ''); }
+function plotSVG(e, W, H, P, anim) {
+  const ser = serien(e), { x, y } = achsen(e), tx = TRANS[TX(e)], ty = TRANS[TY(e)];
+  const S = ser.map(s => ({ ...s, pts: s.pts.map(p => ({ x: tx.f(p.x), y: ty.f(p.y), ex: TX(e) === 'x' ? p.ex : 0, ey: TY(e) === 'y' ? p.ey : 0 })).filter(p => isFinite(p.x) && isFinite(p.y)) })).filter(s => s.pts.length);
+  const all = S.flatMap(s => s.pts); const fs = Math.max(12, Math.min(16, W / 45));
+  const head = `<svg xmlns="${SVGNS}" viewBox="0 0 ${W} ${H}"${anim === 'pdf' ? '' : ''} width="${W}" height="${H}" font-family="Helvetica, Arial, sans-serif" preserveAspectRatio="xMidYMid meet"><rect width="${W}" height="${H}" fill="${P.bg}"/>`;
+  if (all.length === 0) return { n: 0, svg: head + `<g transform="translate(${W / 2 - 40},${H / 2 - 70})" color="${P.muted}">${kolbenSVG().replace(/<svg[^>]*>|<\/svg>/g, '').replace(/var\(--acc2?\)/g, P.s[0])}</g><text x="${W / 2}" y="${H / 2 + 70}" text-anchor="middle" fill="${P.muted}" font-size="${fs}">${L(e, 'Trag Messwerte ein – dann erscheinen hier Punkte.', 'Noch keine vollständigen Wertepaare.', 'Keine Daten für diese Auswahl.')}</text></svg>` };
+  let xmin = Math.min(...all.map(p => p.x - p.ex)), xmax = Math.max(...all.map(p => p.x + p.ex)), ymin = Math.min(...all.map(p => p.y - p.ey)), ymax = Math.max(...all.map(p => p.y + p.ey));
+  { const px = (xmax - xmin) * .04 || .1, py = (ymax - ymin) * .04 || .1; xmax += px; ymax += py; if (xmin < 0) xmin -= px; if (ymin < 0) ymin -= py; } if (xmin > 0 && TX(e) !== 'ln') xmin = 0; if (ymin > 0 && TY(e) !== 'ln') ymin = 0; if (xmax < 0) xmax = 0; if (ymax < 0) ymax = 0;
+  const nx = nice(xmin, xmax, Math.max(3, Math.round(W / 110))), ny = nice(ymin, ymax, Math.max(3, Math.round(H / 70)));
+  const ml = fs * 4.2, mr = fs * 1.2, mt = S.length > 1 ? fs * 2.6 : fs * 1.2, mb = fs * 3.4;
+  const X = v => ml + (v - nx.a) / (nx.b - nx.a) * (W - ml - mr), Y = v => H - mb - (v - ny.a) / (ny.b - ny.a) * (H - mt - mb);
+  let g = head;
+  nx.t.forEach(v => { g += `<line x1="${X(v)}" y1="${mt}" x2="${X(v)}" y2="${H - mb}" stroke="${P.grid}"/><text x="${X(v)}" y="${H - mb + fs * 1.3}" text-anchor="middle" font-size="${fs * .85}" fill="${P.muted}">${tickTxt(v, nx.st)}</text>`; });
+  ny.t.forEach(v => { g += `<line x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}" stroke="${P.grid}"/><text x="${ml - 6}" y="${Y(v) + fs * .3}" text-anchor="end" font-size="${fs * .85}" fill="${P.muted}">${tickTxt(v, ny.st)}</text>`; });
+  const x0 = nx.a <= 0 && nx.b >= 0 ? X(0) : ml, y0 = ny.a <= 0 && ny.b >= 0 ? Y(0) : H - mb;
+  g += `<line x1="${ml}" y1="${y0}" x2="${W - mr + 4}" y2="${y0}" stroke="${P.ax}" stroke-width="1.8"/><path d="M${W - mr + 6} ${y0}l-9 -4v8z" fill="${P.ax}"/>`;
+  g += `<line x1="${x0}" y1="${H - mb}" x2="${x0}" y2="${mt - 4}" stroke="${P.ax}" stroke-width="1.8"/><path d="M${x0} ${mt - 6}l-4 9h8z" fill="${P.ax}"/>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - fs * .6}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${P.ink}">${richSVG(achsTitel(e, x, TX(e)))}</text>`;
+  g += `<text transform="translate(${fs * 1.1},${(mt + H - mb) / 2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${P.ink}">${richSVG(achsTitel(e, y, TY(e)))}</text>`;
+  // Modellkurve
+  const pts = all.map(p => ({ x: p.x, y: p.y }));
+  if (e.niveau !== 'u' && e.ausw.modell) { const fit = passeAn(e.ausw.modell, pts); if (fit) { let d = '', on = false; const N = 160; for (let i = 0; i <= N; i++) { const xv = nx.a + (nx.b - nx.a) * i / N, yv = fit.f(xv); if (isFinite(yv) && yv >= ny.a - (ny.b - ny.a) && yv <= ny.b + (ny.b - ny.a)) { d += (on ? 'L' : 'M') + X(xv).toFixed(1) + ' ' + Y(Math.max(ny.a - (ny.b - ny.a) * .05, Math.min(ny.b + (ny.b - ny.a) * .05, yv))).toFixed(1); on = true; } else on = false; } g += `<clipPath id="cp"><rect x="${ml}" y="${mt - 2}" width="${W - ml - mr}" height="${H - mt - mb + 2}"/></clipPath><path d="${d}" fill="none" stroke="${P.fit}" stroke-width="2.6" stroke-dasharray="9 5" clip-path="url(#cp)"/>`; } }
+  if (e.niveau === 'u' && e.ausw.verb) S.forEach((s, si) => { const q = s.pts.slice().sort((a, b) => a.x - b.x); g += `<path d="${q.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('')}" fill="none" stroke="${P.s[s.form % 5]}" stroke-width="2" opacity=".7"/>`; });
+  const r = e.niveau === 'u' ? Math.max(6, fs * .5) : Math.max(4.5, fs * .38); let idx = 0;
+  S.forEach(s => { const col = P.s[s.form % 5]; s.pts.forEach(p => { if (p.ex > 0) g += `<path d="M${X(p.x - p.ex)} ${Y(p.y)}H${X(p.x + p.ex)}M${X(p.x - p.ex)} ${Y(p.y) - 4}v8M${X(p.x + p.ex)} ${Y(p.y) - 4}v8" stroke="${col}" stroke-width="1.4" fill="none"/>`; if (p.ey > 0) g += `<path d="M${X(p.x)} ${Y(p.y - p.ey)}V${Y(p.y + p.ey)}M${X(p.x) - 4} ${Y(p.y - p.ey)}h8M${X(p.x) - 4} ${Y(p.y + p.ey)}h8" stroke="${col}" stroke-width="1.4" fill="none"/>`; g += marker(s.form, X(p.x), Y(p.y), r, col, P.bg, anim, idx++); }); });
+  if (S.length > 1) { let lx = ml; S.forEach(s => { const col = P.s[s.form % 5]; g += marker(s.form, lx + 6, fs * 1.1, 5, col, P.bg, false, 0) + `<text x="${lx + 15}" y="${fs * 1.1 + fs * .32}" font-size="${fs * .82}" fill="${P.ink}">${esc(s.name)}</text>`; lx += 30 + s.name.length * fs * .5; }); }
+  return { n: all.length, svg: g + '</svg>' };
+}
+
+/* ================= Ergebnis ================= */
+function vErgebnis(e) {
+  const r = e.erg, ni = e.niveau, { x, y } = achsen(e);
+  const pts = allePunkte(e);
+  let befund = '';
+  if (ni === 'u') { const tr = trend(pts); befund = pts.length >= 2 ? `<p class="zitat">${tr.pfeil} ${esc(tr.satz((x && x.name) || 'x', (y && y.name) || 'y'))}</p>` : '<p class="hinweis">Noch keine Auswertung.</p>'; }
+  else if (e.ausw.modell) { const fit = passeAn(e.ausw.modell, pts); befund = fit ? `<p><b>${MODELLE[e.ausw.modell].name}</b> – ${PASS[fit.note]}</p><div>${formelML(formelTok(e, fit))}</div>` : ''; }
+  else befund = '<p class="hinweis">Wähle in der Auswertung einen Zusammenhang.</p>';
+  const hypBtn = (k, ic, t) => `<button class="chip" data-act="hypUrteil" data-v="${k}" aria-pressed="${r.hyp === k}">${ic} ${t}</button>`;
+  const inhalt = r.fest ? `<div class="stempel"><span class="marke">✓ gesichert</span>${r.text ? `<p class="zitat">${esc(r.text)}</p>` : ''}${r.hyp ? `<p><b>${L(e, 'Meine Vermutung', 'Hypothese', 'Hypothese')}:</b> ${{ ja: '👍 bestätigt', teils: '🤏 teilweise bestätigt', nein: '👎 widerlegt' }[r.hyp]}</p>` : ''}${r.merk ? `<p><b>${L(e, 'Das habe ich gelernt', 'Merksatz', 'Merksatz')}:</b> ${esc(r.merk)}</p>` : ''}${r.fehler ? `<p><b>Fehlerquellen:</b> ${esc(r.fehler)}</p>` : ''}${r.sys ? `<p><b>Systematische Abweichungen:</b> ${esc(r.sys)}</p>` : ''}${r.zuf ? `<p><b>Zufällige Abweichungen:</b> ${esc(r.zuf)}</p>` : ''}</div><div class="reihe"><button class="btn" data-act="zu" data-k="protokoll">📄 ${L(e, 'Ins Heft', 'Zum Protokoll', 'Zum Protokoll')}</button><button class="btn sek klein" data-act="ergAendern">✏️ Ändern</button></div>`
+    : `<label class="lab">${L(e, 'Was hast du herausgefunden?', 'Antwort auf die Forscherfrage', 'Ergebnis (Antwort auf die Fragestellung)')}</label>${ta('erg.text', r.text, L(e, 'Ich habe herausgefunden, dass …', 'Je … desto … / … ist proportional zu …', 'Im untersuchten Bereich gilt …'), 3)}
+      <label class="lab">${L(e, 'Lag ich richtig?', 'Hypothese', 'Hypothese')}</label><div class="chips">${hypBtn('ja', '👍', L(e, 'Ja!', 'bestätigt', 'bestätigt'))}${hypBtn('teils', '🤏', L(e, 'Ein bisschen', 'teilweise', 'teilweise'))}${hypBtn('nein', '👎', L(e, 'Nein', 'widerlegt', 'widerlegt'))}</div>
+      ${ni === 'm' ? `<label class="lab">Fehlerquellen</label>${ta('erg.fehler', r.fehler, 'Was könnte die Messung ungenau gemacht haben?', 2)}` : ''}
+      ${ni === 'o' ? `<label class="lab">Systematische Abweichungen</label>${ta('erg.sys', r.sys, 'z. B. Reaktionszeit, Kalibrierung, Reibung …', 2)}<label class="lab">Zufällige Abweichungen</label>${ta('erg.zuf', r.zuf, 'Streuung der Messwerte, Ablesegenauigkeit …', 2)}` : ''}
+      <label class="lab">${L(e, 'Das habe ich gelernt', 'Merksatz', 'Merksatz / Fazit')}</label>${ta('erg.merk', r.merk, L(e, 'Ein Satz für dein Heft', 'Kurzer Merksatz', 'Prägnante Zusammenfassung'), 2)}
+      <div class="reihe"><button class="btn" data-act="ergFest">🔒 ${L(e, 'Ergebnis festhalten', 'Ergebnis sichern', 'Ergebnis sichern')}</button></div>`;
+  return `<div class="raster">
+    ${karte('⚖️', L(e, 'Vermutung und Messung', 'Hypothese und Auswertung', 'Hypothese vs. Auswertung'), `<p><b>${L(e, 'Du hast vermutet', 'Hypothese', 'Hypothese')}:</b> ${esc(hypSatz(e) || e.hyp.text || '–')}</p>${ni === 'o' && e.hyp.modell && MODELLE[e.hyp.modell] ? `<p class="hinweis">erwartet: ${MODELLE[e.hyp.modell].name}</p>` : ''}<p><b>${L(e, 'Das Diagramm zeigt', 'Auswertung', 'Auswertung')}:</b></p>${befund}`)}
+    ${karte('✅', L(e, 'Ergebnis', 'Ergebnis sichern', 'Ergebnissicherung'), inhalt)}
+  </div>`;
+}
+
+/* ================= Protokoll / PDF ================= */
+let protSeiten = [], protBlob = null, protFuer = null;
+function vProtokoll(e) {
+  const p = e.prot;
+  const ch = (k, t) => `<label class="chip"><input type="checkbox" data-f="prot.${k}" ${p[k] ? 'checked' : ''}${dis()}> ${t}</label>`;
+  const fehlt = SCHRITTE.filter(s => s.k !== 'protokoll' && !schrittFertig(e, s.k)).map(s => s.t[{ u: 0, m: 1, o: 2 }[e.niveau]]);
+  return `${karte('📄', L(e, 'Fürs Heft', 'Versuchsprotokoll', 'Versuchsprotokoll'), `<p class="hinweis">${L(e, 'Die App macht aus allem ein schönes Blatt für dein Heft.', 'Die App fasst dein Experiment als PDF zusammen – zum Ausdrucken und Einkleben.', 'Das Protokoll enthält Fragestellung, Hypothese, Durchführung, Messwerte, Auswertung und Ergebnis.')}</p>
+    ${fehlt.length ? `<p class="hinweis">○ Noch offen: ${fehlt.join(', ')}</p>` : '<p class="hinweis">✓ Alle Schritte erledigt.</p>'}
+    <div class="chips">${ch('bilder', '📷 Bilder')}${ch('tabellen', '📋 Tabellen')}${ch('diagramm', '📈 Diagramm')}</div>
+    <div class="reihe"><button class="btn" data-act="protBauen">✨ ${L(e, 'Heft-Seite erstellen', 'Protokoll erstellen', 'Protokoll erstellen')}</button><span id="protInfo" class="hinweis"></span></div>`)}
+    <div id="protVorschau"></div>`;
+}
+function zeigeSeiten() {
+  const v = $('#protVorschau'); if (!v || protFuer !== expKey()) return;
+  v.innerHTML = karte('👀', 'Vorschau', `<div class="reihe" style="margin-top:0"><button class="btn" data-act="pdfTeilen">⬇️ PDF sichern oder teilen</button><span id="pdfLink"></span></div><div class="seiten">${protSeiten.map((u, i) => `<img src="${u}" alt="Seite ${i + 1}">`).join('')}</div>`);
+}
+async function protokollBauen() {
+  const e = E(); const info = $('#protInfo'); if (info) info.textContent = 'wird erstellt …';
+  try { const seiten = await layoutProtokoll(e); protSeiten = seiten.map(c => c.toDataURL('image/jpeg', .86)); protBlob = pdfAusJpegs(protSeiten); protFuer = expKey(); if (info) info.textContent = protSeiten.length + (protSeiten.length === 1 ? ' Seite' : ' Seiten'); zeigeSeiten(); }
+  catch (err) { if (info) info.textContent = 'Das hat nicht geklappt.'; }
+}
+async function pdfTeilen() {
+  if (!protBlob) return; const e = E(); const name = 'Protokoll ' + (e.titel || 'Experiment').replace(/[^\wäöüÄÖÜß \-]/g, '').trim().slice(0, 40) + '.pdf';
+  if (!e.status.protokoll) { e.status.protokoll = true; geaendert(); }
+  ereignis('protokoll-erstellt'); feier('📄');
+  const r = await anfrage({ action: 'file', cmd: 'offer', blob: protBlob, name, title: 'Versuchsprotokoll', text: e.titel || 'Versuchsprotokoll' }, 15000);
+  if (r && (r.event === 'shared' || r.event === 'downloaded')) toast('PDF bereit ✓');
+  else if (!r || r.event === 'error' || r.event === 'timeout') { const l = $('#pdfLink'); if (l) { const u = URL.createObjectURL(protBlob); l.innerHTML = `<a class="btn sek klein" href="${u}" download="${esc(name)}">PDF herunterladen</a>`; } }
+  render();
+}
+const A4 = { w: 1240, h: 1754, m: 96 };
+async function layoutProtokoll(e) {
+  const seiten = []; let cv, c, y; const W = A4.w, M = A4.m, B = W - 2 * M; const ink = '#1d2430', acc = '#1b6a86', mut = '#4f5867';
+  const neu = () => { cv = document.createElement('canvas'); cv.width = W; cv.height = A4.h; c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, A4.h); c.textBaseline = 'alphabetic'; seiten.push(cv); y = M; c.fillStyle = mut; c.font = `400 20px ${FONT}`; c.fillText((e.titel || 'Experiment') + ' · Seite ' + seiten.length, M, A4.h - 50); c.fillRect(M, A4.h - 76, B, 1); };
+  const platz = h => { if (y + h > A4.h - 110) neu(); };
+  const font = (sz, wt) => c.font = `${wt || 400} ${sz}px ${FONT}`;
+  const absatz = (txt, sz, wt, col, ein) => { sz = sz || 26; font(sz, wt); c.fillStyle = col || ink; const lh = sz * 1.38; String(txt || '').split('\n').forEach(par => { const w = par.split(/\s+/); let z = ''; const flush = () => { platz(lh); font(sz, wt); c.fillStyle = col || ink; c.fillText(z, M + (ein || 0), y + sz); y += lh; z = ''; }; w.forEach(wd => { font(sz, wt); const t = z ? z + ' ' + wd : wd; if (c.measureText(t).width > B - (ein || 0) && z) { flush(); z = wd; } else z = t; }); if (z || !par) flush(); }); y += 6; };
+  const ueber = (n, t, frei) => { platz(90 + (frei || 0)); y += 18; font(34, 800); c.fillStyle = acc; c.fillText(n + '  ' + t, M, y + 34); y += 46; c.fillStyle = '#d3cbb7'; c.fillRect(M, y, B, 2); y += 16; };
+  const richZ = (s, x, yy, sz, wt, col) => { let cx = x; teile(s).forEach(gp => { const f = gp.m === 'n' ? sz : sz * .7; c.font = `${wt || 400} ${f}px ${FONT}`; c.fillStyle = col || ink; c.fillText(gp.t, cx, yy + (gp.m === 'sub' ? sz * .25 : gp.m === 'sup' ? -sz * .38 : 0)); cx += c.measureText(gp.t).width; }); return cx - x; };
+  neu();
+  font(46, 800); c.fillStyle = ink; c.fillText(L(e, 'Mein Experiment', 'Versuchsprotokoll', 'Versuchsprotokoll'), M, y + 46); y += 64;
+  if (e.titel) absatz(e.titel, 32, 700, acc);
+  font(22); c.fillStyle = mut; c.fillText('Datum: ' + new Date().toLocaleDateString('de-DE') + '     ' + STUFEN[e.niveau] + '     Name: ______________________', M, y + 22); y += 50;
+  const ni = e.niveau; let nr = 1;
+  ueber(nr++, L(e, 'Unsere Frage', 'Fragestellung', 'Fragestellung')); absatz(e.frage || '–', 28, 600);
+  if (e.material.trim()) { absatz(L(e, 'Was wir brauchen:', 'Material:', 'Material und Geräte:'), 24, 700, mut); e.material.split('\n').filter(s => s.trim()).forEach(s => absatz('• ' + s.trim(), 24, 400, ink, 16)); }
+  ueber(nr++, L(e, 'Meine Vermutung', 'Hypothese', 'Hypothese'));
+  absatz(hypSatz(e) || '–', 28, 600); if (e.hyp.text) absatz(e.hyp.text, 26); if (e.hyp.grund) absatz(L(e, 'Weil: ', 'Begründung: ', 'Begründung: ') + e.hyp.grund, 24, 400, mut); if (ni === 'o' && e.hyp.modell && MODELLE[e.hyp.modell]) absatz('Erwarteter Zusammenhang: ' + MODELLE[e.hyp.modell].name, 24, 400, mut);
+  ueber(nr++, L(e, 'So haben wir es gemacht', 'Durchführung', 'Aufbau und Durchführung'));
+  if (e.aufbau) absatz(e.aufbau, 26);
+  const kon = e.konst.filter(k => k.name.trim()); if (kon.length) { absatz(L(e, 'Das blieb gleich:', 'Konstant gehalten:', 'Kontrollvariablen:'), 24, 700, mut); kon.forEach(k => absatz('• ' + k.name + (k.wert ? ': ' + k.wert : ''), 24, 400, ink, 16)); }
+  const bilder = e.prot.bilder ? e.bilder.filter(b => b.pdf !== false) : [];
+  if (bilder.length) {
+    const bw = (B - 24) / 2;
+    for (let i = 0; i < bilder.length; i += 2) {
+      const paar = bilder.slice(i, i + 2); const hs = paar.map(b => Math.min(bw * b.h / b.w, 560)); const hmax = Math.max(...hs) + 44; platz(hmax);
+      for (let j = 0; j < paar.length; j++) { const b = paar[j]; const img = await ladeImg(await bildQuelle(b)); let w = bw, h = bw * b.h / b.w; if (h > 560) { h = 560; w = h * b.w / b.h; } const x = M + j * (bw + 24) + (bw - w) / 2; zeichneBild(c, b, img, x, y, w, h); c.strokeStyle = '#d3cbb7'; c.lineWidth = 2; c.strokeRect(x, y, w, h); font(20, 600); c.fillStyle = mut; c.fillText(('Abb. ' + (i + j + 1) + (b.titel ? ': ' + b.titel : '')).slice(0, 60) + (b.art === 'strobo' && b.dt ? ` (Δt = ${fz(b.dt, 3)} s)` : ''), M + j * (bw + 24), y + h + 28); }
+      y += hmax;
+    }
+  }
+  if (e.prot.tabellen) {
+    ueber(nr++, L(e, 'Unsere Messungen', 'Messwerte', 'Messwerte'));
+    const sp = e.spalten, cw = Math.min(260, (B - 70) / sp.length), fsz = sp.length > 5 ? 20 : 24;
+    const tab = (titel, zeilen, zelle) => {
+      platz(60 + 2 * 46); absatz(titel, 24, 700, acc);
+      const kopf = () => { c.fillStyle = '#f6f1e4'; c.fillRect(M, y, 70 + cw * sp.length, 70); c.strokeStyle = '#b9b09a'; c.lineWidth = 1.5; c.strokeRect(M, y, 70 + cw * sp.length, 70); richZ('Nr.', M + 10, y + 42, fsz, 700); sp.forEach((s, i) => { const x0 = M + 70 + i * cw; c.strokeRect(x0, y, cw, 70); font(fsz, 700); c.fillStyle = ink; const nm = (s.name || '').slice(0, 22); c.fillText(nm, x0 + 8, y + 28); richZ((ni !== 'u' && s.sym ? s.sym : '') + (s.einheit ? (ni === 'u' ? ' (' + s.einheit + ')' : ' in ' + s.einheit) : ''), x0 + 8, y + 58, fsz * .9, 400, mut); }); y += 70; };
+      kopf();
+      zeilen.forEach((z, zi) => { if (y + 44 > A4.h - 110) { neu(); kopf(); } c.strokeStyle = '#b9b09a'; c.strokeRect(M, y, 70, 44); font(fsz); c.fillStyle = mut; c.fillText(String(zi + 1), M + 12, y + 30); sp.forEach((s, i) => { const x0 = M + 70 + i * cw; c.strokeRect(x0, y, cw, 44); font(fsz); c.fillStyle = ink; let t = zelle(z, s); while (c.measureText(t).width > cw - 12 && t.length > 1) t = t.slice(0, -1); c.fillText(t, x0 + 8, y + 30); }); y += 44; });
+      y += 14;
+    };
+    e.laeufe.forEach((l, li) => { const z = l.zeilen.filter(r => sp.some(s => String(r[s.id] || '').trim())); if (z.length) tab((ni === 'u' ? 'Messung ' : 'Durchlauf ') + (li + 1), z, (r, s) => String(r[s.id] || '')); });
+    const mw = ni !== 'u' ? mittelwerte(e) : null; if (mw) tab(ni === 'o' ? 'Mittelwerte ± Standardabweichung' : 'Mittelwerte', mw, (r, s) => s.art === 'n' || !r[s.id] ? '' : fz(r[s.id].m, 4) + (ni === 'o' && r[s.id].n > 1 ? ' ± ' + fz(r[s.id].sd, 2) : ''));
+  }
+  ueber(nr++, L(e, 'Was das Diagramm zeigt', 'Auswertung', 'Auswertung'), e.prot.diagramm && allePunkte(e).length ? 660 : 0);
+  if (e.prot.diagramm && allePunkte(e).length) { const ph = 640; platz(ph + 10); const svg = plotSVG(e, Math.round(B / 1.45), Math.round(ph / 1.45), PAL.h, false).svg; const img = await ladeImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)); if (img) { c.drawImage(img, M, y, B, ph); y += ph + 16; } }
+  const pts = allePunkte(e);
+  if (ni === 'u') { const tr = trend(pts); if (pts.length >= 2) absatz(tr.satz((achsen(e).x || {}).name || 'x', (achsen(e).y || {}).name || 'y'), 28, 700); }
+  else if (e.ausw.modell) { const fit = passeAn(e.ausw.modell, pts); if (fit) { absatz('Zusammenhang: ' + MODELLE[e.ausw.modell].name + ' (' + PASS[fit.note] + (ni === 'o' ? ', R² = ' + fz(fit.r2, 4) : '') + ')', 26, 700); platz(50); richZ(formelText(formelTok(e, fit)), M, y + 32, 32, 600, acc); y += 54; } }
+  ueber(nr++, L(e, 'Ergebnis', 'Ergebnis', 'Ergebnis und Diskussion'));
+  const r = e.erg; absatz(r.text || '–', 28, 600);
+  if (r.hyp) absatz(L(e, 'Meine Vermutung: ', 'Hypothese: ', 'Hypothese: ') + { ja: 'bestätigt', teils: 'teilweise bestätigt', nein: 'widerlegt' }[r.hyp], 26);
+  if (r.fehler) absatz('Fehlerquellen: ' + r.fehler, 24); if (r.sys) absatz('Systematische Abweichungen: ' + r.sys, 24); if (r.zuf) absatz('Zufällige Abweichungen: ' + r.zuf, 24);
+  if (r.merk) { platz(110); y += 10; const y0 = y; absatz((ni === 'u' ? '★ Das habe ich gelernt: ' : 'Merksatz: ') + r.merk, 28, 700, ink, 24); c.fillStyle = acc; c.fillRect(M, y0, 8, y - y0 - 6); }
+  return seiten;
+}
+function pdfAusJpegs(urls) {
+  const enc = new TextEncoder(), parts = []; let len = 0; const offs = [];
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, f) => { offs[n] = len; add(n + ' 0 obj\n'); f(); add('\nendobj\n'); };
+  add('%PDF-1.4\n'); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const n = urls.length; obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add(`<< /Type /Pages /Kids [${urls.map((u, i) => (3 + 3 * i) + ' 0 R').join(' ')}] /Count ${n} >>`));
+  urls.forEach((u, i) => {
+    const P = 3 + 3 * i; const bin = atob(u.split(',')[1]); const bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    obj(P, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${P + 2} 0 R >> >> /Contents ${P + 1} 0 R >>`));
+    const cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q'; obj(P + 1, () => { add(`<< /Length ${cs.length} >>\nstream\n`); add(cs); add('\nendstream'); });
+    obj(P + 2, () => { add(`<< /Type /XObject /Subtype /Image /Width ${A4.w} /Height ${A4.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); add(bytes); add('\nendstream'); });
+  });
+  const xref = len, tot = 3 + 3 * n; let x = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let k = 1; k < tot; k++) x += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+  add(x + `trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+/* ================= Projekt sichern / öffnen ================= */
+async function projektSichern() {
+  const e = E(); const bilder = {};
+  for (const b of e.bilder) if (b.key) { const d = await storeGet(b.key); if (d) bilder[b.key] = d; }
+  const blob = new Blob([JSON.stringify({ app: 'probe-experiment', v: 1, exp: e, bilder })], { type: 'application/json' });
+  const name = 'Experiment ' + (e.titel || 'Projekt').replace(/[^\wäöüÄÖÜß \-]/g, '').trim().slice(0, 40) + '.json';
+  const r = await anfrage({ action: 'file', cmd: 'offer', blob, name, title: 'Experiment-Projekt', text: e.titel || 'Experiment' }, 15000);
+  if (r && (r.event === 'shared' || r.event === 'downloaded')) toast('Projekt gesichert ✓'); else if (r && r.event === 'closed') { } else toast('Sichern hat nicht geklappt.');
+}
+async function projektOeffnen(f) {
+  if (!f) return; let d; try { d = JSON.parse(await f.text()); } catch (err) { return toast('Diese Datei ist kein Experiment-Projekt.'); }
+  if (!d || d.app !== 'probe-experiment' || !expGueltig(d.exp)) return toast('Diese Datei ist kein Experiment-Projekt.');
+  for (const k in (d.bilder || {})) if (typeof d.bilder[k] === 'string' && d.bilder[k].startsWith('data:image/')) { bildCache[k] = d.bilder[k]; storePut(k, d.bilder[k]); }
+  state.exps[state.aktiv] = d.exp; geaendert(); render(); toast('Projekt geöffnet ✓');
+}
+
+/* ================= Dialoge, Feier ================= */
+function frage(titel, text, ok, fn) {
+  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><h2>${esc(titel)}</h2><p>${esc(text)}</p><div class="reihe"><button class="btn warn" data-m="ok">${esc(ok)}</button><button class="btn sek" data-m="nein">Abbrechen</button></div></div>`;
+  m.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === m || (b && b.dataset.m === 'nein')) m.remove(); if (b && b.dataset.m === 'ok') { m.remove(); fn(); } }); document.body.appendChild(m);
+}
+function feier(sym) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const f = document.createElement('div'); f.className = 'feier'; const z = E().niveau === 'u' ? ['🫧', '⭐', sym, '🫧', '✨'] : ['🫧', sym, '🫧']; for (let i = 0; i < 14; i++) { const s = document.createElement('span'); s.textContent = z[i % z.length]; s.style.left = (5 + Math.random() * 90) + '%'; s.style.animationDelay = (Math.random() * .5) + 's'; s.style.fontSize = (18 + Math.random() * 18) + 'px'; f.appendChild(s); } document.body.appendChild(f); setTimeout(() => f.remove(), 2600); }
+function menue() {
+  const alt = $('#menuPop'); if (alt) { alt.remove(); return; }
+  const p = document.createElement('div'); p.className = 'pop'; p.id = 'menuPop';
+  p.innerHTML = readonly ? '<button data-mn="zu">Schließen</button>' : `<button data-mn="neu">↺ Neu beginnen</button><button data-mn="sichern">💾 Projekt sichern</button><button data-mn="oeffnen">📂 Projekt öffnen</button>${state.aktiv !== 'frei' ? '<button data-mn="frei">🧪 Zum freien Experiment</button>' : ''}`;
+  p.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p.remove(); const a = b.dataset.mn; if (a === 'neu') neuBeginnen(); if (a === 'sichern') projektSichern(); if (a === 'oeffnen') $('#dateiProjekt').click(); if (a === 'frei') { state.aktiv = 'frei'; geaendert(); render(); } });
+  document.body.appendChild(p); setTimeout(() => document.addEventListener('pointerdown', function zu(ev) { if (!p.contains(ev.target)) { p.remove(); } document.removeEventListener('pointerdown', zu); }), 0);
+}
+function neuBeginnen() {
+  frage('Neu beginnen?', 'Dieses Experiment wird geleert: Vermutung, Messwerte, Bilder und Ergebnis gehen verloren.', 'Neu beginnen', () => {
+    const k = state.aktiv, alt = state.exps[k]; alt.bilder.forEach(b => b.key && storeDel(b.key));
+    const vl = k.startsWith('T:') ? vorlagen[k.slice(2)] : null;
+    state.exps[k] = vl ? neuesExp(vl) : (k.startsWith('T:') ? Object.assign(neuesExp(null, alt.niveau), { titel: alt.titel, frage: alt.frage, material: alt.material, aufbau: alt.aufbau, fest: alt.fest, spalten: alt.spalten, konst: alt.konst, laeufe: [neuerLauf(alt.spalten, 5)] }) : neuesExp(null, alt.niveau));
+    geloestSchon[k] = false; protSeiten = []; protBlob = null; ansicht = 'frage'; state.ansicht = 'frage'; geaendert(); render(); toast('Neu begonnen');
+  });
+}
+
+/* ================= Aktionen ================= */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if (!b || b.closest('.overlay')) return;
+  const a = b.dataset.act;
+  if (a === 'zu') { ansicht = b.dataset.k; if (!readonly && state.ansicht !== ansicht) { state.ansicht = ansicht; speichern(); } render(); $('#haupt').scrollTop = 0; return; }
+  if (a === 'menue') return menue();
+  if (a === 'bildAuf') return oeffneEditor(int(b.dataset.i));
+  if (readonly) return;
+  const e = E(); const li = int(b.dataset.l);
+  switch (a) {
+    case 'neuFrage': return neuBeginnen();
+    case 'hypFest': if (!hypSatz(e) && !e.hyp.text.trim()) return toast(L(e, 'Füll zuerst den Satz aus.', 'Formuliere zuerst deine Hypothese.', 'Formuliere zuerst deine Hypothese.')); e.hyp.fest = true; ereignis('vermutung-notiert'); feier('💭'); break;
+    case 'hypAendern': e.hyp.fest = false; break;
+    case 'spalteNeu': if (e.spalten.length >= 8) return toast('Höchstens 8 Spalten.'); { const c = normSpalte({ art: 'a' }, e.spalten.length); e.spalten.push(c); e.laeufe.forEach(l => l.zeilen.forEach(z => z[c.id] = '')); } break;
+    case 'spalteWeg': { const i = int(b.dataset.i); if (e.spalten.length <= 1) return; const c = e.spalten[i]; frage('Spalte löschen?', 'Alle Werte in dieser Spalte gehen verloren.', 'Löschen', () => { e.spalten.splice(i, 1); e.laeufe.forEach(l => l.zeilen.forEach(z => delete z[c.id])); geaendert(); render(); }); return; }
+    case 'tabFest': if (!e.spalten.every(c => c.name.trim())) return toast('Gib jeder Spalte einen Namen.'); e.tabFest = true; ereignis('tabelle-festgelegt'); break;
+    case 'tabAendern': e.tabFest = false; break;
+    case 'konstNeu': if (e.konst.length >= 10) return; e.konst.push({ name: '', wert: '' }); break;
+    case 'konstWeg': e.konst.splice(int(b.dataset.i), 1); break;
+    case 'zeileNeu': { const l = e.laeufe[li]; if (l.zeilen.length >= 40) return toast('Höchstens 40 Zeilen.'); const z = {}; e.spalten.forEach(c => z[c.id] = ''); l.zeilen.push(z); break; }
+    case 'zeileWeg': { const l = e.laeufe[li]; if (l.zeilen.length <= 1) return; l.zeilen.splice(int(b.dataset.z), 1); break; }
+    case 'laufFertig': { const l = e.laeufe[li]; if (!l.fertig) { const n = volleZeilen(e, l); if (n < 2) return toast('Trag zuerst mindestens 2 vollständige Wertepaare ein.'); l.fertig = true; ereignis('durchlauf-fertig'); feier('🧪'); if (n < minWerte(e)) toast(`Tipp: Für eine gute Messreihe brauchst du ${minWerte(e)} Werte.`); } else l.fertig = false; break; }
+    case 'laufNeu': { if (e.laeufe.length >= 10) return toast('Höchstens 10 Durchläufe.'); const n = e.laeufe[0].zeilen.length; const l = neuerLauf(e.spalten, n); const u = e.spalten.filter(c => c.art === 'u'); e.laeufe[0].zeilen.forEach((z, i) => u.forEach(c => l.zeilen[i][c.id] = z[c.id] || '')); e.laeufe.push(l); break; }
+    case 'laufWeg': frage('Durchlauf löschen?', 'Alle Messwerte dieses Durchlaufs gehen verloren.', 'Löschen', () => { e.laeufe.splice(li, 1); if (/^L\d+$/.test(e.ausw.quelle)) e.ausw.quelle = 'alle'; geaendert(); render(); }); return;
+    case 'foto': return $('#dateiFoto').click();
+    case 'bildWahl': return $('#dateiBild').click();
+    case 'strobo': return stroboWahl();
+    case 'skizze': if (bildDazu({ art: 'skizze', w: 1000, h: 750, titel: 'Skizze' })) { render(); oeffneEditor(e.bilder.length - 1); } return;
+    case 'medienBild': { const vl = aktVorlage(), m = vl && vl.medien && vl.medien[int(b.dataset.i)]; const src = medienSrc(m); if (!src) return; ladeImg(src).then(img => { const w = img ? (img.naturalWidth || 1000) : 1000, h = img ? (img.naturalHeight || 750) : 750; if (bildDazu({ art: 'vorlage', tid: expKey().slice(2), mi: int(b.dataset.i), w, h, titel: m.titel || 'Material' })) { ansicht = 'bilder'; state.ansicht = 'bilder'; render(); oeffneEditor(E().bilder.length - 1); } }); return; }
+    case 'bildWeg': { const i = int(b.dataset.i); frage('Bild löschen?', 'Das Bild und seine Markierungen werden entfernt.', 'Löschen', () => { const bb = e.bilder[i]; if (bb && bb.key) storeDel(bb.key); e.bilder.splice(i, 1); geaendert(); render(); }); return; }
+    case 'verbinden': e.ausw.verb = !e.ausw.verb; break;
+    case 'trendOk': e.ausw.trend = true; ereignis('zusammenhang-geprueft'); feier('🔎'); break;
+    case 'modell': { const m = b.dataset.m; e.ausw.modell = e.ausw.modell === m ? '' : m; if (e.ausw.modell) ereignis('zusammenhang-geprueft'); break; }
+    case 'hypUrteil': e.erg.hyp = b.dataset.v; break;
+    case 'ergFest': if (!e.erg.text.trim()) return toast('Schreib zuerst dein Ergebnis auf.'); e.erg.fest = true; ereignis('ergebnis-gesichert'); feier('✅'); break;
+    case 'ergAendern': e.erg.fest = false; break;
+    case 'protBauen': return protokollBauen();
+    case 'pdfTeilen': return pdfTeilen();
+    default: return;
+  }
+  geaendert(); render();
+});
+function stroboWahl() {
+  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box"><h2>🎞️ Video für das Stroboskop</h2><p>Film die Bewegung kurz (2–5 s) – oder wähle ein vorhandenes Video.</p><div class="reihe"><button class="btn" data-v="neu">🎥 Jetzt filmen</button><button class="btn sek" data-v="wahl">📂 Video wählen</button><button class="btn sek" data-v="x">Abbrechen</button></div></div>`;
+  m.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === m || b) m.remove(); if (b && b.dataset.v === 'neu') $('#dateiVideo').click(); if (b && b.dataset.v === 'wahl') $('#dateiVideoWahl').click(); }); document.body.appendChild(m);
+}
+['dateiFoto', 'dateiBild'].forEach(id => $('#' + id).addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!readonly) fotoDatei(f); }));
+['dateiVideo', 'dateiVideoWahl'].forEach(id => $('#' + id).addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f && !readonly) oeffneStrobo(f); }));
+$('#dateiProjekt').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!readonly) projektOeffnen(f); });
+function markiereZelle(el) { const v = el.value.trim(); el.classList.toggle('falsch', el.dataset.art !== 'n' && !!v && !isFinite(zahl(v))); }
+document.addEventListener('input', ev => {
+  const el = ev.target; if (!el.dataset || !el.dataset.f || el.closest('.overlay') || readonly || el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  const e = E(); const max = el.maxLength > 0 ? el.maxLength : 2000; setze(e, el.dataset.f, el.value.slice(0, max));
+  if (el.classList.contains('zelle')) markiereZelle(el);
+  if (ansicht === 'messen') nebenbei();
+  spaeter();
+});
+document.addEventListener('change', ev => {
+  const el = ev.target; if (!el.dataset || !el.dataset.f || el.closest('.overlay') || readonly) return;
+  const e = E(); setze(e, el.dataset.f, el.type === 'checkbox' ? el.checked : el.value);
+  if (el.dataset.f === 'ausw.tx' || el.dataset.f === 'ausw.ty') e.ausw.modell = '';
+  geaendert(); if (el.dataset.rr) render(); else if (ansicht === 'messen') nebenbei();
+});
+function setze(o, pfad, w) { const p = pfad.split('.'); for (let i = 0; i < p.length - 1; i++) { o = o[p[i]]; if (o == null || typeof o !== 'object') return; } o[p[p.length - 1]] = w; }
+let rsT = null; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (ed) edLayout(); }, 100); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state && ansicht === 'auswertung') zeichnePlot(); if (state && ansicht === 'bilder') zeichneThumbs(E()); });
+if (window.parent === window) setTimeout(() => { if (!loaded) { loaded = true; state = neuerStand(); zeigeStand(); } }, 400);
+</script>
+</body>
+</html>
