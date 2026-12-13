@@ -975,7 +975,7 @@ async function publish() {
       for (const x of RS) {
         if (!x.p.rc) continue;
         const fb = g.feedback[x.p.id] || {};
-        const rep = { v: 1, exam: { titel: e.titel, fach: e.fach, klasse: e.klasse, art: e.art, datum: e.datum }, name: `${x.p.v} ${x.p.n}`, skala: e.skala, note: x.note,
+        const rep = { v: 1, exam: { titel: e.titel, fach: e.fach, klasse: e.klasse, art: e.art, datum: e.datum }, leih: !!e.leih, name: `${x.p.v} ${x.p.n}`, skala: e.skala, note: x.note,
           ...(x.w ? { wert: x.w.s } : {}), ...(g.gfb?.[x.p.id] ? { gfb: g.gfb[x.p.id] } : {}), // Wertung (ohne Grund) und Gesamtfeedback
           punkte: x.R.total, max: x.R.max, pct: x.R.pct, pub: X.S.keys.pub_key, ...(dk ? { dk } : {}),
           items: x.R.items.map((it, i) => ({ id: it.id, title: it.title, pts: it.pts || 0, max: key.tasks[i].pts, dropped: !!it.dropped, parts: it.parts.map(({ w, got, tg, ti, wrong, ...q }) => q), ...(it.answer ? { answer: it.answer } : {}), ...(it.hand ? { hand: true, img: it.img || '', ann: annForReport(g.hk?.[x.p.id]?.[it.id], g.hkMode?.[it.id] || 'add'), solution: key.tasks[i].solution || '' } : {}), text: it.text != null ? it.text : it.auto ? undefined : '', ...(it.type === 'app' ? { code: true, app: key.tasks[i].app } : {}), rubric: key.tasks[i].rubric || [], feedback: fb[it.id] || '' })) };
