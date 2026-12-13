@@ -535,7 +535,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-ic:hover .pa-sym { border-color: var(--a1); }
 .pa-sym { flex: none; width: 64px; height: 64px; border-radius: 17px; display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--surface-2); border: 1.5px solid var(--line); }
 .pa-sym.sm { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; } .pa-sym.lg { width: 56px; height: 56px; border-radius: 15px; font-size: 28px; }
-.pa-ic.open .pa-sym { border-color: var(--a1); box-shadow: 0 0 0 3px var(--a1s); background: var(--a1s); }
+.pa-ic.open .pa-sym { border-color: var(--a1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 22%, transparent); background: color-mix(in srgb, var(--a1) 10%, var(--surface)); } /* Auswahl in der Akzentfarbe des Farbschemas (nicht das blasse --a1s) */
 .pa-ic:focus-visible, .pa-gi:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
 .pa-n { font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .pa-u { font-size: 12px; color: var(--ink-2); text-align: center; }
@@ -548,7 +548,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-allbar { margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .pa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
 .pa-gi { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid transparent; background: var(--surface-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.pa-gi:hover { border-color: var(--line); } .pa-gi.open { border-color: var(--a1); background: var(--a1s); }
+.pa-gi:hover { border-color: var(--line); } .pa-gi.open { border-color: var(--a1); background: color-mix(in srgb, var(--a1) 10%, var(--surface)); }
 .pa-gi-t { display: flex; flex-direction: column; min-width: 0; } .pa-gi-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-gi-t .help { font-size: 13px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-apps { white-space: nowrap; } .pa-chip { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; background: var(--surface-2); font-size: 16px; }
