@@ -886,7 +886,8 @@ function sideApps(PP, d, D, push, mode) {
   const open = async (b, how) => { // how.view: gelöste Aufgabe ansehen – App mit dem Stand des Kindes, Vorlage nicht neu laden
     const a = d.apps?.[b.app]; if (!a?.html) { alert('Diese App ist im Lernpfad nicht enthalten – bitte deiner Lehrkraft Bescheid geben.'); return; }
     // Rechenweg-App: hält je Aufgabe ein eigenes Blatt – immer sagen, welche Aufgabe (auch beim Ansehen einer gelösten), sonst zeigt sie das Blatt der zuletzt geöffneten
-    const own = b.app === 'rechenweg', t = (own || (!how?.view && (b.vorlage || b.pruefung))) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
+    const own = b.app === 'rechenweg', t = (own || b.vorlage || (!how?.view && b.pruefung)) ?   // mit Vorlage: auch beim Ansehen die Aufgabe nennen (die App zeigt dann den Tisch dieser Aufgabe)
+      { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
     if (S && S.id === b.app) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); S.sp?.show('app'); return; }
     await close();
     const A = $('#app'), right = d.appSide !== 'links', panel = document.createElement('div'); panel.className = 'u-papp u-side';
