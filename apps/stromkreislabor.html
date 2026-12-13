@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Stromkreis-Labor</title>
+<script type="application/json" id="probe-app">
+{
+ "name": "Stromkreis-Labor",
+ "icon": "💡",
+ "beschreibung": "Baue Stromkreise mit Gleich- und Wechselspannung aus Netzgerät, Batterie, Lampen, Schaltern, Spulen (250, 500, 1000 Windungen), Eisenkern, Kompass und Multimetern wie im Physiksaal – vom Elektromagneten bis zum Transformator. Falsch angeschlossene Geräte meldet die App deutlich.",
+ "fach": "Physik",
+ "jg": "7-11",
+ "version": "5",
+ "events": [
+  {
+   "name": "lampe-leuchtet",
+   "text": "Eine Lampe beginnt zu leuchten (kommt bei jeder weiteren Lampe, die neu aufleuchtet)."
+  },
+  {
+   "name": "lampe-durchgebrannt",
+   "text": "Eine Lampe ist durchgebrannt (mehr als das 1,4-Fache ihrer Nennspannung)."
+  },
+  {
+   "name": "reihe-gebaut",
+   "text": "Zwei leuchtende Lampen sind in Reihe geschaltet."
+  },
+  {
+   "name": "parallel-gebaut",
+   "text": "Zwei leuchtende Lampen sind parallel geschaltet."
+  },
+  {
+   "name": "strom-gemessen",
+   "text": "Ein Multimeter mit Drehschalter auf mA⎓ oder 10A⎓ zeigt eine Stromstärke von mindestens 0,01 A an."
+  },
+  {
+   "name": "spannung-gemessen",
+   "text": "Ein Multimeter mit Drehschalter auf V⎓ zeigt eine Spannung von mindestens 0,05 V an."
+  },
+  {
+   "name": "kurzschluss-ausgeloest",
+   "text": "Ein Ausgang des Netzgeräts oder die Batterie hat sich wegen Kurzschluss oder Überlast (über 5 A) abgeschaltet – z. B. über die A-Buchsen eines Multimeters oder eine Spule an Gleichspannung."
+  },
+  {
+   "name": "schaltzeichen-angezeigt",
+   "text": "Die Ansicht wurde auf Schaltzeichen umgeschaltet."
+  },
+  {
+   "name": "messgeraet-falsch-angeschlossen",
+   "text": "Ein Messgerät ist falsch angeschlossen oder eingestellt und die App meldet es: Kabel in der falschen Buchse, Drehschalter passt nicht zur Buchse, kein Kabel in COM, mehr als zwei Buchsen belegt, MODE (DC/AC) passt nicht zur Spannung oder Spannungsmessgerät in Reihe."
+  },
+  {
+   "name": "sicherung-durchgebrannt",
+   "text": "Die Sicherung der mA-Buchse eines Multimeters ist durchgebrannt (mehr als 0,4 A durch die mA-Buchse)."
+  },
+  {
+   "name": "spannung-transformiert",
+   "text": "Zwei Spulen sitzen auf demselben Eisenkern; durch die eine fließt Wechselstrom, an der anderen (mit beiden Anschlüssen verkabelt) entsteht eine Wechselspannung von mindestens 0,5 V – ein Transformator."
+  },
+  {
+   "name": "kompass-ausgelenkt",
+   "text": "Die Nadel eines Kompasses wird durch das Magnetfeld einer Spule (Elektromagnet, Gleichstrom) um mehr als 20° ausgelenkt."
+  },
+  {
+   "name": "netzgeraet-falsch-angeschlossen",
+   "text": "Am Netzgerät hängen Gleichspannungs- und Wechselspannungsbuchsen im selben Stromkreis – die App meldet den Fehler."
+  }
+ ],
+ "summary": "Anteil der 10 Entdeckungen (die ersten 8 Ereignisse sowie spannung-transformiert und kompass-ausgelenkt), die mindestens einmal erreicht wurden.",
+ "regeln": "Freies Experimentierfeld für Gleich- und Wechselstromkreise (50 Hz), keine Vorlagen und keine eigene Aufgabenprüfung – App-Aufgaben prüfen über Ereignisse. Bauteile im Kasten: Netzgerät (hellgrau, zwei getrennte Ausgänge: Gleichspannung an den Buchsen − und + und Wechselspannung an den beiden ~-Buchsen, je 0 V bis 12 V in 0,5-V-Schritten mit eigenen Knöpfen − und +, jeder Ausgang schaltet über 5 A ab), Batterie (4,5 V Gleichspannung), Lampe 6 V | 0,5 A, Lampe 6 V | 0,3 A, Schalter, Spulen mit 250, 500 und 1000 Windungen (Drahtwiderstand 0,6 Ω, 2,5 Ω, 9,5 Ω; höchstens 4 A, 2 A, 1 A – darüber meldet die App, dass die Spule zu heiß wird), Eisenkern (U-Kern mit abnehmbarem Joch), Kompass, Stromstärkemessgerät und Spannungsmessgerät. Spulen setzt man auf einen Schenkel des U-Kerns, indem man sie darauf zieht (sie rasten ein); zwei Spulen auf einem Kern bilden einen Transformator (U₂ : U₁ ≈ N₂ : N₁ bei aufgesetztem Joch, ohne Joch deutlich weniger; bei Belastung sinkt die Spannung). Antippen des Kerns setzt das Joch auf oder ab. Eine Spule hat bei Gleichstrom nur ihren Drahtwiderstand (an 6 V Gleichspannung schaltet das Netzgerät bei der 250er-Spule wegen Überlast ab), bei Wechselstrom zusätzlich ihren induktiven Widerstand, mit Eisenkern sehr viel größer. Ein Transformator an Gleichspannung liefert auf der zweiten Spule keine Spannung (die App weist darauf hin). Elektromagnet: Ein Kompass in der Nähe einer Spule mit Gleichstrom schlägt aus (stärker mit Eisenkern, besonders ohne Joch; Richtung hängt von der Anschlussrichtung ab); bei Wechselstrom zittert die Nadel nur. Beide Messgeräte sind dasselbe Digital-Multimeter wie im Physiksaal (blaues Gehäuse, Anzeige oben, Knopf MODE, Drehschalter, vier Buchsen unten: 10A, mA, V Ω, COM) – neue Messgeräte stehen wie im Physiksaal auf OFF (Anzeige leer) – die Schüler müssen vor jeder Messung selbst entscheiden, worauf sie den Drehschalter stellen (V≂, mA≂ oder 10A≂; Antippen des Drehschalters dreht weiter, oder unten in der Leiste), Modus DC; MODE wechselt zwischen DC und AC. Steht ein angeschlossenes Gerät auf OFF, erinnert die App daran. Richtig anschließen: Spannung = Kabel in COM und V Ω, Drehschalter V≂, parallel zum Bauteil. Stromstärke = Kabel in COM und mA (höchstens 0,4 A, sonst brennt die Sicherung durch) oder 10A, Drehschalter passend auf mA≂ bzw. 10A≂, in Reihe. MODE DC misst Gleich-, MODE AC Wechselgrößen (Effektivwert); im falschen Modus zeigt das Gerät fast 0. Wie bei echten Geräten sind die Buchsen mA und 10A innen fast ein Kabel (Kurzschluss, wenn man damit Spannung misst), V Ω hat 1 MΩ. Anzeige: V unter 4 V auf 0,001 V, sonst 0,01 V; mA in mA auf 0,1 mA; 10A auf 0,01 A; vertauschte Kabel ergeben bei DC einen negativen Messwert. Die App meldet falsches Anschließen deutlich (rote Meldung, Ausrufezeichen am Gerät, blinkender Ring um die falsche Buchse): Kabel in der falschen Buchse zum Drehschalter, kein Kabel in COM, mehr als zwei Buchsen belegt, MODE passt nicht zur Spannung, Spannungsmessgerät in Reihe, durchgebrannte Sicherung, Gleich- und Wechselspannungsbuchsen des Netzgeräts im selben Stromkreis; ein Stromstärkemessgerät parallel zu einer Lampe oder an den Polen erzeugt einen Kurzschluss mit Meldung. Angetippte Netzgeräte und Multimeter erscheinen 1,5-mal so groß. Bauteile bekommen automatisch Namen: L1 (Lampen), S1 (Schalter), Sp1 (Spulen), A1 (Stromstärkemessgerät), V1 (Spannungsmessgerät). Bedienung: Bauteil antippen oder auf den Tisch ziehen; Kabel von Buchse zu Buchse ziehen oder beide Buchsen nacheinander antippen; Schalter antippen; am Netzgerät − und + je Ausgang; Bauteil oder Kabel antippen, dann unten Entfernen, Kabel abziehen, Kabelfarbe, Drehschalter, DC/AC, Joch, Neue Sicherung einsetzen oder Neue Lampe einsetzen; Rückgängig; Ansicht Geräte/Schaltzeichen oben (in den Schaltzeichen hat jedes Messgerät nur zwei Anschlüsse). Die App zeigt keine Stromrichtung an (weder technische noch Elektronenflussrichtung). Lampen sind standardmäßig realistisch (Widerstand steigt mit der Temperatur, I ~ U^0,55; bei Wechselspannung zählt der Effektivwert); in den Einstellungen für Lehrkräfte kann man sie Ohm'sch machen (dann R = 12 Ω bzw. 20 Ω) und das Durchbrennen abschalten (sonst ab 8,4 V an einer 6-V-Lampe). Es gibt KEINE Ohm'schen Widerstände, Dioden, Motoren, Kondensatoren, Oszilloskope, Frequenzeinstellung (immer 50 Hz) oder Induktionsspannung durch Bewegen eines Magneten – Aufgaben dazu sind nicht möglich. Geeignet für: geschlossener Stromkreis, Schalter, Reihen- und Parallelschaltung, Strom- und Spannungsmessung mit realem Anschließen des Multimeters, Gleich- und Wechselspannung, Kurzschluss, Sicherung, Elektromagnet, Spule an Gleich- und Wechselspannung, Transformator (Übersetzungsverhältnis, Joch, Belastung), Schaltzeichen, Kennlinie einer Glühlampe. Messwerte selbst kann ein Ereignis nicht prüfen – konkrete Werte im Lernpfad als Quiz oder Eingabe abfragen.",
+ "demo": "# Stromkreis-Labor kennenlernen\nArt: Lernpfad\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Bauen und schalten\nStations-Deko: anhang:kabel | rechts\nHole dir Bauteile aus dem Kasten: antippen oder auf den Tisch ziehen. **Kabel** steckst du, indem du von einer Buchse zur anderen ziehst oder beide Buchsen nacheinander antippst. Den **Schalter** schließt du durch Antippen, am **Netzgerät** stellst du mit − und + die Spannung ein.\n\n### App-Aufgabe: Die erste Lampe\nBaue einen Stromkreis aus Netzgerät, Schalter und Lampe und bring die Lampe zum Leuchten.\nEreignis: lampe-leuchtet\nTipp: Ein offener Schalter unterbricht den Stromkreis – tippe ihn an.\nXP: 10\n\n### App-Aufgabe: Zwei Lampen hintereinander\nBaue zwei Lampen so ein, dass sie hintereinander (in Reihe) leuchten.\nEreignis: reihe-gebaut\nTipp: Von der ersten Lampe führt genau ein Kabel zur zweiten.\nXP: 10\n\n### App-Aufgabe: Zu viel Spannung\nErhöhe die Spannung am Netzgerät, bis eine 6-V-Lampe durchbrennt. Setze danach über die Leiste unten eine neue Lampe ein.\nEreignis: lampe-durchgebrannt\nTipp: Bei einer einzelnen Lampe reichen etwa 9 V.\nXP: 5\n\n## Station: Messen und zeichnen\nDie Messgeräte sind **Multimeter** wie im Physiksaal. Neue Multimeter stehen auf **OFF** – stelle den **Drehschalter** vor jeder Messung selbst ein. Ein Kabel steckt immer in der schwarzen Buchse **COM**, das zweite in der Buchse, die zum **Drehschalter** passt: **V Ω** für Spannung (V⎓), **mA** oder **10A** für Stromstärke (mA⎓ bzw. 10A⎓). Das **Stromstärkemessgerät** baust du in den Stromkreis ein, das **Spannungsmessgerät** schließt du an die beiden Anschlüsse eines Bauteils an. Steckst du falsch, meldet es die App. Oben schaltest du zwischen **Geräte** und **Schaltzeichen** um.\n\n### App-Aufgabe: Stromstärke messen\nMiss die Stromstärke $I$ durch eine leuchtende Lampe.\nEreignis: strom-gemessen\nTipp: Kabel in COM und 10A, Drehschalter auf 10A⎓ – und das Messgerät kommt wie ein Stück Kabel in den Stromkreis.\nXP: 10\n\n### App-Aufgabe: Spannung messen\nMiss die Spannung $U$ an einer leuchtenden Lampe – stecke die Kabel in die richtigen Buchsen.\nEreignis: spannung-gemessen\nTipp: COM und V Ω, Drehschalter auf V⎓, die beiden Kabel an die beiden Anschlüsse der Lampe.\nXP: 10\n\n### App-Aufgabe: Falsch gesteckt\nStecke beim Spannungsmessgerät ein Kabel absichtlich in die Buchse 10A statt in V Ω und lies, was die App meldet. Stecke danach richtig um.\nEreignis: messgeraet-falsch-angeschlossen\nTipp: Das rote Ausrufezeichen und der blinkende Ring zeigen dir die falsche Buchse.\nXP: 5\n\n### App-Aufgabe: Kurzschluss\nSchließe ein Stromstärkemessgerät direkt an die beiden Pole des Netzgeräts an. Lies die Meldung und baue danach wieder richtig.\nEreignis: kurzschluss-ausgeloest\nTipp: Das Netzgerät schaltet sich zum Schutz ab.\nXP: 5\n\n### App-Aufgabe: Schaltplan\nSchalte auf **Schaltzeichen** um und vergleiche deinen Aufbau mit dem Schaltplan.\nEreignis: schaltzeichen-angezeigt\nTipp: Der Knopf steht oben links.\nXP: 5\n\n### Quiz\n? Wie schließt du ein Spannungsmessgerät an eine Lampe an?\n[x] An die beiden Anschlüsse der Lampe, also parallel zu ihr\n[ ] Hinter die Lampe in den Stromkreis, also in Reihe\n\n## Station: Wechselspannung, Spulen und Transformator\nStations-Deko: anhang:kabel | rechts\nDas **Netzgerät** hat zwei Ausgänge: links Gleichspannung (− und +), rechts Wechselspannung (die beiden ~-Buchsen). Ein Stromkreis nutzt immer nur einen Ausgang. Am Multimeter wählst du mit **MODE** zwischen DC (Gleichgrößen) und AC (Wechselgrößen). **Spulen** ziehst du auf einen Schenkel des **Eisenkerns**; antippen des Kerns setzt das Joch auf oder ab.\n\n### App-Aufgabe: Elektromagnet\nLege einen Kompass neben eine Spule und schicke Gleichstrom durch die Spule, bis die Nadel ausschlägt.\nEreignis: kompass-ausgelenkt\nTipp: Mit dem Eisenkern ohne Joch wird das Magnetfeld viel stärker.\nXP: 10\n\n### App-Aufgabe: Transformator\nSetze zwei Spulen auf den Eisenkern, schließe die erste an Wechselspannung an und miss die Spannung an der zweiten.\nEreignis: spannung-transformiert\nTipp: Spannungsmessgerät auf V≂ und MODE auf AC.\nXP: 10\n\n### App-Aufgabe: Ausgänge nicht mischen\nVerbinde absichtlich eine Gleichspannungsbuchse und eine ~-Buchse im selben Stromkreis und lies die Meldung. Baue danach richtig.\nEreignis: netzgeraet-falsch-angeschlossen\nTipp: Achte auf das rote Ausrufezeichen am Netzgerät.\nXP: 5\n\n### Quiz\n? Warum liefert ein Transformator an Gleichspannung auf der zweiten Spule keine Spannung?\n[x] Nur ein sich änderndes Magnetfeld erzeugt in der zweiten Spule eine Spannung.\n[ ] Gleichstrom kann nicht durch eine Spule fließen.\n\n## Anhang\nkopf: <svg viewBox='0 0 200 200'><rect width='200' height='200' rx='36' fill='#dde3da'/><circle cx='100' cy='82' r='62' fill='#ffd36b' opacity='.35'/><circle cx='100' cy='82' r='40' fill='#ffc94a' opacity='.55'/><path d='M88,118C88,108 70,102 70,82A30,30 0 1 1 130,82C130,102 112,108 112,118Z' fill='#fff6d8' stroke='#1e2b33' stroke-width='4'/><path d='M92,118V96l4,-9 4,9 4,-9 4,9V118' fill='none' stroke='#e07b1f' stroke-width='3.5' stroke-linejoin='round'/><rect x='86' y='118' width='28' height='22' rx='3' fill='#b79a5e' stroke='#1e2b33' stroke-width='3'/><path d='M86,128h28' stroke='#1e2b33' stroke-width='2' opacity='.5'/><path d='M90,140C80,170 40,150 30,182' fill='none' stroke='#2a5fc0' stroke-width='8' stroke-linecap='round'/><path d='M110,140C120,170 160,150 170,182' fill='none' stroke='#cf3a34' stroke-width='8' stroke-linecap='round'/><circle cx='30' cy='182' r='9' fill='#2a5fc0' stroke='#1e2b33' stroke-width='3'/><circle cx='170' cy='182' r='9' fill='#cf3a34' stroke='#1e2b33' stroke-width='3'/></svg>\nkabel: <svg viewBox='0 0 80 300'><path d='M22,0C22,60 14,120 22,190' fill='none' stroke='#cf3a34' stroke-width='6' stroke-linecap='round'/><rect x='15' y='188' width='14' height='30' rx='4' fill='#cf3a34' stroke='#1e2b33' stroke-width='2'/><path d='M22,218v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/><path d='M56,0C56,80 66,150 56,240' fill='none' stroke='#2a5fc0' stroke-width='6' stroke-linecap='round'/><rect x='49' y='238' width='14' height='30' rx='4' fill='#2a5fc0' stroke='#1e2b33' stroke-width='2'/><path d='M56,268v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/></svg>\n",
+ "theme": {
+  "farben": {
+   "hell": {
+    "hintergrund": "#dde3da",
+    "flaeche": "#ffffff",
+    "schrift": "#1e2b33",
+    "linien": "#c5ccc2",
+    "akzent1": "#0b6f6a",
+    "akzent2": "#a3261f",
+    "knoepfe": "#1e2b33",
+    "kopf": [
+     "#1e2b33",
+     "#37444e"
+    ],
+    "kopfschrift": "#ffffff"
+   },
+   "dunkel": {
+    "hintergrund": "#141c21",
+    "flaeche": "#1e2b33",
+    "schrift": "#e8edea",
+    "linien": "#3a4a52",
+    "akzent1": "#5fd0c8",
+    "akzent2": "#ff9b94",
+    "knoepfe": "#1d6f6a",
+    "kopf": [
+     "#1e2b33",
+     "#0b4f4b"
+    ],
+    "kopfschrift": "#e8edea"
+   }
+  },
+  "stationen": "rund",
+  "bausteine": "leicht rund, Schatten, Fläche",
+  "knoepfe": "rund, gefüllt",
+  "schrift": "schlicht",
+  "trenner": "Linie",
+  "muster": "Punkte",
+  "deko": "herunterhängende rote und blaue Experimentierkabel mit Bananensteckern, kleine Glühlampen in Fassungen"
+ }
+}
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#1e2b33; --ink2:#55636d; --line:#c5ccc2; --bench:#dde3da; --tray:#f5f4ee;
+  --sel:#0b7a75; --red:#cf3a34; --blue:#2a5fc0; --brass:#b79a5e; --lcd:#c9d7b5;
+  --font: ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --mono: ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bench)}
+body{font-family:var(--font);color:var(--ink);background:var(--bench);display:flex;flex-direction:column;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+.sm{display:none}
+
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;background:var(--ink);color:#fff}
+header .grow{flex:1}
+.hb{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;border:1px solid rgba(255,255,255,.32);background:transparent;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.1)}
+.hb:disabled,.seg button:disabled{opacity:.5;cursor:default}
+.seg{flex:none;display:inline-flex;border:1px solid rgba(255,255,255,.32);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:transparent;color:#fff;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.tag{font-size:13px;font-weight:700;background:#ffd35c;color:#1e2b33;border-radius:8px;padding:5px 9px}
+
+main{flex:1;min-height:0;display:flex}
+.tray{flex:none;width:204px;background:var(--tray);border-right:1px solid var(--line);padding:10px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.tray h2{font-size:13px;margin:4px 2px 0;font-weight:700;color:var(--ink2)}
+.pitem{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;padding:7px 9px;background:#fff;color:var(--ink);border:1px solid var(--line);border-bottom-width:3px;border-radius:11px;cursor:grab;touch-action:none}
+.pitem:hover{border-color:#8f9a90}
+.pitem:active{cursor:grabbing;transform:translateY(1px);border-bottom-width:2px}
+.pitem svg{flex:none;width:44px;height:30px}
+.pitem b{display:block;font-size:13.5px;line-height:1.15;font-weight:700}
+.pitem small{display:block;font-size:11.5px;color:var(--ink2);line-height:1.2;margin-top:1px}
+.cable{font-size:12px;color:var(--ink2);line-height:1.35;margin:0 2px}
+.sw{display:flex;gap:6px;margin:2px;flex-wrap:wrap}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;position:relative}
+.sw button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+.sw button[aria-pressed="true"]::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;text-shadow:0 0 3px #000}
+
+.bench{position:relative;flex:1;min-width:0;min-height:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.dock{position:absolute;left:0;right:0;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 10px}
+.dock>*{pointer-events:auto}
+.note{max-width:680px;padding:10px 14px;border-radius:12px;font-size:14.5px;line-height:1.4;
+  background:#fff;color:var(--ink);border:1.5px solid var(--ink);box-shadow:0 3px 0 rgba(30,43,51,.18);pointer-events:none}
+.note.red{background:#fdeceb;border-color:#a3261f;color:#6d1611}
+.note.amber{background:#fff4d9;border-color:#8a5a00;color:#553700}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}
+.empty div{max-width:440px;text-align:center;font-size:17px;line-height:1.45;color:#46535c}
+.empty b{display:block;color:var(--ink);font-size:21px;margin-bottom:6px}
+.selbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  padding:6px 8px 6px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px}
+.selbar button.act{min-height:44px;border:0;border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink)}
+.selbar button.del{background:#ffd9d6;color:#7a1712}
+.selbar .dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer}
+.selbar .dot[aria-pressed="true"]{box-shadow:0 0 0 3px #ffd35c}
+.selbar button.opt{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55);min-width:52px}
+.selbar button.opt[aria-pressed="true"]{background:#ffd35c;color:#1e2b33;border-color:#ffd35c}
+.selbar .dl{opacity:.8;font-size:13px}
+[hidden]{display:none!important}
+
+/* Nur ansehen */
+body.ro .tray{opacity:.5;pointer-events:none}
+body.ro #stage{cursor:default}
+body.ro #stage *{cursor:default!important}
+
+/* Bühne */
+.comp{cursor:grab}
+.hit{fill:transparent;stroke:none}
+.comp.sym .hit{fill:#fff;stroke:#aab3a8;stroke-width:1.2}
+.hit.on{stroke:var(--sel)!important;stroke-width:2.5!important;stroke-dasharray:7 5}
+.out{stroke:var(--ink);stroke-width:1.5}
+.ln{stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round}
+.t{font:700 14px var(--font);fill:var(--ink);text-anchor:middle}
+.ts{font:500 10.5px var(--font);fill:#46535c;text-anchor:middle}
+.lcd{font:700 24px var(--mono);fill:#17261a;text-anchor:end}
+.pm{font:800 15px var(--font);text-anchor:middle}
+.btn{cursor:pointer}
+.btn rect{fill:#eef1ec;stroke:var(--ink);stroke-width:1.4}
+.btn:active rect{fill:#cfd6cc}
+.btn text{font:800 22px var(--font);fill:var(--ink);text-anchor:middle;pointer-events:none}
+.th{fill:transparent;cursor:crosshair}
+.ring{fill:none;stroke:var(--sel);stroke-width:3}
+.ring.wait{stroke-dasharray:6 5;animation:spin 1.6s linear infinite}
+@keyframes spin{to{stroke-dashoffset:-22}}
+.wh{fill:none;stroke:transparent;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
+.wsel{fill:none;stroke:var(--sel);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.trip{fill:none;stroke:#cf3a34;stroke-width:4;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.bad{fill:none;stroke:#e0241b;stroke-width:4;stroke-dasharray:6 4;animation:blink 1s steps(2,start) infinite}
+.badge circle{fill:#e0241b;stroke:#fff;stroke-width:2.5}
+.badge text{font:900 18px var(--font);fill:#fff;text-anchor:middle}
+.dial{cursor:pointer}
+.mk{font:700 6px var(--font);fill:#1e2b33;text-anchor:middle}
+.lt{font:700 8px var(--font);fill:#1b2250}
+.dk{font:800 9.5px var(--font);fill:#1e2b33}
+.sk{font:800 9.5px var(--font);fill:#1e2b33;text-anchor:middle}
+.zit{animation:zit .09s linear infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes zit{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.modeb{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.ring.wait,.trip,.bad,.zit{animation:none}}
+
+/* Fenster */
+.ov{position:fixed;inset:0;background:rgba(30,43,51,.5);display:flex;align-items:center;justify-content:center;padding:12px;z-index:10}
+.sheet{background:#fff;color:var(--ink);border-radius:18px;max-width:580px;width:100%;max-height:92%;overflow:auto;padding:20px 22px;-webkit-user-select:text;user-select:text}
+.sheet h2{margin:0 0 10px;font-size:20px}
+.sheet h3{margin:18px 0 6px;font-size:15px}
+.sheet li,.sheet p{font-size:15px;line-height:1.5;max-width:62ch}
+.sheet ol,.sheet ul{padding-left:22px;margin:6px 0}
+.sheet li{margin:5px 0}
+.sheet label{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;margin:10px 0;cursor:pointer;min-height:44px}
+.sheet input{width:22px;height:22px;margin:1px 0 0;flex:none}
+.sheet .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.sheet .close{min-height:44px;margin-top:16px;border:0;background:var(--ink);color:#fff;border-radius:10px;padding:9px 18px;font-weight:700;cursor:pointer}
+.sheet .row .close{margin-top:0}
+.sheet .close.alt{background:#e6eae4;color:var(--ink)}
+.sheet .close.danger{background:#a3261f;color:#fff}
+.sheet table{border-collapse:collapse;font-size:14px;margin-top:6px}
+.sheet td{padding:3px 14px 3px 0;vertical-align:top}
+
+@media (max-width:760px){
+  main{flex-direction:column}
+  .tray{width:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));border-right:0;border-bottom:1px solid var(--line);padding:6px;gap:5px;overflow:visible}
+  .tray h2,.cable,.pitem:not([data-kind^=lamp]) small{display:none}
+  .pitem{padding:4px 8px;gap:7px}
+  .pitem svg{width:32px;height:22px}
+  .sw{grid-column:1/-1}
+  .hb,.seg button{padding:6px 9px;font-size:13px}
+}
+@media (max-width:560px){
+  .tray{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pitem{flex-direction:column;justify-content:center;gap:1px;padding:4px 2px;text-align:center}
+  .pitem small{display:none!important}
+  .pitem b{font-size:11.5px;line-height:1.1}
+  .sw{display:none}
+  .lg{display:none}.sm{display:inline}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="seg" role="group" aria-label="Ansicht">
+    <button type="button" id="vReal" aria-pressed="true">Geräte</button>
+    <button type="button" id="vSym" aria-pressed="false">Schaltzeichen</button>
+  </div>
+  <span class="grow"></span>
+  <span class="tag" id="roTag" hidden>Nur ansehen</span>
+  <button type="button" class="hb" id="bUndo" disabled aria-label="Rückgängig"><span class="lg">Rückgängig</span><span class="sm" aria-hidden="true">↶</span></button>
+  <button type="button" class="hb" id="bNew"><span class="lg">Neu beginnen</span><span class="sm">Neu</span></button>
+  <button type="button" class="hb" id="bHelp">Hilfe</button>
+  <button type="button" class="hb" id="bSet" aria-label="Einstellungen für Lehrkräfte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="lg">Einstellungen</span></button>
+</header>
+<main>
+  <aside class="tray" id="tray" aria-label="Bauteile"></aside>
+  <section class="bench" id="bench">
+    <svg id="stage" role="application" aria-label="Experimentiertisch">
+      <defs><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="1.3" fill="#b9c2b6"/></pattern></defs>
+      <rect id="bg" x="-2000" y="-2000" width="8000" height="8000" fill="url(#dots)"/>
+      <g id="L-comps"></g><g id="L-wires"></g><g id="L-top0" pointer-events="none"></g><g id="L-big"></g><g id="L-wires2"></g><g id="L-top" pointer-events="none"></g><g id="L-terms"></g><g id="L-drag" pointer-events="none"></g>
+    </svg>
+    <div class="empty" id="empty"><div><b>Der Tisch ist noch leer.</b>Hole dir Bauteile aus dem Kasten. Stecke dann Kabel: von einer Buchse zur anderen ziehen oder beide Buchsen nacheinander antippen.</div></div>
+    <div class="dock"><div class="note" id="note" hidden role="status"></div><div class="selbar" id="selbar" hidden></div></div>
+  </section>
+</main>
+
+<div class="ov" id="ovHelp" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hH">
+    <h2 id="hH">So arbeitest du im Stromkreis-Labor</h2>
+    <ol>
+      <li><b>Bauteil holen:</b> im Kasten antippen oder auf den Tisch ziehen. Auf dem Tisch kannst du es verschieben.</li>
+      <li><b>Kabel stecken:</b> von einer Buchse zur anderen ziehen – oder beide Buchsen nacheinander antippen. In eine Buchse passen mehrere Kabel.</li>
+      <li><b>Schalter:</b> antippen öffnet oder schließt ihn.</li>
+      <li><b>Netzgerät:</b> links Gleichspannung (Buchsen − und +), rechts Wechselspannung (die beiden ~-Buchsen). Jeder Ausgang hat eigene Knöpfe − und +. Gedrückt halten geht schneller. Nimm für einen Stromkreis immer nur einen Ausgang.</li>
+      <li><b>Spulen und Eisenkern:</b> Zieh eine Spule auf einen Schenkel des Eisenkerns – sie rastet ein. Tippst du den Kern an, setzt du das Joch auf oder ab. Ein Kompass zeigt das Magnetfeld einer Spule.</li>
+      <li><b>Messgeräte (Multimeter):</b> Ein Kabel steckt immer in der schwarzen Buchse <b>COM</b>. Das zweite steckt in der Buchse, die zum <b>Drehschalter</b> passt: <b>V Ω</b> für Spannung (V≂), <b>mA</b> (bis 0,4 A) oder <b>10A</b> für Stromstärke (mA≂ bzw. 10A≂). Neue Messgeräte stehen auf <b>OFF</b> – entscheide vor jeder Messung, worauf du den Drehschalter stellst (Antippen dreht weiter). <b>MODE</b> wechselt zwischen DC (Gleich-) und AC (Wechselgrößen). Steckst du falsch, erscheint ein rotes Ausrufezeichen. Zeigt ein Messgerät ein Minuszeichen, sind die beiden Kabel vertauscht.</li>
+      <li><b>Entfernen:</b> Bauteil oder Kabel antippen, dann unten „Entfernen“ wählen. Dort kannst du auch die Kabelfarbe ändern.</li>
+      <li><b>Schaltzeichen:</b> Oben schaltest du zwischen Geräten und Schaltzeichen um.</li>
+      <li><b>Neu beginnen:</b> räumt alles ab. Einzelne Schritte nimmst du mit „Rückgängig“ zurück.</li>
+    </ol>
+    <button type="button" class="close" data-close>Los geht’s</button>
+  </div>
+</div>
+
+<div class="ov" id="ovSet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hS">
+    <h2 id="hS">Einstellungen für Lehrkräfte</h2>
+    <label><input type="checkbox" id="sReal"><span><b>Glühlampen realistisch</b><br>Der Widerstand steigt mit der Temperatur (nicht-Ohm’scher Leiter). Ausgeschaltet verhalten sich die Lampen wie Ohm’sche Widerstände – dann ergeben sich „glatte“ Werte.</span></label>
+    <label><input type="checkbox" id="sBurn"><span><b>Lampen können durchbrennen</b><br>Ab dem 1,4-Fachen der Nennspannung (bei 6-V-Lampen über 8,4 V).</span></label>
+    <h3>Was das Modell rechnet</h3>
+    <table>
+      <tr><td>Netzgerät</td><td>Gleich- und Wechselspannung (50 Hz, Effektivwert) getrennt, je 0 V bis 12 V in Schritten von 0,5 V, jeder Ausgang schaltet über 5 A ab</td></tr>
+      <tr><td>Spulen</td><td>250 / 500 / 1000 Windungen: 0,6 Ω / 2,5 Ω / 9,5 Ω, höchstens 4 A / 2 A / 1 A; Induktivität ~ <i>N</i><sup>2</sup>, mit Eisenkern (mit Joch) etwa 220-mal größer</td></tr>
+      <tr><td>Transformator</td><td>Kopplung mit Joch 0,985, ohne Joch 0,45 – Drahtwiderstände und Belastung senken die Spannung</td></tr>
+      <tr><td>Batterie</td><td>4,5 V, ohne merklichen Innenwiderstand</td></tr>
+      <tr><td>Lampen</td><td>6 V | 0,5 A und 6 V | 0,3 A; realistisch: <i>I</i> ~ <i>U</i><sup>0,55</sup></td></tr>
+      <tr><td>Multimeter</td><td>Buchsen mA und 10A: 1 mΩ (mA mit Sicherung 0,4 A), V Ω: 1 MΩ – wie beim echten Gerät unabhängig vom Drehschalter; MODE DC zeigt den Gleichanteil, AC den Effektivwert des Wechselanteils</td></tr>
+      <tr><td>Anzeige</td><td>V⎓ auf 0,001 V (ab 4 V auf 0,01 V), mA⎓ auf 0,1 mA, 10A⎓ auf 0,01 A</td></tr>
+      <tr><td>Kabel, Schalter</td><td>ohne Widerstand</td></tr>
+    </table>
+    <p>Die Einstellungen gehören zum gespeicherten Aufbau.</p>
+    <button type="button" class="close" data-close>Fertig</button>
+  </div>
+</div>
+
+<div class="ov" id="ovNew" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="hN">
+    <h2 id="hN">Neu beginnen?</h2>
+    <p>Dein ganzer Aufbau wird gelöscht, und alle Einstellungen kehren zum Anfang zurück.</p>
+    <div class="row"><button type="button" class="close alt" data-close>Abbrechen</button><button type="button" class="close danger" id="bNewYes">Ja, neu beginnen</button></div>
+  </div>
+</div>
+
+<script>
+let state = null, readonly = false, loaded = false, task = null, exam = false;
+const send = m => parent.postMessage(Object.assign({ type: 'probe-app' }, m), '*');
+const hi = setInterval(() => { if (!loaded) send({ action: 'ready', v: 2 }); else clearInterval(hi); }, 1000); send({ action: 'ready', v: 2 });
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.type !== 'probe-app') return;
+  if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; state = m.state || neuerStand(); zeigeStand(); }
+  if (m.action === 'flush') send({ action: 'state', state, summary: zusammenfassung(), req: m.req });
+});
+function speichern() { if (!readonly) send({ action: 'state', state, summary: zusammenfassung() }); }   // nach JEDER Änderung aufrufen
+function ereignis(name) { if (!readonly) send({ action: 'event', name }); }       // Namen genau wie im Steckbrief
+function neuerStand() { return { comps: [], wires: [], nid: 1, view: 'real', wcol: '#cf3a34', set: { real: true, burn: true }, erreicht: [] }; }
+function zeigeStand() {
+  S = repariere(state); state = S;
+  undo = []; sel = null; pending = null; drag = null; toast = null; primed = false;
+  document.body.classList.toggle('ro', readonly);
+  $('#roTag').hidden = !readonly;
+  ['#bNew', '#bSet', '#vReal', '#vSym'].forEach(q => $(q).disabled = readonly);
+  $('#bUndo').disabled = true;
+  document.querySelectorAll('.ov').forEach(o => o.hidden = true);
+  ansichtKnoepfe(); drawSwatches(); render();
+}
+function zusammenfassung() {
+  const n = (S && Array.isArray(S.erreicht)) ? S.erreicht.filter(x => EVENTS.includes(x)).length : 0;
+  return { pct: Math.round(n / EVENTS.length * 100), text: n + ' von ' + EVENTS.length + ' Entdeckungen' };
+}
+
+/* ================= Stromkreis-Labor ================= */
+const $=s=>document.querySelector(s);
+const svg=$('#stage'),LC=$('#L-comps'),LW=$('#L-wires'),LB=$('#L-big'),LF0=$('#L-top0'),LW2=$('#L-wires2'),LT=$('#L-terms'),LD=$('#L-drag'),LF=$('#L-top');
+const RI=0.001,RA=0.001,RV=1e6,IMAX=5,BURN=1.4,IFUSE=0.4;
+const INK='#1e2b33';
+const WCOL=[['Rot','#cf3a34'],['Blau','#2a5fc0'],['Schwarz','#2a2f35'],['Gelb','#e3ab00'],['Grün','#2f8f5b']];
+const EVENTS=['lampe-leuchtet','lampe-durchgebrannt','reihe-gebaut','parallel-gebaut','strom-gemessen','spannung-gemessen','kurzschluss-ausgeloest','schaltzeichen-angezeigt','spannung-transformiert','kompass-ausgelenkt'];
+const locked=()=>readonly||!loaded;
+
+const TYPES={
+  // Netzgerät: Buchsen 0/1 = Gleichspannung (wie Fassung 1–3), 2/3 = Wechselspannung
+  src:{name:'Netzgerät',w:300,h:140,sy:-70,term:[{x:-110,y:44,k:'minus'},{x:-42,y:44,k:'plus'},{x:42,y:44,k:'acA'},{x:110,y:44,k:'acB'}]},
+  coil:{name:'Spule',w:100,h:124,sy:-30,prefix:'Sp',term:[{x:-30,y:46,k:'n'},{x:30,y:46,k:'n'}]},
+  core:{name:'Eisenkern',w:190,h:190,sy:-60,sb:70,term:[]},
+  komp:{name:'Kompass',w:96,h:112,sy:-56,term:[]},
+  bat:{name:'Batterie',w:124,h:104,sy:-26,term:[{x:-36,y:30,k:'minus'},{x:36,y:30,k:'plus'}]},
+  lamp:{name:'Lampe',w:124,h:112,sy:-24,prefix:'L',term:[{x:-42,y:30,k:'n'},{x:42,y:30,k:'n'}]},
+  sw:{name:'Schalter',w:132,h:108,sy:-22,prefix:'S',term:[{x:-46,y:30,k:'n'},{x:46,y:30,k:'n'}]},
+  // Multimeter wie im Physiksaal: Buchsen 10A, mA, V Ω, COM (von links). Buchse 0 = COM, Buchse 1 = die zum Gerät passende (wie in Fassung 1 „plus“)
+  am:{name:'Stromstärkemessgerät',w:176,h:220,sy:-56,sb:46,sw:152,meter:true,prefix:'A',term:[{x:63,y:84,k:'com'},{x:-63,y:84,k:'a10'},{x:-21,y:84,k:'ma'},{x:21,y:84,k:'v'}]},
+  vm:{name:'Spannungsmessgerät',w:176,h:220,sy:-56,sb:46,sw:152,meter:true,prefix:'V',term:[{x:63,y:84,k:'com'},{x:21,y:84,k:'v'},{x:-63,y:84,k:'a10'},{x:-21,y:84,k:'ma'}]}
+};
+const DIALS=['OFF','10A','mA','V'],DLAB={OFF:'OFF',V:'V≂',mA:'mA≂','10A':'10A≂'},SLAB={com:'COM',v:'V Ω',ma:'mA',a10:'10A',minus:'−',plus:'+',acA:'~',acB:'~'};
+const isMeter=c=>!!TYPES[c.type].meter;
+const symB=t=>t.sb!=null?t.sb:t.h/2,symW=t=>t.sw||t.w;
+// Lage einer Buchse in der aktuellen Ansicht: in den Schaltzeichen hat ein Messgerät nur zwei Anschlüsse (COM links, alle anderen rechts)
+// angewähltes Multimeter (Ansicht Geräte) erscheint 1,5-mal so groß – Buchsen und Kabel wachsen mit
+// angewähltes Netzgerät oder Multimeter (Ansicht Geräte) erscheint 1,5-mal so groß
+const ZOOM=1.5,zoomOf=c=>S.view==='real'&&sel&&sel.k==='c'&&sel.id===c.id&&(TYPES[c.type].meter||c.type==='src')?ZOOM:1;
+// vergrößert: so verschieben, dass es oben und links nicht aus dem Bild ragt
+const zc=c=>{const z=zoomOf(c);if(z===1)return{x:c.x,y:c.y};const t=TYPES[c.type];return{x:Math.max(z*t.w/2+4,c.x),y:Math.max(z*t.h/2+4,c.y)}};
+const at=c=>{const z=zoomOf(c),p=zc(c);return`translate(${f1(p.x)},${f1(p.y)})${z!==1?` scale(${z})`:''}`};
+function termPos(c,i,raw){const t=TYPES[c.type],q=t.term[i];if(t.meter&&S.view==='sym')return{x:i?44:-44,y:30,k:q.k};const z=raw?1:zoomOf(c);return z===1?q:{x:q.x*z,y:q.y*z,k:q.k}}
+function terms(c,raw){const t=TYPES[c.type],n=t.meter&&S.view==='sym'?2:t.term.length,L=[];for(let i=0;i<n;i++)L.push(termPos(c,i,raw));return L}
+const tix=(c,k)=>TYPES[c.type].term.findIndex(q=>q.k===k);
+const KIND={
+  src:{type:'src',name:'Netzgerät',short:'Netzgerät',sub:'= und ~, 0–12 V'},
+  bat:{type:'bat',name:'Batterie',short:'Batterie',sub:'4,5 V'},
+  lampA:{type:'lamp',name:'Lampe',short:'Lampe 0,5 A',sub:'6 V | 0,5 A',Un:6,In:.5},
+  lampB:{type:'lamp',name:'Lampe',short:'Lampe 0,3 A',sub:'6 V | 0,3 A',Un:6,In:.3},
+  sw:{type:'sw',name:'Schalter',short:'Schalter',sub:'antippen zum Schalten'},
+  am:{type:'am',name:'Stromstärke&shy;messgerät',short:'Strom&shy;messer',sub:'Multimeter, auf OFF'},
+  vm:{type:'vm',name:'Spannungs&shy;messgerät',short:'Spannungs&shy;messer',sub:'Multimeter, auf OFF'},
+  coil250:{type:'coil',name:'Spule 250',short:'Spule 250',sub:'250 Windungen',N:250},
+  coil500:{type:'coil',name:'Spule 500',short:'Spule 500',sub:'500 Windungen',N:500},
+  coil1000:{type:'coil',name:'Spule 1000',short:'Spule 1000',sub:'1000 Windungen',N:1000},
+  core:{type:'core',name:'Eisenkern',short:'Eisenkern',sub:'U-Kern mit Joch'},
+  komp:{type:'komp',name:'Kompass',short:'Kompass',sub:'zeigt Magnetfelder'}
+};
+
+/* ---------- Zustand ---------- */
+let S=neuerStand();
+let sel=null,pending=null,drag=null,undo=[],toast=null,toastT=0,VW=1000,VH=600,raf=0;
+let primed=false,prev={glow:new Set(),am:new Set(),vm:new Set(),bad:new Set(),badS:new Set(),tra:new Set(),kom:new Set(),reihe:false,par:false,trip:false};
+
+const num=x=>typeof x==='number'&&isFinite(x);
+function repariere(st){
+  if(!st||typeof st!=='object'||!Array.isArray(st.comps)||!Array.isArray(st.wires))return neuerStand();
+  const okC=st.comps.filter(c=>c&&TYPES[c.type]&&num(c.id)&&num(c.x)&&num(c.y)&&
+    (c.type!=='lamp'||(num(c.Un)&&num(c.In)&&c.Un>0&&c.In>0))&&((c.type!=='src'&&c.type!=='bat')||num(c.U))&&(c.type!=='coil'||[250,500,1000].includes(c.N)));
+  if(okC.length!==st.comps.length)st.comps=okC;
+  const nT=new Map(st.comps.map(c=>[c.id,TYPES[c.type].term.length])),okT=r=>r&&nT.has(r.c)&&Number.isInteger(r.t)&&r.t>=0&&r.t<nT.get(r.c);
+  for(const c of st.comps)if(TYPES[c.type].meter){if(!DIALS.includes(c.dial))c.dial=c.type==='am'?'10A':'V';c.fuse=c.fuse===true;if(c.mode!=='AC')c.mode='DC'}   // Fassung 1 kannte keinen Drehschalter, bis Fassung 3 nur DC
+  for(const c of st.comps){
+    if(c.type==='src'&&!num(c.Uac))c.Uac=6;          // bis Fassung 3 ohne Wechselspannung
+    if(c.type==='core')c.joch=c.joch!==false;
+    if(c.type==='coil'){const k=st.comps.find(o=>o.id===c.on&&o.type==='core');if(!k||(c.slot!==0&&c.slot!==1)||st.comps.some(o=>o!==c&&o.type==='coil'&&o.on===c.on&&o.slot===c.slot)){delete c.on;delete c.slot}}
+  }
+  const okW=st.wires.filter(w=>w&&num(w.id)&&okT(w.a)&&okT(w.b));
+  if(okW.length!==st.wires.length)st.wires=okW;
+  const maxId=Math.max(0,...st.comps.map(c=>c.id),...st.wires.map(w=>w.id));
+  if(!num(st.nid)||st.nid<=maxId)st.nid=maxId+1;
+  if(st.view!=='real'&&st.view!=='sym')st.view='real';
+  if(typeof st.wcol!=='string')st.wcol=WCOL[0][1];
+  if(!st.set||typeof st.set!=='object')st.set={real:true,burn:true};
+  if(!Array.isArray(st.erreicht))st.erreicht=[];
+  return st;
+}
+function melde(name){
+  if(readonly)return;
+  ereignis(name);
+  if(!S.erreicht.includes(name)){S.erreicht.push(name);speichern()}
+}
+const snapshot=()=>JSON.stringify({comps:S.comps,wires:S.wires,nid:S.nid});
+function undoPush(s){undo.push(s||snapshot());if(undo.length>80)undo.shift();$('#bUndo').disabled=false}
+function doUndo(){if(locked())return;const s=undo.pop();if(!s)return;Object.assign(S,JSON.parse(s));sel=null;pending=null;toast=null;$('#bUndo').disabled=!undo.length;speichern();render()}
+
+const byId=id=>S.comps.find(c=>c.id===id);
+const tp=r=>{const c=byId(r.c),t=termPos(c,r.t),p=zc(c);return{x:p.x+t.x,y:p.y+t.y}};
+const same=(a,b)=>a.c===b.c&&a.t===b.t;
+const de=(x,d=2)=>{if(Math.abs(x)<.5*Math.pow(10,-d))x=0;return x.toFixed(d).replace('.',',').replace('-','−')};
+const f1=n=>(+n).toFixed(1);
+
+function newComp(kind,x,y){
+  const K=KIND[kind],c={id:S.nid++,type:K.type,x:Math.round(x),y:Math.round(y)};
+  if(K.type==='lamp'){c.Un=K.Un;c.In=K.In;c.broken=false}
+  if(K.type==='sw')c.closed=false;
+  if(K.type==='src'){c.U=6;c.Uac=6}
+  if(K.type==='coil')c.N=K.N;
+  if(K.type==='core')c.joch=true;
+  if(K.type==='bat')c.U=4.5;
+  if(TYPES[K.type].meter){c.dial='OFF';c.fuse=false;c.mode='DC'}   // wie im Physiksaal: aus, die Schüler wählen selbst
+  const p=TYPES[K.type].prefix;
+  if(p){let n=1;while(S.comps.some(o=>o.label===p+n))n++;c.label=p+n}
+  return c;
+}
+const GRID=13;
+function clamp(c){const t=TYPES[c.type];c.x=Math.round(c.x/GRID)*GRID;c.y=Math.round(c.y/GRID)*GRID;c.x=Math.max(t.w/2+4,Math.min(VW-t.w/2-4,c.x));c.y=Math.max(t.h/2+4,Math.min(VH-t.h/2-4,c.y))}
+function freeSpot(type){
+  const t=TYPES[type],m=16;
+  for(let y=Math.ceil((t.h/2+m)/GRID)*GRID;y<=VH-t.h/2-m;y+=26)for(let x=Math.ceil((t.w/2+m)/GRID)*GRID;x<=VW-t.w/2-m;x+=26)
+    if(!S.comps.some(o=>{const u=TYPES[o.type];return Math.abs(o.x-x)<(u.w+t.w)/2+22&&Math.abs(o.y-y)<(u.h+t.h)/2+22}))return{x,y};
+  return{x:Math.round(VW/2+Math.random()*120-60),y:Math.round(VH/2+Math.random()*120-60)};
+}
+function addWire(a,b){
+  if(same(a,b))return;
+  if(S.wires.some(w=>(same(w.a,a)&&same(w.b,b))||(same(w.a,b)&&same(w.b,a))))return;
+  undoPush();const w={id:S.nid++,a:{c:a.c,t:a.t},b:{c:b.c,t:b.t},col:S.wcol};S.wires.push(w);sel={k:'w',id:w.id};speichern();
+}
+function removeSel(){
+  if(!sel||locked())return;undoPush();
+  if(sel.k==='c'){S.comps=S.comps.filter(c=>c.id!==sel.id);S.wires=S.wires.filter(w=>w.a.c!==sel.id&&w.b.c!==sel.id);S.comps.forEach(c=>{if(c.on===sel.id){delete c.on;delete c.slot}})}
+  else S.wires=S.wires.filter(w=>w.id!==sel.id);
+  sel=null;speichern();render();
+}
+function say(text,cls){toast={text,cls};clearTimeout(toastT);toastT=setTimeout(()=>{toast=null;render()},10000)}
+
+/* ---------- Netzwerkberechnung (Knotenpotentialverfahren, komplex für Wechselstrom 50 Hz) ---------- */
+// Gleich- und Wechselanteil werden getrennt gerechnet (Überlagerung); Lampen hängen vom Effektivwert beider Anteile ab.
+const W50=2*Math.PI*50;
+const COIL={250:{R:.6,Imax:4},500:{R:2.5,Imax:2},1000:{R:9.5,Imax:1}};
+const AL_AIR=3.6e-8,AL_JOCH=8e-6,AL_U=4e-7,K_JOCH=.985,K_U=.45;   // Induktivität je Windung²: Luft, Kern mit Joch, Kern ohne Joch; Kopplung
+const coreOf=c=>{const k=c.on!=null&&byId(c.on);return k&&k.type==='core'?k:null};
+const coilL=c=>{const k=coreOf(c);return c.N*c.N*(k?(k.joch?AL_JOCH:AL_U):AL_AIR)};
+// els: {a,b,gr,gi,jr,ji} (Admittanz, Stromquelle von a nach b); cpl: gekoppelte Spulen {ports:[[x,b],…], yr, yi}
+function nodal(n,els,cpl){
+  const p=Array.from({length:n},(_,i)=>i),f=i=>p[i]===i?i:(p[i]=f(p[i]));
+  const join=(a,b)=>{a=f(a);b=f(b);if(a!==b)p[a]=b};
+  for(const e of els)join(e.a,e.b);
+  for(const k of cpl)for(const[x,b]of k.ports)join(x,b);
+  const loc=new Int32Array(n),seenR=new Set();let m=0;
+  for(let i=0;i<n;i++){const r=f(i);if(!seenR.has(r)){seenR.add(r);loc[i]=-1}else loc[i]=m++}   // je galvanisch getrenntem Teil ein Bezugsknoten
+  const Ar=Array.from({length:m},()=>new Float64Array(m+1)),Ai=Array.from({length:m},()=>new Float64Array(m+1));
+  const add=(i,k,re,im)=>{if(i>=0&&k>=0){Ar[i][k]+=re;Ai[i][k]+=im}};
+  const rhs=(i,re,im)=>{if(i>=0){Ar[i][m]+=re;Ai[i][m]+=im}};
+  for(const e of els){
+    if(e.a===e.b)continue;const a=loc[e.a],b=loc[e.b],gr=e.gr,gi=e.gi||0;
+    add(a,a,gr,gi);add(b,b,gr,gi);add(a,b,-gr,-gi);add(b,a,-gr,-gi);
+    rhs(a,-(e.jr||0),-(e.ji||0));rhs(b,e.jr||0,e.ji||0);
+  }
+  for(const k of cpl)k.ports.forEach(([xp,bp],P)=>k.ports.forEach(([xq,bq],Q)=>{
+    const yr=k.yr[P][Q],yi=k.yi[P][Q],XP=loc[xp],BP=loc[bp],XQ=loc[xq],BQ=loc[bq];
+    add(XP,XQ,yr,yi);add(XP,BQ,-yr,-yi);add(BP,XQ,-yr,-yi);add(BP,BQ,yr,yi);
+  }));
+  for(let i=0;i<m;i++){
+    let pv=i,best=Ar[i][i]*Ar[i][i]+Ai[i][i]*Ai[i][i];
+    for(let r=i+1;r<m;r++){const v=Ar[r][i]*Ar[r][i]+Ai[r][i]*Ai[r][i];if(v>best){best=v;pv=r}}
+    if(best<1e-60)continue;
+    if(pv!==i){let t=Ar[i];Ar[i]=Ar[pv];Ar[pv]=t;t=Ai[i];Ai[i]=Ai[pv];Ai[pv]=t}
+    const dr=Ar[i][i],di=Ai[i][i],dd=dr*dr+di*di;
+    for(let r=i+1;r<m;r++){
+      const nr=Ar[r][i],ni=Ai[r][i];if(!nr&&!ni)continue;
+      const fr=(nr*dr+ni*di)/dd,fi=(ni*dr-nr*di)/dd;
+      for(let k=i;k<=m;k++){const ar=Ar[i][k],ai=Ai[i][k];if(!ar&&!ai)continue;Ar[r][k]-=fr*ar-fi*ai;Ai[r][k]-=fr*ai+fi*ar}
+    }
+  }
+  const xr=new Float64Array(m),xi=new Float64Array(m);
+  for(let i=m-1;i>=0;i--){
+    let sr=Ar[i][m],si=Ai[i][m];
+    for(let k=i+1;k<m;k++){sr-=Ar[i][k]*xr[k]-Ai[i][k]*xi[k];si-=Ar[i][k]*xi[k]+Ai[i][k]*xr[k]}
+    const dr=Ar[i][i],di=Ai[i][i],dd=dr*dr+di*di;
+    if(dd<1e-60)continue;
+    xr[i]=(sr*dr+si*di)/dd;xi[i]=(si*dr-sr*di)/dd;
+  }
+  const Vr=new Float64Array(n),Vi=new Float64Array(n);
+  for(let i=0;i<n;i++)if(loc[i]>=0){Vr[i]=xr[loc[i]];Vi[i]=xi[loc[i]]}
+  return{r:Vr,i:Vi};
+}
+function solve(trip,shortV){   // trip: abgeschaltete Ausgänge („id:dc“, „id:ac“); shortV: dieses Messgerät zwischen COM und V Ω kurzschließen (Prüfung „in Reihe“)
+  const par={};
+  const find=k=>par[k]===undefined||par[k]===k?(par[k]=k):(par[k]=find(par[k]));
+  const uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[a]=b};
+  const K=(c,t)=>c+':'+t;
+  for(const c of S.comps){TYPES[c.type].term.forEach((_,i)=>find(K(c.id,i)));if(c.type==='sw'&&c.closed)uni(K(c.id,0),K(c.id,1))}
+  for(const w of S.wires)uni(K(w.a.c,w.a.t),K(w.b.c,w.b.t));
+  const ix={};let n=0;
+  const N=(c,t)=>{const r=find(K(c,t));return ix[r]===undefined?(ix[r]=n++):ix[r]};
+  const D=[],A=[],cpl=[],na={},nb={},MN={},CN={};
+  const both=(a,b,g,x)=>{D.push({a,b,gr:g,gi:0,...x});A.push({a,b,gr:g,gi:0,...x})};
+  for(const c of S.comps){
+    if(!TYPES[c.type].term.length)continue;
+    const a=na[c.id]=N(c.id,0),b=nb[c.id]=N(c.id,1);
+    if(isMeter(c)){   // wie ein echtes Multimeter: mA und 10A sind innen fast ein Kabel (mA mit Sicherung), V Ω hat 1 MΩ – unabhängig von Drehschalter und MODE
+      const nd=k=>N(c.id,tix(c,k)),m=MN[c.id]={com:a,v:nd('v'),ma:nd('ma'),a10:nd('a10')};
+      both(a,m.v,shortV===c.id?1/RA:1/RV,{c,meter:'v'});both(a,m.a10,1/RA,{c,meter:'a10'});
+      if(!c.fuse)both(a,m.ma,1/RA,{c,meter:'ma'});
+      continue;
+    }
+    if(c.type==='src'||c.type==='bat'){   // ideale Quellen mit sehr kleinem Innenwiderstand; im jeweils anderen Anteil wirken sie wie ein Kabel
+      if(!trip.has(c.id+':dc')){D.push({a,b,gr:1/RI,gi:0,jr:c.U/RI,c,src:'dc'});A.push({a,b,gr:1/RI,gi:0,c,src:'dc'})}
+      if(c.type==='src'&&!trip.has(c.id+':ac')){const x=N(c.id,2),y=N(c.id,3);D.push({a:x,b:y,gr:1/RI,gi:0,c,src:'ac'});A.push({a:x,b:y,gr:1/RI,gi:0,jr:c.Uac/RI,c,src:'ac'})}
+      continue;
+    }
+    if(c.type==='lamp'){if(!c.broken)both(a,b,c.In/c.Un,{c,lamp:true});continue}
+    if(c.type==='coil'){   // Gleichstrom: nur Drahtwiderstand; Wechselstrom: Drahtwiderstand bis zum inneren Knoten x, dann die Induktivität
+      const P=COIL[c.N],x=n++;CN[c.id]={a,b,x,R:P.R};
+      D.push({a,b,gr:1/P.R,gi:0,c,coil:true});A.push({a,b:x,gr:1/P.R,gi:0,c,coil:true});
+    }
+  }
+  for(const c of S.comps)if(c.type==='coil'){
+    const k=coreOf(c),mates=k?S.comps.filter(o=>o.type==='coil'&&o.on===k.id):[c];
+    if(mates.length===2){   // Transformator: zwei gekoppelte Spulen auf einem Kern
+      if(mates[0]!==c)continue;
+      const[p,q]=mates,L1=coilL(p),L2=coilL(q),M=(k.joch?K_JOCH:K_U)*Math.sqrt(L1*L2),det=L1*L2-M*M,G=[[L2/det,-M/det],[-M/det,L1/det]];
+      cpl.push({ports:[[CN[p.id].x,CN[p.id].b],[CN[q.id].x,CN[q.id].b]],yr:[[0,0],[0,0]],yi:G.map(r=>r.map(v=>-v/W50))});
+    }else A.push({a:CN[c.id].x,b:CN[c.id].b,gr:0,gi:-1/(W50*coilL(c)),c,ind:true});
+  }
+  let VD=nodal(n,D,[]),VA=nodal(n,A,cpl);
+  const LD=D.filter(e=>e.lamp),LA=A.filter(e=>e.lamp);
+  const dv=(a,b)=>VD.r[b]-VD.r[a],av=(a,b)=>Math.hypot(VA.r[b]-VA.r[a],VA.i[b]-VA.i[a]);
+  if(S.set.real&&LD.length){
+    for(let it=0;it<90;it++){
+      let md=0;
+      LD.forEach((e,k)=>{
+        const u=Math.hypot(dv(e.a,e.b),av(e.a,e.b)),Rn=e.c.Un/e.c.In,Rt=Rn*Math.max(.08,Math.pow(u/e.c.Un,.45)),R=1/e.gr;
+        md=Math.max(md,Math.abs(Rt-R)/R);e.gr=LA[k].gr=1/(.5*R+.5*Rt);
+      });
+      VD=nodal(n,D,[]);VA=nodal(n,A,cpl);
+      if(md<1e-7)break;
+    }
+  }
+  const U={},I={},MR={},IS={},IC={};
+  for(const c of S.comps){if(na[c.id]!=null)U[c.id]=dv(na[c.id],nb[c.id]);I[c.id]=0}
+  for(const c of S.comps)if(c.type==='lamp')U[c.id]=Math.hypot(U[c.id],av(na[c.id],nb[c.id]));   // Lampen: Effektivwert
+  // Ströme der Ausgänge (Gleich- und Wechselanteil, zusammen als Effektivwert)
+  const part={};
+  for(const e of D)if(e.src){const o=(part[e.c.id]=part[e.c.id]||{dc:[0,0],ac:[0,0]})[e.src];o[0]=(e.jr||0)-e.gr*dv(e.a,e.b);if(e.src==='dc')I[e.c.id]=o[0]}
+  for(const e of A)if(e.src){const o=(part[e.c.id]=part[e.c.id]||{dc:[0,0],ac:[0,0]})[e.src],ur=VA.r[e.b]-VA.r[e.a],ui=VA.i[e.b]-VA.i[e.a];o[1]=Math.hypot((e.jr||0)-e.gr*ur,-e.gr*ui)}
+  for(const id in part)IS[id]={dc:Math.hypot(...part[id].dc),ac:Math.hypot(...part[id].ac)};
+  for(const c of S.comps)if(isMeter(c)){
+    const m=MN[c.id],q=(x,g)=>({d:dv(m.com,x)*g,a:av(m.com,x)*g}),uV=q(m.v,1),iMA=c.fuse?{d:0,a:0}:q(m.ma,1/RA),iA=q(m.a10,1/RA),P=c.dial==='OFF'?{d:0,a:0}:c.dial==='V'?uV:c.dial==='mA'?iMA:iA;
+    U[c.id]=uV.d;I[c.id]=Math.hypot(iMA.d+iA.d,iMA.a+iA.a);
+    MR[c.id]={uV,iMA,iA,ima:Math.hypot(iMA.d,iMA.a),P,rd:c.mode==='AC'?P.a:P.d};   // rd: was die Anzeige zeigt
+  }
+  for(const c of S.comps)if(c.type==='coil'){const k=CN[c.id],d=dv(k.b,k.a)/k.R,a=av(k.x,k.a)/k.R;IC[c.id]={d,a,rms:Math.hypot(d,a),uac:av(k.a,k.b)}}
+  // Topologie für Reihe/Parallel: Stromstärkemessgeräte zählen wie Kabel, Spannungsmessgeräte zählen nicht mit
+  const p2=Array.from({length:n},(_,i)=>i),f2=i=>p2[i]===i?i:(p2[i]=f2(p2[i]));
+  for(const e of D)if(e.meter==='ma'||e.meter==='a10'){const x=f2(e.a),y=f2(e.b);if(x!==y)p2[x]=y}
+  const deg=new Int32Array(n),ta={},tb={};
+  for(const e of D)if(!e.meter){deg[f2(e.a)]++;deg[f2(e.b)]++}
+  for(const c of S.comps)if(na[c.id]!=null){ta[c.id]=f2(na[c.id]);tb[c.id]=f2(nb[c.id])}
+  return{U,I,MR,IS,IC,ta,tb,deg,D,N};
+}
+const OUTS=c=>c.type==='src'?['dc','ac']:c.type==='bat'?['dc']:[];
+function solveLoop(){
+  const trip=new Set();let viaAm=false,viaCoil=false,imax=0,r;
+  for(let k=0;k<12;k++){
+    r=solve(trip);let nw=false;
+    for(const c of S.comps)for(const o of OUTS(c)){const i=r.IS[c.id]?r.IS[c.id][o]:0;if(!trip.has(c.id+':'+o)&&i>IMAX){trip.add(c.id+':'+o);nw=true;imax=Math.max(imax,i)}}
+    if(!nw)break;
+    for(const c of S.comps){if(isMeter(c)&&r.I[c.id]>IMAX)viaAm=c.id;if(c.type==='coil'&&Math.abs(r.IC[c.id].d)>IMAX*.8)viaCoil=c.id}
+  }
+  r.trip=trip;r.viaAm=viaAm;r.viaCoil=viaCoil;r.imax=imax;return r;
+}
+const offAt=(R,c,o)=>R.trip.has(c.id+':'+o),anyOff=(R,c)=>OUTS(c).some(o=>offAt(R,c,o));
+function compute(){
+  if(!readonly){   // Sicherung der mA-Buchse: brennt vor dem Abschalten der Quelle durch
+    const r0=solve(new Set());
+    const fb=S.comps.find(c=>isMeter(c)&&!c.fuse&&r0.MR[c.id].ima>IFUSE);
+    if(fb){
+      fb.fuse=true;
+      say(`<b>Die Sicherung in ${fb.label} ist durchgebrannt.</b> Durch die mA-Buchse sollten ${de(Math.min(99,r0.MR[fb.id].ima),2)} A fließen – sie verträgt höchstens 0,4 A. Für größere Stromstärken: Kabel in die 10A-Buchse und Drehschalter auf 10A≂. Tippe das Messgerät an, um eine neue Sicherung einzusetzen.`,'amber');
+      speichern();melde('sicherung-durchgebrannt');return compute();
+    }
+  }
+  const r=solveLoop();
+  if(S.set.burn&&!readonly){
+    let worst=null,wr=BURN;
+    for(const c of S.comps)if(c.type==='lamp'&&!c.broken){const q=Math.abs(r.U[c.id])/c.Un;if(q>wr){wr=q;worst=c}}
+    if(worst){
+      worst.broken=true;
+      say(`<b>${worst.label} ist durchgebrannt.</b> ${de(Math.abs(r.U[worst.id]),1)} V sind zu viel für eine Lampe, die für ${worst.Un} V gebaut ist. Tippe die Lampe an, um eine neue einzusetzen.`,'amber');
+      speichern();melde('lampe-durchgebrannt');return compute();
+    }
+  }
+  return r;
+}
+// Kompass: Erdmagnetfeld nach oben plus Dipolfeld jeder Spule (Achse senkrecht) aus dem Gleichstrom; Wechselstrom lässt die Nadel nur zittern
+const BE=6e-5;
+function kompass(c,R){
+  let bx=0,by=-BE,ax=0;
+  for(const k of S.comps)if(k.type==='coil'){
+    const ic=R.IC[k.id];if(!ic)continue;
+    const core=coreOf(k),mult=core?(core.joch?2:10):1,rx=c.x-k.x,ry=c.y-(k.y-6),r=Math.max(45,Math.hypot(rx,ry)),ux=rx/r,uy=ry/r;
+    const md=-k.N*ic.d*mult,dot=md*uy,r3=r*r*r;bx+=(3*dot*ux)/r3;by+=(3*dot*uy-md)/r3;
+    ax+=k.N*ic.a*mult*2/r3;
+  }
+  const ang=Math.atan2(bx,-by)*180/Math.PI;
+  return{ang,zit:ax>BE*.3};
+}
+
+/* ---------- Ereignisse ---------- */
+function pruefeEreignisse(R,W){
+  const glow=new Set(),am=new Set(),vm=new Set(),kom=new Set(),tra=new Set(),off=R.trip.size>0;
+  for(const c of S.comps){
+    if(c.type==='lamp'&&!c.broken&&lampLook(c,R).op>.2)glow.add(c.id);
+    if(isMeter(c)&&c.dial!=='OFF'&&!off&&!W.has(c.id)){const x=Math.abs(R.MR[c.id].rd);if(c.dial==='V'){if(x>=.05)vm.add(c.id)}else if(x>=.01)am.add(c.id)}
+    if(c.type==='komp'&&Math.abs(kompass(c,R).ang)>20)kom.add(c.id);
+    if(c.type==='core'){const m=S.comps.filter(o=>o.type==='coil'&&o.on===c.id);
+      if(m.length===2&&m.every(o=>wired(o)===2)&&m.some((o,i)=>R.IC[o.id].a>.005&&R.IC[m[1-i].id].uac>=.5))tra.add(c.id)}
+  }
+  const bad=new Set([...W].filter(([,x])=>x.kind==='meter').map(([k])=>k)),badS=new Set([...W].filter(([,x])=>x.kind==='src').map(([k])=>k));
+  let reihe=false,par=false;const g=[...glow];
+  for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
+    const A=[R.ta[g[i]],R.tb[g[i]]],B=[R.ta[g[j]],R.tb[g[j]]];
+    const sh=A.filter(x=>B.includes(x));
+    if(A[0]!==A[1]&&sh.length===2)par=true;
+    else if(sh.length===1&&R.deg[sh[0]]===2)reihe=true;
+  }
+  const neu=(s,o)=>[...s].some(x=>!o.has(x));
+  if(primed&&!locked()){
+    if(neu(glow,prev.glow))melde('lampe-leuchtet');
+    if(reihe&&!prev.reihe)melde('reihe-gebaut');
+    if(par&&!prev.par)melde('parallel-gebaut');
+    if(neu(am,prev.am))melde('strom-gemessen');
+    if(neu(vm,prev.vm))melde('spannung-gemessen');
+    if(off&&!prev.trip)melde('kurzschluss-ausgeloest');
+    if(neu(bad,prev.bad))melde('messgeraet-falsch-angeschlossen');
+    if(neu(badS,prev.badS))melde('netzgeraet-falsch-angeschlossen');
+    if(neu(tra,prev.tra))melde('spannung-transformiert');
+    if(neu(kom,prev.kom))melde('kompass-ausgelenkt');
+  }
+  prev={glow,am,vm,bad,badS,tra,kom,reihe,par,trip:off};primed=true;
+}
+
+/* ---------- Verkabelung der Messgeräte prüfen ---------- */
+// Ergebnis: Map Messgerät-id → {msg:[…], bad:Set(Buchsen)}; geprüft wird, sobald zwei Buchsen belegt sind
+const wired=c=>{const s=new Set();for(const w of S.wires)for(const r of[w.a,w.b])if(r.c===c.id)s.add(r.t);return s.size};
+function verkabelung(R){
+  const W=new Map();W.hints=[];
+  // Netzgerät: Gleich- und Wechselspannungsausgang dürfen nicht im selben Stromkreis hängen
+  {const p={},f=k=>p[k]===undefined||p[k]===k?(p[k]=k):(p[k]=f(p[k])),j=(a,b)=>{a=f(a);b=f(b);if(a!==b)p[a]=b};
+   for(const e of R.D)j(e.a,e.b);
+   for(const c of S.comps)if(c.type==='src'){
+     const t=TYPES.src,used=new Set();for(const w of S.wires)for(const r of[w.a,w.b])if(r.c===c.id)used.add(r.t);
+     const dc=[0,1].filter(i=>used.has(i)),ac=[2,3].filter(i=>used.has(i));
+     if(dc.length&&ac.length&&dc.some(i=>ac.some(k=>f(R.N(c.id,i))===f(R.N(c.id,k)))))
+       W.set(c.id,{kind:'src',bad:new Set([...used].map(i=>t.term[i].k)),msg:[`<b>Netzgerät:</b> Die Buchsen für Gleichspannung (− +) und für Wechselspannung (~) hängen im selben Stromkreis. Nimm für einen Stromkreis nur die Buchsen − und + <i>oder</i> nur die beiden ~-Buchsen.`]});
+   }}
+  // Hinweise: Spule zu heiß, Transformator an Gleichspannung
+  for(const c of S.comps)if(c.type==='coil'&&R.IC[c.id]&&R.IC[c.id].rms>COIL[c.N].Imax*1.02)W.hints.push(`<b>${c.label} wird zu heiß:</b> ${de(R.IC[c.id].rms,1)} A – eine Spule mit ${c.N} Windungen verträgt höchstens ${de(COIL[c.N].Imax,0)} A.`);
+  for(const k of S.comps)if(k.type==='core'){const m=S.comps.filter(o=>o.type==='coil'&&o.on===k.id);
+    if(m.length===2&&m.some((o,i)=>Math.abs(R.IC[o.id].d)>.05&&R.IC[o.id].a<.005&&wired(m[1-i])===2&&R.IC[m[1-i].id].uac<.05))W.hints.push('<b>Transformator an Gleichspannung:</b> Ein gleichbleibender Strom erzeugt in der zweiten Spule keine Spannung. Schließe die erste Spule an die ~-Buchsen an.')}
+  for(const c of S.comps){
+    if(!isMeter(c))continue;
+    const t=TYPES[c.type],used=new Set(),L=c.label,msg=[],bad=new Set();
+    for(const w of S.wires)for(const r of[w.a,w.b])if(r.c===c.id)used.add(t.term[r.t].k);
+    const rot=[...used].filter(k=>k!=='com');
+    if(used.size>2){msg.push(`<b>${L}:</b> Kabel stecken in mehr als zwei Buchsen. Ein Messgerät braucht genau zwei: COM und eine passende.`);rot.forEach(k=>bad.add(k))}
+    else if(used.size===2&&!used.has('com')){msg.push(`<b>${L}:</b> Ein Kabel gehört immer in die schwarze Buchse COM.`);rot.forEach(k=>bad.add(k))}
+    else if(used.size===2&&c.dial==='OFF')W.hints.push(`<b>${L}</b> ist noch ausgeschaltet (OFF). Überlege, was du messen willst, und stelle den Drehschalter auf V≂, mA≂ oder 10A≂.`);
+    else if(used.size===2){
+      const k=rot[0];
+      if(c.dial==='V'&&k!=='v'){msg.push(`<b>${L}:</b> Der Drehschalter steht auf V≂ (Spannung), aber das Kabel steckt in der Buchse ${SLAB[k]}. Für Spannung gehört es in die Buchse V Ω – die Buchsen mA und 10A sind innen fast ein Kabel.`);bad.add(k)}
+      else if(c.dial!=='V'&&k==='v'){msg.push(`<b>${L}:</b> Der Drehschalter steht auf ${DLAB[c.dial]} (Stromstärke), aber das Kabel steckt in der Buchse V Ω. Für Stromstärke gehört es in die Buchse ${c.dial==='mA'?'mA (bis 0,4 A)':'10A'}.`);bad.add(k)}
+      else if(c.dial==='mA'&&k==='a10'){msg.push(`<b>${L}:</b> Das Kabel steckt in der Buchse 10A, der Drehschalter steht aber auf mA≂ – so zeigt das Gerät nichts an. Stelle den Drehschalter auf 10A≂.`);bad.add(k)}
+      else if(c.dial==='10A'&&k==='ma'){msg.push(`<b>${L}:</b> Das Kabel steckt in der Buchse mA, der Drehschalter steht aber auf 10A≂ – so zeigt das Gerät nichts an. Stelle den Drehschalter auf mA≂ (bis 0,4 A) oder stecke in die Buchse 10A um.`);bad.add(k)}
+    }
+    if(c.fuse&&used.has('ma')){msg.push(`<b>${L}:</b> Die Sicherung der mA-Buchse ist durchgebrannt – tippe das Messgerät an und setze eine neue ein.`);bad.add('ma')}
+    // richtig gesteckt, aber in Reihe eingebaut? Dann bleibt eine Lampe dunkel, die mit einem Kabel an seiner Stelle leuchten würde
+    if(!msg.length&&c.dial==='V'&&used.has('v')&&used.has('com')&&!R.trip.size&&Math.hypot(R.MR[c.id].uV.d,R.MR[c.id].uV.a)>.2){
+      const dark=S.comps.filter(l=>l.type==='lamp'&&!l.broken&&lampLook(l,R).op<.05);
+      if(dark.length){const R2=solve(new Set(),c.id);if(dark.some(l=>lampLook(l,R2).op>.2))msg.push(`<b>${L}</b> ist in Reihe eingebaut. Ein Spannungsmessgerät lässt fast keinen Strom durch – deshalb leuchtet die Lampe nicht. Schließe es parallel an, also an die beiden Anschlüsse des Bauteils.`)}
+    }
+    // richtig gesteckt, aber MODE passt nicht zur Spannung: Anzeige fast 0
+    if(!msg.length&&used.size===2&&used.has('com')&&!R.trip.size&&c.dial!=='OFF'){
+      const P=R.MR[c.id].P,th=c.dial==='V'?.05:.01,V=c.dial==='V';
+      if(c.mode==='DC'&&Math.abs(P.d)<th&&P.a>=th)msg.push(`<b>${L}</b> zeigt fast 0, weil MODE auf DC steht – hier ${V?'liegt Wechselspannung an':'fließt Wechselstrom'}. Drücke MODE, bis AC in der Anzeige steht.`);
+      else if(c.mode==='AC'&&P.a<th&&Math.abs(P.d)>=th)msg.push(`<b>${L}</b> zeigt fast 0, weil MODE auf AC steht – hier ${V?'liegt Gleichspannung an':'fließt Gleichstrom'}. Drücke MODE, bis DC in der Anzeige steht.`);
+    }
+    if(msg.length)W.set(c.id,{kind:'meter',msg,bad});
+  }
+  return W;
+}
+
+/* ---------- Zeichnen ---------- */
+const STOPS=[[0,[255,84,26]],[.35,[255,120,30]],[.65,[255,176,64]],[1,[255,228,128]],[1.45,[255,247,220]]];
+function glowCol(rel){
+  rel=Math.max(0,Math.min(1.45,rel));
+  for(let i=1;i<STOPS.length;i++)if(rel<=STOPS[i][0]){
+    const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i],f=(rel-a)/(b-a);
+    return'rgb('+ca.map((v,k)=>Math.round(v+(cb[k]-v)*f)).join(',')+')';
+  }
+  return'rgb(255,247,220)';
+}
+function lampLook(c,R){
+  const rel=c.broken?0:Math.abs(R.U[c.id]||0)/c.Un;
+  let op=Math.min(1,Math.sqrt(Math.pow(rel,2.5)));if(op<.04)op=0;
+  return{rel,op,col:glowCol(rel)};
+}
+const plate=(x,y,w,h,fill,rx=10)=>`<rect x="${x}" y="${y+3}" width="${w}" height="${h}" rx="${rx}" fill="#1e2b33" opacity=".16"/><rect class="out" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;
+// Netzgerät: links Gleichspannung (LCD bei x −140, Knöpfe bei −66/−34), rechts Wechselspannung (LCD bei 10, Knöpfe 84/116)
+const SX={dc:-144,ac:6};
+const stepBtns=c=>(c.type==='src'?['dc','ac']:['dc']).map(o=>{const x=SX[o]+82;return`<g class="btn" data-btn="-1:${c.id}:${o}"><rect x="${x}" y="-62" width="28" height="40" rx="7"/><text x="${x+14}" y="-34">−</text></g><g class="btn" data-btn="1:${c.id}:${o}"><rect x="${x+30}" y="-62" width="28" height="40" rx="7"/><text x="${x+44}" y="-34">+</text></g>`}).join('');
+const tripRing=(c,R,t,y0)=>anyOff(R,c)?`<rect class="trip" x="${-t.w/2-4}" y="${y0-4}" width="${t.w+8}" height="${t.h/2-y0+8}" rx="16"/>`:'';
+
+const REAL={
+  src(c,R,t){   // hellgraues Gehäuse wie im Physiksaal
+    const led=(x,o,U)=>`<circle cx="${x}" cy="-8" r="4.5" fill="${offAt(R,c,o)?'#ff4a3d':U>0?'#3fb950':'#8b949a'}" stroke="#12191d"/>`;
+    return plate(-150,-70,300,140,'#d6dadb',14)+
+      `<path d="M0,-62V62" stroke="#a4abae" stroke-width="1.6"/>`+
+      FACE.real.src(c,R)+stepBtns(c)+led(-136,'dc',c.U)+led(14,'ac',c.Uac)+
+      `<text class="ts" x="-70" y="-4" style="fill:#1e2b33;font-weight:700">Gleichspannung =</text><text class="ts" x="80" y="-4" style="fill:#1e2b33;font-weight:700">Wechselspannung ~</text>`+
+      `<text class="pm" x="-110" y="26" fill="#1f4fa8">−</text><text class="pm" x="-42" y="26" fill="#a3261f">+</text><text class="pm" x="42" y="26" fill="#1e2b33">~</text><text class="pm" x="110" y="26" fill="#1e2b33">~</text>`+
+      `<text class="ts" x="0" y="66" style="fill:#46535c;font-size:9.5px">Netzgerät</text>`+tripRing(c,R,t,-70);
+  },
+  bat(c,R,t){
+    return plate(-62,-44,124,96,'#2d5c86',10)+
+      `<rect x="-62" y="-44" width="124" height="16" rx="8" fill="#e8c35a" stroke="${INK}" stroke-width="1.5"/>`+
+      `<text class="t" x="0" y="-3" style="font-size:22px;fill:#fff">4,5 V</text>`+
+      `<text class="pm" x="-36" y="14" fill="#bcd4ff">−</text><text class="pm" x="36" y="14" fill="#ffb1ab">+</text>`+tripRing(c,R,t,-44);
+  },
+  lamp(c,R){
+    const L=lampLook(c,R),r=24+34*L.op+(L.rel>1?22*(L.rel-1):0);
+    return plate(-60,4,120,48,'#e4dccb',9)+
+      (L.op?`<defs><radialGradient id="g${c.id}"><stop offset="0" stop-color="${L.col}" stop-opacity=".95"/><stop offset=".45" stop-color="${L.col}" stop-opacity=".42"/><stop offset="1" stop-color="${L.col}" stop-opacity="0"/></radialGradient></defs><circle cx="0" cy="-31" r="${f1(r)}" fill="url(#g${c.id})" opacity="${L.op.toFixed(2)}"/>`:'')+
+      `<rect x="-10" y="-12" width="20" height="18" rx="2" fill="#b79a5e" stroke="${INK}" stroke-width="1.3"/><path d="M-10,-6h20M-10,-1h20" stroke="${INK}" opacity=".45"/>`+
+      `<path d="M-8,-12C-8,-17 -20,-20 -20,-31A20,20 0 1 1 20,-31C20,-20 8,-17 8,-12Z" fill="${c.broken?'#7d8387':'#fff'}" fill-opacity="${c.broken?.6:.75}" stroke="${INK}" stroke-width="1.5"/>`+
+      (L.op?`<circle cx="0" cy="-31" r="17" fill="${L.col}" opacity="${(.25+.7*L.op).toFixed(2)}"/>`:'')+
+      (c.broken?`<path d="M-5,-12V-26l2,-4M5,-12V-26l-1,-3" fill="none" stroke="#22282c" stroke-width="1.4"/>`
+               :`<path d="M-5,-12V-27l2.5,-6 2.5,6 2.5,-6 2.5,6V-12" fill="none" stroke="${L.op>.5?'#fff':L.op?'#ffd9a0':'#5b4a3a'}" stroke-width="1.4" stroke-linejoin="round"/>`)+
+      `<text class="t" x="0" y="27">${c.label}</text><text class="ts" x="0" y="43">${c.broken?'durchgebrannt':c.Un+' V | '+de(c.In,1)+' A'}</text>`;
+  },
+  sw(c){
+    return plate(-66,6,132,46,'#e4dccb',9)+
+      `<path d="M-46,30L-18,16M46,30L22,16" stroke="#8a744a" stroke-width="3" fill="none"/>`+
+      `<circle cx="22" cy="16" r="5.5" fill="#b79a5e" stroke="${INK}" stroke-width="1.3"/>`+
+      `<g transform="rotate(${c.closed?0:-36} -18 16)"><path d="M-18,16H28" stroke="#2a3138" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="16" r="8" fill="#cf3a34" stroke="${INK}" stroke-width="1.3"/></g>`+
+      `<circle cx="-18" cy="16" r="5.5" fill="#b79a5e" stroke="${INK}" stroke-width="1.3"/>`+
+      `<text class="t" x="0" y="45">${c.label}</text>`;
+  },
+  am(c,R){return meter(c,R)},
+  vm(c,R){return meter(c,R)},
+  coil(c,R){   // Spule im Stil der Schulspulen: Spulenkörper mit Kupferwicklung, Buchsen unten
+    const hot=R.IC[c.id]&&R.IC[c.id].rms>COIL[c.N].Imax*1.02;let w='';for(let y=-36;y<28;y+=6)w+=`M-38,${y}H38`;
+    return`<rect x="-46" y="-54" width="92" height="12" rx="3" fill="#3b4348" stroke="${INK}" stroke-width="1.2"/>`+
+      `<rect x="-38" y="-42" width="76" height="72" fill="${hot?'#e0662f':'#c8793a'}" stroke="${INK}" stroke-width="1.2"/><path d="${w}" stroke="#8f501f" stroke-width="1.2" opacity=".65"/>`+
+      `<rect x="-46" y="30" width="92" height="30" rx="5" fill="#3b4348" stroke="${INK}" stroke-width="1.2"/>`+
+      `<rect x="-27" y="-28" width="54" height="34" rx="4" fill="#fff" stroke="${INK}" stroke-width="1"/><text class="t" x="0" y="-13" style="font-size:12.5px">${c.label}</text><text class="ts" x="0" y="0" style="font-weight:700">${c.N} Wdg.</text>`+
+      (hot?`<text class="ts" x="0" y="-60" style="fill:#a3261f;font-weight:800">zu heiß!</text>`:'');
+  },
+  core(c){   // U-Kern aus Eisenblechen; das Joch liegt oben auf
+    const col='#8a949b',lam=(x,y,w,h,v)=>{let p='';if(v)for(let i=x+6;i<x+w;i+=6)p+=`M${i},${y+2}V${y+h-2}`;else for(let i=y+6;i<y+h;i+=6)p+=`M${x+2},${i}H${x+w-2}`;return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="${INK}" stroke-width="1.3"/><path d="${p}" stroke="#6b757c" stroke-width="1"/>`};
+    return lam(-92,54,184,30,true)+lam(-77,-68,34,124,false)+lam(43,-68,34,124,false)+
+      (c.joch?lam(-92,-92,184,24,true):`<rect x="-92" y="-92" width="184" height="24" rx="3" fill="none" stroke="#6b757c" stroke-width="1.5" stroke-dasharray="6 5"/><text class="ts" x="0" y="-76" style="font-weight:700">Joch abgenommen</text>`)+
+      `<text class="ts" x="0" y="73" style="fill:#fff;font-weight:700">Eisenkern</text>`;
+  },
+  komp(c,R){
+    const k=kompass(c,R);let marks='';for(let a=0;a<360;a+=30){const r=a*Math.PI/180;marks+=`M${f1(34*Math.sin(r))},${f1(-6-34*Math.cos(r))}L${f1(38*Math.sin(r))},${f1(-6-38*Math.cos(r))}`}
+    return`<circle cx="0" cy="-6" r="44" fill="#b79a5e" stroke="${INK}" stroke-width="1.4"/><circle cx="0" cy="-6" r="39" fill="#fbfaf4" stroke="${INK}" stroke-width="1"/><path d="${marks}" stroke="#5d6a72" stroke-width="1.4"/>`+
+      `<text class="ts" x="0" y="-30" style="font-weight:800">N</text><text class="ts" x="0" y="25">S</text>`+
+      `<g transform="rotate(${f1(k.ang)} 0 -6)"><g class="${k.zit?'zit':''}"><path d="M0,-38L6,-6H-6Z" fill="#cf3a34" stroke="${INK}" stroke-width="1"/><path d="M0,26L6,-6H-6Z" fill="#a9b1b6" stroke="${INK}" stroke-width="1"/></g></g><circle cx="0" cy="-6" r="3.5" fill="${INK}"/>`+
+      `<text class="ts" x="0" y="52" style="font-weight:700">Kompass</text>`;
+  }
+};
+// Digital-Multimeter wie im Physiksaal: blaues Gehäuse, Anzeige, Knöpfe, Drehschalter, Buchsen 10A | mA | V Ω | COM
+const DANG={'10A':180,mA:212,V:0,OFF:300};
+function meter(c,R){
+  const dot=(a,on)=>{const r=a*Math.PI/180;return`<circle cx="${f1(37*Math.cos(r))}" cy="${f1(14+37*Math.sin(r))}" r="2.6" fill="${on?'#0b7a75':'#1e2b33'}"/>`};
+  return plate(-88,-110,176,220,'#2f8bd0',24)+
+    `<rect x="-78" y="-102" width="156" height="200" rx="12" fill="#eef0e4" stroke="#12191d" stroke-width="1"/>`+
+    FACE.real[c.type](c,R)+
+    `<circle cx="-58" cy="-36" r="7.5" fill="#2f8bd0" stroke="#12191d" stroke-width="1.2"/><path d="M-58,-40v5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`+
+    ['MODE','REL','HOLD'].map((s,i)=>`<g${i?'':` class="modeb" data-mode="${c.id}"`}><rect x="${-42+i*38}" y="-44" width="32" height="16" rx="3" fill="${i?'#a9aeb1':'#c3c8cb'}" stroke="#12191d" stroke-width=".8"/><text class="mk" x="${-26+i*38}" y="-33.5">${s}</text></g>`).join('')+
+    `<text class="t" x="0" y="107.5" style="font-size:11px;fill:#fff">${c.label}</text>`+
+    DIALS.map(d=>dot(DANG[d],c.dial===d)).join('')+
+    `<text class="dk" x="-44" y="18" style="text-anchor:end">10A≂</text><text class="dk" x="-35" y="-6" style="text-anchor:end">mA≂</text><text class="dk" x="45" y="18">V≂</text><text class="dk" x="25" y="-12">OFF</text>`+
+    `<g class="dial" data-dial="${c.id}"><circle cx="0" cy="14" r="29" fill="#f6f7f1" stroke="#12191d" stroke-width="1.2"/><g transform="rotate(${DANG[c.dial]||0} 0 14)"><rect x="-26" y="8" width="52" height="12" rx="6" fill="#dfe2d8" stroke="#12191d"/><path d="M25,14l-8,-4.5v9z" fill="#12191d"/></g></g>`+
+    ['10A','mA','V Ω','COM'].map((s,i)=>`<text class="sk" x="${-63+42*i}" y="66">${s}</text>`).join('')+
+    (c.fuse?`<text class="ts" x="-21" y="56" style="fill:#c4261d;font-weight:800;font-size:9px">Sicherung!</text>`:'');
+}
+function reading(c,R){
+  const m=R.MR&&R.MR[c.id];if(!m||c.dial==='OFF')return{n:'',u:''};const x=m.rd;
+  if(c.dial==='V')return{n:Math.abs(x)<3.9995?de(x,3):de(x,2),u:'V'};
+  if(c.dial==='mA')return{n:de(x*1000,1),u:'mA'};
+  return{n:de(x,2),u:'A'};
+}
+
+const lcdSrc=(c,R,bg,bgOff,st)=>(c.type==='src'?['dc','ac']:['dc']).map(o=>{const off=offAt(R,c,o),x=SX[o],U=o==='ac'?c.Uac:c.U;
+  return`<rect x="${x}" y="-62" width="78" height="40" rx="6" fill="${off?bgOff:bg}" stroke="${st}" stroke-width="1.3"/><text class="lcd" x="${x+73}" y="-35" style="font-size:17px">${off?'AUS':de(U,1)+(o==='ac'?' V~':' V')}</text>`}).join('');
+const val=(c,R)=>{if(c.dial==='OFF')return'OFF';const v=reading(c,R);return v.n+' '+v.u};
+const lcdReal=(c,R)=>{const v=reading(c,R),on=c.dial!=='OFF';return`<rect x="-70" y="-96" width="140" height="46" rx="5" fill="${on?'#b9c1f2':'#9fa69f'}" stroke="#12191d" stroke-width="1.3"/>${on?`<text class="lt" x="-64" y="-84">AUTO</text><text class="lt" x="-64" y="-70">${c.mode==='AC'?'AC':'DC'}</text>`:''}<text class="lcd" x="47" y="-62" style="fill:#1b2250;font-size:25px">${v.n}</text><text class="lt" x="65" y="-56" style="text-anchor:end;font-size:11px">${v.u}</text>`};
+const lcdSym=(c,R)=>`<rect x="-66" y="-47" width="132" height="36" rx="6" fill="#eef1ec" stroke="${INK}" stroke-width="1.2"/><text class="t" x="-49" y="-23" style="font-size:15px">${c.label}</text><text class="lcd" x="60" y="-22" style="font-size:18px">${val(c,R)}${c.mode==='AC'?'~':''}</text>`;
+const FACE={
+  real:{src:(c,R)=>lcdSrc(c,R,'#c9d7b5','#e9b7b2','#12191d'),am:lcdReal,vm:lcdReal},
+  sym:{src:(c,R)=>lcdSrc(c,R,'#eef1ec','#fbdcd9',INK),am:lcdSym,vm:lcdSym}
+};
+const leads=(x,y,r)=>`<path class="ln" d="M${-x},${y}H${-r}M${r},${y}H${x}"/>`;
+const SYM={
+  src(c,R,t){
+    return FACE.sym.src(c,R)+stepBtns(c)+
+      `<text class="ts" x="0" y="-6">Netzgerät</text><g transform="translate(-76,0)">${cell(34,44)}</g><g transform="translate(76,0)">${leads(34,44,14)}<circle class="ln" cx="0" cy="44" r="14" fill="#fff"/><path class="ln" d="M-8,44c3,-7 5,-7 8,0s5,7 8,0"/></g>`+tripRing(c,R,t,-70);
+  },
+  bat(c,R,t){const y=t.term[0].y,x=t.term[1].x;return `<text class="t" x="0" y="-6">4,5 V</text>`+cell(x,y)+tripRing(c,R,t,t.sy)},
+  lamp(c,R,t){
+    const y=t.term[0].y,x=t.term[1].x,L=lampLook(c,R),k=c.broken?'#9aa3a9':INK;
+    return `<text class="t" x="-30" y="-4">${c.label}</text><text class="ts" x="20" y="-5" ${c.broken?'style="fill:#a3261f;font-weight:700"':''}>${c.broken?'durchgebrannt':c.Un+' V | '+de(c.In,1)+' A'}</text>`+
+      leads(x,y,16)+(L.op?`<circle cx="0" cy="${y}" r="24" fill="${L.col}" opacity="${(.35*L.op).toFixed(2)}"/><circle cx="0" cy="${y}" r="16" fill="${L.col}" opacity="${L.op.toFixed(2)}"/>`:`<circle cx="0" cy="${y}" r="16" fill="#fff"/>`)+
+      `<circle class="ln" cx="0" cy="${y}" r="16" style="stroke:${k}"/><path class="ln" style="stroke:${k}" d="M-11.3,${y-11.3}l22.6,22.6M-11.3,${y+11.3}l22.6,-22.6"/>`;
+  },
+  sw(c,R,t){
+    const y=t.term[0].y,x=t.term[1].x;
+    return `<text class="t" x="0" y="-2">${c.label}</text>`+leads(x,y,18)+
+      `<path class="ln" d="M-18,${y}L${c.closed?18:14},${c.closed?y:y-18}"/><circle cx="-18" cy="${y}" r="3.2" fill="${INK}"/><circle cx="18" cy="${y}" r="3.2" fill="${INK}"/>`;
+  },
+  am(c,R,t){return symMeter(c,R,t,'A')},
+  vm(c,R,t){return symMeter(c,R,t,'V')},
+  coil(c,R,t){return`<text class="t" x="0" y="-4">${c.label}</text><text class="ts" x="0" y="12">${c.N} Wdg.</text>`+leads(30,46,16)+`<rect x="-16" y="40" width="32" height="12" fill="${INK}"/>`},
+  core(c){return`<path d="M-4,-40V62M4,-40V62" stroke="${INK}" stroke-width="2.4"${c.joch?'':' stroke-dasharray="7 5"'}/><text class="ts" x="0" y="-48">Eisenkern${c.joch?'':' (ohne Joch)'}</text>`},
+  komp(c,R){return REAL.komp(c,R)}
+};
+function cell(x,y){
+  return `<path class="ln" d="M${-x},${y}H-5M5,${y}H${x}"/><path d="M-5,${y-9}V${y+9}" stroke="${INK}" stroke-width="5.5"/><path d="M5,${y-18}V${y+18}" stroke="${INK}" stroke-width="2.2"/>`+
+    `<text class="pm" x="-18" y="${y-9}" fill="${INK}">−</text><text class="pm" x="18" y="${y-9}" fill="${INK}">+</text>`;
+}
+function symMeter(c,R,t,letter){
+  const y=30,x=44;letter=c.dial==='V'||(c.dial==='OFF'&&c.type==='vm')?'V':'A';
+  return FACE.sym[c.type](c,R)+
+    leads(x,y,17)+`<circle class="ln" cx="0" cy="${y}" r="17" fill="#fff"/><text class="t" x="0" y="${y+6.5}" style="font-size:18px">${letter}</text>`+
+    `<text class="pm" x="28" y="${y-6}" fill="${INK}" style="font-size:13px">+</text>`;
+}
+const SOCK={plus:'#cf3a34',minus:'#2a5fc0',com:'#2a2f35',n:'#7d8790',v:'#cf3a34',ma:'#cf3a34',a10:'#cf3a34',acA:'#e0a800',acB:'#e0a800'};
+function sockets(c){
+  return terms(c,true).map(q=>S.view==='real'
+    ?`<circle cx="${q.x}" cy="${q.y}" r="9.5" fill="${SOCK[q.k]}" stroke="#12191d" stroke-width="1.3"/><circle cx="${q.x}" cy="${q.y}" r="4.2" fill="#0d1114"/>`
+    :`<circle cx="${q.x}" cy="${q.y}" r="4.6" fill="#fff" stroke="${INK}" stroke-width="2.2"/>`).join('');
+}
+function drawComp(c,R,W){
+  const t=TYPES[c.type],on=sel&&sel.k==='c'&&sel.id===c.id,sym=S.view==='sym',y0=sym?t.sy:-t.h/2,yb=sym?symB(t):t.h/2,w=sym?symW(t):t.w;
+  return `<g class="comp ${S.view}" data-comp="${c.id}" transform="${at(c)}">`+
+    `<rect class="hit${on?' on':''}" x="${-w/2-(on&&!sym?5:0)}" y="${y0-(on&&!sym?5:0)}" width="${w+(on&&!sym?10:0)}" height="${yb-y0+(on&&!sym?10:0)}" rx="14"/>`+
+    (sym?SYM:REAL)[c.type](c,R,t)+sockets(c)+`</g>`;
+}
+// falsch angeschlossen: blinkender Ring um die falsche Buchse und rotes Ausrufezeichen – über den Kabeln
+function warnMarks(c,W){
+  const x=W.get(c.id);if(!x)return'';
+  const t=TYPES[c.type],sym=S.view==='sym',y0=sym?t.sy:-t.h/2,w=sym?symW(t):t.w;let s='';
+  if(!sym)x.bad.forEach(k=>{const q=t.term[tix(c,k)];s+=`<circle class="bad" cx="${q.x}" cy="${q.y}" r="15"/>`});
+  return`<g transform="${at(c)}">${s}<g class="badge"><circle cx="${w/2-4}" cy="${y0+4}" r="14"/><text x="${w/2-4}" y="${y0+10.5}">!</text></g></g>`;
+}
+function sagPath(a,b){
+  const d=Math.hypot(b.x-a.x,b.y-a.y),sag=Math.min(96,28+d*.2);
+  return`M${f1(a.x)},${f1(a.y)}C${f1(a.x)},${f1(a.y+sag)} ${f1(b.x)},${f1(b.y+sag)} ${f1(b.x)},${f1(b.y)}`;
+}
+function orthoPath(w){
+  const a=tp(w.a),b=tp(w.b),ca=byId(w.a.c),cb=byId(w.b.c),ta=TYPES[ca.type],tb=TYPES[cb.type];
+  const sa=w.a.t?1:-1,sb=w.b.t?1:-1,st=((w.id*7)%9-4)*5,M=`M${f1(a.x)},${f1(a.y)}`;
+  if(ca!==cb&&((sa>0&&sb<0&&b.x-a.x>10)||(sa<0&&sb>0&&a.x-b.x>10))){
+    if(Math.abs(a.y-b.y)<1)return`${M}H${f1(b.x)}`;
+    return`${M}H${f1((a.x+b.x)/2+st)}V${f1(b.y)}H${f1(b.x)}`;
+  }
+  const ax=ca.x+sa*(symW(ta)/2+12),bx=cb.x+sb*(symW(tb)/2+12);
+  const A=[ca.y+ta.sy,ca.y+symB(ta)],B=[cb.y+tb.sy,cb.y+symB(tb)];
+  let y;
+  if(ca===cb)y=A[1]+16;
+  else if(A[1]+8<B[0])y=(A[1]+B[0])/2+st*.6;
+  else if(B[1]+8<A[0])y=(B[1]+A[0])/2+st*.6;
+  else y=Math.max(A[1],B[1])+18+Math.abs(st)*.6;
+  return`${M}H${f1(ax)}V${f1(y)}H${f1(bx)}V${f1(b.y)}H${f1(b.x)}`;
+}
+function drawWire(w){
+  const a=tp(w.a),b=tp(w.b),d=S.view==='sym'?orthoPath(w):sagPath(a,b),on=sel&&sel.k==='w'&&sel.id===w.id;
+  let s=`<g data-wire="${w.id}"><path class="wh" d="${d}"/>`+(on?`<path class="wsel" d="${d}"/>`:'');
+  if(S.view==='sym')s+=`<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f1(a.x)}" cy="${f1(a.y)}" r="3.4" fill="${INK}"/><circle cx="${f1(b.x)}" cy="${f1(b.y)}" r="3.4" fill="${INK}"/>`;
+  else s+=`<path d="${d}" fill="none" stroke="#12191d" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${w.col}" stroke-width="4.6" stroke-linecap="round"/>`+
+    [a,b].map(p=>`<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="6.8" fill="${w.col}" stroke="#12191d" stroke-width="1.4"/><circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="2.2" fill="#fff" opacity=".55"/>`).join('');
+  return s+'</g>';
+}
+function nearTerm(p,ex){
+  let best=null,bd=30;
+  for(const c of S.comps)terms(c).forEach((q,i)=>{
+    if(ex&&ex.c===c.id&&ex.t===i)return;
+    const z=zc(c),d=Math.hypot(z.x+q.x-p.x,z.y+q.y-p.y);if(d<bd){bd=d;best={c:c.id,t:i}}
+  });
+  return best;
+}
+const names=keys=>{const a=[...keys].map(k=>{const[id,o]=k.split(':'),c=byId(+id);return c.type==='src'?(o==='ac'?'Der Wechselspannungsausgang des Netzgeräts':'Der Gleichspannungsausgang des Netzgeräts'):'Die Batterie'});return a.length>1?'Die Elektrizitätsquellen haben':a[0]+' hat'};
+
+// Sichtbereich: passt sich der Fläche an und zeigt immer alle Bauteile (ohne ihre Lage zu verändern)
+function updateView(){
+  if(drag)return;
+  const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;
+  const s=Math.max(.42,Math.min(1.5,Math.min(r.width/1000,r.height/600)));
+  const w=r.width/s,h=r.height/s;let bx=0,by=0;
+  for(const c of S.comps){const t=TYPES[c.type],z=zoomOf(c);bx=Math.max(bx,c.x+z*t.w/2+6);by=Math.max(by,c.y+z*t.h/2+6)}
+  const k=Math.max(1,bx/w,by/h);
+  VW=w*k;VH=h*k;svg.setAttribute('viewBox',`0 0 ${f1(VW)} ${f1(VH)}`);
+}
+
+function render(){
+  raf=0;
+  updateView();
+  if(sel&&!(sel.k==='c'?byId(sel.id):S.wires.some(w=>w.id===sel.id)))sel=null;
+  const R=compute(),W=verkabelung(R);
+  const big=S.comps.find(c=>zoomOf(c)!==1),rest=S.comps.filter(c=>c!==big),order=[...rest.filter(c=>c.type==='core'),...rest.filter(c=>c.type!=='core'),...(big?[big]:[])];   // Eisenkerne unten, vergrößertes Gerät obenauf
+  // vergrößertes Gerät liegt über fremden Kabeln (sonst fangen sie das Antippen von Drehschalter und Knöpfen ab); seine eigenen Kabel bleiben obenauf
+  const mine=w=>big&&(w.a.c===big.id||w.b.c===big.id);
+  LC.innerHTML=order.filter(c=>c!==big).map(c=>drawComp(c,R,W)).join('');
+  LW.innerHTML=S.wires.filter(w=>!mine(w)).map(drawWire).join('');
+  LB.innerHTML=big?drawComp(big,R,W):'';
+  LW2.innerHTML=S.wires.filter(mine).map(drawWire).join('');
+  const face=c=>FACE[S.view][c.type]?`<g transform="${at(c)}">${FACE[S.view][c.type](c,R)}</g>`:'';
+  LF0.innerHTML=big?order.filter(c=>c!==big).map(face).join(''):'';   // Anzeigen der anderen Geräte liegen unter dem vergrößerten
+  LF.innerHTML=(big?face(big):order.map(face).join(''))+S.comps.map(c=>warnMarks(c,W)).join('');
+  let th='';
+  for(const c of S.comps)terms(c).forEach((q,i)=>{
+    const z=zc(c),x=f1(z.x+q.x),y=f1(z.y+q.y),r={c:c.id,t:i};
+    if(pending&&same(pending,r))th+=`<circle class="ring wait" cx="${x}" cy="${y}" r="15"/>`;
+    if(drag&&drag.k==='wire'&&(same(drag.from,r)||(drag.near&&same(drag.near,r))))th+=`<circle class="ring" cx="${x}" cy="${y}" r="15"/>`;
+    th+=`<circle class="th" data-term="${c.id}:${i}" cx="${x}" cy="${y}" r="20"/>`;
+  });
+  LT.innerHTML=th;
+  if(drag&&drag.k==='wire'&&drag.moved){
+    const a=tp(drag.from),b=drag.near?tp(drag.near):drag.p;
+    LD.innerHTML=`<path d="${S.view==='sym'?`M${f1(a.x)},${f1(a.y)}L${f1(b.x)},${f1(b.y)}`:sagPath(a,b)}" fill="none" stroke="${S.view==='sym'?INK:S.wcol}" stroke-width="${S.view==='sym'?2.4:4.6}" stroke-linecap="round" stroke-dasharray="${drag.near?'none':'9 7'}"/>`;
+  }else LD.innerHTML='';
+
+  const note=$('#note');let msg='',cls='';
+  if(R.trip.size){
+    cls='red';const who=names(R.trip),am=R.viaAm&&byId(R.viaAm),sp=R.viaCoil&&byId(R.viaCoil);
+    if(am)msg=`<b>Kurzschluss über das Messgerät ${am.label}!</b> Zwischen COM und den Buchsen mA und 10A hat es fast keinen Widerstand. Zur Strommessung baust du es in Reihe ein – nie parallel zu einer Lampe oder direkt an die beiden Pole. Für Spannung gehört das Kabel in die Buchse V Ω. ${who} sich abgeschaltet.`;
+    else if(R.imax>50)msg=`<b>Kurzschluss!</b> Die Pole sind verbunden, ohne dass eine Lampe dazwischen ist. ${who} sich abgeschaltet – trenne die Verbindung.`;
+    else if(sp)msg=`<b>Überlast durch ${sp.label}!</b> Bei Gleichstrom hat eine Spule nur ihren kleinen Drahtwiderstand (${de(COIL[sp.N].R,1)} Ω) – es würden mehr als 5 A fließen. ${who} sich abgeschaltet. Nimm weniger Spannung, eine Spule mit mehr Windungen oder Wechselspannung.`;
+    else msg=`<b>Überlast!</b> Es würden mehr als 5 A fließen. ${who} sich abgeschaltet.`;
+  }else if(toast){msg=toast.text;cls=toast.cls}
+  if(W.size){   // falsch angeschlossene Messgeräte: immer zeigen (auch neben anderen Meldungen)
+    const all=[...W.values()].flatMap(x=>x.msg);
+    msg=(msg?msg+'<br>':'')+'⚠ <b>Falsch angeschlossen</b> – '+all.slice(0,2).join('<br>')+(all.length>2?`<br>… und ${all.length-2} weitere Fehler`:'');cls='red';
+  }
+  if(W.hints.length&&!msg){msg=W.hints.slice(0,2).join('<br>');cls='amber'}
+  if(!msg&&pending)msg='Tippe jetzt die zweite Buchse an.';
+  note.hidden=!msg;note.className='note '+cls;note.innerHTML=msg;
+  $('#empty').hidden=S.comps.length>0||readonly;
+
+  const sb=$('#selbar');
+  if(sel&&!locked()&&!(drag&&drag.moved)){
+    let h='';
+    if(sel.k==='c'){
+      const c=byId(sel.id),t=TYPES[c.type];
+      h=`<span>${t.name}${c.label?' '+c.label:''}</span>`;
+      if(c.type==='lamp'&&c.broken)h+=`<button type="button" class="act" data-act="fix">Neue Lampe einsetzen</button>`;
+      if(c.type==='core')h+=`<button type="button" class="act" data-act="joch">${c.joch?'Joch abnehmen':'Joch aufsetzen'}</button>`;
+      if(c.type==='coil'&&coreOf(c))h+=`<button type="button" class="act" data-act="off">Vom Kern nehmen</button>`;
+      if(isMeter(c)){h+=`<span class="dl">Drehschalter</span>`+['OFF','V','mA','10A'].map(d=>`<button type="button" class="act opt" data-act="dial:${d}" aria-pressed="${c.dial===d}">${DLAB[d]}</button>`).join('')+
+        `<span class="dl">MODE</span>`+['DC','AC'].map(m=>`<button type="button" class="act opt" data-act="mode:${m}" aria-pressed="${c.mode===m}">${m}</button>`).join('');
+        if(c.fuse)h+=`<button type="button" class="act" data-act="fuse">Neue Sicherung einsetzen</button>`}
+      if(S.wires.some(w=>w.a.c===c.id||w.b.c===c.id))h+=`<button type="button" class="act" data-act="unplug">Kabel abziehen</button>`;
+    }else{
+      const w=S.wires.find(w=>w.id===sel.id);
+      h=`<span>Kabel</span>`+WCOL.map(([n,v])=>`<button type="button" class="dot" data-act="col:${v}" style="background:${v}" aria-label="${n}" title="${n}" aria-pressed="${!!w&&w.col===v}"></button>`).join('');
+    }
+    sb.innerHTML=h+`<button type="button" class="act del" data-act="del">Entfernen</button>`;sb.hidden=false;
+  }else sb.hidden=true;
+
+  pruefeEreignisse(R,W);
+}
+const schedule=()=>{if(!raf)raf=requestAnimationFrame(render)};
+
+/* ---------- Bedienung ---------- */
+function pt(e){const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return{x:p.x,y:p.y}}
+function stepU(id,dir,o){const c=byId(id),k=o==='ac'?'Uac':'U';if(c)c[k]=Math.max(0,Math.min(12,Math.round((c[k]+dir*.5)*2)/2))}
+
+svg.addEventListener('pointerdown',e=>{
+  if(locked()||e.button>0||drag)return;
+  const p=pt(e);let tg=e.target;
+  if(tg.closest('[data-wire]')){   // Kabel über einem Bedienelement (Drehschalter, MODE, − / +): das Bedienelement gewinnt
+    const u=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.closest&&x.closest('[data-dial],[data-mode],[data-btn]'));if(u)tg=u}
+  const b=tg.closest('[data-btn]');
+  if(b){
+    const[ds,is,o]=b.dataset.btn.split(':'),dir=+ds,id=+is;pending=null;
+    undoPush();stepU(id,dir,o);
+    const d=drag={k:'hold'};
+    d.t1=setTimeout(()=>{d.t2=setInterval(()=>{stepU(id,dir,o);render()},130)},450);
+    try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    render();return;
+  }
+  const t=tg.closest('[data-term]');
+  if(t){
+    const[c,ti]=t.dataset.term.split(':').map(Number),here={c,t:ti};
+    if(pending&&!same(pending,here)){addWire(pending,here);pending=null;render();return}
+    drag={k:'wire',from:here,p,sx:e.clientX,sy:e.clientY,moved:false,near:null};
+    try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    render();return;
+  }
+  pending=null;
+  const cg=tg.closest('[data-comp]');
+  if(cg){
+    const c=byId(+cg.dataset.comp),snap=snapshot();
+    const i=S.comps.indexOf(c);
+    drag={k:'move',c,i,ox:p.x-c.x,oy:p.y-c.y,sx:e.clientX,sy:e.clientY,moved:false,snap,dial:!!tg.closest('[data-dial]'),mode:!!tg.closest('[data-mode]')};
+    sel={k:'c',id:c.id};
+    try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    render();return;
+  }
+  const wg=tg.closest('[data-wire]');
+  sel=wg?{k:'w',id:+wg.dataset.wire}:null;
+  render();
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag||drag.k==='hold'||drag.k==='new')return;
+  const p=pt(e);
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){
+    drag.moved=true;
+    if(drag.k==='move'){S.comps.splice(drag.i,1);S.comps.push(drag.c)}   // gezogenes Bauteil nach oben
+  }
+  if(!drag.moved)return;
+  if(drag.k==='move'){drag.c.x=p.x-drag.ox;drag.c.y=p.y-drag.oy;clamp(drag.c);if(drag.c.type==='core')coilsFollow(drag.c)}
+  else{drag.p=p;drag.near=nearTerm(p,drag.from)}
+  schedule();
+});
+// Spulen rasten auf einem freien Schenkel eines Eisenkerns ein und wandern mit ihm
+const slotPos=(k,s)=>({x:k.x+(s?60:-60),y:k.y+2});
+function coilsFollow(k){for(const c of S.comps)if(c.type==='coil'&&c.on===k.id){const q=slotPos(k,c.slot);c.x=q.x;c.y=q.y}}
+function snapCoil(c){
+  let best=null,bd=60;
+  for(const k of S.comps)if(k.type==='core')for(const s of[0,1]){
+    if(S.comps.some(o=>o!==c&&o.type==='coil'&&o.on===k.id&&o.slot===s))continue;
+    const q=slotPos(k,s),d=Math.hypot(c.x-q.x,c.y-q.y);if(d<bd){bd=d;best={k,s,q}}
+  }
+  if(best){c.on=best.k.id;c.slot=best.s;c.x=best.q.x;c.y=best.q.y}else{delete c.on;delete c.slot}
+}
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  if(d.k==='hold'){clearTimeout(d.t1);clearInterval(d.t2);speichern()}
+  else if(d.k==='wire'){
+    const n=!cancel&&d.moved?nearTerm(e?pt(e):d.p,d.from):null;
+    if(n)addWire(d.from,n);else if(!d.moved&&!cancel)pending=d.from;
+  }else if(d.k==='move'){
+    if(d.moved){if(d.c.type==='coil')snapCoil(d.c);undoPush(d.snap);speichern()}
+    else if(d.c.type==='sw'&&!cancel){undoPush(d.snap);d.c.closed=!d.c.closed;speichern()}
+    else if(d.mode&&isMeter(d.c)&&!cancel){undoPush(d.snap);d.c.mode=d.c.mode==='AC'?'DC':'AC';speichern()}   // MODE: DC ⇄ AC
+    else if(d.c.type==='core'&&!cancel){undoPush(d.snap);d.c.joch=!d.c.joch;speichern()}   // Joch auf- oder absetzen
+    else if(d.dial&&isMeter(d.c)&&!cancel){undoPush(d.snap);d.c.dial=DIALS[(DIALS.indexOf(d.c.dial)+1)%DIALS.length];speichern()}   // Drehschalter weiterdrehen
+  }
+  render();
+}
+svg.addEventListener('pointerup',e=>endDrag(e,false));
+svg.addEventListener('pointercancel',e=>endDrag(e,true));
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+
+$('#selbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!sel||locked())return;const a=b.dataset.act;
+  if(a==='del')return removeSel();
+  undoPush();
+  if(a==='fix'){byId(sel.id).broken=false;toast=null}
+  else if(a==='unplug')S.wires=S.wires.filter(w=>w.a.c!==sel.id&&w.b.c!==sel.id);
+  else if(a.startsWith('col:')){const w=S.wires.find(w=>w.id===sel.id);if(w)w.col=a.slice(4)}
+  else if(a.startsWith('dial:')){const c=byId(sel.id);if(c&&isMeter(c))c.dial=a.slice(5)}
+  else if(a.startsWith('mode:')){const c=byId(sel.id);if(c&&isMeter(c))c.mode=a.slice(5)}
+  else if(a==='joch'){const c=byId(sel.id);if(c)c.joch=!c.joch}
+  else if(a==='off'){const c=byId(sel.id);if(c){delete c.on;delete c.slot;c.x+=c.slot?90:-90;c.y+=150;clamp(c)}}
+  else if(a==='fuse'){const c=byId(sel.id);if(c)c.fuse=false;toast=null}
+  speichern();render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){document.querySelectorAll('.ov').forEach(o=>o.hidden=true);pending=null;sel=null;render();return}
+  if(locked()||e.target.closest('input,textarea'))return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();removeSel()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo()}
+});
+
+/* ---------- Bauteilkasten ---------- */
+const ICON={
+  src:'<path d="M2,15H18M26,15H42"/><path d="M18,9V21" stroke-width="4"/><path d="M26,3V27" stroke-width="1.8"/>',
+  bat:'<path d="M2,15H18M26,15H42"/><path d="M18,9V21" stroke-width="4"/><path d="M26,3V27" stroke-width="1.8"/>',
+  lampA:'<path d="M2,15H11M33,15H42"/><circle cx="22" cy="15" r="11"/><path d="M14.2,7.2l15.6,15.6M14.2,22.8l15.6,-15.6"/>',
+  sw:'<path d="M2,15H12M32,15H42M12,15L29,5"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="32" cy="15" r="2" fill="currentColor"/>',
+  am:'<path d="M2,15H10M34,15H42"/><circle cx="22" cy="15" r="12"/><text x="22" y="20.5" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none">A</text>',
+  vm:'<path d="M2,15H10M34,15H42"/><circle cx="22" cy="15" r="12"/><text x="22" y="20.5" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none">V</text>'
+};
+ICON.lampB=ICON.lampA;
+ICON.coil250=ICON.coil500=ICON.coil1000='<path d="M2,15H12M32,15H42"/><rect x="12" y="10" width="20" height="10" fill="currentColor"/>';
+ICON.core='<path d="M11,3V26H33V3" stroke-width="5"/><path d="M8,3H36" stroke-width="3"/>';
+ICON.komp='<circle cx="22" cy="15" r="12"/><path d="M22,5L25.5,15H18.5Z" fill="currentColor"/>';
+function buildTray(){
+  const tr=$('#tray');
+  tr.innerHTML='<h2>Bauteile</h2>'+Object.keys(KIND).map(k=>`<button type="button" class="pitem" data-kind="${k}"><svg viewBox="0 0 44 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg><span><b><span class="lg">${KIND[k].name}</span><span class="sm">${KIND[k].short}</span></b><small>${KIND[k].sub}</small></span></button>`).join('')+
+    '<h2>Kabel</h2><p class="cable">Von Buchse zu Buchse ziehen. Farbe für neue Kabel:</p><div class="sw" id="swatches"></div>';
+  tr.querySelectorAll('.pitem').forEach(el=>{
+    let pd=null;const kind=el.dataset.kind;
+    el.addEventListener('pointerdown',e=>{if(locked()||e.button>0)return;try{el.setPointerCapture(e.pointerId)}catch(_){}pd={sx:e.clientX,sy:e.clientY,c:null,snap:snapshot()}});
+    el.addEventListener('pointermove',e=>{
+      if(!pd)return;
+      if(!pd.c){
+        if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)<10)return;
+        const p=pt(e);pd.c=newComp(kind,p.x,p.y);S.comps.push(pd.c);sel={k:'c',id:pd.c.id};pending=null;drag={k:'new',moved:true};
+      }
+      const p=pt(e);pd.c.x=p.x;pd.c.y=p.y;clamp(pd.c);schedule();
+    });
+    const up=(e,cancel)=>{
+      if(!pd)return;const d=pd;pd=null;if(drag&&drag.k==='new')drag=null;
+      if(d.c){
+        const r=svg.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+        if(cancel||!inside){S.comps.splice(S.comps.indexOf(d.c),1);sel=null;S.nid--;render();return}
+        if(d.c.type==='coil')snapCoil(d.c);
+        undoPush(d.snap);
+      }else if(!cancel){
+        undoPush(d.snap);const q=freeSpot(KIND[kind].type),c=newComp(kind,q.x,q.y);S.comps.push(c);sel={k:'c',id:c.id};pending=null;
+      }else return;
+      speichern();render();
+    };
+    el.addEventListener('pointerup',e=>up(e,false));
+    el.addEventListener('pointercancel',e=>up(e,true));
+  });
+  drawSwatches();
+}
+function drawSwatches(){
+  const s=$('#swatches');if(!s)return;
+  s.innerHTML=WCOL.map(([n,v])=>`<button type="button" data-col="${v}" style="background:${v}" aria-label="${n}" title="${n}" aria-pressed="${S.wcol===v}"></button>`).join('');
+  s.onclick=e=>{const b=e.target.closest('[data-col]');if(!b||locked())return;S.wcol=b.dataset.col;speichern();drawSwatches()};
+}
+
+/* ---------- Kopfzeile, Fenster ---------- */
+function ansichtKnoepfe(){$('#vReal').setAttribute('aria-pressed',S.view==='real');$('#vSym').setAttribute('aria-pressed',S.view==='sym')}
+function setView(v){
+  if(locked()||S.view===v)return;
+  S.view=v;ansichtKnoepfe();speichern();render();
+  if(v==='sym')melde('schaltzeichen-angezeigt');
+}
+$('#vReal').onclick=()=>setView('real');
+$('#vSym').onclick=()=>setView('sym');
+$('#bUndo').onclick=doUndo;
+$('#bNew').onclick=()=>{if(!locked())$('#ovNew').hidden=false};
+$('#bNewYes').onclick=()=>{
+  $('#ovNew').hidden=true;if(locked())return;
+  S=neuerStand();state=S;undo=[];$('#bUndo').disabled=true;sel=null;pending=null;toast=null;
+  ansichtKnoepfe();drawSwatches();speichern();render();
+};
+$('#bHelp').onclick=()=>$('#ovHelp').hidden=false;
+$('#bSet').onclick=()=>{if(locked())return;$('#sReal').checked=S.set.real!==false;$('#sBurn').checked=S.set.burn!==false;$('#ovSet').hidden=false};
+$('#sReal').onchange=e=>{if(locked())return;S.set.real=e.target.checked;speichern();render()};
+$('#sBurn').onchange=e=>{if(locked())return;S.set.burn=e.target.checked;speichern();render()};
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))o.hidden=true}));
+
+buildTray();ansichtKnoepfe();
+if(window.ResizeObserver)new ResizeObserver(schedule).observe($('#bench'));
+addEventListener('resize',schedule);
+render();
+</script>
+</body>
+</html>

@@ -32,6 +32,7 @@ export const BUILTIN = [
   { id: 'rechenweg', kind: 'html', file: 'apps/rechenweg.html', ready: true, beispiel: true }, // MINT: Rechenwege notieren (dasselbe Werkzeug wie der Knopf „Rechenweg“ an Rechenaufgaben); erzeugt mit tools/build-rechenweg.mjs
   { id: 'inspectormusic', kind: 'html', file: 'apps/inspector-music.html', ready: true, beispiel: true },
   { id: 'farbenlehre', kind: 'html', file: 'apps/farbenlehre.html', ready: true, beispiel: true }, // Kunst 5–13: Farben mischen im Malkasten (subtraktiv) und mit Licht (additiv) // aus alphabrumm/bach: node tools/build-inspector.js → inspector/app.html
+  { id: 'stromkreislabor', kind: 'html', file: 'apps/stromkreislabor.html', ready: true, beispiel: true }, // Physik 7–11: Gleich- und Wechselstromkreise mit Multimetern wie im Physiksaal (Verkabelung wird geprüft), Spulen, Transformator, Kompass
 ];
 
 let CACHE = null;
