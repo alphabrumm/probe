@@ -12,7 +12,7 @@
  "beschreibung": "Baue Stromkreise mit Gleich- und Wechselspannung aus Netzgerät, Batterie, Lampen, Schaltern, Spulen (250, 500, 1000 Windungen), Eisenkern, Kompass und Multimetern wie im Physiksaal – vom Elektromagneten bis zum Transformator. Falsch angeschlossene Geräte meldet die App deutlich.",
  "fach": "Physik",
  "jg": "7-11",
- "version": "9",
+ "version": "10",
  "events": [
   {
    "name": "lampe-leuchtet",
@@ -113,7 +113,7 @@
   "muster": "Punkte",
   "deko": "herunterhängende rote und blaue Experimentierkabel mit Bananensteckern, kleine Glühlampen in Fassungen"
  },
- "vorlagen": "Text mit Zeilen „Schlüssel: Wert“ (alle optional). „lampen:“ – eigene Glühlampen für diese Aufgabe, durch Semikolon getrennt; je Lampe mindestens zwei der Nennwerte Spannung (V), Stromstärke (A oder mA) und Leistung (W), z. B. „6 V | 3 W; 12 V | 0,5 A; 0,3 A | 1,8 W“ (Komma oder Punkt als Dezimalzeichen). Die App rechnet den fehlenden Wert mit P = U · I aus; die Lampen heißen im Kasten „Lampe A“, „Lampe B“ … und ersetzen dort die beiden Standardlampen. „zeigen:“ – welche Nennwerte die Schüler auf Kasten und Lampe sehen: U, I, P in beliebiger Auswahl (z. B. „zeigen: U, P“) oder „nichts“; nicht gezeigte Werte erscheinen gar nicht (Standard: U, I). „tisch:“ – Geräte, die zu Beginn schon (unverkabelt) auf dem Tisch liegen, durch Komma getrennt, mit optionaler Anzahl davor: Netzgerät, Batterie, Schalter, Stromstärkemessgerät, Spannungsmessgerät, Lampe A (B, C …), Lampe 0,5 A, Lampe 0,3 A, Spule 250 / 500 / 1000, Eisenkern, Kompass – z. B. „tisch: Netzgerät, 2 Spannungsmessgerät, Stromstärkemessgerät“. „defekt: an“ – strenger Modus (z. B. für Challenges oder Prüfungen): Sobald an einem falsch eingebauten Multimeter Spannung anliegt oder Strom fließt (jede rote Meldung „Falsch angeschlossen“ und jeder Kurzschluss über ein Messgerät), ist es kaputt – rot markiert, zeigt nichts mehr; die Schüler müssen es vom Tisch nehmen und ein neues holen. Ohne Strom bleibt es bei der Meldung, damit sie vor dem Einschalten prüfen können. „messgeraete: 3“ – so viele Multimeter gibt es insgesamt (Strom- und Spannungsmessgeräte zusammen, auch die auf dem „tisch:“); die Zahl steht im Kasten an den Messgeräten. Zurückgelegte heile Geräte zählen wieder, kaputte nicht; ist der Vorrat leer, gibt es kein weiteres (erst „Neu beginnen“ füllt ihn auf). „messfehler: aus“ – Messgeräte, Netzgerät und Lampen ohne die realistischen kleinen Abweichungen (Standard: an). Jede Aufgabe mit Vorlage hat ihren eigenen Tisch; kehrt man zur Aufgabe zurück, steht der eigene Aufbau wieder da. Eine Prüfung (Bedingung) gibt es nicht – App-Aufgaben mit Vorlage prüfen zusätzlich über „Ereignis:“.",
+ "vorlagen": "Text mit Zeilen „Schlüssel: Wert“ (alle optional). „lampen:“ – eigene Glühlampen für diese Aufgabe, durch Semikolon getrennt; je Lampe mindestens zwei der Nennwerte Spannung (V), Stromstärke (A oder mA) und Leistung (W), z. B. „6 V | 3 W; 12 V | 0,5 A; 0,3 A | 1,8 W“ (Komma oder Punkt als Dezimalzeichen). Die App rechnet den fehlenden Wert mit P = U · I aus; die Lampen heißen im Kasten „Lampe A“, „Lampe B“ … und ersetzen dort die beiden Standardlampen. „zeigen:“ – welche Nennwerte die Schüler auf Kasten und Lampe sehen: U, I, P in beliebiger Auswahl (z. B. „zeigen: U, P“) oder „nichts“; nicht gezeigte Werte erscheinen gar nicht (Standard: U, I). „tisch:“ – Geräte, die zu Beginn schon (unverkabelt) auf dem Tisch liegen, durch Komma getrennt, mit optionaler Anzahl davor: Netzgerät, Batterie, Schalter, Stromstärkemessgerät, Spannungsmessgerät, Lampe A (B, C …), Lampe 0,5 A, Lampe 0,3 A, Spule 250 / 500 / 1000, Eisenkern, Kompass – z. B. „tisch: Netzgerät, 2 Spannungsmessgerät, Stromstärkemessgerät“. „defekt: an“ – strenger Modus (z. B. für Challenges oder Prüfungen): Sobald an einem falsch eingebauten Multimeter Spannung anliegt oder Strom fließt (jede rote Meldung „Falsch angeschlossen“ und jeder Kurzschluss über ein Messgerät), ist es kaputt – rot markiert, zeigt nichts mehr; auch eine durchgebrannte Sicherung der mA-Buchse macht es kaputt. Die Schüler tauschen es mit „Gegen ein heiles tauschen“ (das neue Gerät steht auf OFF und muss neu verkabelt werden) oder nehmen es vom Tisch und holen ein neues. Ohne Strom bleibt es bei der Meldung, damit sie vor dem Einschalten prüfen können. „messgeraete: 3“ – so viele Multimeter gibt es insgesamt (Strom- und Spannungsmessgeräte zusammen, auch die auf dem „tisch:“); die Zahl im Kasten an den Messgeräten zeigt, wie viele davon noch heil sind (sie sinkt, wenn eines kaputtgeht, nicht beim Herausnehmen). Zurückgelegte heile Geräte zählen wieder, kaputte nicht; ist der Vorrat leer, gibt es kein weiteres (erst „Neu beginnen“ füllt ihn auf). „messfehler: aus“ – Messgeräte, Netzgerät und Lampen ohne die realistischen kleinen Abweichungen (Standard: an). Jede Aufgabe mit Vorlage hat ihren eigenen Tisch; kehrt man zur Aufgabe zurück, steht der eigene Aufbau wieder da. Eine Prüfung (Bedingung) gibt es nicht – App-Aufgaben mit Vorlage prüfen zusätzlich über „Ereignis:“.",
  "vorlageBeispiel": "lampen: 6 V | 3 W; 6 V | 1,8 W; 12 V | 6 W\nzeigen: U, P\ntisch: Netzgerät, Stromstärkemessgerät, Spannungsmessgerät",
  "loesungsansicht": true,
  "loesung": "Kein eigener Block nötig: Die Lösungsansicht zeigt den Tisch der Vorlage mit allen Nennwerten der Lampen (U, I und P) und darunter die Bedingungen der Prüfung.",
@@ -171,6 +171,7 @@ main{flex:1;min-height:0;display:flex}
   background:#fff;color:var(--ink);border:1.5px solid var(--ink);box-shadow:0 3px 0 rgba(30,43,51,.18);pointer-events:none}
 .note.red{background:#fdeceb;border-color:#a3261f;color:#6d1611}
 .note.amber{background:#fff4d9;border-color:#8a5a00;color:#553700}
+.note.ok{background:#e7f5ec;border-color:#1d6b3a;color:#123d22}
 .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}
 .empty div{max-width:440px;text-align:center;font-size:17px;line-height:1.45;color:#46535c}
 .empty b{display:block;color:var(--ink);font-size:21px;margin-bottom:6px}
@@ -552,7 +553,11 @@ function lampText(c){
   return L.join(' | ');
 }
 /** Vorrat an Multimetern (Vorlage „messgeraete: n“): auf dem Tisch liegende zählen, kaputt weggelegte auch */
-const mgLeft=()=>!S.vorlage||VL.mg==null?Infinity:VL.mg-S.comps.filter(isMeter).length-(S.kaputt||0);
+const mgLeft=()=>!S.vorlage||VL.mg==null?Infinity:VL.mg-S.comps.filter(isMeter).length-(S.kaputt||0);   // noch im Kasten (zum Herausnehmen)
+/** Hinweis nach dem Kaputtgehen: tauschen (mit Zahl der heilen) – oder ohne Vorrat: entfernen und ein neues holen */
+const tauschTxt=()=>{const H=mgHeil();if(H===Infinity)return'Nimm es vom Tisch (antippen → Entfernen) und hol ein neues aus dem Kasten.';return mgLeft()>0?`Tippe es an und wähle „Gegen ein heiles tauschen“ – noch ${H} heile${H===1?'s':''} Messgerät${H===1?'':'e'}.`:H>0?'Im Kasten liegt kein Ersatz mehr – arbeite mit dem heilen Gerät auf dem Tisch weiter.':'Es gibt keine heilen Messgeräte mehr.'};
+/** heile Multimeter insgesamt (Kasten und Tisch) – das zeigt die Zahl am Kasten: sie sinkt, sobald ein Gerät kaputtgeht, nicht beim Herausnehmen */
+const mgHeil=()=>!S.vorlage||VL.mg==null?Infinity:VL.mg-(S.kaputt||0)-S.comps.filter(c=>isMeter(c)&&c.defekt).length;
 function benchNeu(text){
   const V=parseVorlage(text),b={comps:[],wires:[],nid:1,vorlage:text||'',kaputt:0},keep={comps:S.comps,nid:S.nid};
   S.comps=b.comps;S.nid=1;const save=S.vorlage;S.vorlage=text||'';vlKinds();
@@ -796,6 +801,11 @@ function compute(){
   if(!readonly){   // Sicherung der mA-Buchse: brennt vor dem Abschalten der Quelle durch
     const r0=solve(new Set());
     const fb=S.comps.find(c=>isMeter(c)&&!c.defekt&&!c.fuse&&r0.MR[c.id].ima>IFUSE);
+    if(fb&&VL.defekt&&S.vorlage&&!locked()){   // strenger Modus: für Kinder ist eine durchgebrannte Sicherung ein kaputtes Gerät – es muss ersetzt werden
+      fb.fuse=true;fb.defekt=true;undo=[];$('#bUndo').disabled=true;
+      say(`<b>${fb.label} ist kaputt!</b> Durch die mA-Buchse floss zu viel Strom (höchstens 0,4 A). ${tauschTxt()} Für größere Stromstärken: Buchse 10A und Drehschalter auf 10A≂.`,'red');
+      speichern();melde('sicherung-durchgebrannt');melde(EV_DEFEKT);return compute();
+    }
     if(fb){
       fb.fuse=true;
       say(`<b>Die Sicherung in ${fb.label} ist durchgebrannt.</b> Durch die mA-Buchse sollten ${de(Math.min(99,r0.MR[fb.id].ima),2)} A fließen – sie verträgt höchstens 0,4 A. Für größere Stromstärken: Kabel in die 10A-Buchse und Drehschalter auf 10A≂. Tippe das Messgerät an, um eine neue Sicherung einzusetzen.`,'amber');
@@ -884,7 +894,7 @@ function verkabelung(R){
     if(m.length===2&&m.some((o,i)=>Math.abs(R.IC[o.id].d)>.05&&R.IC[o.id].a<.005&&wired(m[1-i])===2&&R.IC[m[1-i].id].uac<.05))W.hints.push('<b>Transformator an Gleichspannung:</b> Ein gleichbleibender Strom erzeugt in der zweiten Spule keine Spannung. Schließe die erste Spule an die ~-Buchsen an.')}
   for(const c of S.comps){
     if(!isMeter(c))continue;
-    if(c.defekt){W.set(c.id,{kind:'kaputt',bad:new Set(),msg:[`<b>${c.label}</b> ist kaputt – tippe es an und wähle „Entfernen“, dann hol ein neues aus dem Kasten.`]});continue}
+    if(c.defekt){W.set(c.id,{kind:'kaputt',bad:new Set(),msg:[`<b>${c.label}</b> ist kaputt – tippe es an und wähle ${mgLeft()===Infinity?'„Entfernen“, dann hol ein neues aus dem Kasten':'„Gegen ein heiles tauschen“'}.`]});continue}
     const t=TYPES[c.type],used=new Set(),L=c.label,msg=[],bad=new Set();
     for(const w of S.wires)for(const r of[w.a,w.b])if(r.c===c.id)used.add(t.term[r.t].k);
     const rot=[...used].filter(k=>k!=='com');
@@ -1144,7 +1154,7 @@ function render(){
     const hit=S.comps.filter(c=>isMeter(c)&&!c.defekt&&((W.get(c.id)?.kind==='meter'&&live(c,R))||(R.trip.size&&R.viaAm===c.id)));
     if(hit.length){
       for(const c of hit)c.defekt=true;undo=[];$('#bUndo').disabled=true;
-      const L=mgLeft();say(`<b>${hit.map(c=>c.label).join(' und ')} ${hit.length>1?'sind':'ist'} kaputt!</b> Das Messgerät war falsch eingebaut, als Strom floss. Nimm es vom Tisch (antippen → Entfernen) und hol ein neues aus dem Kasten${L===Infinity?'':L>0?` – noch ${L} übrig`:' – aber der Vorrat ist aufgebraucht'}. Prüfe vor dem Einschalten Buchsen und Drehschalter.`,'red');
+      const L=mgLeft();say(`<b>${hit.map(c=>c.label).join(' und ')} ${hit.length>1?'sind':'ist'} kaputt!</b> Das Messgerät war falsch eingebaut, als Strom floss. ${tauschTxt()} Prüfe vor dem Einschalten Buchsen und Drehschalter.`,'red');
       speichern();melde(EV_DEFEKT);R=compute();W=verkabelung(R);
     }
   }
@@ -1200,7 +1210,8 @@ function render(){
       if(c.type==='coil'&&coreOf(c))h+=`<button type="button" class="act" data-act="off">Vom Kern nehmen</button>`;
       if(isMeter(c)){h+=`<span class="dl">Drehschalter</span>`+['OFF','V','mA','10A'].map(d=>`<button type="button" class="act opt" data-act="dial:${d}" aria-pressed="${c.dial===d}">${DLAB[d]}</button>`).join('')+
         `<span class="dl">MODE</span>`+['DC','AC'].map(m=>`<button type="button" class="act opt" data-act="mode:${m}" aria-pressed="${c.mode===m}">${m}</button>`).join('');
-        if(c.fuse)h+=`<button type="button" class="act" data-act="fuse">Neue Sicherung einsetzen</button>`}
+        if(c.defekt&&mgLeft()!==Infinity)h+=mgLeft()>0?`<button type="button" class="act" data-act="tausch">Gegen ein heiles tauschen</button>`:`<span class="dl">kein heiles Messgerät mehr im Kasten</span>`;
+        else if(c.fuse&&!c.defekt)h+=`<button type="button" class="act" data-act="fuse">Neue Sicherung einsetzen</button>`}
       if(S.wires.some(w=>w.a.c===c.id||w.b.c===c.id))h+=`<button type="button" class="act" data-act="unplug">Kabel abziehen</button>`;
     }else{
       const w=S.wires.find(w=>w.id===sel.id);
@@ -1215,11 +1226,11 @@ function render(){
 }
 /** Vorrat an Messgeräten im Kasten anzeigen (kleine Zahl), leer: ausgegraut */
 function updTray(){
-  const L=mgLeft();
+  const L=mgLeft(),H=mgHeil();
   document.querySelectorAll('.pitem[data-kind="am"],.pitem[data-kind="vm"]').forEach(b=>{
     let n=b.querySelector('.cnt');if(L===Infinity){if(n)n.remove();b.classList.remove('leer');return}
     if(!n){n=document.createElement('span');n.className='cnt';b.appendChild(n)}
-    n.textContent=Math.max(0,L);n.title=Math.max(0,L)+' Messgeräte übrig';b.classList.toggle('leer',L<=0);
+    n.textContent=Math.max(0,H);n.title=`${Math.max(0,H)} heile Messgeräte – ${Math.max(0,L)} davon noch im Kasten`;b.classList.toggle('leer',L<=0);
   });
 }
 const schedule=()=>{if(!raf)raf=requestAnimationFrame(render)};
@@ -1319,6 +1330,9 @@ $('#selbar').addEventListener('click',e=>{
   else if(a==='joch'){const c=byId(sel.id);if(c)c.joch=!c.joch}
   else if(a==='off'){const c=byId(sel.id);if(c){delete c.on;delete c.slot;c.x+=c.slot?90:-90;c.y+=150;clamp(c)}}
   else if(a==='fuse'){const c=byId(sel.id);if(c)c.fuse=false;toast=null}
+  else if(a==='tausch'){const c=byId(sel.id);if(c&&c.defekt&&mgLeft()>0){   // kaputtes Gerät weg, heiles aus dem Kasten an dieselbe Stelle – neu verkabeln, Drehschalter auf OFF
+    S.kaputt=(S.kaputt||0)+1;c.defekt=false;c.fuse=false;c.dial='OFF';c.mode='DC';delete c.last;S.wires=S.wires.filter(w=>w.a.c!==c.id&&w.b.c!==c.id);undo=[];$('#bUndo').disabled=true;
+    say(`<b>${c.label} ist ersetzt.</b> Das neue Gerät steht auf OFF und ist noch nicht verkabelt${mgHeil()!==Infinity?` – ${mgHeil()} heile${mgHeil()===1?'s':''} Messgerät${mgHeil()===1?'':'e'} insgesamt`:''}.`,'ok')}}
   speichern();render();
 });
 document.addEventListener('keydown',e=>{
