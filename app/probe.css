@@ -113,6 +113,7 @@ table.t td.act { text-align: right; white-space: nowrap; }
   padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); } /* klarer Abstand zum Fensterrand */
 @media (max-width: 520px) { .dlg-bd { padding: 16px 12px; } }
 .dlg { width: min(560px, 100%); max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); /* dvh: Safari-Leisten zählen nicht mit */ overflow: auto; background: var(--surface); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+@media (min-width: 700px) and (min-height: 640px) { .dlg-bd { padding-top: max(56px, env(safe-area-inset-top)); padding-bottom: max(56px, env(safe-area-inset-bottom)); } .dlg { max-height: calc(100vh - 112px); max-height: calc(100dvh - 112px); } } /* iPad/Rechner: Dialog klebt nicht am Fensterrand (13.12.2026) */
 .dlg header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .dlg header b { flex: 1; font-size: 18px; }
 .dlg .body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -486,6 +487,13 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .papp-author .pa-lp iframe { border: 0; width: 100%; height: 100%; display: block; }
 @media (max-width: 800px) { .papp-author .pa-split { flex-direction: column; } }
 .pa-steps h3 { margin: 16px 0 6px; font-size: 16px; }
+.pa-own { gap: 0; } .pa-own .pa-intro { margin: 0 0 6px; }
+.pa-own .pa-sec2 { display: flex; flex-direction: column; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); } .pa-own .pa-sec2:first-of-type { border-top: 0; padding-top: 8px; }
+.pa-own .pa-sec2 h3 { margin: 0; display: flex; align-items: center; gap: 10px; } .pa-own .pa-sec2 h3 .pa-no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--a1s); color: var(--a1); font-size: 15px; flex: none; }
+.pa-own label.f, .pa-own .f { margin: 0; } .pa-own .pa-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 560px) { .pa-own .pa-2 { grid-template-columns: 1fr; } }
+.pa-own .pa-fl { display: flex; flex-direction: column; gap: 8px; } .pa-own .pa-fl > b { font-size: 14px; } .pa-own .pa-fl > b .h { font-weight: 400; color: var(--ink-2); font-size: 13.5px; }
+.pa-own .pa-sec2 > p.help, .pa-own .pa-exam { margin: 0; }
 .pa-steps .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; } .pa-steps .row .f { flex: 1; min-width: 170px; }
 .pa-steps label.f { margin-bottom: 12px; } .pa-steps label.f .h { font-weight: 400; }
 .pa-steps ul.bad { color: #b3261e; } .pa-steps ul.warn { color: #8a5a00; } .pa-steps p.good { color: #1f7a45; font-weight: 600; } .pa-steps p.bad { color: #b3261e; font-weight: 600; }
@@ -528,7 +536,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-sym { flex: none; width: 64px; height: 64px; border-radius: 17px; display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--surface-2); border: 1.5px solid var(--line); }
 .pa-sym.sm { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; } .pa-sym.lg { width: 56px; height: 56px; border-radius: 15px; font-size: 28px; }
 .pa-ic.open .pa-sym { border-color: var(--a1); box-shadow: 0 0 0 3px var(--a1s); background: var(--a1s); }
-.pa-ic:focus-visible, .pa-row:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+.pa-ic:focus-visible, .pa-gi:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
 .pa-n { font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .pa-u { font-size: 12px; color: var(--ink-2); text-align: center; }
 .pa-det { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid var(--a1); }
@@ -539,9 +547,9 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-det .btn:not(.pri) { background: var(--surface); }
 .pa-allbar { margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .pa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-.pa-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid transparent; background: var(--surface-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.pa-row:hover { border-color: var(--line); } .pa-row.open { border-color: var(--a1); background: var(--a1s); }
-.pa-row-t { display: flex; flex-direction: column; min-width: 0; } .pa-row-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-row-t .help { font-size: 13px; }
+.pa-gi { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid transparent; background: var(--surface-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.pa-gi:hover { border-color: var(--line); } .pa-gi.open { border-color: var(--a1); background: var(--a1s); }
+.pa-gi-t { display: flex; flex-direction: column; min-width: 0; } .pa-gi-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-gi-t .help { font-size: 13px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-apps { white-space: nowrap; } .pa-chip { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; background: var(--surface-2); font-size: 16px; }
 /* probe-Apps: zugeklappt feste Größe – Kopf (Icon · Fächer · Jahrgang) höchstens 2 Zeilen, Name 1 Zeile mit „…“; aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
@@ -707,9 +715,14 @@ tr.u-fokalarm > td:first-child, tr.fok-alarm > td:first-child { box-shadow: inse
 @keyframes lppuls { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a1) 70%, transparent) } 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--a1) 0%, transparent) } }
 @media (prefers-reduced-motion: reduce) { .tile.lp-puls { animation: none } }
 /* Fächer einer probe-App: mehrere Checkboxen nebeneinander */
-.pa-faecher { display: flex; flex-wrap: wrap; gap: 2px 14px; max-height: 168px; overflow-y: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
-.pa-faecher .pa-fb { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer }
-.pa-faecher .pa-fb input { width: 20px; height: 20px; margin: 0 }
+.pa-faecher { display: flex; flex-wrap: wrap; gap: 8px; } /* Fächer als Chips zum Antippen (13.12.2026) */
+.pa-faecher .pa-fb { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 400; font-size: 15px; cursor: pointer; user-select: none; }
+.pa-faecher .pa-fb input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.pa-faecher .pa-fb:hover { border-color: var(--a1); }
+.pa-faecher .pa-fmore { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px dashed var(--line); background: transparent; color: var(--a1); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .pa-faecher .pa-fmore:hover { border-color: var(--a1); }
+.pa-faecher .pa-fb:has(input:checked) { background: var(--a1s); border-color: var(--a1); font-weight: 700; }
+.pa-faecher .pa-fb:has(input:checked)::before { content: "✓"; }
+.pa-faecher .pa-fb:has(input:focus-visible) { outline: 2px solid var(--a1); outline-offset: 2px; }
 
 /* fremde HTML-Seiten (fremd.js) – Farben über die Variablen, damit hell und dunkel passen */
 .chip.fr-chip { background: var(--surface-2); color: var(--ink-2); border: 1px dashed var(--line); font-weight: 600; }

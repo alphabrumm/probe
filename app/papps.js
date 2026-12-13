@@ -263,8 +263,8 @@ export async function editAppDialog(H, a, { faecher = [], load, save, lernpfade,
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="efile">⤒ HTML-Datei wählen</button><button class="btn" id="eapply">Übernehmen und prüfen</button></div>
     </div>
     <div data-p="st"${urlApp ? '' : ' hidden'}>
-      <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label></div>
-      <div class="row pa-row"><div class="f"><span>Fächer <span class="help">(keines = alle)</span></span>${fachBoxes(esc, 'sf', faecher)}</div><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
+      <div class="row pa-row"><label class="f">Name<input type="text" id="sn" maxlength="60"></label><label class="f">Symbol<input type="text" id="si" maxlength="8"><span class="h">ein Emoji</span></label><label class="f">Jahrgangsstufe<input type="text" id="sj" maxlength="12" placeholder="z. B. 5-7"><span class="h">leer = alle</span></label></div>
+      <div class="pa-fl" role="group" aria-labelledby="sfL" style="margin-bottom:12px"><b id="sfL" style="font-size:14px">Fächer <span class="help">– keines gewählt = alle Fächer</span></b>${fachBoxes(esc, 'sf', faecher)}</div>
       <label class="f">Beschreibung<textarea id="sb" rows="2" maxlength="600"></textarea></label>
       <label class="f"><span>Regeln für die KI <span class="h">(eine pro Zeile – kommen in jeden KI-Prompt für Lernpfade mit dieser App)</span></span><textarea id="sr" rows="4" maxlength="4000" placeholder="z. B. Zuerst immer die Tierzelle, dann die Pflanzenzelle."></textarea></label>
       <div class="btns" style="justify-content:flex-start"><button class="btn" id="sapply">Übernehmen und prüfen</button></div>
@@ -441,32 +441,39 @@ const busyHtml = t => `<p class="help pa-busy" role="status"><span class="pa-hg"
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
 const mbs = n => (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB', BIG = 1048576;
 /** Fächer einer App als Checkboxen (mehrere möglich; keines = alle Fächer) – Wert im Steckbrief: „Kunst, Physik“ */
-const fachBoxes = (esc, key, faecher) => `<div class="pa-faecher" data-fb="${key}">${faecher.map(f => `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`;
+/* sichtbar zuerst nur die eigenen Fächer der Lehrkraft (CACHE.meine), die übrigen hinter „+ weitere Fächer“ – sonst füllen über 30 Chips den Dialog (13.12.2026) */
+const fachBoxes = (esc, key, faecher) => {
+  const mine = (CACHE?.meine || []).map(x => String(x).toLowerCase()), fold = mine.length && faecher.length > mine.length + 2, isMine = f => mine.includes(String(f).toLowerCase());
+  const chip = (f, hide) => `<label class="pa-fb${hide ? ' pa-fx' : ''}"${hide ? ' hidden' : ''}><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`;
+  const n = fold ? faecher.filter(f => !isMine(f)).length : 0;
+  return `<div class="pa-faecher" data-fb="${key}">${faecher.map(f => chip(f, fold && !isMine(f))).join('')}${n ? `<button type="button" class="pa-fmore" data-fmore>+ weitere Fächer (${n})</button>` : ''}</div>`;
+};
+addEventListener('click', ev => { const b = ev.target.closest?.('[data-fmore]'); if (!b) return; b.parentElement.querySelectorAll('.pa-fx').forEach(x => { x.hidden = false; }); b.remove(); });
 const fachGet = (el, key) => [...el.querySelectorAll(`[data-fb="${key}"] input:checked`)].map(x => x.value).join(', ');
 function fachSet(el, key, val, esc) {
   const box = el.querySelector(`[data-fb="${key}"]`), want = String(val || '').split(',').map(x => x.trim()).filter(Boolean);
   for (const f of want) if (![...box.querySelectorAll('input')].some(x => x.value.toLowerCase() === f.toLowerCase())) box.insertAdjacentHTML('beforeend', `<label class="pa-fb"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`); // z. B. „Natur und Technik“
-  box.querySelectorAll('input').forEach(x => { x.checked = want.some(f => f.toLowerCase() === x.value.toLowerCase()); });
+  box.querySelectorAll('input').forEach(x => { x.checked = want.some(f => f.toLowerCase() === x.value.toLowerCase()); if (x.checked) x.closest('label').hidden = false; }); // gewählte Fächer immer sichtbar
 }
 export function ownAppDialog(H, { faecher = [], save, onDone, draft = null, drafts = null }) {
   const { dialog, esc, toast, pickFile } = H; let html = '', res = null, draftId = draft?.lpid || null, dTimer = null, fin = false, big = null; // big: große Datei (über 1 MB) – steht nicht im Textfeld
-  const d = dialog('＋ Eigene probe-App', `<div class="pa-steps">
-    <p class="help">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>links neben einem Lernpfad oder einer Challenge</b> läuft – z. B. eine Zelle zum Beschriften in Biologie. Die App meldet, was die Schüler tun („Zellkern richtig beschriftet“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
-    <h3>1 · Beschreibe deine App</h3>
-    <div class="row pa-row"><label class="f">Name<input type="text" id="an" maxlength="60" placeholder="z. B. Zellaufbau"><span class="h">so heißt die App im Unterricht</span></label>
-      <div class="f"><span>Fächer</span>${fachBoxes(esc, 'af', faecher)}<span class="h">für welche Fächer die App gedacht ist – keines angehakt = alle Fächer</span></div>
+  const d = dialog('＋ Eigene probe-App', `<div class="pa-steps pa-own">
+    <p class="help pa-intro">Eine <b>probe-App</b> ist eine kleine interaktive Lern-App (eine HTML-Seite), die im Unterricht <b>neben einem Lernpfad oder einer Challenge</b> läuft – z. B. die <b>Textwerkstatt</b> in Deutsch, in der die Schüler einen Text markieren und gliedern, oder das <b>Podcast-Studio</b>, in dem sie eine eigene Folge aufnehmen. Die App meldet, was die Schüler tun („Textstelle markiert“, „Jingle eingesetzt“), und <b>App-Aufgaben</b> im Lernpfad sind damit gelöst. Den Lernpfad dazu baust du danach wie gewohnt (auch mit KI).</p>
+    <section class="pa-sec2"><h3><span class="pa-no">1</span>Beschreibe deine App</h3>
+    <div class="pa-2"><label class="f">Name<input type="text" id="an" maxlength="60" placeholder="z. B. Textwerkstatt"><span class="h">so heißt die App im Unterricht</span></label>
       <label class="f">Jahrgangsstufe<input type="text" id="aj" maxlength="10" placeholder="z. B. 5-7" inputmode="numeric"><span class="h">leer = alle</span></label></div>
-    <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Eine Tier- und eine Pflanzenzelle beschriften: Karten mit Zellkern, Zellmembran … an die richtige Stelle ziehen; ein Tipp auf einen Teil zeigt seine Aufgabe."></textarea></label>
-    <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. Farben wie im Schulbuch, große Schrift, keine Punkte"></textarea></label>
-    <label class="pa-exam"><input type="checkbox" id="apr" checked><span><b>Auch in Prüfungen einsetzbar</b><span class="h">Die KI baut den Prüfungsmodus ein: In Prüfungen zeigt die App den Schülern nicht, ob etwas richtig ist, und bewertet erst nach der Abgabe bei dir. Nur abwählen, wenn die App nie in Prüfungen vorkommen soll.</span></span></label>
-    <h3>2 · Prompt kopieren und in einer KI einfügen</h3>
+    <div class="pa-fl" role="group" aria-labelledby="afL"><b id="afL">Fächer <span class="h">– keines gewählt = alle Fächer</span></b>${fachBoxes(esc, 'af', faecher)}</div>
+    <label class="f">Was sollen die Schüler in der App tun?<textarea id="ab" rows="4" placeholder="z. B. Einen Text auf einem Sepia-Blatt mit Zeilennummern bearbeiten: Stellen nach Kategorien farbig markieren (These, Argument, Stilmittel), den Text in Sinnabschnitte mit Überschriften gliedern, mit Zeilenangabe zitieren und Randnotizen schreiben."></textarea></label>
+    <label class="f"><span>Weitere Hinweise für die KI <span class="h">(optional)</span></span><textarea id="ai" rows="2" placeholder="z. B. wie ein kleines Podcast-Studio aufgebaut: großer roter Aufnahmeknopf, Spuren untereinander, alles mit dem Finger bedienbar"></textarea></label>
+    <label class="pa-exam"><input type="checkbox" id="apr" checked><span><b>Auch in Prüfungen einsetzbar</b><span class="h">Die KI baut den Prüfungsmodus ein: In Prüfungen zeigt die App den Schülern nicht, ob etwas richtig ist, und bewertet erst nach der Abgabe bei dir. Nur abwählen, wenn die App nie in Prüfungen vorkommen soll.</span></span></label></section>
+    <section class="pa-sec2"><h3><span class="pa-no">2</span>Prompt kopieren und in einer KI einfügen</h3>
     <p class="help">Zum Beispiel in ByLKI, Claude oder ChatGPT. Die KI antwortet mit einer kompletten HTML-Datei. Das kann dauern – probe legt die App
-      dafür als <b>Entwurf</b> ab („In Bearbeitung“ bei den probe-Apps). Mit „Weiter bauen“ ist dieser Dialog später wieder ausgefüllt da, auch nach dem Abmelden.</p>
-    <div class="btns" style="justify-content:flex-start">${kiBtn('Prompt kopieren', { attrs: 'id="acopy"' })}<span class="help" id="adraft"></span></div>
-    <h3>3 · Antwort der KI einfügen und prüfen</h3>
-    <textarea id="ah" rows="6" class="mono" placeholder="&lt;!doctype html&gt; … (die ganze Antwort der KI)" spellcheck="false"></textarea>
+      dafür als <b>Entwurf</b> ab („In Bearbeitung“ unter „Deine Apps“). Mit „Weiter bauen“ ist dieser Dialog später wieder ausgefüllt da, auch nach dem Abmelden.</p>
+    <div class="btns" style="justify-content:flex-start">${kiBtn('Prompt kopieren', { attrs: 'id="acopy"' })}<span class="help" id="adraft"></span></div></section>
+    <section class="pa-sec2"><h3><span class="pa-no">3</span>Antwort der KI einfügen und prüfen</h3>
+    <textarea id="ah" rows="6" class="mono" placeholder="&lt;!doctype html&gt; … (die ganze Antwort der KI)" spellcheck="false" aria-label="Antwort der KI"></textarea>
     <div class="btns" style="justify-content:flex-start"><button class="btn" id="afile">⤒ HTML-Datei wählen</button><button class="btn" id="acheck">🔎 probe-Check</button></div>
-    <div id="ares"></div>
+    <div id="ares"></div></section>
     <div class="err" id="err"></div><div class="btns"><button class="btn ghost danger" id="adel" hidden>🗑 Entwurf verwerfen</button><span style="flex:1"></span><button class="btn pri" id="go" disabled>Speichern</button></div></div>`, { wide: true,
     onClose: async () => { if (fin) return; if (dTimer) await dsave(); if (draftId) onDone?.(); } }); // beim Schließen: Entwurf sichern, Liste zeigt „In Bearbeitung“
   const prompt = () => appBuildPrompt({ name: $('#an', d.el).value.trim(), fach: fachGet(d.el, 'af'), jg: $('#aj', d.el).value.trim(), beschreibung: $('#ab', d.el).value.trim(), ideen: $('#ai', d.el).value.trim(), pruefung: $('#apr', d.el).checked });

@@ -449,7 +449,7 @@ async function drawAppList(H, { focus = null } = {}) {
       : `<p class="help">Noch keine App in deinen Lernpaketen. Unter „Alle Apps“ kannst du jede App ausprobieren (▶ Demo) und in die Leiste holen.</p>`}
     ${openIn(dock)}
     ${rest.length ? `<div class="bar pa-allbar"><button type="button" class="btn sm" data-paall aria-expanded="${PA_ALL}">${PA_ALL ? 'Alle Apps zuklappen' : `Alle Apps (${rest.length}) ›`}</button></div>` : ''}
-    ${PA_ALL && rest.length ? `<div class="pa-grid">${rest.map(a => `<button type="button" class="pa-row${PA_OPEN === a.id ? ' open' : ''}" data-pat="${esc(a.id)}" aria-expanded="${PA_OPEN === a.id}">${sym(a, ' sm')}<span class="pa-row-t"><b>${esc(a.name)}</b><span class="help">${esc(meta(a) || kindOf(a))}${mini(a)}</span></span></button>`).join('')}</div>${openIn(rest)}` : ''}`;
+    ${PA_ALL && rest.length ? `<div class="pa-grid">${rest.map(a => `<button type="button" class="pa-gi${PA_OPEN === a.id ? ' open' : ''}" data-pat="${esc(a.id)}" aria-expanded="${PA_OPEN === a.id}">${sym(a, ' sm')}<span class="pa-gi-t"><b>${esc(a.name)}</b><span class="help">${esc(meta(a) || kindOf(a))}${mini(a)}</span></span></button>`).join('')}</div>${openIn(rest)}` : ''}`;
   if (focus) el.querySelector(`[data-pat="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   const ownNew = () => PA.ownAppDialog(H, { faecher: C.faecher, save: (d, id) => saveLp(H, id || null, d), drafts: draftApi(H), onDone: () => drawAppList(H) });
   if ($('#paOwn')) $('#paOwn').onclick = () => { // offener Entwurf: lieber fortsetzen als einen zweiten anlegen
