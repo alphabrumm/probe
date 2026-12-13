@@ -251,7 +251,7 @@ function ucoupling(array $in): array {
     $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
     $st = db()->prepare('SELECT k.*, c.name, c.fach, c.owner_id, c.kind, c.link_enc, c.leih FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.token_hash = ?'); $st->execute([hash('sha256', $t)]); $k = $st->fetch(); $st->closeCursor();
     if (!$k) { $m = db()->prepare('SELECT 1 FROM ucouplings WHERE moved_hash = ?'); $m->execute([hash('sha256', $t)]);
-        if ($m->fetchColumn()) out(['error' => 'Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 'moved' => true], 401); // an das Symbol übergeben (ut_take)
+        if ($m->fetchColumn()) out(['error' => 'Dieser Kurs ist jetzt im Symbol „pathfinder“ auf deinem Home-Bildschirm. Öffne pathfinder bitte dort.', 'moved' => true], 401); // an das Symbol übergeben (ut_take)
         fail('Diese Kopplung gibt es nicht mehr. Bitte deine Lehrkraft um einen neuen QR-Code.', 401); }
     stat_dev('u', preg_match('~^[0-9a-f]{32}$~', (string)($in['dev'] ?? '')) ? 'd' . $in['dev'] : 't' . $t); stat_id('kl', (int)$k['class_id']);
     if ((int)$k['revoked']) { if ($k['out_reason']) leih_fail((string)$k['out_reason']); fail('Dieses Gerät wurde von deiner Lehrkraft abgemeldet. Bitte um einen neuen QR-Code.', 401); }
@@ -259,9 +259,9 @@ function ucoupling(array $in): array {
         if ($why = leih_why($k)) { leih_out([(int)$k['id']], $why, $why === 'inaktiv' ? (int)($k['act'] ?: $k['paired']) + LEIH_IDLE : time()); leih_fail($why); }
         if (!empty($in['act']) || ($GLOBALS['a'] ?? '') === 'ut_save') db()->prepare('UPDATE ucouplings SET act = ? WHERE id = ?')->execute([time(), $k['id']]);
     }
-    $dev = (string)($in['dev'] ?? ''); // Geräte-Gruppe: alle Kopplungen eines Play-Speichers (für die Prüfungssperre über alle Klassen)
+    $dev = (string)($in['dev'] ?? ''); // Geräte-Gruppe: alle Kopplungen eines pathfinder-Speichers (für die Prüfungssperre über alle Klassen)
     if (preg_match('~^[0-9a-f]{32}$~', $dev) && $dev !== (string)($k['dev'] ?? '')) { db()->prepare('UPDATE ucouplings SET dev = ? WHERE id = ?')->execute([$dev, $k['id']]); $k['dev'] = $dev; }
-    if ($L = play_lock($k)) out(['error' => 'Du schreibst gerade eine Prüfung – Play ist so lange gesperrt.', 'lock' => $L], 423);
+    if ($L = play_lock($k)) out(['error' => 'Du schreibst gerade eine Prüfung – pathfinder ist so lange gesperrt.', 'lock' => $L], 423);
     return $k;
 }
 /* ---------- Leih-iPads (Kurs-Schalter „leih“): nichts bleibt auf dem iPad, Anmeldung nur über den Tafel-QR-Code ----------
@@ -295,7 +295,7 @@ function leih_sweep(int $cid): void {
     foreach ($L as $k) if ($why = leih_why($k)) leih_out([(int)$k['id']], $why, $why === 'inaktiv' ? (int)($k['act'] ?: $k['paired']) + LEIH_IDLE : time());
 }
 /* ---------- ByCS (LTI): Schüler-Sitzung → Verknüpfung mit der Kennung im Kurs ---------- */
-/** uid_hash der ByCS-Sitzung aus $in['lti'] (Play schickt sie beim Einlösen eines QR-Codes mit); null ohne gültige Sitzung */
+/** uid_hash der ByCS-Sitzung aus $in['lti'] (pathfinder schickt sie beim Einlösen eines QR-Codes mit); null ohne gültige Sitzung */
 function lti_uid(array $in): ?string {
     $t = (string)($in['lti'] ?? ''); if (!preg_match('~^[A-Za-z0-9_-]{30,60}$~', $t)) return null;
     $st = db()->prepare('SELECT uid_hash FROM lti_sessions WHERE token_hash = ? AND expires > ?'); $st->execute([hash('sha256', $t), time()]); return $st->fetchColumn() ?: null;
@@ -311,10 +311,10 @@ function lti_reset_user(array $in): array {
     return $u;
 }
 
-/* ---------- Prüfungsmodus: Play-Sperre für Prüflinge ----------
+/* ---------- Prüfungsmodus: pathfinder-Sperre für Prüflinge ----------
    Der Browser der Lehrkraft meldet beim Öffnen der Prüfung die Kennungen der Kinder aus der Prüfungsliste (keine Namen).
-   Gesperrt ist die Kennung – auf jedem Gerät, in jedem Browser – und jede andere Kopplung desselben Play-Speichers (andere Klassen).
-   Frei wird Play erst, wenn die Lehrkraft die Prüfung schließt oder beendet; Sicherheitsablauf 45 Minuten nach der Prüfungszeit. */
+   Gesperrt ist die Kennung – auf jedem Gerät, in jedem Browser – und jede andere Kopplung desselben pathfinder-Speichers (andere Klassen).
+   Frei wird pathfinder erst, wenn die Lehrkraft die Prüfung schließt oder beendet; Sicherheitsablauf 45 Minuten nach der Prüfungszeit. */
 const LOCK_GRACE = 45 * 60, LOCK_NODUR = 4 * 3600;
 function lock_until(array $e): int {
     if ((int)$e['dauer'] <= 0) return (int)$e['opened'] + LOCK_NODUR; // ohne Zeitvorgabe
@@ -1175,7 +1175,7 @@ case 'cl_get': { // Klasse mit Namensliste und ihren Prüfungen (mit verschlüss
     out(['class' => class_meta($c), 'roster_enc' => $c['roster_enc'], 'marks_enc' => $c['marks_enc'], 'marks_rev' => (int)$c['marks_rev'],
         'drop' => $d ? ['data_enc' => $d['data_enc'], 'n' => (int)$d['n'], 'created' => (int)$d['created'], 'updated' => $d['updated'] ? (int)$d['updated'] : null] : null, 'exams' => array_map(fn($e) => exam_meta($e) + ['notes_enc' => $e['notes_enc']], $st->fetchAll())]);
 }
-case 'cl_roster': { // nur die Namensliste eines Kurses ersetzen (z. B. Testschüler für die Play-Vorschau anlegen) – verschlüsselt mit dem persönlichen Schlüssel
+case 'cl_roster': { // nur die Namensliste eines Kurses ersetzen (z. B. Testschüler für die pathfinder-Vorschau anlegen) – verschlüsselt mit dem persönlichen Schlüssel
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $r = blob($in, 'roster_enc', 600_000); if ($r === null) fail('Namensliste fehlt');
     db()->prepare('UPDATE classes SET roster_enc = ?, roster_n = ?, updated = ? WHERE id = ?')->execute([$r, max(0, min(200, (int)($in['roster_n'] ?? 0))), time(), $c['id']]);
     out(['ok' => true]);
@@ -1663,7 +1663,7 @@ case 'p_join': {
     $token = bin2hex(random_bytes(24));
     db()->prepare('INSERT INTO participants (exam_id, token_hash, identity_enc, joined, last_seen) VALUES (?,?,?,?,?)')->execute([$e['id'], hash('sha256', $token), $id, time(), time()]);
     $p = participant($e, $token);
-    $pl = $in['play'] ?? null; // Prüfungsmodus: Play-Kopplungen, die dieser Browser kennt, gleich mitsperren (ergänzt die Sperre der Lehrkraft)
+    $pl = $in['play'] ?? null; // Prüfungsmodus: pathfinder-Kopplungen, die dieser Browser kennt, gleich mitsperren (ergänzt die Sperre der Lehrkraft)
     if (is_array($pl)) { $q = db()->prepare('SELECT class_id, sid FROM ucouplings WHERE (token_hash = ? OR moved_hash = ?) AND revoked = 0');
         $ins = db()->prepare("INSERT OR IGNORE INTO exam_locks (exam_id, class_id, sid, src, enc, created) VALUES (?,?,?,'geraet',NULL,?)");
         foreach (array_slice($pl, 0, 20) as $t) { if (!is_string($t) || !preg_match('~^[0-9a-f]{48}$~', $t)) continue; $q->execute([hash('sha256', $t), hash('sha256', $t)]); foreach ($q->fetchAll() as $c) $ins->execute([$e['id'], $c['class_id'], $c['sid'], time()]); } }
@@ -2652,7 +2652,7 @@ case 'ut_relink': { // Safari über ByCS, nachdem das Symbol die Kopplung übern
     throttle('u', 30); $pdo = db(); $t = (string)($in['token'] ?? ''); if (!preg_match('~^[0-9a-f]{48}$~', $t)) fail('Nicht gekoppelt', 401);
     $st = $pdo->prepare('SELECT k.* FROM ucouplings k JOIN classes c ON c.id = k.class_id WHERE k.moved_hash = ? AND k.revoked = 0 AND c.leih = 0'); $st->execute([hash('sha256', $t)]); $k = $st->fetch(); $st->closeCursor();
     $uid = lti_uid($in);
-    if (!$k || !$uid || lti_sid($uid, (int)$k['class_id']) !== (string)$k['sid']) { throttle_fail('u'); fail('Dieser Kurs ist jetzt im Symbol „Play“ auf deinem Home-Bildschirm. Öffne Play bitte dort.', 403); }
+    if (!$k || !$uid || lti_sid($uid, (int)$k['class_id']) !== (string)$k['sid']) { throttle_fail('u'); fail('Dieser Kurs ist jetzt im Symbol „pathfinder“ auf deinem Home-Bildschirm. Öffne pathfinder bitte dort.', 403); }
     $tok = bin2hex(random_bytes(24));
     $pdo->prepare("INSERT INTO ucouplings (class_id, sid, token_hash, created, paired, last_seen, note) VALUES (?,?,?,?,?,?,'safari')")->execute([$k['class_id'], $k['sid'], hash('sha256', $tok), time(), time(), time()]);
     $pdo->prepare('UPDATE ucouplings SET moved_hash = NULL WHERE id = ?')->execute([$k['id']]); // die alte Kopplung von Safari gilt nur einmal
@@ -2778,7 +2778,7 @@ case 'ut_fokus': { // Gerät: Lernpfad verlassen (Seite verborgen) – die Lehrk
     if (time() - (int)$q->fetchColumn() >= 2) $pdo->prepare('INSERT INTO ufokus (unit_id, sid, t) VALUES (?,?,?)')->execute([$uid, $k['sid'], time()]); // höchstens eines je 2 s
     out([]);
 }
-case 'ut_lockcheck': { // Play: Ist eine meiner Kopplungen gerade für eine Prüfung gesperrt? (ohne Fehler, auch für den Sperrbildschirm)
+case 'ut_lockcheck': { // pathfinder: Ist eine meiner Kopplungen gerade für eine Prüfung gesperrt? (ohne Fehler, auch für den Sperrbildschirm)
     $T = $in['tokens'] ?? null; if (!is_array($T)) fail('Ungültig'); $dev = (string)($in['dev'] ?? '');
     $q = db()->prepare('SELECT * FROM ucouplings WHERE token_hash = ? AND revoked = 0');
     foreach (array_slice($T, 0, 30) as $t) {

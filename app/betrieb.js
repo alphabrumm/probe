@@ -135,13 +135,13 @@ export async function betrieb(H, box) {
         <div class="bt-kpi"><div class="l">Spitze je Minute</div><div class="v">${fmt(T.spitze)}</div><div class="s">${T.spitze_um ? `um ${T.spitze_um} Uhr` : '–'}</div><span class="bt-st ${ks[0]}">${ks[1]} ${ks[2]}</span></div>
         <div class="bt-kpi"><div class="l">Fehlerquote</div><div class="v">${pct(q)}</div><div class="s">${fmt(T.err)} Serverfehler · ${fmt(T.nf)} ohne Antwort</div>${q > 0.01 ? '<span class="bt-st bad">⚠ über 1 %</span>' : q > 0.002 ? '<span class="bt-st warn">▲ erhöht</span>' : '<span class="bt-st good">✓ unauffällig</span>'}</div>
         <div class="bt-kpi"><div class="l">Anfragen</div><div class="v">${fmt(T.req)}</div><div class="s">Ø Antwort ${fmt(T.ms)} ms</div></div>
-        <div class="bt-kpi"><div class="l">Geräte</div><div class="v">${fmt(dv.p + dv.u + dv.l)}</div><div class="s">${fmt(dv.p)} Prüfung · ${fmt(dv.u)} Play · ${fmt(dv.l)} Lehrkräfte</div><div class="s">Spitzenstunde ${fmt(T.geraete_h)}</div></div>
+        <div class="bt-kpi"><div class="l">Geräte</div><div class="v">${fmt(dv.p + dv.u + dv.l)}</div><div class="s">${fmt(dv.p)} Prüfung · ${fmt(dv.u)} pathfinder · ${fmt(dv.l)} Lehrkräfte</div><div class="s">Spitzenstunde ${fmt(T.geraete_h)}</div></div>
         <div class="bt-kpi"><div class="l">Prüfungen · Kurse</div><div class="v">${fmt(T.pruefungen)} · ${fmt(T.kurse)}</div><div class="s">mit Schüler-Geräten an diesem Tag</div></div>
         ${T.lt_req ? `<div class="bt-kpi"><div class="l">davon Lasttest (getrennt)</div><div class="v">${fmt(T.lt_req)}</div><div class="s">Spitze gesamt ${fmt(T.spitze_lt)}/min · ${fmt(T.lt_err)} Fehler</div></div>` : ''}
       </div>`;
     } else h += `<h3 class="bt-sec" style="margin-top:4px">${esc(tagLang(tag))}</h3><p class="bt-empty">Für diesen Tag gibt es keine Daten${D.seit ? '' : ' – die Statistik zählt ab der ersten Anfrage nach dem Update'}.</p>`;
     if (tabelle) {
-      h += `<div class="scroll-x"><table class="t bt-t"><tr><th>Tag</th><th>Anfragen</th><th>Spitze/min</th><th>um</th><th>Fehlerquote</th><th>Serverfehler</th><th>ohne Antwort</th><th>Ø ms</th><th>Geräte Prüfung</th><th>Play</th><th>Lehrkräfte</th><th>Spitzenstunde</th><th>Prüfungen</th><th>Kurse</th><th>Lasttest</th></tr>
+      h += `<div class="scroll-x"><table class="t bt-t"><tr><th>Tag</th><th>Anfragen</th><th>Spitze/min</th><th>um</th><th>Fehlerquote</th><th>Serverfehler</th><th>ohne Antwort</th><th>Ø ms</th><th>Geräte Prüfung</th><th>pathfinder</th><th>Lehrkräfte</th><th>Spitzenstunde</th><th>Prüfungen</th><th>Kurse</th><th>Lasttest</th></tr>
         ${R.slice().reverse().map(r => r.leer ? `<tr${r.tag === tag ? ' class="sel"' : ''}><td>${esc(tagLang(r.tag))}</td><td colspan="14" style="text-align:left" class="help">keine Daten</td></tr>`
           : `<tr data-pick="${esc(r.tag)}"${r.tag === tag ? ' class="sel"' : ''} style="cursor:pointer"><td>${esc(tagLang(r.tag))}</td><td>${fmt(r.req)}</td><td>${fmt(r.spitze)}</td><td>${esc(r.spitze_um || '')}</td><td>${pct(quote(r))}</td><td>${fmt(r.err)}</td><td>${fmt(r.nf)}</td><td>${fmt(r.ms)}</td><td>${fmt(r.geraete.p)}</td><td>${fmt(r.geraete.u)}</td><td>${fmt(r.geraete.l)}</td><td>${fmt(r.geraete_h)}</td><td>${fmt(r.pruefungen)}</td><td>${fmt(r.kurse)}</td><td>${fmt(r.lt_req)}</td></tr>`).join('')}</table></div>`;
     } else {
@@ -150,13 +150,13 @@ export async function betrieb(H, box) {
         h += `<h3 class="bt-sec">Verlauf</h3><div class="bt-grid">
           <div class="bt-ch"><h3>Anfragen je Minute</h3><p class="help">Mittel je Minute in 5-Minuten-Schritten, die Spitze steht im Tooltip. Gestrichelt: Grenzen aus dem Lasttest.</p>${hasLt ? legend(H, [{ name: 'Betrieb', color: C.neu }, { name: 'Lasttest', color: C.neu2 }]) : ''}<div class="bt-plot" id="btv1"></div></div>
           <div class="bt-ch"><h3>Fehler je 5 Minuten</h3><p class="help">Serverfehler (5xx) und Anfragen ohne Antwort (z. B. 508 des Hosters, Abbruch) – von den Geräten nachgemeldet.</p>${hasLt ? legend(H, [{ name: '⚠ Fehler im Betrieb', color: C.crit }, { name: 'Lasttest', color: C.neu2 }]) : ''}<div class="bt-plot" id="btv2"></div></div>
-          <div class="bt-ch"><h3>Geräte je Stunde</h3><p class="help">Verschiedene Geräte (Prüfung, Play, Lehrkräfte), geschätzt.</p><div class="bt-plot" id="btv3"></div></div>
+          <div class="bt-ch"><h3>Geräte je Stunde</h3><p class="help">Verschiedene Geräte (Prüfung, pathfinder, Lehrkräfte), geschätzt.</p><div class="bt-plot" id="btv3"></div></div>
           <div class="bt-ch"><h3>Antwortzeit</h3><p class="help">Mittlere Bearbeitungszeit auf dem Server je 5 Minuten (ohne Netzweg).</p><div class="bt-plot" id="btv4"></div></div></div>`;
       }
       h += `<h3 class="bt-sec">Die letzten ${tage} Tage</h3><p class="help" style="margin-top:-4px">Tippe auf einen Tag, um seinen Verlauf oben zu sehen.</p><div class="bt-grid">
         <div class="bt-ch"><h3>Spitze je Minute</h3><p class="help">Höchste Zahl an Anfragen in einer Minute.</p><div class="bt-plot" id="btd1"></div></div>
         <div class="bt-ch"><h3>Fehlerquote</h3><p class="help">Anteil gescheiterter Anfragen am Tag. Gestrichelt: 1 %.</p><div class="bt-plot" id="btd2"></div></div>
-        <div class="bt-ch"><h3>Geräte je Tag</h3>${legend(H, [{ name: 'Prüfung', color: C.p }, { name: 'Play (Unterricht)', color: C.u }, { name: 'Lehrkräfte', color: C.l }])}<div class="bt-plot" id="btd3"></div></div>
+        <div class="bt-ch"><h3>Geräte je Tag</h3>${legend(H, [{ name: 'Prüfung', color: C.p }, { name: 'pathfinder (Unterricht)', color: C.u }, { name: 'Lehrkräfte', color: C.l }])}<div class="bt-plot" id="btd3"></div></div>
         <div class="bt-ch"><h3>Prüfungen und Kurse</h3><p class="help">Prüfungen bzw. Kurse, in denen an dem Tag Schüler-Geräte aktiv waren.</p>${legend(H, [{ name: 'Prüfungen', color: C.p }, { name: 'Kurse im Unterricht', color: C.u }])}<div class="bt-plot" id="btd4"></div></div></div>`;
     }
     h += `<p class="help" style="margin-top:18px">So wird gezählt: Jede Anfrage an probe erhöht nebenbei Zähler in einer kleinen Datei je Tag (keine Datenbank, keine zusätzlichen Anfragen). Geräte, Prüfungen und Kurse werden nur als Bit in einem Bitmuster vermerkt – probe speichert keine Gerätekennungen, Namen oder Klassen. Gerätezahlen sind Schätzungen (bei einigen Hundert auf etwa ±2 % genau). Lasttests zählen getrennt. Details bleiben 60 Tage, danach nur die Tageszeile.</p>`;
@@ -195,8 +195,8 @@ export async function betrieb(H, box) {
       series: [{ name: 'Fehlerquote', color: C.crit, vals: R.map(r => r.leer ? 0 : quote(r)) }], refs: [{ y: 0.01, name: '1 %' }],
       tip: i => R[i].leer ? `${dHead(i)}keine Daten` : `${dHead(i)}<div><b>${pct(quote(R[i]))}</b> Fehlerquote</div><div><b>${fmt(R[i].err)}</b> Serverfehler · <b>${fmt(R[i].nf)}</b> ohne Antwort</div>` });
     chart(box.querySelector('#btd3'), H, { aria: 'Geräte pro Tag', labels: R, tick: dTick, sel, pick, type: 'line',
-      int: true, series: [{ name: 'Prüfung', color: C.p, vals: R.map(r => r.leer ? null : r.geraete.p) }, { name: 'Play', color: C.u, vals: R.map(r => r.leer ? null : r.geraete.u) }, { name: 'Lehrkräfte', short: 'Lehrk.', color: C.l, vals: R.map(r => r.leer ? null : r.geraete.l) }],
-      tip: i => R[i].leer ? `${dHead(i)}keine Daten` : `${dHead(i)}${tipRow(H, C.p, 'Prüfung', fmt(R[i].geraete.p))}${tipRow(H, C.u, 'Play', fmt(R[i].geraete.u))}${tipRow(H, C.l, 'Lehrkräfte', fmt(R[i].geraete.l))}` });
+      int: true, series: [{ name: 'Prüfung', color: C.p, vals: R.map(r => r.leer ? null : r.geraete.p) }, { name: 'pathfinder', color: C.u, vals: R.map(r => r.leer ? null : r.geraete.u) }, { name: 'Lehrkräfte', short: 'Lehrk.', color: C.l, vals: R.map(r => r.leer ? null : r.geraete.l) }],
+      tip: i => R[i].leer ? `${dHead(i)}keine Daten` : `${dHead(i)}${tipRow(H, C.p, 'Prüfung', fmt(R[i].geraete.p))}${tipRow(H, C.u, 'pathfinder', fmt(R[i].geraete.u))}${tipRow(H, C.l, 'Lehrkräfte', fmt(R[i].geraete.l))}` });
     chart(box.querySelector('#btd4'), H, { aria: 'Prüfungen und Kurse pro Tag', labels: R, tick: dTick, sel, pick, type: 'line', int: true,
       series: [{ name: 'Prüfungen', color: C.p, vals: R.map(r => r.leer ? null : r.pruefungen) }, { name: 'Kurse', color: C.u, vals: R.map(r => r.leer ? null : r.kurse) }],
       tip: i => R[i].leer ? `${dHead(i)}keine Daten` : `${dHead(i)}${tipRow(H, C.p, 'Prüfungen', fmt(R[i].pruefungen))}${tipRow(H, C.u, 'Kurse im Unterricht', fmt(R[i].kurse))}` });

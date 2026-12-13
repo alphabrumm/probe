@@ -1,4 +1,4 @@
-// pathfinder Play – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
+// pathfinder – Seite der Schüler (play.html, am besten als Symbol auf dem Home-Bildschirm).
 // Einmal den QR-Code der Lehrkraft scannen: play.html#u=<Klasse>.<Geheimnis>.<Klassenschlüssel>.<Name> → das Gerät wird mit der Klasse
 // gekoppelt (Geräteschlüssel). Der Teil hinter „#“ geht nie an den Server. Danach zeigt die Seite je Klasse eine Kachel; in der Klasse:
 //   🟢 laufende Einheiten (der Stand geht verschlüsselt an die Lehrkraft), 🔴 beendete (nur ansehen),
@@ -31,9 +31,9 @@ async function api(a, data = {}) {
   return j;
 }
 
-/* ---------- Prüfungsmodus: Play ist gesperrt, solange das Kind eine Prüfung schreibt ----------
+/* ---------- Prüfungsmodus: pathfinder ist gesperrt, solange das Kind eine Prüfung schreibt ----------
    Der Server sperrt (die Lehrkraft hat beim Öffnen der Prüfung die Kennungen gemeldet) und antwortet auf alles mit 423.
-   DEV verbindet alle Kopplungen dieses Speichers (Safari bzw. Symbol): ist eine Klasse gesperrt, ist ganz Play gesperrt.
+   DEV verbindet alle Kopplungen dieses Speichers (Safari bzw. Symbol): ist eine Klasse gesperrt, ist ganz pathfinder gesperrt.
    Der Merker im Gerät (IndexedDB) zeigt die Sperre auch ohne Netz sofort, bis zum Sicherheitsablauf. */
 let LOCKED = null, lockT = null;
 let DEV_ = null; // Geräte-Gruppe in IndexedDB (Store „s“); die Demo hat ihren eigenen Speicher, also auch eine eigene Gruppe
@@ -54,7 +54,7 @@ async function playLocked(L) {
   const link = await lockLink(L), go = link || (was ? new URL('s.html?c=' + encodeURIComponent(L.code), location.href).href : '');
   const what = [L.art, L.fach].filter(Boolean).join(' · ');
   document.body.innerHTML = `<div class="u-lockpg"><div class="u-lock"><div class="u-lock-ic">${ic('lock')}</div><h1>Prüfung läuft</h1>
-    <p>Du schreibst gerade eine Prüfung${what ? ` (${esc(what)})` : ''}. Play ist gesperrt, bis deine Lehrkraft die Prüfung schließt.</p>
+    <p>Du schreibst gerade eine Prüfung${what ? ` (${esc(what)})` : ''}. pathfinder ist gesperrt, bis deine Lehrkraft die Prüfung schließt.</p>
     ${go ? `<a class="u-lock-go" href="${esc(go)}">Zur Prüfung</a>` : '<p class="help">Scanne den QR-Code für die Prüfung oder melde dich bei deiner Lehrkraft.</p>'}</div></div>`;
   // ab jetzt lehnt api() alles ab außer der Nachfrage, ob die Sperre noch gilt
   lockT = setInterval(lockRecheck, 20000);
@@ -83,14 +83,14 @@ async function lockAtStart() {
    gelöscht und – falls der Tab einfach geschlossen wurde – beim nächsten normalen Start. Echte Kopplungen auf dem Gerät bleiben unberührt. */
 const DEMO_SS = 'probe.playdemo', DEMO_LS = 'probe.playdemo.reste';
 const DEMO = (() => { try { return location.hash.startsWith('#demo=') || sessionStorage.getItem(DEMO_SS) === '1'; } catch (e) { return location.hash.startsWith('#demo='); } })();
-/* Play-Vorschau der Lehrkraft als Testschüler (play.html?test=<Kennung>): eigener Speicher je Testschüler – mischt sich nicht mit
-   anderen Testschülern oder einem echten Play auf demselben Gerät */
+/* pathfinder-Vorschau der Lehrkraft als Testschüler (play.html?test=<Kennung>): eigener Speicher je Testschüler – mischt sich nicht mit
+   anderen Testschülern oder einem echten pathfinder auf demselben Gerät */
 const TEST = (() => { const t = new URLSearchParams(location.search).get('test') || ''; return !DEMO && /^[A-Za-z0-9_-]{4,40}$/.test(t) ? t : ''; })();
 let DBN = DEMO ? 'probe-unterricht-demo' : TEST ? 'probe-unterricht-test-' + TEST : 'probe-unterricht', STO = DEMO ? 'probe-u-demo' : TEST ? 'probe-u-test-' + TEST : 'probe-u';
 /* ---------- Leih-iPads (Kurs mit Schalter „Leih-iPads“, z. B. iPad-Wagen) ----------
    Anmeldung nur mit Tafel-QR-Code, PIN und Namen. Alles liegt in einem eigenen Speicher dieses Tabs (IndexedDB probe-unterricht-leih-<id>,
    Lernpfad-Stände probe-u-leih-<id>, App-Speicher „leih-<id>:“) und wird beim Abmelden gelöscht – nach 15 Minuten ohne Eingabe, nach
-   100 Minuten, am Ende der Einheit oder mit „Fertig“. Bleibt ein Tab einfach offen liegen, räumt der nächste Start von Play ihn weg.
+   100 Minuten, am Ende der Einheit oder mit „Fertig“. Bleibt ein Tab einfach offen liegen, räumt der nächste Start von pathfinder ihn weg.
    Der Stand liegt verschlüsselt auf dem Server: mit demselben Namen geht es auf jedem iPad weiter. */
 const LEIH_SS = 'probe.leih', LEIH_LS = 'probe.leih.sitzungen', LEIH_IDLE = 15 * 60e3, LEIH_MAX = 100 * 60e3;
 let LEIH_DONE = false, LEIH_ENDING = false;
@@ -206,7 +206,7 @@ async function leihWipe(id) {
   const L = leihList(), x = L[id] || { keys: [] };
   try { for (const k of x.keys || []) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith('probe-u-leih-' + id)) localStorage.removeItem(k); } catch (e) { }
   try { (await import('../vendor/pathfinder/core/pfpapp.js')).clearAppStore('leih-' + id + ':'); } catch (e) { }
-  // Liste erst nach dem Löschen bereinigen: hält noch etwas die Datenbank offen, erledigt das der nächste Start von Play
+  // Liste erst nach dem Löschen bereinigen: hält noch etwas die Datenbank offen, erledigt das der nächste Start von pathfinder
   const L1 = leihList(); if (L1[id]) { L1[id].at = 0; leihSet(L1); }
   await new Promise(ok => { try { const r = indexedDB.deleteDatabase('probe-unterricht-leih-' + id); r.onsuccess = () => { const L2 = leihList(); delete L2[id]; leihSet(L2); ok(); }; r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
 }
@@ -295,11 +295,11 @@ async function demoStart() {
     catch (er) { err = er.message; }
   }
   try { sessionStorage.setItem(DEMO_SS + '.name', who ? `${who.v} ${who.n}`.trim() : ''); } catch (e) { }
-  return ok ? `<div class="u-hint">Demo: So sieht ${esc(who.v)} ${esc(who.n)} ihren Unterricht in Play. Was du hier bearbeitest, landet in deinem Demo-Konto in probe.</div>`
+  return ok ? `<div class="u-hint">Demo: So sieht ${esc(who.v)} ${esc(who.n)} ihren Unterricht in pathfinder. Was du hier bearbeitest, landet in deinem Demo-Konto in probe.</div>`
     : `<div class="u-hint u-err">${esc(err || 'Die Demo konnte nicht gestartet werden.')}</div>`;
 }
 /** Band „Demo“ (immer sichtbar) mit „Demo beenden“: löscht den Demo-Speicher auf diesem Gerät */
-/** Play-Vorschau: Band „Testschüler“ unten (wie die Demo, ohne Beenden – der Speicher gehört zum Testschüler und bleibt) */
+/** pathfinder-Vorschau: Band „Testschüler“ unten (wie die Demo, ohne Beenden – der Speicher gehört zum Testschüler und bleibt) */
 async function testBand() {
   if ($('.u-demoband')) return; let nm = ''; try { const k = (await allK())[0]; if (k) nm = `${k.v || ''} ${k.n || ''}`.trim(); } catch (e) { }
   const b = document.createElement('div'); b.className = 'u-demoband u-testband'; b.setAttribute('role', 'status');
@@ -382,7 +382,7 @@ function leihFirst(v, n) {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder Play</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
+const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -574,7 +574,7 @@ async function drawHome(msg = '') {
   msg = CARD + msg; // Kärtchen-Hinweis bleibt stehen, bis die Verknüpfung geklappt hat
   KL = await allK(); PL = await allP().catch(() => []); await projMeta().catch(() => { });
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
-  // In Safari: Kurse, die das Symbol „Play“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
+  // In Safari: Kurse, die das Symbol „pathfinder“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
   const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
@@ -593,18 +593,18 @@ async function drawHome(msg = '') {
 const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
-const MOVED_HINT = all => `<section class="u-inst u-moved" aria-label="Play auf dem Home-Bildschirm"><div class="u-inst-h"><b>${all ? 'Dein Unterricht ist' : 'Ein Teil deines Unterrichts ist'} im Symbol „Play“ auf deinem Home-Bildschirm.</b></div>
-  <p>Öffne Play bitte dort – auch für neue Kurse. Hier in Safari ${all ? 'bleibt Play leer' : 'fehlt dieser Teil'}.</p>
+const MOVED_HINT = all => `<section class="u-inst u-moved" aria-label="pathfinder auf dem Home-Bildschirm"><div class="u-inst-h"><b>${all ? 'Dein Unterricht ist' : 'Ein Teil deines Unterrichts ist'} im Symbol „pathfinder“ auf deinem Home-Bildschirm.</b></div>
+  <p>Öffne pathfinder bitte dort – auch für neue Kurse. Hier in Safari ${all ? 'bleibt pathfinder leer' : 'fehlt dieser Teil'}.</p>
   <p class="help">Symbol gelöscht? Dann bitte deine Lehrkraft um einen neuen QR-Code.</p></section>`;
 let STFLOW = false; // Kärtchen-Ablauf läuft (Coaching-Tag, auch geteilte iPads 5–7): kein Hinweis „auf den Home-Bildschirm“
-let HASICON = false; // in Safari: das Symbol „Play“ gibt es schon (zweiter Zugang über ByCS) – kein Hinweis „auf den Home-Bildschirm“
+let HASICON = false; // in Safari: das Symbol „pathfinder“ gibt es schon (zweiter Zugang über ByCS) – kein Hinweis „auf den Home-Bildschirm“
 const INSTALL_ON = () => !standalone && !DEMO && !TEST && !STFLOW && !LEIH && !HASICON;
-const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="Play auf den Home-Bildschirm legen">
-  <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege Play auf deinen Home-Bildschirm.</b></div>
+const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="pathfinder auf den Home-Bildschirm legen">
+  <div class="u-inst-h">Jetzt ist der richtige Moment: <b>Lege pathfinder auf deinen Home-Bildschirm.</b></div>
   <ol class="u-inst-s">
     <li><span class="u-inst-i">${SHARE_I}</span><span>Tippe in Safari auf <b>Teilen</b><small>oben neben der Adresszeile – je nach Ansicht hinter „…“</small></span></li>
     <li><span class="u-inst-i">${ADD_I}</span><span>Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>Hinzufügen</b></span></li>
-    <li><span class="u-inst-i">${PLAY_I}</span><span>Öffne Play ab jetzt nur noch über das neue Symbol <b>Play</b><small>${KL.length ? 'Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).' : 'Dort scannst du dann den QR-Code deiner Lehrkraft.'}</small></span></li>
+    <li><span class="u-inst-i">${PLAY_I}</span><span>Öffne pathfinder ab jetzt nur noch über das neue Symbol <b>pathfinder</b><small>${KL.length ? 'Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).' : 'Dort scannst du dann den QR-Code deiner Lehrkraft.'}</small></span></li>
   </ol></section>`;
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
@@ -674,12 +674,12 @@ async function pollAll(again = false) {
   }
   if (relinked && !again) return pollAll(true);
 }
-/** Safari über ByCS, nachdem das Symbol „Play“ die Kopplung übernommen hat: mit der ByCS-Sitzung einen eigenen, zweiten Zugang holen.
+/** Safari über ByCS, nachdem das Symbol „pathfinder“ die Kopplung übernommen hat: mit der ByCS-Sitzung einen eigenen, zweiten Zugang holen.
    Der Stand der Einheiten kommt vom Server (der neuere gewinnt); Notizblätter und eigene Projekte bleiben dort, wo sie angelegt wurden. */
 async function relink(k) {
   const tok = await ltiTok(); if (!tok) return false;
   try { const r = await api('ut_relink', { token: k.token, lti: tok }); await putK({ ...k, token: r.token, at: Date.now() }); await putS({ id: 'hasicon', at: Date.now() }).catch(() => { }); HASICON = true;
-    NOTE.set(k.c, '✓ Du kannst hier in Safari weiterarbeiten – deine Arbeit in den Einheiten und deine gesicherten Projekte sind auch hier. Notizblätter aus dem Symbol „Play“ findest du nur dort.'); return true; }
+    NOTE.set(k.c, '✓ Du kannst hier in Safari weiterarbeiten – deine Arbeit in den Einheiten und deine gesicherten Projekte sind auch hier. Notizblätter aus dem Symbol „pathfinder“ findest du nur dort.'); return true; }
   catch (er) { return false; }
 }
 /** Lehrkraft hat eine Kopie übernommen: ist sie seitdem unverändert, wird sie der eigene Stand der Einheit (grün bzw. rot), die Kopie verschwindet */
@@ -719,7 +719,7 @@ const backHome = () => goNext({ c: VIEW.c ?? cur?.k?.c ?? J?.k?.c ?? null });
 /* ---------- Einheit öffnen: live (grün), nur ansehen (rot) oder private Kopie (gelb) ---------- */
 let cur = null, sendT = null, last = null, dirty = false, sending = false, subWanted = false, gen = 0; // gen: zählt Änderungen (eine während des Sendens bleibt „dirty“); subWanted: Abgabe gewünscht – geht nie verloren, auch wenn gerade gespeichert wird
 /* Individuelle Challenge (z. B. „Verbesserung der 2. Schulaufgabe“): Die Zuteilung „Kennung → Stationen“ steht verschlüsselt im Lernpfad
-   (doc.assign, Klassenschlüssel) – der Server kennt sie nicht. Play zeigt die Challenge nur, wenn ihm Stationen zugeteilt sind, und dann nur diese. */
+   (doc.assign, Klassenschlüssel) – der Server kennt sie nicht. pathfinder zeigt die Challenge nur, wenn ihm Stationen zugeteilt sind, und dann nur diese. */
 async function hideUnassigned(k, r) {
   const keep = async u => {
     if (u.form !== 'challenge') return true; const D = DOCS.get(`${k.c}:${u.id}`); if (!D) return true;
@@ -930,7 +930,7 @@ async function openPapp(o) {
   liveCheck(o);
 }
 /* ---------- KollaBoard: gemeinsame Pinnwand der Klasse ----------
-   Die Seite apps/kollaboard.html läuft abgeschottet (sandbox, Ursprung „null“) und kennt weder Schlüssel noch Server. Play verschließt
+   Die Seite apps/kollaboard.html läuft abgeschottet (sandbox, Ursprung „null“) und kennt weder Schlüssel noch Server. pathfinder verschließt
    jedes Kärtchen mit dem Klassenschlüssel, schickt es ab und holt alle 2,5 s nur Neues (seit „seq“). Der Name auf dem Kärtchen ist der
    Name dieser Kopplung (Vorname + Anfangsbuchstabe); die Lehrkraft sieht zusätzlich den Namen laut Klassenliste. */
 async function openBoard({ k, u, doc, mode }) {
@@ -1292,7 +1292,7 @@ async function mappeDialog(c, uid, auto) {
 function mappeAuto(c, uid) { const I = INFO.get(c), u = [...(I?.units || []), ...(I?.ended || [])].find(x => x.id === uid); if (!u || u.form === 'jpad' || u.form === 'html' || u.form === 'app') return; mappeDialog(c, uid, true); }
 
 /* ---------- Persönliches Kärtchen aus dem Schülerverzeichnis: Kärtchen scannen → „Weiter mit ByCS“ → verknüpft ----------
-   Das Kärtchen trägt play.html#st=<Schüler-ID>.<Geheimnis>. Play merkt es sich kurz (2 Stunden) und schickt es zusammen mit der
+   Das Kärtchen trägt play.html#st=<Schüler-ID>.<Geheimnis>. pathfinder merkt es sich kurz (2 Stunden) und schickt es zusammen mit der
    ByCS-Sitzung an probe; probe speichert nur „ByCS-Konto (HMAC) = Schüler-ID“. Auf dem Gerät bleibt danach nichts zurück. */
 async function stCardFromHash() {
   const m = location.hash.match(/^#st=([0-9a-f]{16})\.([A-Za-z0-9_-]{16,40})$/); history.replaceState(null, '', location.pathname + TESTQ);
@@ -1307,7 +1307,7 @@ async function stCardFlow() {
     let url = ''; try { url = (await api('st_pub')).bycs || ''; } catch (e) { }
     CARDWAIT = true;
     return `<section class="u-card"><div class="u-card-h">Fast geschafft!</div><p>Dein Kärtchen ist erkannt. Melde dich jetzt einmal über ByCS an – dann weiß probe, dass das wirklich du bist.</p>
-      ${/^https:\/\//.test(url) ? `<a class="u-card-b" href="${esc(url)}">Weiter mit ByCS</a>` : '<p><b>Öffne jetzt den Kurs „probe plattform“ in ByCS und tippe dort auf Play.</b></p>'}
+      ${/^https:\/\//.test(url) ? `<a class="u-card-b" href="${esc(url)}">Weiter mit ByCS</a>` : '<p><b>Öffne jetzt den Kurs „probe plattform“ in ByCS und tippe dort auf pathfinder.</b></p>'}
       <p class="u-card-n"><b>Falls ein Popup erlaubt werden muss, dann erlaube es.</b></p><p class="u-card-n">Dieser Hinweis bleibt stehen, bis die Anmeldung geklappt hat.</p></section>`;
   }
   try {
@@ -1319,7 +1319,7 @@ async function stCardFlow() {
   }
 }
 const stCardOk = kl => `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${kl ? ` (Klasse ${esc(kl)})` : ''}. Das Kärtchen brauchst du nicht mehr – gib es deiner Lehrkraft zurück.</p></section>`;
-/* Wartet die Karte auf ByCS, schaut Play alle 3 s und beim Zurückkommen nach: Die ByCS-Anmeldung öffnet probe oft in einem neuen
+/* Wartet die Karte auf ByCS, schaut pathfinder alle 3 s und beim Zurückkommen nach: Die ByCS-Anmeldung öffnet probe oft in einem neuen
    Fenster; dort wird verknüpft. Dieses Fenster zeigt dann ebenfalls „Verknüpft“, statt den Hinweis still verschwinden zu lassen. */
 async function stCardCheck() {
   if (!CARDWAIT || DEMO) return;
@@ -1332,7 +1332,7 @@ setInterval(() => { if (document.visibilityState === 'visible') stCardCheck(); }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stCardCheck(); });
 
 /* ---------- Inbox: Kurse ohne Scan (nur für Kinder, die per Kärtchen mit ByCS verknüpft sind; nicht Jahrgang 5–7) ----------
-   Play erzeugt je Gerät ein Schlüsselpaar (privater Teil nicht auslesbar, bleibt in IndexedDB), hinterlegt den öffentlichen Teil an der
+   pathfinder erzeugt je Gerät ein Schlüsselpaar (privater Teil nicht auslesbar, bleibt in IndexedDB), hinterlegt den öffentlichen Teil an der
    Schüler-ID und holt Päckchen ab, die der Browser einer Lehrkraft dafür verschlossen hat. TRENNUNG: Ein Päckchen darf nur ein
    Kopplungs-Code für einen Unterrichtskurs sein (t === 'kurs', wie ein persönlicher QR-Code) – alles andere wird verworfen.
    Prüfungen und Coaching kommen nie über diesen Weg. */

@@ -117,7 +117,7 @@ function stamm(string $a, array $in): never {
 /** Kärtchen gescannt und über ByCS gestartet: ByCS-Konto (HMAC) mit dem Kind verknüpfen. Kein Konto nötig; Name bleibt verschlüsselt. */
 function stamm_link(array $in): never {
     throttle('stl', 30); $pdo = db(); $now = time();
-    $uid = lti_uid($in) ?: fail('Bitte Play über den ByCS-Kurs öffnen (Knopf „Weiter mit ByCS“).', 401);
+    $uid = lti_uid($in) ?: fail('Bitte pathfinder über den ByCS-Kurs öffnen (Knopf „Weiter mit ByCS“).', 401);
     $sid = (string)($in['sid'] ?? ''); $sec = (string)($in['sec'] ?? '');
     if (!preg_match('~^[0-9a-f]{16}$~', $sid) || !preg_match('~^[A-Za-z0-9_-]{16,40}$~', $sec)) fail('Dieses Kärtchen ist ungültig.', 400);
     $st = $pdo->prepare('SELECT s.id, s.card_hash, s.lti_uid, k.name, k.schuljahr FROM st_schueler s JOIN st_klassen k ON k.id = s.klasse_id WHERE s.id = ?'); $st->execute([$sid]); $r = $st->fetch(); $st->closeCursor();
@@ -139,7 +139,7 @@ function stamm_inbox(string $a, array $in): never {
     $pdo = db(); $now = time();
     $shared = fn(string $kl): bool => (bool)preg_match('~^0?[5-7](\D|$)~', trim($kl));
     if ($a === 'st_dev' || $a === 'st_dev_ack') {
-        throttle('std', 120); $uid = lti_uid($in) ?? fail('Bitte Play über ByCS starten.', 401);
+        throttle('std', 120); $uid = lti_uid($in) ?? fail('Bitte pathfinder über ByCS starten.', 401);
         $st = $pdo->prepare('SELECT s.id, k.name FROM st_schueler s JOIN st_klassen k ON k.id = s.klasse_id WHERE s.lti_uid = ?'); $st->execute([$uid]); $s = $st->fetch(); $st->closeCursor();
         if (!$s) out(['linked' => false]);
         if ($shared((string)$s['name'])) out(['linked' => true, 'allowed' => false]);

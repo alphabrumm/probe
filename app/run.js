@@ -27,13 +27,13 @@ addEventListener('hashchange', stopLive);
 /* ---------- Namen abgleichen (Klassenliste ↔ Anmeldungen): app/names.js ---------- */
 export { matchRoster };
 
-/* ---------- Prüfungsmodus: Play der Prüflinge sperren ----------
+/* ---------- Prüfungsmodus: pathfinder der Prüflinge sperren ----------
    Nur dieser Browser kennt die Namen der Prüfungsliste und ihre Kennungen (sid) aus „Kurse“. Er meldet dem Server die Kennungen
-   (keine Namen); der Server sperrt Play für diese Kinder auf jedem Gerät, bis die Prüfung geschlossen wird (Sicherheitsablauf 45 min nach der Zeit).
-   Je Kind kommt der persönliche Prüfungslink mit – verschlüsselt mit dem Klassenschlüssel aus „Unterricht“: Play öffnet damit „Zur Prüfung“ ohne QR-Code. */
+   (keine Namen); der Server sperrt pathfinder für diese Kinder auf jedem Gerät, bis die Prüfung geschlossen wird (Sicherheitsablauf 45 min nach der Zeit).
+   Je Kind kommt der persönliche Prüfungslink mit – verschlüsselt mit dem Klassenschlüssel aus „Unterricht“: pathfinder öffnet damit „Zur Prüfung“ ohne QR-Code. */
 async function playSperre(e, k) {
   const say = (t, i = 'warn') => { const el = $('#playLock'); if (el) el.innerHTML = `<span class="pl-lock">${ic(i)}</span> ${X.esc(t)}`; };
-  if (!e.class_id) return say('Play-Sperre: Diese Prüfung gehört zu keinem Kurs – Play wird nicht gesperrt.');
+  if (!e.class_id) return say('pathfinder-Sperre: Diese Prüfung gehört zu keinem Kurs – pathfinder wird nicht gesperrt.');
   let R = (e.roster || []).map(r => ({ ...r }));
   try {
     // Kennungen aus dem Kurs ergänzen: per Datei eingelesene oder ältere Listen haben keine – Zuordnung über den Namen
@@ -41,15 +41,15 @@ async function playSperre(e, k) {
     const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), bySid = new Map(CR.map(r => [nk(r), r.sid]));
     let ch = false; for (const r of R) if (!r.sid && bySid.has(nk(r))) { r.sid = bySid.get(nk(r)); ch = true; }
     const nur = !R.length; if (nur) R = CR.map(r => ({ n: r.n, v: r.v, sid: r.sid })); // ohne Namensliste schreibt der ganze Kurs
-    if (!R.some(r => r.sid)) return say('Play-Sperre: Keiner der Namen steht in der Namensliste des Kurses – Play wird nicht gesperrt.');
+    if (!R.some(r => r.sid)) return say('pathfinder-Sperre: Keiner der Namen steht in der Namensliste des Kurses – pathfinder wird nicht gesperrt.');
     if (!nur && k && e.code) ch = ensureTokens(R) || ch;
     if (!nur && ch) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
     let ck = ''; try { const c = await X.api('ut_class', { id: e.class_id }); if (c.ukey_enc) ck = (await X.K.open(X.S.priv, c.ukey_enc)).k; } catch (er) { } // ohne Klassenschlüssel: Sperre ja, aber ohne „Zur Prüfung“
     const locks = await Promise.all(R.filter(r => r.sid).map(async r => ({ sid: r.sid, ...(ck && k && e.code && r.t ? { enc: await X.K.sealExamDoc(ck, { l: personalLink(e.code, r, k) }) } : {}) })));
     const r = await X.api('exam_lock', { id: e.id, locks }), ohne = R.filter(x => !x.sid).length;
-    say(`Play-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`
+    say(`pathfinder-Sperre für ${r.n} Prüflinge – gilt, solange die Prüfung offen ist (höchstens bis 45 min nach der Prüfungszeit).`
       + (ohne ? ` Achtung: ${ohne} Namen stehen nicht in der Namensliste des Kurses und werden nicht gesperrt.` : ''), 'lock');
-  } catch (er) { say('Play-Sperre: ' + er.message); }
+  } catch (er) { say('pathfinder-Sperre: ' + er.message); }
 }
 
 /* ---------- Live ---------- */

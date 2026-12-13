@@ -62,7 +62,7 @@ function sweep() {
     if (!running) for (const k of Object.keys(localStorage)) if (k.startsWith('pathfinder.fortschritt.')) localStorage.removeItem(k);
   } catch (e) { }
 }
-/** Prüfungsmodus: Play-Kopplungen dieses Browsers (gleiche Adresse) – der Server sperrt sie mit, solange die Prüfung offen ist */
+/** Prüfungsmodus: pathfinder-Kopplungen dieses Browsers (gleiche Adresse) – der Server sperrt sie mit, solange die Prüfung offen ist */
 async function playTokens() {
   try {
     return await Promise.race([new Promise(ok => setTimeout(() => ok([]), 800)), new Promise(ok => {

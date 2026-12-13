@@ -1,4 +1,4 @@
-/* probe Play · Mappe zur Lerneinheit als ein PDF – entsteht nur auf dem iPad (nichts geht an den Server):
+/* pathfinder · Mappe zur Lerneinheit als ein PDF – entsteht nur auf dem iPad (nichts geht an den Server):
    1. Fahrplan der Stunde (A4), 2. Notizen (je Seite ein Bild), 3. Rechenwege (pathfinder), 4. Nachweis/Zertifikat von Lernpfad und Challenge.
    Fahrplan und Notizen schreibt diese Datei selbst; Rechenwege und Nachweise kommen als fertige PDFs von pathfinder und werden angehängt
    (beide Schreiber erzeugen einfache, unkomprimierte PDFs mit /Length an jedem Datenstrom – nur solche fügt mergePdfs zusammen). */

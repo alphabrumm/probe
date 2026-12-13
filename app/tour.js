@@ -28,12 +28,12 @@ function steps(mods) {
     { go: () => uk7d()?.getAttribute('href'), el: '#uStart', t: 'Unterricht starten', x: '<b>„Unterricht starten“</b> schickt einen Lernpfad oder eine Challenge an alle – oder nur an einzelne.' },
     { el: () => $('#uRun')?.firstElementChild || $('#uRun'), t: 'Live-Dashboard', x: 'Fortschritt, Tipps, Zeit und <b>„Fokus“</b> (wie oft der Lernpfad verlassen wurde) je Schüler:in. Mit dem <b>Auge</b> neben dem Namen schaust du einem Kind live über die Schulter.' },
     { el: '#uTafel', t: 'Schüler koppeln', x: 'Mit dem <b>Tafel-QR-Code</b> koppeln sich die Kinder in der ersten Stunde selbst – du ordnest sie einmal einem Namen zu.' },
-    { el: '#playPill', t: 'So sehen es die Schüler', x: 'Hier öffnest du <b>pathfinder Play</b> als Schülerin Anna Alm – mit ihren Kursen und dem laufenden Lernpfad.' });
+    { el: '#playPill', t: 'So sehen es die Schüler', x: 'Hier öffnest du <b>pathfinder</b> als Schülerin Anna Alm – mit ihren Kursen und dem laufenden Lernpfad.' });
   if (mods.includes('s')) S.push(
     { go: '#/sol', el: () => $('#topnav a[href="#/sol"]'), t: 'SOL – Selbstorganisiertes Lernen', x: 'Im <b>SOL</b> hat jede Klasse einen gemeinsamen <b>Lernplan</b>: Alle Lehrkräfte der Klasse stellen dort ihre Aufträge ein – mit Fälligkeit und geschätzten Minuten. So sieht jede:r, wie viel die Kinder in einer Woche schon zu tun haben.' },
     { go: '#/sol', el: sol7d, t: 'Lernplan 7d', x: 'In der Demo bist du <b>Klassleitung der 7d</b>. Erfundene Kolleg:innen haben schon Aufträge gestellt – Deutsch, Mathe, Englisch, Religion (nur für ihre Gruppe), Geschichte. Daneben gibt es die Lernpläne 7a, 7b und 8c anderer Klassleitungen.' },
-    { go: () => sol7d()?.getAttribute('href'), el: '#sTask', t: 'SOL-Auftrag stellen', x: '<b>„＋ SOL-Auftrag“</b>: Text, Links, Fälligkeit und Minuten für alle oder einzelne Kinder – auch ein Lernpfad oder eine Challenge, die die Kinder in Play bearbeiten und abgeben.' },
-    { el: () => $('#main .sol-btn')?.closest('section'), t: 'Aufträge und Belastung', x: 'Hier stehen alle Aufträge der Klasse mit dem Stand der Kinder (erledigt, offen, zu spät). Die Kinder sehen sie in <b>pathfinder Play</b> unter „Mein Lernplan“.' });
+    { go: () => sol7d()?.getAttribute('href'), el: '#sTask', t: 'SOL-Auftrag stellen', x: '<b>„＋ SOL-Auftrag“</b>: Text, Links, Fälligkeit und Minuten für alle oder einzelne Kinder – auch ein Lernpfad oder eine Challenge, die die Kinder in pathfinder bearbeiten und abgeben.' },
+    { el: () => $('#main .sol-btn')?.closest('section'), t: 'Aufträge und Belastung', x: 'Hier stehen alle Aufträge der Klasse mit dem Stand der Kinder (erledigt, offen, zu spät). Die Kinder sehen sie in <b>pathfinder</b> unter „Mein Lernplan“.' });
   S.push({ el: '#who', t: 'Fertig!', x: 'Diese Tour startest du jederzeit wieder über deinen Namen oben rechts → <b>„Tour starten“</b>. Viel Spaß beim Ausprobieren!' });
   return S;
 }

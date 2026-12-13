@@ -6,7 +6,7 @@
 <title>KollaBoard</title>
 <!-- Läuft in einem abgeschotteten Rahmen ohne „allow-forms“: deshalb Knöpfe statt Formular-Absenden.
      KollaBoard: gemeinsame Pinnwand mit Spalten. Die Seite kennt weder Schlüssel noch Server: Sie spricht nur per postMessage
-     (type „probe-collab“) mit ihrem Gastgeber (Play bzw. Ansicht der Lehrkraft), der verschlüsselt, abschickt und Neues holt.
+     (type „probe-collab“) mit ihrem Gastgeber (pathfinder bzw. Ansicht der Lehrkraft), der verschlüsselt, abschickt und Neues holt.
      Gastgeber → Seite: init {role, title, cols, hint, me, status} · items {items:[{iid, data, mine, real, deleted}], status} · error {text}
      Seite → Gastgeber: ready · put {iid, data:{col, text, color, by, t0}} · del {iid} -->
 <style>

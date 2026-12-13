@@ -1,4 +1,4 @@
-// probe – Prüfungsplan am Lernplan (SOL): gemeinsam für probe (Lehrkräfte der Klasse) und pathfinder Play (alle Kinder lesen,
+// probe – Prüfungsplan am Lernplan (SOL): gemeinsam für probe (Lehrkräfte der Klasse) und pathfinder (alle Kinder lesen,
 // Terminbeauftragte schreiben). Einträge { d: 'JJJJ-MM-TT', f: Fach, a: Art, t: Stoff/Notiz } sind mit dem Klassenschlüssel des Lernplans
 // verschlüsselt; digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test) kommen vom Server dazu („aus probe“).
 // Warnungen (an einem Tag / in einer Woche zu viele Schulaufgaben, zu kurzfristig angekündigt) sperren nichts.
@@ -60,7 +60,7 @@ export function planHtml(list, { edit = false, rules = { tag: 1, woche: 2 }, now
   return `<div class="pp">${h}</div>`;
 }
 
-/** Eintragen bzw. ändern (eigenes Fenster, funktioniert in probe und in Play): onSave(x) / onDelete() → Promise */
+/** Eintragen bzw. ändern (eigenes Fenster, funktioniert in probe und in pathfinder): onSave(x) / onDelete() → Promise */
 export function editDialog({ entry = null, list = [], rules, onSave, onDelete }) {
   injectCss();
   const x = entry ? { ...entry } : { d: '', f: '', a: 'Schulaufgabe', t: '' }, fs = [...new Set([...list.map(y => y.f).filter(Boolean), ...FAECHER])];

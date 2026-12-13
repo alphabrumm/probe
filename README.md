@@ -150,7 +150,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 `app/sol.js`, DB v38 (`classes.kind = 'sol'`, `sol_tkid`, `sol_tkey`, `sol_members`, `sol_links`), Aktionen `sol_*`. Im Konto-Menü unter „Module“ (Standard an).
 
 * **Begriffe:** *Klasse* = Schülergruppe (z. B. 7d) mit 1–2 Klassleitungen; *Kurs* = bisherige „Klasse“ in probe (z. B. 7d Physik) – das Modul heißt jetzt „Kurse“.
-  Je Klasse ein **Lernplan** (bei den Kindern „Mein Lernplan“ oben in pathfinder Play).
+  Je Klasse ein **Lernplan** (bei den Kindern „Mein Lernplan“ oben in pathfinder).
 * **Anlegen** nur durch die Klassleitung („＋ Lernplan anlegen“, Häkchen „Ich bin Klassleitung“, Namensliste wie bei Kursen; ein Lernplan je Klasse und Schuljahr).
   Gekoppelt wird wie im Unterricht („▦ Kinder koppeln“ → persönliche QR-Codes oder Tafel-QR-Code); die Seite ist die Kursseite ohne Unterricht.
   „＋ Zweite Klassleitung“ verwaltet mit (Namensliste, Lehrkräfte); die Kopplung bleibt bei der Klassleitung, die angelegt hat.
@@ -170,8 +170,8 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   „zu spät“ (z. B. 12 min) und – für die Lehrkräfte der Klasse – Namen je Status; vergangene Aufträge eingeklappt. Ändern/Löschen: wer gestellt hat, und die Klassleitung.
 * **Belastung** (`sol_load`): je Kind offene Aufträge und Minuten in den nächsten 7 Tagen, Ø und Maximum; Wochenstreifen (Ø Minuten je Kalendertag, ab 90 min gelb)
   auf der Kachel und im Lernplan; „je Kind“ nur für Lehrkräfte der Klasse. Kurs-Kachel (Kurse): „SOL 7/21“, solange ein SOL-Auftrag aus dem Kurs läuft.
-* **Mein Lernplan** (Schritt 3, DB v40): oben in pathfinder Play ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
-  `ut_poll` liefert die Aufträge des Kindes (höchstens 11 Monate zurück), Play entschlüsselt sie mit dem Klassenschlüssel und fragt alle 10 s nach.
+* **Mein Lernplan** (Schritt 3, DB v40): oben in pathfinder ein Board „Neu“, „In Arbeit“ und (blasser) „Archiv“ (die letzten drei, ältere aufklappbar);
+  `ut_poll` liefert die Aufträge des Kindes (höchstens 11 Monate zurück), pathfinder entschlüsselt sie mit dem Klassenschlüssel und fragt alle 10 s nach.
   Antippen: Arbeitsauftrag, Links, „Anfangen“, „✓ Erledigt“, im Archiv „Zurückholen“ (`ut_sol_set`). **Ziehen:** Karte kurz gedrückt halten (Maus: einfach ziehen)
   und in eine andere Spalte legen = Anfangen / Erledigt / Zurückholen; Lernpfad-Aufträge nur zwischen Neu und In Arbeit, nach der Fälligkeit ohne Nachreichen fest. Nach der Fälligkeit: ohne Nachreichen „nicht erledigt“
   im Archiv und gesperrt; mit Nachreichen „überfällig“, Abhaken zählt als „zu spät“ (Serverzeit).
@@ -179,7 +179,7 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
   `sol_tasks.over_seen`) und an der Kachel; im Kurs (Unterricht) „SOL-Aufträge aus diesem Kurs“: je Kind erledigt / zu spät / nicht erledigt / in Arbeit.
 * **Lernpfad oder Challenge als SOL-Auftrag** (Schritt 2b, DB v41 `units.author_id`): im Auftrag-Dialog „Lernpfad oder Challenge (optional)“ aus „Lernpakete“.
   Die Einheit liegt im Lernplan der Klasse (mit dessen Klassenschlüssel), der Stand der Kinder ist für die Lehrkraft verschlüsselt, die den Auftrag gestellt hat.
-  Sie erscheint im Kurs unter Unterricht mit „SOL · fällig …“ (Live-Ansicht, Ansage, Korrigieren wie gewohnt; Namen aus dem Lernplan). In Play öffnet der Auftrag
+  Sie erscheint im Kurs unter Unterricht mit „SOL · fällig …“ (Live-Ansicht, Ansage, Korrigieren wie gewohnt; Namen aus dem Lernplan). In pathfinder öffnet der Auftrag
   den Lernpfad; erstes Speichern = „in Arbeit“, „Abgeben“ = erledigt. Ohne Nachreichen endet die Einheit zur Fälligkeit von selbst (`sol_autoend`).
 * **Vertretung heute** (Schritt 4, `sol_vertretung`): Lehrkräfte, die nicht zur Klasse gehören, sehen nach „Vertretung heute“ bis zum Abend die Namen beim
   Erledigt-Stand (der Server gibt sie sonst nur an Lehrkräfte der Klasse); die Klassleitung sieht unter „Wer hatte hier ‚Vertretung heute‘?“, wer es genutzt hat.
@@ -187,9 +187,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 
 ### Prüfungsplan und Sonderrollen (Datenbank-Version 43)
 
-- Am Lernplan hängt ein **Prüfungsplan**: alle Kinder sehen ihn in pathfinder Play unter „Mein Lernplan“, die Lehrkräfte der Klasse im Lernplan in probe (`app/pplan.js`, gemeinsam für beide Seiten).
+- Am Lernplan hängt ein **Prüfungsplan**: alle Kinder sehen ihn in pathfinder unter „Mein Lernplan“, die Lehrkräfte der Klasse im Lernplan in probe (`app/pplan.js`, gemeinsam für beide Seiten).
 - Einträge (Datum, Fach, Art, Stoff) sind mit dem Klassenschlüssel verschlüsselt (`pdates`); jede Änderung steht im Protokoll (`pdates_log`, nur für die Klassleitung).
-- **Sonderrolle „Terminbeauftragte:r“** (`uroles`, nur Kennung): vergibt die Klassleitung unter „Kinder“ → „Terminbeauftragte festlegen“, höchstens zwei. Sie tragen in Play ein (`ut_pp_save`), der Server prüft die Rolle.
+- **Sonderrolle „Terminbeauftragte:r“** (`uroles`, nur Kennung): vergibt die Klassleitung unter „Kinder“ → „Terminbeauftragte festlegen“, höchstens zwei. Sie tragen in pathfinder ein (`ut_pp_save`), der Server prüft die Rolle.
 - Digitale Prüfungen aus probe (Schulaufgabe, Kurzarbeit, angesagter Test – keine Übungsprüfungen) der verbundenen Kurse erscheinen von selbst („aus probe“), bei Teilgruppen nur für deren Kinder.
 - Warnungen beim Eintragen: mehr Schulaufgaben an einem Tag oder in einer Kalenderwoche als erlaubt (Admin → „Links & Regeln“, Standard 1 und 2), weniger als eine Woche vorher angekündigt, Wochenende. Es wird nichts gesperrt.
 - Beim Stellen eines SOL-Auftrags zeigt probe die Prüfungen rund um die Fälligkeit.
@@ -198,9 +198,9 @@ und Dunkelmodus; `<name>.svg` ist das passende Symbol in Menüband, Anmeldung, T
 In Lernpfaden und Challenges der MINT-Fächer steht an jeder Aufgabe mit Ergebnis der Knopf **Rechenweg** (pathfinder,
 `vendor/pathfinder/core/pfrechenweg.js`): Gegeben/Gesucht, Formeln und Umformungen Zeile für Zeile – als schwebendes
 Fenster oder geteilte Ansicht, mit einstellbarer Führung (frei, halb, geführt; Angaben im Lernpfad: `Rechenweg: …`).
-Play gibt dafür das Fach des Kurses an den Player (`fach`); ohne Fach-Angabe erscheint der Knopf bei Zahlen-Ergebnissen.
+pathfinder gibt dafür das Fach des Kurses an den Player (`fach`); ohne Fach-Angabe erscheint der Knopf bei Zahlen-Ergebnissen.
 Der Rechenweg liegt im Arbeitsstand der Einheit (wie die übrigen Eingaben, also verschlüsselt für die Lehrkraft) und ist
-dort im Nur-Lesen aufklappbar. In Prüfungen gibt es das Werkzeug (noch) nicht. Die Play-Demo (Anna Alm, Mathematik,
+dort im Nur-Lesen aufklappbar. In Prüfungen gibt es das Werkzeug (noch) nicht. Die pathfinder-Demo (Anna Alm, Mathematik,
 „Bruchrechnen-Sprint“, Station 3) zeigt beide Darstellungen.
 
 Dasselbe Werkzeug gibt es als probe-App **Rechenweg** (`apps/rechenweg.html`, MINT-Fächer): ein Blatt je App-Aufgabe, Vorlage
@@ -213,7 +213,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
 
 * **Ablauf einer Einheit:** „Unterricht vorbereiten“ legt ein Lernpaket **startklar** an (lavendel, die Geräte sehen nichts; `ut_start` mit `prepare`).
   „▶ Starten“ an der Karte schickt es los (grün, `ut_unit` op `start`; eine angehängte Challenge startet mit, ein vorhandener Fahrplan öffnet sich).
-  „⏸ Pausieren“ (gelb, op `pause`/`resume`): Play zeigt die Einheit nur zum Ansehen, `ut_save` antwortet 423; Abgaben erst beim Beenden. „■ Beenden“ (rot) wie bisher.
+  „⏸ Pausieren“ (gelb, op `pause`/`resume`): pathfinder zeigt die Einheit nur zum Ansehen, `ut_save` antwortet 423; Abgaben erst beim Beenden. „■ Beenden“ (rot) wie bisher.
   „▶ Gleich starten“ im Dialog überspringt das Vorbereiten. Eine Challenge für Schnellere hängt in der Liste unter ihrem Lernpfad.
 
 `app/unterricht.js` (Lehrkraft), `play.html` + `app/unterricht-s.js` (Schüler), DB v22 (`lpaths`, `ucouplings`, `units`, `uprogress`,
@@ -266,19 +266,19 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
   und erscheint auf den gekoppelten Geräten (Abfrage alle 10 s). Er läuft über mehrere Stunden, bis die Lehrkraft „Beenden“ tippt
   (wieder öffnen möglich). Schüler senden ihren Stand nur bei Änderungen (gebündelt, für die Lehrkraft verschlüsselt) plus
   Lebenszeichen alle 45 s; „Abgeben“ markiert die Abgabe. pathfinder meldet den Stand über `host.onProgress` (Kurzfassung je Station).
-* **pathfinder Play** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „Play“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
+* **pathfinder** (`play.html`, Symbol; alte Adresse `l.html` leitet weiter; Name auf dem Home-Bildschirm „pathfinder“): je gekoppelter Klasse eine Kachel; in der Klasse 🟢 laufende Einheiten
   (Stand geht an die Lehrkraft), 🔴 beendete (nur ansehen, `opts.readonly` in pathfinder), 🟡 **private Kopien** und eigene Projekte
   (IndexedDB-Store `p`, nur auf dem iPad). „✎ Private Kopie“ einer beendeten Einheit; „📤 An Lehrkraft schicken“ (`ut_share`, für die
   Lehrkraft verschlüsselt, mit Prüfsumme). Die Lehrkraft sieht unter **📥 Anfragen** Kopien und geteilte Projekte: 👁 ansehen,
   **Übernehmen** (wird der Stand in der Einheit, auch nachgereicht nach dem Ende), **Ablehnen**, 💬 Kommentar (Klassenschlüssel).
   Übernommen und seitdem unverändert → die Kopie wird auf dem iPad zum eigenen Stand (wieder 🟢/🔴); geändert → bleibt 🟡.
   Ist nur eine Klasse gekoppelt, öffnet der Player gleich diese Klasse. Datenbank v27 (`ushare`).
-* **Style** (`app/playstyle.js`): Knopf oben rechts auf der Startseite von Play (ohne sichtbaren Titel und App-Symbol). Acht fertige Themen zum Antippen oder ein eigenes über einen KI-Prompt
+* **Style** (`app/playstyle.js`): Knopf oben rechts auf der Startseite von pathfinder (ohne sichtbaren Titel und App-Symbol). Acht fertige Themen zum Antippen oder ein eigenes über einen KI-Prompt
   aus der Beschreibung des Kindes; die KI antwortet nur mit einem Steckbrief (JSON: Hintergrund, Karte, Text, Akzent, Ecken, Schrift, Muster – feste Werte,
   kein CSS). Jeder Wert wird geprüft, zu schwacher Kontrast korrigiert. Gilt für den Player (Startseite, Mein Lernplan, Kopfleiste, Fenster), nie für
   Lernpfade; gespeichert nur auf dem iPad (IndexedDB-Store `s`, Version 4). **Hintergrundbild:** die KI zeichnet eins als SVG (eigener Block nach dem JSON;
   probe lässt nur Formen und Farbverläufe zu, entfernt Skripte, Links, Bilder und Verweise nach außen, höchstens 60 kB, angezeigt nur als CSS-Hintergrund)
-  oder „Bild wählen“ (eigenes Bild, im Browser auf 1600 px verkleinert, JPEG); Regler „dunkler – heller“. Startseite von Play im Querformat in voller Breite (bis 1240 px).
+  oder „Bild wählen“ (eigenes Bild, im Browser auf 1600 px verkleinert, JPEG); Regler „dunkler – heller“. Startseite von pathfinder im Querformat in voller Breite (bis 1240 px).
   **Girlande:** zweites, schmales SVG (`id="girlande"`, viewBox 1200 × 140), das oben am Lernplan herabhängt – von der KI oder bei den fertigen Styles
   selbst gezeichnet. **Schriften** u. a. Handschrift (Noteworthy/Bradley Hand) und Pixel („PF Pixel“, `app/fonts/pf-pixel.ttf`, gebaut mit `tools/pixelfont.py`
   aus DejaVu Sans). **Meine Styles:** höchstens 5 eigene, je mit eigenem Bild, zum Wechseln und Löschen. **Größe:** „A− · 100 % · A+“ oben (85–175 %),
@@ -292,7 +292,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
   (`ut_take`: neuer Geräteschlüssel; der von Safari gilt danach nicht mehr und zeigt einen Hinweis aufs Symbol). Datenbank v29.
 * **Stand nach neuer Kopplung:** Das Gerät schickt seinen Stand zusätzlich mit dem Klassenschlüssel verschlüsselt (`uprogress.mine_enc`, DB v37;
   beim „Übernehmen“ einer Kopie schreibt die Lehrkraft ihn mit). Fehlt auf dem iPad der Stand einer Einheit (Symbol gelöscht, neues Gerät, neu
-  gekoppelt), holt Play ihn mit `ut_mine` zurück – auch für beendete Einheiten und JPad – und zeigt „Dein Stand wurde wiederhergestellt“.
+  gekoppelt), holt pathfinder ihn mit `ut_mine` zurück – auch für beendete Einheiten und JPad – und zeigt „Dein Stand wurde wiederhergestellt“.
 * **Live-Ansicht für Lernpfad, Challenge und Lernpfad + App:** 👁 neben dem Namen öffnet den Stand der Person (`lv.html`: pathfinder
   schreibgeschützt mit `setProgress`, bei Lernpfad + App links die App mit ihrem Stand), alle 2 s neu; „📍 mitgehen“ springt zur Station,
   in der die Person gerade ist (`prog.here`). Das iPad zeigt „👁 Deine Lehrkraft schaut zu“ und sendet schneller (`ut_watch`, Abfrage alle 8 s).
@@ -316,19 +316,19 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
   **Podcast-Studio** (`apps/podcaststudio.html`, alle Fächer: Skript mit Rollen und „Skript aufnehmen“ – Teleprompter, „Weiter“ je Zeile, die App schneidet
   auf die Spuren A/B –, Jingle-Raster mit 18 selbst erzeugten Klängen, Instrumenten-Sets Standard/Elektro/Rock/Entspannung, Stimmung
   Happy/Neutral/Nachdenklich, Lautstärke je Ton durch langes Drücken, eigene Sounds (bis 10 s, Tempo per WSOLA unabhängig von der Tonhöhe,
-  Tonhöhe, Lautstärke, Effekt; als WAV im Speicher von Play und in der Projektdatei), drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
-  Abgabelink aus der Vorlage über eine Leiste von Play; Aufnahmen NUR im Speicher von Play auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
+  Tonhöhe, Lautstärke, Effekt; als WAV im Speicher von pathfinder und in der Projektdatei), drei Spuren, Schnitt, Effekte, 14 Geräusche, Musik leiser beim Sprechen, Mischen zu M4A auf dem iPad – WebCodecs-AAC, sonst MediaRecorder in Echtzeit, sonst WAV –, Teilen und
+  Abgabelink aus der Vorlage über eine Leiste von pathfinder; Aufnahmen NUR im Speicher von pathfinder auf dem iPad, Projektdatei `.podcast.zip` zum Sichern
   und Öffnen, Hinweis darauf bei jedem Start),
   **SamplePad** (`apps/samplepad.html`, alle Fächer: Sampler mit 16 Pads und Step-Sequencer – Klänge aus den Kits des Podcast-Studios
   (Standard/Elektro/Rock/Entspannung, Geräusche), eigene Samples per Mikrofon (bis 30 s), Audiodatei (bis 60 s) oder aus einer `.podcast.zip`
   (eigene Sounds, Aufnahmen, Jingle); Anfang/Ende, Tonhöhe, rückwärts, abschneiden; Zerschneiden mit Anschlagserkennung oder 2/4/8/16 gleichen
   Stücken auf Pads; bis 8 Patterns mit 1/2/4 Takten, Lautstärke und Tonhöhe je Schritt, Tempo, Swing, Live-Einspielen mit Quantisierung und
   Metronom, Ton-Modus (ein Pad auf 16 Tonhöhen), Song aus Patterns, Mixer (Lautstärke, Panorama, Hall, Echo, stumm, Solo), Mischen zu M4A in
-  Stereo, Projektdatei `.samplepad.zip`; Vorlage mit Beat-Notation `Kick: x...x...`. Samples NUR im Speicher von Play. **Eigenständig ohne
+  Stereo, Projektdatei `.samplepad.zip`; Vorlage mit Beat-Notation `Kick: x...x...`. Samples NUR im Speicher von pathfinder. **Eigenständig ohne
   Lernpfad** unter `apps/samplepad/` (Rahmenseite spielt den Player: Stand und Samples in IndexedDB, Mikrofon, Teilen; zum Home-Bildschirm
   hinzufügbar) – die App selbst bleibt eine reine probe-App und besteht den probe-Check),
   **Chemie-Toolbox** (`apps/chemietoolbox.html`, Chemie 8–13, mit Prüfungsmodus): interaktives Periodensystem (Steckbrief, Schalenmodell, Einfärben; Elemente finden, Valenzelektronen, Schalen besetzen), Strukturformeln (Lewis-Formeln auf einem Raster mit Bindungen, freien Elektronenpaaren und Ladungen; Oktett- und Formalladungsprüfung, Molekülgestalt), Ionen und Salze (Verhältnisformeln, Namen), Ausgleichen mit Atombilanz, Redoxgleichungen Schritt für Schritt (Oxidationszahlen, Teilgleichungen sauer/basisch, kgV, Gesamtgleichung), Rechnen (molare Masse, Stoffmenge, Konzentration, Teilchenzahl, Stöchiometrie), Säuren und Basen (pH, pH-Skala, Säure-Base-Paare, Titration) und Spickzettel. Die App bestimmt Oxidationszahlen, Lösungen und Bewertung selbst aus der Vorlage.,
-  **Texte & Folien** (`apps/textefolien.html`, alle Fächer, mit Prüfungsmodus): schlankes Office – Dokumente (Überschriften, Formatierung, Farben, Textmarker, Listen, Tabellen, Bilder, Seitenumbruch) und Präsentationen (6 Layouts, 5 Designs, Text- und Bildfelder frei verschieben, Notizen, Präsentationsmodus); Export als .docx, .pptx und PDF selbst erzeugt (ohne Bibliothek, PDF mit den Standardschriften) und über die Leiste von Play geteilt; Bilder stark verkleinert im Stand (zusammen höchstens ca. 180 kB), keine Netzwerk- und Speicherzugriffe;
+  **Texte & Folien** (`apps/textefolien.html`, alle Fächer, mit Prüfungsmodus): schlankes Office – Dokumente (Überschriften, Formatierung, Farben, Textmarker, Listen, Tabellen, Bilder, Seitenumbruch) und Präsentationen (6 Layouts, 5 Designs, Text- und Bildfelder frei verschieben, Notizen, Präsentationsmodus); Export als .docx, .pptx und PDF selbst erzeugt (ohne Bibliothek, PDF mit den Standardschriften) und über die Leiste von pathfinder geteilt; Bilder stark verkleinert im Stand (zusammen höchstens ca. 180 kB), keine Netzwerk- und Speicherzugriffe;
   und
   **Inspector Music** (`apps/inspector-music.html`, Musik: Noten, Harmonik, Quintenzirkel, Notenlesen, Intervalle; gebaut in `alphabrumm/bach`
   mit `node tools/build-inspector.js` → `inspector/app.html`, für ein Update einfach hierher kopieren) – jede mit eigenem Design, Deko und Demo.
@@ -375,7 +375,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
   sind (z. B. von einer anderen KI gebaut), und legt sie als Material `html` an (Kachel „HTML · fremd“). Beim Einlesen ein Bericht, was in probe
   nicht geht (Dateien aus dem Internet, fetch, IndexedDB, eingebettete Seiten); „Dateien aus dem Internet einbetten“ lädt Skripte, Stylesheets,
   Schriften und Bilder einmal im Browser der Lehrkraft und baut sie ein – Schüler-Geräte verbinden sich nie mit fremden Servern.
-  Im Unterricht läuft die Seite wie eine probe-App ohne Lernpfad (abgeschottet, CSP ohne Netz). Ohne eigene probe-Anbindung setzt Play eine
+  Im Unterricht läuft die Seite wie eine probe-App ohne Lernpfad (abgeschottet, CSP ohne Netz). Ohne eigene probe-Anbindung setzt pathfinder eine
   Brücke davor: Ersatz für localStorage/sessionStorage (der Stand landet als `state.ls` verschlüsselt beim Gerät und bei der Lehrkraft und
   ist beim nächsten Öffnen schon eingebacken), alert/confirm als Hinweis in der Seite. Dashboard: „geöffnet“, Fokus, Abgabe; Prozent nur mit
   Anbindung (`summary.pct` → `sum`). **Nie in Prüfungen.**
@@ -429,9 +429,9 @@ PlanPad-Klasse, aus der die Noten kommen; passt nicht einmal die Hälfte der Nam
 
 ### Links zu Lernplattform und Cloud-Speicher (DB-Version 42)
 - **Cloud-Speicher der Schule** (Admin → Links): Name und allgemeine Startadresse (`settings`, Klartext – nicht geheim). Freigabelinks mit
-  Zugangsschlüssel lehnt der Server ab (`plain_url`: kein `?…`/`#…`, keine Pfade wie `/s/…`). Erscheint oben in probe und an jeder Kurs-Kachel in Play.
+  Zugangsschlüssel lehnt der Server ab (`plain_url`: kein `?…`/`#…`, keine Pfade wie `/s/…`). Erscheint oben in probe und an jeder Kurs-Kachel in pathfinder.
 - **Kurs auf der Lernplattform** (beim Anlegen/Bearbeiten eines Kurses: „Möchtest du deinen Kurs mit der … verlinken?“): `classes.link_enc`,
-  im Browser mit dem Klassenschlüssel verschlüsselt (`sealExamDoc`; fehlt der Schlüssel, entsteht er dabei). Play entschlüsselt ihn mit dem
+  im Browser mit dem Klassenschlüssel verschlüsselt (`sealExamDoc`; fehlt der Schlüssel, entsteht er dabei). pathfinder entschlüsselt ihn mit dem
   Schlüssel aus der Kopplung. Name der Lernplattform (Admin) steht auf dem Knopf. Links öffnen die Web-Version in Safari (`target="_blank"`).
 
 ## Notizen

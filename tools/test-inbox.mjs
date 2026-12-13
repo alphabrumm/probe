@@ -23,10 +23,10 @@ for (const bad of [{ c: 0, s: 'a'.repeat(22), k: 'b'.repeat(22) }, { c: 7, s: 'k
   let threw = false; try { kursPaket(bad); } catch (e) { threw = true; } ok(threw, 'kursPaket lehnt ab: ' + JSON.stringify(bad).slice(0, 50));
 }
 
-// 3) Play: nimmt nur t === 'kurs' an und löst nur wie einen persönlichen QR-Code ein
+// 3) pathfinder: nimmt nur t === 'kurs' an und löst nur wie einen persönlichen QR-Code ein
 const run = P.match(/async function inboxRun[\s\S]*?\n}\n/)[0];
-ok(/x\.t === 'kurs'/.test(run), 'Play verwirft alles außer t === "kurs"');
+ok(/x\.t === 'kurs'/.test(run), 'pathfinder verwirft alles außer t === "kurs"');
 const calls = [...run.matchAll(/api\('([a-z_]+)'/g)].map(m => m[1]);
-ok(calls.every(a => ['st_dev', 'st_dev_ack', 'ut_pair'].includes(a)), 'Play ruft in der Inbox nur st_dev, st_dev_ack und ut_pair auf: ' + [...new Set(calls)].join(', '));
-ok(!/exam|coach|pruef/i.test(run.replace(/\/\/.*$/gm, '')), 'kein Bezug zu Prüfung oder Coaching im Inbox-Code von Play');
+ok(calls.every(a => ['st_dev', 'st_dev_ack', 'ut_pair'].includes(a)), 'pathfinder ruft in der Inbox nur st_dev, st_dev_ack und ut_pair auf: ' + [...new Set(calls)].join(', '));
+ok(!/exam|coach|pruef/i.test(run.replace(/\/\/.*$/gm, '')), 'kein Bezug zu Prüfung oder Coaching im Inbox-Code von pathfinder');
 if (process.exitCode) console.error('\nTrennung der Inbox verletzt.'); else console.log('\nTrennung der Inbox in Ordnung.');

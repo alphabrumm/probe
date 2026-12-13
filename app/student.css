@@ -45,7 +45,7 @@ body.pf-player > .app { flex: 1; min-height: 0; height: auto; }
 /* Ansage der Lehrkraft: springt von selbst auf, über allem (auch über JPad und Apps) */
 .u-annpop { z-index: 2000; }
 .u-annpop .u-anntext { font-size: 1.2em; line-height: 1.45; margin: 10px 0 6px; white-space: normal; }
-/* Mein Lernplan (SOL) in pathfinder Play */
+/* Mein Lernplan (SOL) in pathfinder */
 .u-sol h2 { margin-bottom: 10px !important; }
 .u-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 700px) { .u-board { grid-template-columns: 1fr; } }
@@ -121,7 +121,7 @@ html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right
 .u-prew { position: relative; display: block; }
 .u-pre.on { outline: 3px solid #2b46b5; outline-offset: 2px; }
 .u-pdel { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #cfd5e3; background: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; color: #a1261b; }
-/* Play-Demo aus probe: Band unten, immer sichtbar */
+/* pathfinder-Demo aus probe: Band unten, immer sichtbar */
 .u-demoband { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2000; display: flex; align-items: center; gap: 10px;
   max-width: calc(100% - 20px); padding: 6px 6px 6px 14px; border-radius: 999px; color: #2b2340; font: 600 14px/1.2 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.25);
   background: repeating-linear-gradient(135deg, #ffe58a 0 14px, #ffd65c 14px 28px); border: 2px solid #2b2340; }

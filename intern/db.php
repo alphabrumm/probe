@@ -463,7 +463,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         PRAGMA user_version = 28;
         SQL);
     }
-    if ($v < 29) { // pathfinder Play: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
+    if ($v < 29) { // pathfinder: Kopplung von Safari an das Symbol auf dem Home-Bildschirm übergeben (iOS: getrennte Speicher)
         $pdo->exec(<<<SQL
         ALTER TABLE ucouplings ADD COLUMN move_hash TEXT;
         ALTER TABLE ucouplings ADD COLUMN move_until INTEGER;
@@ -672,7 +672,7 @@ function migrate_steps(PDO $pdo, int $v): void {
         }
         $pdo->exec('PRAGMA user_version = 45');
     }
-    if ($v < 46) { // Prüfungsmodus: Play-Sperre für Prüflinge (Kennung je Klasse; enc = persönlicher Prüfungslink, mit dem Klassenschlüssel verschlüsselt) und Geräte-Gruppe der Kopplungen
+    if ($v < 46) { // Prüfungsmodus: pathfinder-Sperre für Prüflinge (Kennung je Klasse; enc = persönlicher Prüfungslink, mit dem Klassenschlüssel verschlüsselt) und Geräte-Gruppe der Kopplungen
         $pdo->exec(<<<SQL
         CREATE TABLE exam_locks (exam_id INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
             sid TEXT NOT NULL, src TEXT NOT NULL DEFAULT 'lk', enc TEXT, created INTEGER NOT NULL, PRIMARY KEY (exam_id, class_id, sid));

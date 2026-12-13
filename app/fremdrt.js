@@ -1,10 +1,10 @@
 // probe – Laufzeit für fremde HTML-Einheiten (z. B. ein Lernpfad, den eine andere KI als HTML-Seite gebaut hat).
 // Die Seite läuft wie eine probe-App im abgeschotteten Rahmen (pfpapp.js: sandbox="allow-scripts" ohne eigenen Ursprung,
-// Content-Security-Policy ohne Netz). Sie kommt dort weder an Kopplung noch an Schlüssel oder IndexedDB von Play.
+// Content-Security-Policy ohne Netz). Sie kommt dort weder an Kopplung noch an Schlüssel oder IndexedDB von pathfinder.
 //
 // Spricht die Seite das probe-Protokoll selbst („angebunden“), läuft sie unverändert. Sonst setzt probe eine kleine Brücke davor:
 //  - localStorage/sessionStorage gibt es im Rahmen nicht (Fehler „SecurityError“ würde viele Seiten lahmlegen) – die Brücke stellt
-//    einen Ersatz bereit. Was die Seite in localStorage ablegt, wird als Stand gemeldet (state = { ls }) und so von Play verschlüsselt
+//    einen Ersatz bereit. Was die Seite in localStorage ablegt, wird als Stand gemeldet (state = { ls }) und so von pathfinder verschlüsselt
 //    gespeichert. Beim nächsten Öffnen steckt der Stand schon in der Seite, bevor ihre Skripte laufen.
 //  - alert/confirm/prompt blockieren nicht, sondern zeigen eine kleine Meldung in der Seite.
 // Ein Fortschritt in Prozent kommt nur von angebundenen Seiten (summary.pct).

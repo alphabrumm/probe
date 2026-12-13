@@ -6,7 +6,7 @@
 //   lti.php?a=jwks    öffentlicher Schlüssel von probe (für Moodle „Public keyset“)
 //   lti.php?a=login   Login-Start (OIDC, von Moodle aufgerufen)
 //   lti.php?a=launch  Rückkehr von Moodle mit dem signierten id_token (Tool-URL und Weiterleitungs-URL)
-// Je Plattform „Probelauf“ (nur anzeigen) oder „aktiv“: Lehrkräfte → probe-Anmeldung, Schüler → Play mit einer Sitzung (lti_sessions),
+// Je Plattform „Probelauf“ (nur anzeigen) oder „aktiv“: Lehrkräfte → probe-Anmeldung, Schüler → pathfinder mit einer Sitzung (lti_sessions),
 // die beim Einlösen eines QR-Codes die Kopplung mit dem ByCS-Konto verknüpft (lti_links). Die ByCS-Kennung liegt nur als HMAC vor.
 
 declare(strict_types=1);
@@ -237,7 +237,7 @@ if ($a === 'setup') {
         . '<p>Status: ' . (auto_on() ? '<b class="ok">eingeschaltet</b>' : '<b>ausgeschaltet</b>') . '</p>'
         . '<form method="post"><input type="hidden" name="csrf" value="' . h($_SESSION['lti_csrf']) . '"><input type="hidden" name="auto" value="' . (auto_on() ? '0' : '1') . '"><button>' . (auto_on() ? 'Ausschalten' : 'Einschalten') . '</button></form></div>'
         . ($list ? '<div class="box"><h2>Eingetragene Plattformen</h2><table>' . $list . '</table></div>' : '')
-        . '<div class="box"><h2>3 · Betrieb</h2><p><b>aktiv:</b> Lehrkräfte landen auf der probe-Anmeldung, Schüler in Play. Beim ersten Mal scannen sie den QR-Code ihres Unterrichts; danach erkennt probe sie beim Scannen wieder (gleicher Platz, keine Zuordnung). <b>Probelauf:</b> zeigt nur an, was ByCS schickt, speichert nichts.</p><p><b>Kurs „probe Kollegium“</b> (nur Gruppe „Lehrkräfte“, in ByCS mit der Rolle Schüler): Jeder Start gilt als Lehrkraft – bekannte Konten landen auf der Anmeldung mit vorausgefülltem Kürzel, neue können sich ein Konto anlegen (sofort nutzbar; im Admin-Bereich als „über ByCS“ markiert).</p></div>');
+        . '<div class="box"><h2>3 · Betrieb</h2><p><b>aktiv:</b> Lehrkräfte landen auf der probe-Anmeldung, Schüler in pathfinder. Beim ersten Mal scannen sie den QR-Code ihres Unterrichts; danach erkennt probe sie beim Scannen wieder (gleicher Platz, keine Zuordnung). <b>Probelauf:</b> zeigt nur an, was ByCS schickt, speichert nichts.</p><p><b>Kurs „probe Kollegium“</b> (nur Gruppe „Lehrkräfte“, in ByCS mit der Rolle Schüler): Jeder Start gilt als Lehrkraft – bekannte Konten landen auf der Anmeldung mit vorausgefülltem Kürzel, neue können sich ein Konto anlegen (sofort nutzbar; im Admin-Bereich als „über ByCS“ markiert).</p></div>');
 }
 
 page('probe · LTI', '<h1>probe · LTI</h1><p>Probelauf. Einrichten: <a href="?a=setup">lti.php?a=setup</a> (Admin).</p>');

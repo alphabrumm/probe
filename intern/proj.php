@@ -1,5 +1,5 @@
 <?php
-/* Projekt-Sicherung: eigene Projekte der Kinder aus Play (JPad, QPad, FlowPad, HyperPad, wEOS) – verschlüsselt mit dem Kursschlüssel,
+/* Projekt-Sicherung: eigene Projekte der Kinder aus pathfinder (JPad, QPad, FlowPad, HyperPad, wEOS) – verschlüsselt mit dem Kursschlüssel,
    am Platz des Kindes im Kurs (class_id + sid). Der Server sieht weder Titel noch Inhalt, nur App, Größe und Zeitpunkt.
    Eigene Datei data/projekte.sqlite: so wachsen die vollen Sicherungen der Hauptdatenbank (bis zu 17 Kopien) nicht mit.
    Gesichert wird sie einmal täglich (mit der täglichen Sicherung), die letzten 3 Kopien bleiben. Es gibt immer nur die neueste Fassung. */

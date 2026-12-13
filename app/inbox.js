@@ -5,7 +5,7 @@
 // Niemals Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Deshalb: genau EINE Stelle versiegelt
 // (K.seal in deposit), und nur das, was kursPaket() baut. Dieses Modul importiert nichts aus Prüfung, Coaching oder Stammdaten-Pflege.
 //
-// Ablauf: Das Gerät eines verknüpften Kindes hinterlegt einen öffentlichen Schlüssel an seiner Schüler-ID (Play, st_dev). Hier holt
+// Ablauf: Das Gerät eines verknüpften Kindes hinterlegt einen öffentlichen Schlüssel an seiner Schüler-ID (pathfinder, st_dev). Hier holt
 // der Browser der Lehrkraft die Schlüssel zu den Schüler-IDs seiner Kursliste, legt je Gerät ein Einmal-Geheimnis für die Kennung
 // im Kurs an (ut_qr_add) und wirft das verschlossene Päckchen ein – ohne Anmeldung (keine Sitzung), nur mit dem Ausweis
 // „eine Lehrkraft dieser Schule“ (aus dem Lehrkräfte-Schlüssel). Der Server kennt so keinen Absender und nicht den Kurs.

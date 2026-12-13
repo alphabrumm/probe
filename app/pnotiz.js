@@ -1,5 +1,5 @@
-/* probe Play · Notizblatt zur Lerneinheit: Handschrift (Apple Pencil oder Finger), Fotos und Screenshots.
-   Bleibt NUR auf diesem iPad (IndexedDB von Play, Speicher „n“) – geht nie an den Server oder an die Lehrkraft.
+/* pathfinder · Notizblatt zur Lerneinheit: Handschrift (Apple Pencil oder Finger), Fotos und Screenshots.
+   Bleibt NUR auf diesem iPad (IndexedDB von pathfinder, Speicher „n“) – geht nie an den Server oder an die Lehrkraft.
    Am Ende der Lerneinheit landen die Seiten in der Mappe (PDF, siehe mappe.js).
    Daten: { id: "Klasse:Einheit", pages: [{ bg: 'karo'|'linien'|'leer', it: [Strich | Bild] }], imgs: { id: data:image/jpeg }, updated }
    Strich = { t: 's', c: Farbe, w: Breite, a: Deckkraft, p: [x, y, Druck, …] }, Bild = { t: 'i', id, x, y, w, h } – Koordinaten auf der Seite 1000 × 1414 (A4) */

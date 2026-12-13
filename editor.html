@@ -30,7 +30,7 @@
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
 import { pappPlugin, createAppHost, mountApp, showLoesung } from './vendor/pathfinder/core/pfpapp.js';
-import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in Play)
+import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in pathfinder)
 let EDSIDE = null; // in der Vorschau mit ⇄ gewählte Seite (Schülersicht ausprobieren)
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
@@ -61,7 +61,7 @@ function withApps(opts) {
   }
   return { plugins: [jpadPlugin, pappPlugin], host: Object.assign(ah, opts.host || {}) };
 };
-/** Vorschau: App einer App-Aufgabe neben dem Lernpfad – geteilte Ansicht wie in Play (Seite wie im Lernpfad eingestellt, Griff zum Verschieben), bis „Erledigt“ */
+/** Vorschau: App einer App-Aufgabe neben dem Lernpfad – geteilte Ansicht wie in pathfinder (Seite wie im Lernpfad eingestellt, Griff zum Verschieben), bis „Erledigt“ */
 let SIDE = null; const EDST = {}; // Stand der Apps in der Vorschau (bis zum Neuladen)
 async function sideApp(b, api, ah, o = {}) {
   const sol = !!o.loesung; // Lösungsansicht: frische App, zeigt die Musterlösung, Stand der Vorschau bleibt unberührt

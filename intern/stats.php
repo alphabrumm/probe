@@ -14,7 +14,7 @@ const ST_HBITS = 8192;                   // Geräte je Stunde (alle Arten)
 const ST_HOFF = ST_MINB;
 const ST_DBITS = 65536;                  // Geräte je Tag und Art
 const ST_DOFF = ST_HOFF + 24 * ST_HBITS / 8;
-const ST_ARTEN = ['p' => 0, 'u' => 1, 'l' => 2]; // Prüfling, Play, Lehrkraft
+const ST_ARTEN = ['p' => 0, 'u' => 1, 'l' => 2]; // Prüfling, pathfinder, Lehrkraft
 const ST_IBITS = 8192;                   // Prüfungen bzw. Kurse (Kennung modulo)
 const ST_IOFF = ST_DOFF + 3 * ST_DBITS / 8;
 const ST_IDS = ['ex' => 0, 'kl' => 1];

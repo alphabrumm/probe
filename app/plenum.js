@@ -96,7 +96,7 @@ export function tafelVorlage(tf) {
   const L = a => (a || []).map(x => '- ' + String(x).replace(/\n/g, ' ')).join('\n');
   return `art: tafel\ntitel: ${String(tf.titel || '').replace(/\n/g, ' ')}\n---\n## Wo sind wir stehen geblieben?\n${L(tf.war)}\n## Das erwartet dich heute\n${L(tf.heute)}\n## Ablauf\n${(tf.ablauf || []).map(a => `- ${+a.m || 5} | ${String(a.t || '').replace(/\n/g, ' ')}`).join('\n')}\n${tf.ch ? `## Schneller fertig?\n- ${tf.ch}\n` : ''}`;
 }
-/** Fahrplan in Play: die Tafel still (alles sichtbar, Uhrzeiten ab t0) in box zeigen; B = { tf, t0, kurs, fach, design } */
+/** Fahrplan in pathfinder: die Tafel still (alles sichtbar, Uhrzeiten ab t0) in box zeigen; B = { tf, t0, kurs, fach, design } */
 export async function mountBoard(box, B) {
   const html = await appHtml(), fonts = await tafelFonts();
   const A = mountApp(box, { html, state: null, maxState: 8e6, onState: () => { }, onEvent: () => { },
@@ -110,7 +110,7 @@ export const round5 = t => Math.round(t / 300000) * 300000;
 export function openPlenum(H, lpId, { P, doc, present = false, kurs = '', fach = '', t0 = 0, onBoard = null, onRelease = null, releaseLabel = 'Lernpfad freigeben', onClose = null } = {}) {
   const { esc, toast } = H;
   const w = document.createElement('div'); w.className = 'plenum-w' + (present ? ' pl-pres' : '');
-  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Fahrplan · ${esc(plain(doc?.title) || '')}</b><span class="help">${onBoard ? 'Tafel für den Einstieg – die Kinder sehen sie jetzt auch in Play (Statusleiste oben links).' : 'Tafel für den Einstieg – die Kinder sehen sie, sobald du sie in der laufenden Einheit öffnest.'}</span><span class="sp"></span>
+  w.innerHTML = `<div class="pl-bar"><b>${ic('board')} Fahrplan · ${esc(plain(doc?.title) || '')}</b><span class="help">${onBoard ? 'Tafel für den Einstieg – die Kinder sehen sie jetzt auch in pathfinder (Statusleiste oben links).' : 'Tafel für den Einstieg – die Kinder sehen sie, sobald du sie in der laufenden Einheit öffnest.'}</span><span class="sp"></span>
       <button class="btn sm" data-pl="full" title="Vollbild (z. B. am Beamer)">${ic('full')} Vollbild</button><button class="btn sm pri" data-pl="show">${ic('play')} Tafel zeigen</button><button class="btn sm" data-pl="x">Schließen</button></div>
     <div class="pl-app"><p class="help" style="padding:20px">„Texte & Folien“ wird geladen …</p></div>
     ${onRelease ? `<button class="btn pri pl-rel" data-pl="rel" hidden>${ic('play')} ${esc(releaseLabel)}</button>` : ''}`;
@@ -195,7 +195,7 @@ export async function tileMenu(H, x, { onChange } = {}) {
   if (!R.P && ch) { const P = { v: 1, vorlage: draftVorlage(doc), state: null, min: 30 }; await savePlenum(H, x.id, P); onChange?.(); return openPlenum(H, x.id, { P, doc }); }
   let L = []; try { L = (await api('lp_list')).items.filter(y => y.form === 'challenge' && !y.meta?.ki && !y.meta?.leer && y.id !== x.id); } catch (e) { }
   const chT = L.find(y => y.id === R.ch);
-  const d = dialog(`${ic('board')} Fahrplan · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde. Im Kurs öffnest du sie an der laufenden Einheit mit „Fahrplan“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus. Ab diesem Moment sehen die Kinder sie auch in Play (Statusleiste oben links) und bekommen sie am Ende als erste Seite ihrer Mappe.</p>
+  const d = dialog(`${ic('board')} Fahrplan · ${esc(plain(doc.title))}`, R.P ? `<p class="help">Tafel für den Einstieg in die Stunde. Im Kurs öffnest du sie an der laufenden Einheit mit „Fahrplan“; die Uhrzeiten rechnet sie dann ab dem Öffnen aus. Ab diesem Moment sehen die Kinder sie auch in pathfinder (Statusleiste oben links) und bekommen sie am Ende als erste Seite ihrer Mappe.</p>
       <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-m="show">${ic('play')} Vorschau</button><button class="btn" data-m="edit">${ic('edit')} Bearbeiten</button>${ch ? '' : `<button class="btn" data-m="ki">${ic('refresh')} Neu mit KI …</button>`}</div>
       ${ch ? '' : `<label class="f">Challenge für Schnellere<select id="mC"><option value="">– keine –</option>${L.map(y => `<option value="${y.id}"${y.id === R.ch ? ' selected' : ''}>${esc(plain(y.title) || 'ohne Titel')}</option>`).join('')}</select><span class="help">Sie erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label>`}
       <div class="btns"><button class="btn ghost danger" data-m="del">Tafel entfernen</button><span class="sp"></span><button class="btn" data-close>Schließen</button></div>`

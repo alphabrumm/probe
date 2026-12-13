@@ -20,7 +20,7 @@ const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(
 const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
-/** läuft in Play als App: Lernpfad + App, fremde HTML-Seite */
+/** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
@@ -380,7 +380,7 @@ function jpadDialog(H, id, doc) {
       <label class="pref"><input type="radio" name="js" value="datei"${src0 === 'datei' ? ' checked' : ''}><span><b>Projektdatei</b><small>in JPad über ⋯ → Datei sichern bzw. Export gespeichert (.json)</small></span></label>
       <div><button class="btn sm" id="jf">⤒ Datei wählen</button> <span class="help" id="jfn">${proj ? esc(`${proj.modules.length} Datei${proj.modules.length === 1 ? '' : 'en'}${proj.lernpfadHtml ? ' + Lernpfad' : ''}`) : ''}</span></div>
       <label class="pref"><input type="radio" name="js" value="leer"${src0 === 'leer' ? ' checked' : ''}><span><b>Leeres Projekt</b><small>die Schüler beginnen mit dem Hauptprogramm</small></span></label></fieldset>
-    <p class="help">Gestartet wird das Projekt in einem Kurs („▶ Unterricht starten“). Die Schüler arbeiten in JPad im pathfinder Play; du siehst live ihren Code.</p>
+    <p class="help">Gestartet wird das Projekt in einem Kurs („▶ Unterricht starten“). Die Schüler arbeiten in JPad im pathfinder; du siehst live ihren Code.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`);
   $('#jf', d.el).onclick = () => pickFile('.json,application/json', async f => {
     try { let j = JSON.parse(await f.text()); if (Array.isArray(j)) j = j[0]; if (!j || !Array.isArray(j.modules)) throw new Error('Das ist keine JPad-Projektdatei.');
@@ -878,7 +878,7 @@ async function loadSelfs(H, P, R, auto = true) {
   P.selfs = S; P.roster = [...P.base, ...S];
 }
 /* Leih-iPads: wer abgemeldet wurde (15 Minuten ohne Eingabe, nach 100 Minuten) und sich noch nicht wieder angemeldet hat;
-   zweite Zugänge (Safari über ByCS neben dem Symbol „Play“) – bis die Lehrkraft sie gesehen hat */
+   zweite Zugänge (Safari über ByCS neben dem Symbol „pathfinder“) – bis die Lehrkraft sie gesehen hat */
 const LEIH_SEEN = cid => { try { return new Set(JSON.parse(sessionStorage.getItem('probe-leihseen-' + cid) || '[]')); } catch (e) { return new Set(); } };
 function leihHtml(H, P) {
   const { esc } = H, nm = sid => { const r = P.roster.find(x => x.sid === sid); return r ? `${r.v} ${r.n}` : 'Jemand'; }, seen = LEIH_SEEN(P.cid);
@@ -888,8 +888,8 @@ function leihHtml(H, P) {
   return `${O.length ? `<div class="u-inb u-leihout"><div class="u-inbh"><b>Abgemeldet</b><span class="sp"></span>${tafelOn(P) ? '' : '<button class="btn sm" data-ltafel="1">▣ Tafel-QR-Code zeigen</button>'}</div>
     ${O.map(o => `<div class="u-inbrow"><span><b>${esc(nm(o.sid))}</b> ${o.out_reason === 'zeit' ? `wurde nach 100 Minuten abgemeldet (${hm(+o.out_at)})` : `war 15 Minuten inaktiv und wurde abgemeldet (${hm(+o.out_at)})`} – muss den Tafel-QR-Code erneut scannen.</span><button class="btn sm ghost" data-lseen="${esc(o.sid + ':' + o.out_at)}" title="Ausblenden" aria-label="Ausblenden">✕</button></div>`).join('')}</div>` : ''}
     ${N.length ? `<div class="u-inb"><div class="u-inbh"><b>Neu seit deinem letzten Besuch</b></div>
-    ${N.map(x => `<div class="u-inbrow"><span><b>${esc(nm(x.sid))}</b> nutzt Play jetzt zusätzlich in Safari (über ByCS angemeldet, ${new Date(+x.paired * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}).</span>
-      <button class="btn sm" data-lnote="ok" data-k="${+x.id}">In Ordnung</button><button class="btn sm ghost danger" data-lnote="off" data-k="${+x.id}" title="Nur diesen Zugang in Safari abmelden – Play im Symbol bleibt gekoppelt">Safari abmelden</button></div>`).join('')}</div>` : ''}`;
+    ${N.map(x => `<div class="u-inbrow"><span><b>${esc(nm(x.sid))}</b> nutzt pathfinder jetzt zusätzlich in Safari (über ByCS angemeldet, ${new Date(+x.paired * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}).</span>
+      <button class="btn sm" data-lnote="ok" data-k="${+x.id}">In Ordnung</button><button class="btn sm ghost danger" data-lnote="off" data-k="${+x.id}" title="Nur diesen Zugang in Safari abmelden – pathfinder im Symbol bleibt gekoppelt">Safari abmelden</button></div>`).join('')}</div>` : ''}`;
 }
 /** neue Bearbeitungsstände holen und entschlüsseln; true, wenn sich etwas geändert hat */
 /* Inbox: Geräte der mit dem Schülerverzeichnis verbundenen Kinder mit dem Kursschlüssel versorgen (inbox.js) – beim Öffnen des Kurses und
@@ -988,9 +988,9 @@ function draw(H, P) {
   main.innerHTML = `${SOL ? `<a class="back" href="#/sol/${P.cid}">‹ Lernplan ${esc(P.c.name)}</a>
     <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
-    ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uPlay" title="Play als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} Play-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
+    ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uPlay" title="pathfinder als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} pathfinder-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
       <div class="ev-more u-more"><button class="btn" id="uMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden><button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder Play frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
+      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden><button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
       <span class="sp"></span><button class="btn u-reqtop" id="uReqTop" title="Kopien zum Übernehmen und mit dir geteilte Projekte"${shareN(P) ? '' : ' hidden'}>${ic('inbox')} Anfragen${shareBadge(P)}</button></div>`}
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
@@ -1001,7 +1001,7 @@ function draw(H, P) {
     ${SOL ? '' : '<div id="uSolStat"></div>'}
     <details class="card u-fold" id="uCplSec" data-usec="cpl"${secOpen(P, 'cpl') ? ' open' : ''}><summary><h2>${P.c.leih ? 'Anmeldung' : 'Kopplung'}</h2><span class="help" id="uCplSum">${cplSum(P)}</span></summary>
       ${SOL ? '' : `<div class="bar u-cplbar">${qrBtns(P, open)}</div>`}
-      ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „Play“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
+      ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
@@ -1105,7 +1105,7 @@ async function loadShares(H, P) {
 async function classApps(H, P) {
   const { dialog, esc, toast, K } = H; let C; try { C = await PA.loadApps(H, true); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   const A = C.apps.filter(a => a.ready !== false && a.kind !== 'pfapp' && PA.allowed(C, a, P.c.fach)), on = new Set(P.c.apps || []);
-  const d = dialog('🧩 Apps für ' + P.c.name, `<p class="help">Diese Apps sehen die Schüler der Klasse im pathfinder Play unter „Apps“ und können damit <b>eigene Projekte</b> anlegen. Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden zusätzlich verschlüsselt gesichert (mit dem Kursschlüssel, höchstens 400 KB je Projekt) – so sind sie auf jedem Gerät des Kindes da und gehen mit einem iPad nicht verloren; alle anderen liegen nur auf dem iPad. Du siehst ein Projekt erst, wenn ein Kind es mit „📤 Mit Lehrkraft teilen“ schickt (unter „📥 Anfragen“). Während einer Prüfung in dieser Klasse sind die Apps gesperrt.</p>
+  const d = dialog('🧩 Apps für ' + P.c.name, `<p class="help">Diese Apps sehen die Schüler der Klasse im pathfinder unter „Apps“ und können damit <b>eigene Projekte</b> anlegen. Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden zusätzlich verschlüsselt gesichert (mit dem Kursschlüssel, höchstens 400 KB je Projekt) – so sind sie auf jedem Gerät des Kindes da und gehen mit einem iPad nicht verloren; alle anderen liegen nur auf dem iPad. Du siehst ein Projekt erst, wenn ein Kind es mit „📤 Mit Lehrkraft teilen“ schickt (unter „📥 Anfragen“). Während einer Prüfung in dieser Klasse sind die Apps gesperrt.</p>
     ${A.length ? `<div class="u-appsel">${A.map(a => `<label><input type="checkbox" value="${esc(a.id)}"${on.has(a.id) ? ' checked' : ''}><span class="ai">${esc(a.icon || '🧩')}</span><span class="at"><b>${esc(a.name)}</b>${a.beschreibung ? `<span class="help">${esc(a.beschreibung)}</span>` : ''}</span></label>`).join('')}</div>` : '<p class="help">Für dieses Fach ist noch keine App freigegeben.</p>'}
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`);
   $('#go', d.el).onclick = async () => {
@@ -1504,7 +1504,7 @@ async function showBoard(H, P) {
   const link = `${new URL('play.html', location.href).href.replace(/[?#].*$/, '')}#t=${P.cid}.${t.s}.${await classKey(H, P)}`;
   $('.u-board')?.remove();
   const el = document.createElement('div'); el.className = 'u-board'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Tafel-QR-Code');
-  el.innerHTML = `<div class="ub-top"><b>${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</b> · pathfinder Play<span class="sp"></span><button class="btn" data-bclose>Schließen</button><button class="btn ghost danger" data-bend>Tafel-Code beenden</button></div>
+  el.innerHTML = `<div class="ub-top"><b>${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</b> · pathfinder<span class="sp"></span><button class="btn" data-bclose>Schließen</button><button class="btn ghost danger" data-bend>Tafel-Code beenden</button></div>
     <div class="ub-main"><div class="ub-qr">${qrSvg(link, { title: 'Tafel-QR-Code' })}</div>
       <div class="ub-side"><div class="ub-l">PIN</div><div class="ub-pin">${esc(t.pin)}</div>
         <ol><li>QR-Code mit der Kamera scannen</li><li>PIN eingeben</li><li>Vor- und Nachnamen eintragen</li></ol>
@@ -1553,8 +1553,8 @@ async function mergeDialog(H, P) {
 }
 
 /** Klassenschlüssel (einmal je Klasse; steckt in den QR-Codes) */
-/* ---------- Play-Vorschau als Testschüler: eigener Play-Speicher je Testschüler (play.html?test=<Kennung>), einmal gekoppelt ---------- */
-/** ist dieser Testschüler im Play-Speicher dieses Browsers schon mit dem Kurs gekoppelt? */
+/* ---------- pathfinder-Vorschau als Testschüler: eigener pathfinder-Speicher je Testschüler (play.html?test=<Kennung>), einmal gekoppelt ---------- */
+/** ist dieser Testschüler im pathfinder-Speicher dieses Browsers schon mit dem Kurs gekoppelt? */
 const testCoupled = (sid, cid) => new Promise(ok => {
   try { const q = indexedDB.open('probe-unterricht-test-' + sid);
     q.onsuccess = () => { const db = q.result; if (!db.objectStoreNames.contains('k')) { db.close(); return ok(false); }
@@ -1577,7 +1577,7 @@ async function playPreview(H, P) {
   };
   let T = P.base.filter(r => r.test);
   if (T.length > 1) {
-    const d = dialog('▶ Play-Vorschau', `<p>Als welcher Testschüler möchtest du Play öffnen? Jeder hat in diesem Browser seinen eigenen Play-Speicher.</p>
+    const d = dialog('▶ pathfinder-Vorschau', `<p>Als welcher Testschüler möchtest du pathfinder öffnen? Jeder hat in diesem Browser seinen eigenen pathfinder-Speicher.</p>
       <div class="sv-list">${T.map((r, i) => `<button class="btn yel" data-pv="${i}">${ic('play')} ${esc(r.v)} ${esc(r.n)}</button>`).join('')}</div><div class="btns"><button class="btn" data-close>Abbrechen</button></div>`);
     d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const w = window.open('about:blank', '_blank'); d.close(); if (w) open(T[+b.dataset.pv], w); else toast('Der neue Tab wurde blockiert – bitte Pop-ups für probe erlauben.', 6000); });
     return;
@@ -1606,7 +1606,7 @@ async function unitPlenum(H, P, uid, { quiet = false } = {}) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
   if (quiet) { try { const d = await unitDoc(H, P, u); if (!d?.srcLp || !(await PL.loadPlenum(H, d.srcLp)).P) return; } catch (er) { return; } } // nach „Starten“: nur wenn es einen Fahrplan gibt
   const t0 = PL.round5(Date.now()), kurs = P.c.name || '', fach = P.c.fach || '';
-  // Fahrplan auch auf den Schülergeräten (Statusleiste in Play): Uhrzeiten ab jetzt, mit dem Klassenschlüssel verschlüsselt
+  // Fahrplan auch auf den Schülergeräten (Statusleiste in pathfinder): Uhrzeiten ab jetzt, mit dem Klassenschlüssel verschlüsselt
   const onBoard = async (tf, design) => { try { await H.api('ut_unit', { unit: u.id, op: 'board', board_enc: await H.K.sealExamDoc(await ukeyOf(H, P, u), { tf, t0, kurs, fach, design }) }); } catch (er) { toast('⚠ Fahrplan für die Kinder: ' + esc(er.message), 5000); } };
   const h = PL.openPlenum(H, 0, { P: null, doc: null, present: true, kurs, fach, t0, onBoard });
   try {
@@ -1818,12 +1818,12 @@ function qrPdf(P, cards) {
     pdf.line(x0 + 4, y0 + 4, x0 + W - 4, y0 + 4, '#dddddd', 0.4); // Schnittlinien angedeutet
     let y = y0 + 30;
     pdf.text(fit(`${r.v} ${r.n}`, 17, true, W - 24), x0 + 12, y, 17, { bold: true }); y += 17;
-    pdf.text(fit(`${P.c.name}${P.c.fach ? ' · ' + P.c.fach : ''} · pathfinder Play`, 10.5, false, W - 24), x0 + 12, y, 10.5, { col: '#555555' }); y += 12;
+    pdf.text(fit(`${P.c.name}${P.c.fach ? ' · ' + P.c.fach : ''} · pathfinder`, 10.5, false, W - 24), x0 + 12, y, 10.5, { col: '#555555' }); y += 12;
     const QM = qrMatrix(link), c = Q / QM.length, qx = x0 + (W - Q) / 2, qy = y + 4;
     pdf.color('#000000');
     QM.forEach((row, yy) => { let s0 = -1; for (let xx = 0; xx <= row.length; xx++) { const on = xx < row.length && row[xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { pdf.ops.push(`${(qx + s0 * c).toFixed(2)} ${(PAGE_H - qy - (yy + 1) * c).toFixed(2)} ${((xx - s0) * c).toFixed(2)} ${c.toFixed(2)} re f`); s0 = -1; } } });
     y = qy + Q + 16;
-    for (const l of wrap('1. Mit der Kamera scannen und den Link öffnen. 2. In Safari: Teilen → „Zum Home-Bildschirm“. 3. Ab jetzt über das Symbol „Play“ starten. Der Code gilt nur einmal.', 8.5, false, W - 24)) { pdf.text(l, x0 + 12, y, 8.5, { col: '#555555' }); y += 11; }
+    for (const l of wrap('1. Mit der Kamera scannen und den Link öffnen. 2. In Safari: Teilen → „Zum Home-Bildschirm“. 3. Ab jetzt über das Symbol „pathfinder“ starten. Der Code gilt nur einmal.', 8.5, false, W - 24)) { pdf.text(l, x0 + 12, y, 8.5, { col: '#555555' }); y += 11; }
   });
   return pdf.bytes();
 }

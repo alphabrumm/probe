@@ -177,7 +177,7 @@ function spaceHtml(sp) {
     ${sp.apps.length > 1 ? `<tr class="adm-sum"><td>Summe</td><td class="num">${n.toLocaleString('de-DE')}</td><td></td><td class="num">${mb(sp.bytes)}</td><td></td></tr>` : ''}</table></div>
     <ul class="adm-tasks adm-spl"><li>Datei der Projekt-Sicherung: <b>${mb(sp.file)}</b>${sp.proj_backups ? ` · ihre Sicherungskopien (die letzten 3): <b>${mb(sp.proj_backups)}</b>` : ''}</li>
       <li>Datenbank von probe: <b>${mb(sp.db)}</b> · ihre Sicherungen: <b>${mb(sp.backups)}</b></li>${sp.free != null ? `<li>Frei laut Server: <b>${mb(sp.free)}</b> <span class="help">(bei geteiltem Webspace oft nicht dein Paket)</span></li>` : ''}</ul>
-    <p class="help">Eigene Projekte der Kinder aus Play, verschlüsselt mit dem Kursschlüssel – höchstens ${Math.round(sp.max / 1000)} KB je Projekt, immer nur die neueste Fassung. Nur Anzahlen und Größen, keine Namen, Kennungen oder Kurse.</p>`;
+    <p class="help">Eigene Projekte der Kinder aus pathfinder, verschlüsselt mit dem Kursschlüssel – höchstens ${Math.round(sp.max / 1000)} KB je Projekt, immer nur die neueste Fassung. Nur Anzahlen und Größen, keine Namen, Kennungen oder Kurse.</p>`;
 }
 async function admNotify() {
   try { const r = await api('adm_tasks'); if (r.adm) S.user.adm = r.adm; drawNav(); } catch (e) { }
@@ -200,14 +200,14 @@ async function admNotify() {
 }
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
-/** Demo-Konto: schwebende Pille unten rechts – öffnet pathfinder Play als Schülerin Anna Alm (app/playdemo.js) */
+/** Demo-Konto: schwebende Pille unten rechts – öffnet pathfinder als Schülerin Anna Alm (app/playdemo.js) */
 function playPill() {
   let p = $('#playPill'); const on = !!(S.user?.is_demo && S.priv && S.user.prefs?.unterricht !== false); // nur wenn in der Demo „Unterricht“ gewählt ist
   if (!on) { p?.remove(); return; } if (p) return;
   p = document.createElement('button'); p.id = 'playPill'; p.type = 'button'; p.className = 'play-pill';
-  p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'pathfinder Play als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
+  p.innerHTML = `${ic('phone')}<span>Player für Schüler:innen ansehen</span>`; p.title = 'pathfinder als Anna Alm (7d) öffnen – mit ihren Kursen und dem Lernplan';
   p.onclick = async () => { const win = window.open('', '_blank'); // sofort öffnen (iPad: Fenster nur direkt nach dem Tippen)
-    try { win?.document.write('<p style="font:16px system-ui;padding:24px">Play wird vorbereitet …</p>'); } catch (e) { }
+    try { win?.document.write('<p style="font:16px system-ui;padding:24px">pathfinder wird vorbereitet …</p>'); } catch (e) { }
     (await import('./playdemo.js')).openPlayDemo(helpers(), win); };
   document.body.appendChild(p);
 }
@@ -1054,10 +1054,10 @@ async function viewAdmin() {
     <h2 style="margin-top:28px">Coaching-Daten und Notizen aller Lehrkräfte</h2><p>Gesprächsnotizen (Coaching und Gespräche) und Fragebögen gehören nach einem Schuljahr gelöscht oder verschlüsselt exportiert. Lehrkräfte werden ab dem 15. Juli bei jeder Anmeldung erinnert. Hier löschst du die Coaching-Daten <b>aller</b> Lehrkräfte – lesen kann der Admin sie nicht.</p>
     <label class="ck"><input type="checkbox" id="pcr"> auch die anonymisierten Auswertungen der Schulberatung</label>
     <div class="btns" style="margin-top:12px"><button class="btn danger" data-cpurge>Coaching-Daten aller Lehrkräfte löschen</button></div>`;
-  if (adminTab === 'by') h += `<h2>ByCS-Anbindung</h2><p>probe lässt sich als LTI-Tool in ByCS-Kurse einbinden: Schüler starten darüber Play, Lehrkräfte legen ihr Konto an oder setzen ihr Passwort zurück.</p>
+  if (adminTab === 'by') h += `<h2>ByCS-Anbindung</h2><p>probe lässt sich als LTI-Tool in ByCS-Kurse einbinden: Schüler starten darüber pathfinder, Lehrkräfte legen ihr Konto an oder setzen ihr Passwort zurück.</p>
     <p>Auf der Einrichtungsseite findest du die Adressen für <b>Mehr → LTI-Tools → Tool hinzufügen</b> in ByCS, den Knopf <b>„Plattform beim nächsten Start übernehmen“</b> (danach innerhalb von 10 Minuten die probe-Aktivität im Kurs öffnen) und je Plattform die Einstellungen <b>Schülerkurs/Kollegiumskurs</b> und <b>aktiv/Probelauf</b>.</p>
     <div class="btns"><a class="btn pri" href="lti.php?a=setup" target="_blank" rel="noopener">ByCS-Anbindung einrichten</a></div>
-    <h3 style="margin-top:22px">Adresse der probe-Aktivität für Schüler</h3><p class="help">Der Link zur probe-Aktivität im Kurs „probe plattform“ (z. B. https://lernplattform.bycs.de/mod/lti/view.php?id=…). Play zeigt ihn als Knopf „Weiter mit ByCS“, wenn ein Kind sein persönliches Kärtchen scannt.</p>
+    <h3 style="margin-top:22px">Adresse der probe-Aktivität für Schüler</h3><p class="help">Der Link zur probe-Aktivität im Kurs „probe plattform“ (z. B. https://lernplattform.bycs.de/mod/lti/view.php?id=…). pathfinder zeigt ihn als Knopf „Weiter mit ByCS“, wenn ein Kind sein persönliches Kärtchen scannt.</p>
     <div class="row">${field('Adresse', '<input id="bycsurl" type="url" maxlength="300" inputmode="url" autocapitalize="off" placeholder="https://lernplattform.bycs.de/mod/lti/view.php?id=…">')}</div>
     <div class="err" id="bycserr"></div><div class="btns"><button class="btn" id="bycssave">Speichern</button></div>`;
   if (adminTab === 'st') h += `<h2>Schülerverzeichnis</h2><div id="stbox">lädt …</div>`;
@@ -1065,7 +1065,7 @@ async function viewAdmin() {
   if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
   if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte sehen zunächst keine Apps. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
   if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
-  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in pathfinder Play an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
+  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in pathfinder an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
     <div id="lnbox">lädt …</div>`;
   if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
     <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut, und einmal am Tag, wenn sich ein Admin anmeldet (nie während einer Prüfung). Es bleiben die letzten 10 Sicherungen vor Updates bzw. von Hand und die letzten 7 täglichen; ältere werden gelöscht. Jede Sicherung ist eine vollständige Kopie.

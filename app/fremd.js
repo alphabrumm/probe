@@ -1,6 +1,6 @@
 // probe – fremde HTML-Lernpfade (Lehrkraft): eine HTML-Seite, die z. B. eine andere KI gebaut hat, als Unterrichtseinheit nutzen.
 // Material „html“ (unter „Lernpakete“, Label „HTML · fremd“): { form: 'html', title, meta, app: { html, m }, lernpfad: null, fremd: { name, size, at, scan }, conv?, prev? }
-//  - läuft in Play wie eine probe-App ohne Lernpfad, abgeschottet und ohne Netz (fremdrt.js)
+//  - läuft in pathfinder wie eine probe-App ohne Lernpfad, abgeschottet und ohne Netz (fremdrt.js)
 //  - „Konvertieren“: Prompt für eine fremde KI → (a) Lernpfad im pathfinder-Format (Import-Dialog von pathfinder) oder
 //    (b) dieselbe Seite mit probe-Anbindung (Fortschritt, Stand). Eine offene Umwandlung bleibt an der Kachel („Umwandlung offen“, doc.conv),
 //    auch nach Neuladen oder auf einem anderen Gerät – sie liegt verschlüsselt beim Lernpfad.

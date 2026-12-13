@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut die Pixelschrift „PF Pixel“ für „Style“ in pathfinder Play (app/fonts/pf-pixel.ttf).
+"""Baut die Pixelschrift „PF Pixel“ für „Style“ in pathfinder (app/fonts/pf-pixel.ttf).
 Die Glyphen entstehen aus DejaVu Sans Bold (Bitstream-Vera-Lizenz, Ableitungen unter neuem Namen erlaubt):
 klein gerendert, auf ein Pixelraster gebracht und als Quadrate in eine TrueType-Schrift geschrieben – nichts wird nachgeladen."""
 import sys

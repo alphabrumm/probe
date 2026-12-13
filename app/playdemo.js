@@ -1,7 +1,7 @@
 // probe – Demo-Modus: „Player für Schüler:innen ansehen“
 // Legt im Demo-Konto einmal die Kurse der 7d an (Physik, Englisch, Deutsch, Mathematik) mit laufenden Einheiten, Ansage, Kommentar und
 // Lernplattform-Link, koppelt Anna Alm über den normalen Weg (Einmal-Geheimnis, nur der Hash geht an den Server) mit diesen Kursen und dem
-// Lernplan 7d und öffnet pathfinder Play mit play.html#demo=… – Play speichert dann nur in einem eigenen Demo-Speicher, der beim Beenden
+// Lernplan 7d und öffnet pathfinder mit play.html#demo=… – pathfinder speichert dann nur in einem eigenen Demo-Speicher, der beim Beenden
 // (und beim nächsten normalen Start) gelöscht wird. Alles im Demo-Konto verschwindet nach 4 Stunden mit dem Konto.
 import { loadClass, keepSids } from './klassen.js';
 import { demoDoc } from '../vendor/pathfinder/core/pfpapp.js';
@@ -226,11 +226,11 @@ async function couple(H, id) {
   return { c: id, s, k, v: a.v, n: a.n };
 }
 
-/** Pille unten rechts (nur Demo-Konten): öffnet Play als Anna Alm */
+/** Pille unten rechts (nur Demo-Konten): öffnet pathfinder als Anna Alm */
 export async function openPlayDemo(H, win) {
   const { api, withBusy, toast, esc } = H;
   try {
-    const L = await withBusy('Play wird für Anna Alm vorbereitet …', async () => {
+    const L = await withBusy('pathfinder wird für Anna Alm vorbereitet …', async () => {
       const sj = (await api('catalog')).schuljahr;
       let C = (await api('cl_list', { schuljahr: sj })).classes.filter(c => c.name.toLowerCase() === '7d');
       const ready = ['englisch', 'deutsch', 'mathematik'].every(f => C.some(c => (c.fach || '').toLowerCase() === f));

@@ -2,7 +2,7 @@
 // Aufruf: node tools/lasttest.mjs <URL> <Schlüssel> [Minuten=3] [Klassen=10] [Prüfungen=2] [Schüler=30] [Faktor=1]
 //   URL z. B. https://coach.pandapy.de/   Schlüssel: 'lasttest' aus config.deploy.php (schreibt der Test-Deploy)
 // Takt wie in der echten App (Stand 6.12.2026):
-//   Play-Gerät     ut_poll alle 8 s, ut_save etwa alle 20 s (Bearbeitungsstand ~8 KB)
+//   pathfinder-Gerät     ut_poll alle 8 s, ut_save etwa alle 20 s (Bearbeitungsstand ~8 KB)
 //   Prüfling       alle 20 s p_save (~15 KB) oder p_ping; in den letzten 2 Minuten alle 5 s (Phase „Prüfungsende“)
 //   Lehrkraft      ut_status alle 5 s (Unterricht-Dashboard), exam_live alle 4 s (Prüfungs-Live-Ansicht)
 // Faktor > 1 verkürzt alle Takte (Faktor 2 = doppelte Last). Ergebnis als Markdown auf stdout (für $GITHUB_STEP_SUMMARY).

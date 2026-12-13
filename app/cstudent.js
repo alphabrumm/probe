@@ -1,5 +1,5 @@
 // probe – Coaching, Schülerseite: Fragebogen vor dem Coachinggespräch. Nur mit persönlichem QR-Code.
-// Der Bogen läuft im pathfinder Play, Stil „Stickeralbum“ mit der animierten Eule Lumi als Kopfbild (12.12.2026).
+// Der Bogen läuft im pathfinder, Stil „Stickeralbum“ mit der animierten Eule Lumi als Kopfbild (12.12.2026).
 // Name und Antworten verschlüsselt dieses Gerät mit dem öffentlichen Schlüssel der Klassleitung – nur sie kann sie lesen.
 // Nichts bleibt dauerhaft auf dem Gerät: ein Entwurf liegt nur bis zum Schließen des Tabs im sessionStorage.
 import './icons.js';

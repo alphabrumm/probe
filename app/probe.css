@@ -193,7 +193,7 @@ table.t td.act { text-align: right; white-space: nowrap; }
 /* KI-gestützte Korrektur: Vorschläge pink mit ✱ */
 .chip.ki { background: #fde2f1; color: #b0186f; } .chip.ki.soft { background: #fdf0f7; color: #b0457f; }
 .btn.ki { border-color: #e7a3c9; color: #b0186f; } .btn.ki:hover { background: #fdf0f7; }
-/* Vorschau als Schüler (Play-Vorschau, Schülersicht): gelb */
+/* Vorschau als Schüler (pathfinder-Vorschau, Schülersicht): gelb */
 .btn.yel { background: #ffd54a; border-color: #e6b800; color: #2a2100; } .btn.yel:hover { background: #ffcc1f; }
 .btn.yel svg { width: 18px; height: 18px; }
 .ki-bar { margin-top: 8px; align-items: center; }
