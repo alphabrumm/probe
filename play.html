@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="pathfinder">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- iPadOS 26: Statusleiste durchsichtig über unserer dunklen Kopfleiste (Abstand env(safe-area-inset-top)) – kein Unschärfe-Streifen -->
 <meta name="theme-color" content="#18203a">
-<link rel="icon" href="app/pf-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="app/pf-icon-180.png">
+<link rel="icon" href="app/pf-icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/pf-icon-180.png?v=2">
 <link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
 <link rel="stylesheet" href="app/student.css">
 <style>
@@ -48,7 +48,7 @@
   .u-inst-s { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: inst; }
   .u-inst-s li { display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.35; counter-increment: inst; }
   .u-inst-s li::before { content: counter(inst); font-weight: 800; font-size: 15px; width: 26px; height: 26px; border-radius: 50%; background: #141c44; color: #ffc94d; display: grid; place-items: center; flex: none; }
-  .u-inst-i { width: 42px; height: 42px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex: none; color: #0a5cff; }
+  .u-inst-i { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; background: #fff; display: grid; place-items: center; flex: none; color: #0a5cff; }
   .u-inst-i svg { width: 26px; height: 26px; }
   .u-moved p { margin: 10px 0 0; font-size: 16px; line-height: 1.4; } .u-inst.u-moved p.help { color: #3a3f5c; opacity: 1; font-size: 14px; }
   .u-inst-s small { display: block; font-size: 13.5px; opacity: .8; margin-top: 2px; }

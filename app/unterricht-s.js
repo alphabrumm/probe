@@ -592,7 +592,7 @@ async function drawHome(msg = '') {
 /* In Safari (nicht als Symbol): großer Hinweis „Jetzt auf den Home-Bildschirm“ – das Symbol hat eigenen Speicher, Kopplung und ByCS-Sitzung ziehen über MOVE mit */
 const SHARE_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const PLAY_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const PLAY_I = '<img src="app/pf-icon.svg?v=2" alt="" style="width:100%;height:100%;display:block">'; // Symbol der App pathfinder
 const MOVED_HINT = all => `<section class="u-inst u-moved" aria-label="pathfinder auf dem Home-Bildschirm"><div class="u-inst-h"><b>${all ? 'Dein Unterricht ist' : 'Ein Teil deines Unterrichts ist'} im Symbol „pathfinder“ auf deinem Home-Bildschirm.</b></div>
   <p>Öffne pathfinder bitte dort – auch für neue Kurse. Hier in Safari ${all ? 'bleibt pathfinder leer' : 'fehlt dieser Teil'}.</p>
   <p class="help">Symbol gelöscht? Dann bitte deine Lehrkraft um einen neuen QR-Code.</p></section>`;
