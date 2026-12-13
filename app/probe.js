@@ -594,7 +594,7 @@ async function viewDashboard() {
     ${groupOf(inC.get(c.id))}</section>`).join('');
   const lk = Object.keys(loose).sort(sortK);
   const rest = lk.map((k, ki) => `<section class="card klasse-card"><div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Kurs</span><span class="sp"></span><button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button></div>${groupOf(loose[k])}</section>`).join('');
-  // „Jetzt dran“: läuft, steht in den nächsten 14 Tagen an, wartet auf die Auswertung
+  // „Aktuell“: läuft, steht in den nächsten 14 Tagen an, wartet auf die Auswertung
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date()), in14 = iso(new Date(Date.now() + 14 * 864e5));
   const days = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
   const run = L.filter(e => e.status === 'offen' || e.status === 'geschlossen'), soon = L.filter(e => e.status === 'entwurf' && e.datum >= today && e.datum <= in14).sort((a, b) => a.datum.localeCompare(b.datum)), todo = L.filter(e => e.status === 'beendet').sort((a, b) => b.datum.localeCompare(a.datum));
@@ -607,7 +607,7 @@ async function viewDashboard() {
   const nArch = L.filter(e => archivable(e) && !e.archived_ok).length;
   main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
       <div class="ev-more"><button class="btn" id="eMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Prüfung einlesen, Schuljahr archivieren" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="eMenu" role="menu" hidden><button role="menuitem" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">${ic('folder')} Prüfung einlesen</button>${L.some(archivable) ? `<button role="menuitem" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">${ic('box')} Schuljahr archivieren${nArch ? ` (${nArch} offen)` : ''}</button>` : ''}</div></div></div>
-    ${NOW.length ? `<h2 class="e-sec">Jetzt dran</h2><div class="now-grid">${NOW.join('')}</div>` : ''}
+    ${NOW.length ? `<h2 class="e-sec">Aktuell</h2><div class="now-grid">${NOW.join('')}</div>` : ''}
     ${CL.length || lk.length ? `<h2 class="e-sec">Nach Kursen</h2>${cls}${rest}`
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   menuWire($('#eMore'), $('#eMenu'));

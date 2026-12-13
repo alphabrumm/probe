@@ -929,7 +929,7 @@ body.pd-rolled .pfapp-ov, body.pd-rolled .papp-author { top: var(--pd-top, 0px) 
 .lp-morerows { margin: 6px 0 10px; font-weight: 600; }
 .lp-art { white-space: nowrap; }
 .lp-w .s { display: flex; gap: 8px; align-items: center; }
-/* Meine Prüfungen: „Jetzt dran“, Kurse mit Kärtchen (anstehend) und Zeilen (vergangen) */
+/* Meine Prüfungen: „Aktuell“, Kurse mit Kärtchen (anstehend) und Zeilen (vergangen) */
 .e-head { flex-wrap: wrap; align-items: center; gap: 10px; } .e-head h1 { margin: 0; } .e-head select { width: auto; }
 h2.e-sec { margin: 22px 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .now-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
