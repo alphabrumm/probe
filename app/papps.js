@@ -101,6 +101,7 @@ export async function loadApps(H, force = false) {
   return CACHE;
 }
 export function dropCache() { CACHE = null; }
+export const fullHtml = html => appFullHtml(html); // eingebaute Datei-App: ganze Datei (für den Export)
 /** vom Admin freigegeben? (null = alle: Admin, Demo); eigene und geteilte Apps über „eigene“ */
 export const granted = (C, a) => !C.grants || C.grants.includes(a.own || a.shared ? 'eigene' : a.id);
 /** darf die Lehrkraft eigene probe-Apps bauen und geteilte nutzen? */
