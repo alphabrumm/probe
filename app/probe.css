@@ -962,3 +962,5 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .ex-roster[open] > summary::after { transform: rotate(-135deg); }
 .ex-roster[open] > summary { margin-bottom: 10px; }
 .ex-start .chk-link { display: inline-flex; margin: 0 0 0 4px; }
+/* Prüfungen nach Kursen: steht die Prüfung oben unter „Aktuell“, zeigt der Kurs sie nur als Zeile mit diesem Hinweis */
+.chip.now-mk { padding: 1px 8px; font-size: 12px; background: var(--a1s); color: var(--a1); vertical-align: 1px; }
