@@ -12,7 +12,7 @@
  "beschreibung": "Baue Stromkreise mit Gleich- und Wechselspannung aus Netzgerät, Batterie, Lampen, Schaltern, Spulen (250, 500, 1000 Windungen), Eisenkern, Kompass und Multimetern wie im Physiksaal – vom Elektromagneten bis zum Transformator. Falsch angeschlossene Geräte meldet die App deutlich.",
  "fach": "Physik",
  "jg": "7-11",
- "version": "10",
+ "version": "11",
  "events": [
   {
    "name": "lampe-leuchtet",
@@ -41,6 +41,10 @@
   {
    "name": "kurzschluss-ausgeloest",
    "text": "Ein Ausgang des Netzgeräts oder die Batterie hat sich wegen Kurzschluss oder Überlast (über 5 A) abgeschaltet – z. B. über die A-Buchsen eines Multimeters oder eine Spule an Gleichspannung."
+  },
+  {
+   "name": "sicherung-ausgeloest",
+   "text": "Eine Sicherung (Bauteil aus dem Kasten) hat ausgelöst, weil mehr Strom floss als ihr Nennstrom."
   },
   {
    "name": "schaltzeichen-angezeigt",
@@ -72,8 +76,8 @@
   }
  ],
  "summary": "Anteil der 10 Entdeckungen (die ersten 8 Ereignisse sowie spannung-transformiert und kompass-ausgelenkt), die mindestens einmal erreicht wurden.",
- "regeln": "Freies Experimentierfeld für Gleich- und Wechselstromkreise (50 Hz), keine Vorlagen und keine eigene Aufgabenprüfung – App-Aufgaben prüfen über Ereignisse. Bauteile im Kasten: Netzgerät (hellgrau, zwei getrennte Ausgänge: Gleichspannung an den Buchsen − und + und Wechselspannung an den beiden ~-Buchsen, je 0 V bis 12 V in 0,5-V-Schritten mit eigenen Knöpfen − und +, jeder Ausgang schaltet über 5 A ab), Batterie (4,5 V Gleichspannung), Lampe 6 V | 0,5 A, Lampe 6 V | 0,3 A, Schalter, Spulen mit 250, 500 und 1000 Windungen (Drahtwiderstand 0,6 Ω, 2,5 Ω, 9,5 Ω; höchstens 4 A, 2 A, 1 A – darüber meldet die App, dass die Spule zu heiß wird), Eisenkern (U-Kern mit abnehmbarem Joch), Kompass, Stromstärkemessgerät und Spannungsmessgerät. Spulen setzt man auf einen Schenkel des U-Kerns, indem man sie darauf zieht (sie rasten ein); zwei Spulen auf einem Kern bilden einen Transformator (U₂ : U₁ ≈ N₂ : N₁ bei aufgesetztem Joch, ohne Joch deutlich weniger; bei Belastung sinkt die Spannung). Antippen des Kerns setzt das Joch auf oder ab. Eine Spule hat bei Gleichstrom nur ihren Drahtwiderstand (an 6 V Gleichspannung schaltet das Netzgerät bei der 250er-Spule wegen Überlast ab), bei Wechselstrom zusätzlich ihren induktiven Widerstand, mit Eisenkern sehr viel größer. Ein Transformator an Gleichspannung liefert auf der zweiten Spule keine Spannung (die App weist darauf hin). Elektromagnet: Ein Kompass in der Nähe einer Spule mit Gleichstrom schlägt aus (stärker mit Eisenkern, besonders ohne Joch; Richtung hängt von der Anschlussrichtung ab); bei Wechselstrom zittert die Nadel nur. Beide Messgeräte sind dasselbe Digital-Multimeter wie im Physiksaal (blaues Gehäuse, Anzeige oben, Knopf MODE, Drehschalter, vier Buchsen unten: 10A, mA, V Ω, COM) – neue Messgeräte stehen wie im Physiksaal auf OFF (Anzeige leer) – die Schüler müssen vor jeder Messung selbst entscheiden, worauf sie den Drehschalter stellen (V≂, mA≂ oder 10A≂; Antippen des Drehschalters dreht weiter, oder unten in der Leiste; der blaue Ein/Aus-Knopf oben links schaltet auf OFF und wieder auf den zuletzt gewählten Bereich), Modus DC; MODE wechselt zwischen DC und AC. Steht ein angeschlossenes Gerät auf OFF, erinnert die App daran. Richtig anschließen: Spannung = Kabel in COM und V Ω, Drehschalter V≂, parallel zum Bauteil. Stromstärke = Kabel in COM und mA (höchstens 0,4 A, sonst brennt die Sicherung durch) oder 10A, Drehschalter passend auf mA≂ bzw. 10A≂, in Reihe. MODE DC misst Gleich-, MODE AC Wechselgrößen (Effektivwert); im falschen Modus zeigt das Gerät fast 0. Wie bei echten Geräten sind die Buchsen mA und 10A innen fast ein Kabel (Kurzschluss, wenn man damit Spannung misst), V Ω hat 1 MΩ. Anzeige: V unter 4 V auf 0,001 V, sonst 0,01 V; mA in mA auf 0,1 mA; 10A auf 0,01 A; vertauschte Kabel ergeben bei DC einen negativen Messwert. Die App meldet falsches Anschließen deutlich (rote Meldung, Ausrufezeichen am Gerät, blinkender Ring um die falsche Buchse): Kabel in der falschen Buchse zum Drehschalter, kein Kabel in COM, mehr als zwei Buchsen belegt, MODE passt nicht zur Spannung, Spannungsmessgerät in Reihe, durchgebrannte Sicherung, Gleich- und Wechselspannungsbuchsen des Netzgeräts im selben Stromkreis; ein Stromstärkemessgerät parallel zu einer Lampe oder an den Polen erzeugt einen Kurzschluss mit Meldung. Angetippte Netzgeräte und Multimeter erscheinen 1,5-mal so groß. Bauteile bekommen automatisch Namen: L1 (Lampen), S1 (Schalter), Sp1 (Spulen), A1 (Stromstärkemessgerät), V1 (Spannungsmessgerät). Bedienung: Bauteil antippen oder auf den Tisch ziehen; Kabel von Buchse zu Buchse ziehen oder beide Buchsen nacheinander antippen; Schalter antippen; am Netzgerät − und + je Ausgang; Bauteil oder Kabel antippen, dann unten Entfernen, Kabel abziehen, Kabelfarbe, Drehschalter, DC/AC, Joch, Neue Sicherung einsetzen oder Neue Lampe einsetzen; Rückgängig; Ansicht Geräte/Schaltzeichen oben (in den Schaltzeichen hat jedes Messgerät nur zwei Anschlüsse). Die App zeigt keine Stromrichtung an (weder technische noch Elektronenflussrichtung). Lampen sind standardmäßig realistisch (Widerstand steigt mit der Temperatur, I ~ U^0,55; bei Wechselspannung zählt der Effektivwert); in den Einstellungen für Lehrkräfte kann man sie Ohm'sch machen (dann R = 12 Ω bzw. 20 Ω) und das Durchbrennen abschalten (sonst ab 8,4 V an einer 6-V-Lampe). Es gibt KEINE Ohm'schen Widerstände, Dioden, Motoren, Kondensatoren, Oszilloskope, Frequenzeinstellung (immer 50 Hz) oder Induktionsspannung durch Bewegen eines Magneten – Aufgaben dazu sind nicht möglich. Geeignet für: geschlossener Stromkreis, Schalter, Reihen- und Parallelschaltung, Strom- und Spannungsmessung mit realem Anschließen des Multimeters, Gleich- und Wechselspannung, Kurzschluss, Sicherung, Elektromagnet, Spule an Gleich- und Wechselspannung, Transformator (Übersetzungsverhältnis, Joch, Belastung), Schaltzeichen, Kennlinie einer Glühlampe. Messwerte selbst kann ein Ereignis nicht prüfen – konkrete Werte im Lernpfad als Quiz oder Eingabe abfragen. PRÜFUNGEN UND PRÜFBEDINGUNGEN: App-Aufgaben mit Vorlage können eine Zeile „Prüfung:“ mit Bedingungen haben (Format siehe „pruefung“, z. B. Strom durch Lampe A gemessen; Spannung an L2 = 6 V ± 0,3; alle Lampen leuchten; kein Gerät kaputt) – dann prüft die App selbst. Im Prüfungsmodus zeigt die App keine Hinweise auf Fehler (keine roten Meldungen, keine Ausrufezeichen); die Physik bleibt echt (Netzgerät schaltet ab, Lampe bleibt dunkel, Geräte gehen kaputt). VORLAGEN (App-Aufgaben mit ```vorlage-Block): mit „defekt: an“ gehen falsch eingebaute Messgeräte kaputt, sobald Strom fließt, mit „messgeraete: n“ ist der Vorrat an Multimetern begrenzt; eigene Lampen mit wählbaren Nennwerten (U, I, P; zwei genügen) und Auswahl, welche Werte die Schüler sehen, dazu Geräte, die schon auf dem Tisch liegen – Format siehe „vorlagen“. Typisch: Leistung P = U · I herleiten (Lampen mit U und P, die Schüler messen I bei Nennspannung), Widerstand R = U : I bestimmen, Lampen vergleichen. MESSABWEICHUNGEN: Wie in echt liefern Netzgerät (±2,5 %), Lampen (Nennstrom ±5 %) und Multimeter (±0,6 % bei Spannung, ±1,2 % bei Stromstärke, dazu ±1 in der letzten Stelle) leicht abweichende Werte – Messergebnisse sind also nie ganz glatt. Fragt der Lernpfad Messwerte oder daraus berechnete Werte ab, braucht er großzügige Toleranzen (mindestens ±5 %) oder Bereiche; in den Einstellungen bzw. mit „messfehler: aus“ lassen sich die Abweichungen abschalten.",
- "demo": "# Stromkreis-Labor kennenlernen\nArt: Lernpfad\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Bauen und schalten\nStations-Deko: anhang:kabel | rechts\nHole dir Bauteile aus dem Kasten: antippen oder auf den Tisch ziehen. **Kabel** steckst du, indem du von einer Buchse zur anderen ziehst oder beide Buchsen nacheinander antippst. Den **Schalter** schließt du durch Antippen, am **Netzgerät** stellst du mit − und + die Spannung ein.\n\n### App-Aufgabe: Die erste Lampe\nBaue einen Stromkreis aus Netzgerät, Schalter und Lampe und bring die Lampe zum Leuchten.\nEreignis: lampe-leuchtet\nTipp: Ein offener Schalter unterbricht den Stromkreis – tippe ihn an.\nXP: 10\n\n### App-Aufgabe: Zwei Lampen hintereinander\nBaue zwei Lampen so ein, dass sie hintereinander (in Reihe) leuchten.\nEreignis: reihe-gebaut\nTipp: Von der ersten Lampe führt genau ein Kabel zur zweiten.\nXP: 10\n\n### App-Aufgabe: Zu viel Spannung\nErhöhe die Spannung am Netzgerät, bis eine 6-V-Lampe durchbrennt. Setze danach über die Leiste unten eine neue Lampe ein.\nEreignis: lampe-durchgebrannt\nTipp: Bei einer einzelnen Lampe reichen etwa 9 V.\nXP: 5\n\n## Station: Messen und zeichnen\nDie Messgeräte sind **Multimeter** wie im Physiksaal. Neue Multimeter stehen auf **OFF** – stelle den **Drehschalter** vor jeder Messung selbst ein. Ein Kabel steckt immer in der schwarzen Buchse **COM**, das zweite in der Buchse, die zum **Drehschalter** passt: **V Ω** für Spannung (V⎓), **mA** oder **10A** für Stromstärke (mA⎓ bzw. 10A⎓). Das **Stromstärkemessgerät** baust du in den Stromkreis ein, das **Spannungsmessgerät** schließt du an die beiden Anschlüsse eines Bauteils an. Steckst du falsch, meldet es die App. Oben schaltest du zwischen **Geräte** und **Schaltzeichen** um.\n\n### App-Aufgabe: Stromstärke messen\nMiss die Stromstärke $I$ durch eine leuchtende Lampe.\nEreignis: strom-gemessen\nTipp: Kabel in COM und 10A, Drehschalter auf 10A⎓ – und das Messgerät kommt wie ein Stück Kabel in den Stromkreis.\nXP: 10\n\n### App-Aufgabe: Spannung messen\nMiss die Spannung $U$ an einer leuchtenden Lampe – stecke die Kabel in die richtigen Buchsen.\nEreignis: spannung-gemessen\nTipp: COM und V Ω, Drehschalter auf V⎓, die beiden Kabel an die beiden Anschlüsse der Lampe.\nXP: 10\n\n### App-Aufgabe: Falsch gesteckt\nStecke beim Spannungsmessgerät ein Kabel absichtlich in die Buchse 10A statt in V Ω und lies, was die App meldet. Stecke danach richtig um.\nEreignis: messgeraet-falsch-angeschlossen\nTipp: Das rote Ausrufezeichen und der blinkende Ring zeigen dir die falsche Buchse.\nXP: 5\n\n### App-Aufgabe: Leistung von Glühlampen\nAuf den drei Lampen stehen nur Spannung und Leistung. Lass jede Lampe mit ihrer Nennspannung leuchten und miss die Stromstärke. Berechne jeweils $U \\cdot I$ und vergleiche mit $P$.\n```vorlage\nlampen: 6 V | 3 W; 6 V | 1,8 W; 12 V | 6 W\nzeigen: U, P\ntisch: Netzgerät, Stromstärkemessgerät, Spannungsmessgerät\n```\nPrüfung: Strom durch Lampe A gemessen; Strom durch Lampe B gemessen; Strom durch Lampe C gemessen\nTipp: Stelle die Spannung mit dem Spannungsmessgerät genau ein – die Anzeige des Netzgeräts ist nicht ganz genau.\nXP: 15\n\n### Quiz\n? Deine Messwerte für $U \\cdot I$ weichen ein wenig von $P$ ab. Woran liegt das?\n[x] Jede Messung hat eine kleine Messungenauigkeit – Geräte und Lampen weichen etwas von den Nennwerten ab.\n[ ] Die Formel $P = U \\cdot I$ gilt nur ungefähr.\n\n### App-Aufgabe: Nur zwei Messgeräte\nHier gibt es nur zwei Multimeter – und ein falsch eingebautes geht beim Einschalten kaputt. Baue einen Stromkreis mit Lampe A, miss Stromstärke und Spannung, ohne ein Gerät zu verlieren. Prüfe vor dem Einschalten Buchsen und Drehschalter.\n```vorlage\nlampen: 6 V | 0,5 A\ntisch: Netzgerät\nmessgeraete: 2\ndefekt: an\n```\nEreignis: spannung-gemessen\nTipp: Erst verkabeln, dann den Drehschalter stellen – und das Netzgerät zuletzt hochdrehen.\nXP: 15\n\n### App-Aufgabe: Kurzschluss\nSchließe ein Stromstärkemessgerät direkt an die beiden Pole des Netzgeräts an. Lies die Meldung und baue danach wieder richtig.\nEreignis: kurzschluss-ausgeloest\nTipp: Das Netzgerät schaltet sich zum Schutz ab.\nXP: 5\n\n### App-Aufgabe: Schaltplan\nSchalte auf **Schaltzeichen** um und vergleiche deinen Aufbau mit dem Schaltplan.\nEreignis: schaltzeichen-angezeigt\nTipp: Der Knopf steht oben links.\nXP: 5\n\n### Quiz\n? Wie schließt du ein Spannungsmessgerät an eine Lampe an?\n[x] An die beiden Anschlüsse der Lampe, also parallel zu ihr\n[ ] Hinter die Lampe in den Stromkreis, also in Reihe\n\n## Station: Wechselspannung, Spulen und Transformator\nStations-Deko: anhang:kabel | rechts\nDas **Netzgerät** hat zwei Ausgänge: links Gleichspannung (− und +), rechts Wechselspannung (die beiden ~-Buchsen). Ein Stromkreis nutzt immer nur einen Ausgang. Am Multimeter wählst du mit **MODE** zwischen DC (Gleichgrößen) und AC (Wechselgrößen). **Spulen** ziehst du auf einen Schenkel des **Eisenkerns**; antippen des Kerns setzt das Joch auf oder ab.\n\n### App-Aufgabe: Elektromagnet\nLege einen Kompass neben eine Spule und schicke Gleichstrom durch die Spule, bis die Nadel ausschlägt.\nEreignis: kompass-ausgelenkt\nTipp: Mit dem Eisenkern ohne Joch wird das Magnetfeld viel stärker.\nXP: 10\n\n### App-Aufgabe: Transformator\nSetze zwei Spulen auf den Eisenkern, schließe die erste an Wechselspannung an und miss die Spannung an der zweiten.\nEreignis: spannung-transformiert\nTipp: Spannungsmessgerät auf V≂ und MODE auf AC.\nXP: 10\n\n### App-Aufgabe: Ausgänge nicht mischen\nVerbinde absichtlich eine Gleichspannungsbuchse und eine ~-Buchse im selben Stromkreis und lies die Meldung. Baue danach richtig.\nEreignis: netzgeraet-falsch-angeschlossen\nTipp: Achte auf das rote Ausrufezeichen am Netzgerät.\nXP: 5\n\n### Quiz\n? Warum liefert ein Transformator an Gleichspannung auf der zweiten Spule keine Spannung?\n[x] Nur ein sich änderndes Magnetfeld erzeugt in der zweiten Spule eine Spannung.\n[ ] Gleichstrom kann nicht durch eine Spule fließen.\n\n## Anhang\nkopf: <svg viewBox='0 0 200 200'><rect width='200' height='200' rx='36' fill='#dde3da'/><circle cx='100' cy='82' r='62' fill='#ffd36b' opacity='.35'/><circle cx='100' cy='82' r='40' fill='#ffc94a' opacity='.55'/><path d='M88,118C88,108 70,102 70,82A30,30 0 1 1 130,82C130,102 112,108 112,118Z' fill='#fff6d8' stroke='#1e2b33' stroke-width='4'/><path d='M92,118V96l4,-9 4,9 4,-9 4,9V118' fill='none' stroke='#e07b1f' stroke-width='3.5' stroke-linejoin='round'/><rect x='86' y='118' width='28' height='22' rx='3' fill='#b79a5e' stroke='#1e2b33' stroke-width='3'/><path d='M86,128h28' stroke='#1e2b33' stroke-width='2' opacity='.5'/><path d='M90,140C80,170 40,150 30,182' fill='none' stroke='#2a5fc0' stroke-width='8' stroke-linecap='round'/><path d='M110,140C120,170 160,150 170,182' fill='none' stroke='#cf3a34' stroke-width='8' stroke-linecap='round'/><circle cx='30' cy='182' r='9' fill='#2a5fc0' stroke='#1e2b33' stroke-width='3'/><circle cx='170' cy='182' r='9' fill='#cf3a34' stroke='#1e2b33' stroke-width='3'/></svg>\nkabel: <svg viewBox='0 0 80 300'><path d='M22,0C22,60 14,120 22,190' fill='none' stroke='#cf3a34' stroke-width='6' stroke-linecap='round'/><rect x='15' y='188' width='14' height='30' rx='4' fill='#cf3a34' stroke='#1e2b33' stroke-width='2'/><path d='M22,218v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/><path d='M56,0C56,80 66,150 56,240' fill='none' stroke='#2a5fc0' stroke-width='6' stroke-linecap='round'/><rect x='49' y='238' width='14' height='30' rx='4' fill='#2a5fc0' stroke='#1e2b33' stroke-width='2'/><path d='M56,268v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/></svg>\n",
+ "regeln": "Freies Experimentierfeld für Gleich- und Wechselstromkreise (50 Hz), keine Vorlagen und keine eigene Aufgabenprüfung – App-Aufgaben prüfen über Ereignisse. Bauteile im Kasten: Netzgerät (hellgrau, zwei getrennte Ausgänge: Gleichspannung an den Buchsen − und + und Wechselspannung an den beiden ~-Buchsen, je 0 V bis 12 V in 0,5-V-Schritten mit eigenen Knöpfen − und +, jeder Ausgang schaltet über 5 A ab), Batterie (4,5 V Gleichspannung), Lampe 6 V | 0,5 A, Lampe 6 V | 0,3 A, Schalter, Sicherung (Feinsicherung mit einstellbarem Nennstrom 0,1 / 0,2 / 0,5 / 1 / 2 / 5 A; löst sofort aus, sobald mehr Strom fließt – vor dem Abschalten des Netzgeräts –, unterbricht dann den Stromkreis; angetippt: Nennstrom wählen und „Neue Sicherung einsetzen“), Spulen mit 250, 500 und 1000 Windungen (Drahtwiderstand 0,6 Ω, 2,5 Ω, 9,5 Ω; höchstens 4 A, 2 A, 1 A – darüber meldet die App, dass die Spule zu heiß wird), Eisenkern (U-Kern mit abnehmbarem Joch), Kompass, Stromstärkemessgerät und Spannungsmessgerät. Spulen setzt man auf einen Schenkel des U-Kerns, indem man sie darauf zieht (sie rasten ein); zwei Spulen auf einem Kern bilden einen Transformator (U₂ : U₁ ≈ N₂ : N₁ bei aufgesetztem Joch, ohne Joch deutlich weniger; bei Belastung sinkt die Spannung). Antippen des Kerns setzt das Joch auf oder ab. Eine Spule hat bei Gleichstrom nur ihren Drahtwiderstand (an 6 V Gleichspannung schaltet das Netzgerät bei der 250er-Spule wegen Überlast ab), bei Wechselstrom zusätzlich ihren induktiven Widerstand, mit Eisenkern sehr viel größer. Ein Transformator an Gleichspannung liefert auf der zweiten Spule keine Spannung (die App weist darauf hin). Elektromagnet: Ein Kompass in der Nähe einer Spule mit Gleichstrom schlägt aus (stärker mit Eisenkern, besonders ohne Joch; Richtung hängt von der Anschlussrichtung ab); bei Wechselstrom zittert die Nadel nur. Beide Messgeräte sind dasselbe Digital-Multimeter wie im Physiksaal (blaues Gehäuse, Anzeige oben, Knopf MODE, Drehschalter, vier Buchsen unten: 10A, mA, V Ω, COM) – neue Messgeräte stehen wie im Physiksaal auf OFF (Anzeige leer) – die Schüler müssen vor jeder Messung selbst entscheiden, worauf sie den Drehschalter stellen (V≂, mA≂ oder 10A≂; Antippen des Drehschalters dreht weiter, oder unten in der Leiste; der blaue Ein/Aus-Knopf oben links schaltet auf OFF und wieder auf den zuletzt gewählten Bereich), Modus DC; MODE wechselt zwischen DC und AC. Steht ein angeschlossenes Gerät auf OFF, erinnert die App daran. Richtig anschließen: Spannung = Kabel in COM und V Ω, Drehschalter V≂, parallel zum Bauteil. Stromstärke = Kabel in COM und mA (höchstens 0,4 A, sonst brennt die Sicherung durch) oder 10A, Drehschalter passend auf mA≂ bzw. 10A≂, in Reihe. MODE DC misst Gleich-, MODE AC Wechselgrößen (Effektivwert); im falschen Modus zeigt das Gerät fast 0. Wie bei echten Geräten sind die Buchsen mA und 10A innen fast ein Kabel (Kurzschluss, wenn man damit Spannung misst), V Ω hat 1 MΩ. Anzeige: V unter 4 V auf 0,001 V, sonst 0,01 V; mA in mA auf 0,1 mA; 10A auf 0,01 A; vertauschte Kabel ergeben bei DC einen negativen Messwert. Die App meldet falsches Anschließen deutlich (rote Meldung, Ausrufezeichen am Gerät, blinkender Ring um die falsche Buchse): Kabel in der falschen Buchse zum Drehschalter, kein Kabel in COM, mehr als zwei Buchsen belegt, MODE passt nicht zur Spannung, Spannungsmessgerät in Reihe, durchgebrannte Sicherung, Gleich- und Wechselspannungsbuchsen des Netzgeräts im selben Stromkreis; ein Stromstärkemessgerät parallel zu einer Lampe oder an den Polen erzeugt einen Kurzschluss mit Meldung. Angetippte Netzgeräte und Multimeter erscheinen 1,5-mal so groß. Bauteile bekommen automatisch Namen: L1 (Lampen), S1 (Schalter), Sp1 (Spulen), A1 (Stromstärkemessgerät), V1 (Spannungsmessgerät). Bedienung: Bauteil antippen oder auf den Tisch ziehen; Kabel von Buchse zu Buchse ziehen oder beide Buchsen nacheinander antippen; Schalter antippen; am Netzgerät − und + je Ausgang; Bauteil oder Kabel antippen, dann unten Entfernen, Kabel abziehen, Kabelfarbe, Drehschalter, DC/AC, Joch, Neue Sicherung einsetzen oder Neue Lampe einsetzen; Rückgängig; Ansicht Geräte/Schaltzeichen oben (in den Schaltzeichen hat jedes Messgerät nur zwei Anschlüsse). Die App zeigt keine Stromrichtung an (weder technische noch Elektronenflussrichtung). Lampen sind standardmäßig realistisch (Widerstand steigt mit der Temperatur, I ~ U^0,55; bei Wechselspannung zählt der Effektivwert); in den Einstellungen für Lehrkräfte kann man sie Ohm'sch machen (dann R = 12 Ω bzw. 20 Ω) und das Durchbrennen abschalten (sonst ab 8,4 V an einer 6-V-Lampe). Es gibt KEINE Ohm'schen Widerstände, Dioden, Motoren, Kondensatoren, Oszilloskope, Frequenzeinstellung (immer 50 Hz) oder Induktionsspannung durch Bewegen eines Magneten – Aufgaben dazu sind nicht möglich. Geeignet für: geschlossener Stromkreis, Schalter, Reihen- und Parallelschaltung, Strom- und Spannungsmessung mit realem Anschließen des Multimeters, Gleich- und Wechselspannung, Kurzschluss, Sicherung, Elektromagnet, Spule an Gleich- und Wechselspannung, Transformator (Übersetzungsverhältnis, Joch, Belastung), Schaltzeichen, Kennlinie einer Glühlampe. Messwerte selbst kann ein Ereignis nicht prüfen – konkrete Werte im Lernpfad als Quiz oder Eingabe abfragen. PRÜFUNGEN UND PRÜFBEDINGUNGEN: App-Aufgaben mit Vorlage können eine Zeile „Prüfung:“ mit Bedingungen haben (Format siehe „pruefung“, z. B. Strom durch Lampe A gemessen; Spannung an L2 = 6 V ± 0,3; alle Lampen leuchten; kein Gerät kaputt) – dann prüft die App selbst. Im Prüfungsmodus zeigt die App keine Hinweise auf Fehler (keine roten Meldungen, keine Ausrufezeichen); die Physik bleibt echt (Netzgerät schaltet ab, Lampe bleibt dunkel, Geräte gehen kaputt). VORLAGEN (App-Aufgaben mit ```vorlage-Block): mit „defekt: an“ gehen falsch eingebaute Messgeräte kaputt, sobald Strom fließt, mit „messgeraete: n“ ist der Vorrat an Multimetern begrenzt; eigene Lampen mit wählbaren Nennwerten (U, I, P; zwei genügen) und Auswahl, welche Werte die Schüler sehen, dazu Geräte, die schon auf dem Tisch liegen – Format siehe „vorlagen“. Typisch: Leistung P = U · I herleiten (Lampen mit U und P, die Schüler messen I bei Nennspannung), Widerstand R = U : I bestimmen, Lampen vergleichen. MESSABWEICHUNGEN: Wie in echt liefern Netzgerät (±2,5 %), Lampen (Nennstrom ±5 %) und Multimeter (±0,6 % bei Spannung, ±1,2 % bei Stromstärke, dazu ±1 in der letzten Stelle) leicht abweichende Werte – Messergebnisse sind also nie ganz glatt. Fragt der Lernpfad Messwerte oder daraus berechnete Werte ab, braucht er großzügige Toleranzen (mindestens ±5 %) oder Bereiche; in den Einstellungen bzw. mit „messfehler: aus“ lassen sich die Abweichungen abschalten.",
+ "demo": "# Stromkreis-Labor kennenlernen\nArt: Lernpfad\nKopfbild: anhang:kopf\nKopfbild-Art: klein\n\n## Station: Bauen und schalten\nStations-Deko: anhang:kabel | rechts\nHole dir Bauteile aus dem Kasten: antippen oder auf den Tisch ziehen. **Kabel** steckst du, indem du von einer Buchse zur anderen ziehst oder beide Buchsen nacheinander antippst. Den **Schalter** schließt du durch Antippen, am **Netzgerät** stellst du mit − und + die Spannung ein.\n\n### App-Aufgabe: Die erste Lampe\nBaue einen Stromkreis aus Netzgerät, Schalter und Lampe und bring die Lampe zum Leuchten.\nEreignis: lampe-leuchtet\nTipp: Ein offener Schalter unterbricht den Stromkreis – tippe ihn an.\nXP: 10\n\n### App-Aufgabe: Zwei Lampen hintereinander\nBaue zwei Lampen so ein, dass sie hintereinander (in Reihe) leuchten.\nEreignis: reihe-gebaut\nTipp: Von der ersten Lampe führt genau ein Kabel zur zweiten.\nXP: 10\n\n### App-Aufgabe: Zu viel Spannung\nErhöhe die Spannung am Netzgerät, bis eine 6-V-Lampe durchbrennt. Setze danach über die Leiste unten eine neue Lampe ein.\nEreignis: lampe-durchgebrannt\nTipp: Bei einer einzelnen Lampe reichen etwa 9 V.\nXP: 5\n\n## Station: Messen und zeichnen\nDie Messgeräte sind **Multimeter** wie im Physiksaal. Neue Multimeter stehen auf **OFF** – stelle den **Drehschalter** vor jeder Messung selbst ein. Ein Kabel steckt immer in der schwarzen Buchse **COM**, das zweite in der Buchse, die zum **Drehschalter** passt: **V Ω** für Spannung (V⎓), **mA** oder **10A** für Stromstärke (mA⎓ bzw. 10A⎓). Das **Stromstärkemessgerät** baust du in den Stromkreis ein, das **Spannungsmessgerät** schließt du an die beiden Anschlüsse eines Bauteils an. Steckst du falsch, meldet es die App. Oben schaltest du zwischen **Geräte** und **Schaltzeichen** um.\n\n### App-Aufgabe: Stromstärke messen\nMiss die Stromstärke $I$ durch eine leuchtende Lampe.\nEreignis: strom-gemessen\nTipp: Kabel in COM und 10A, Drehschalter auf 10A⎓ – und das Messgerät kommt wie ein Stück Kabel in den Stromkreis.\nXP: 10\n\n### App-Aufgabe: Spannung messen\nMiss die Spannung $U$ an einer leuchtenden Lampe – stecke die Kabel in die richtigen Buchsen.\nEreignis: spannung-gemessen\nTipp: COM und V Ω, Drehschalter auf V⎓, die beiden Kabel an die beiden Anschlüsse der Lampe.\nXP: 10\n\n### App-Aufgabe: Falsch gesteckt\nStecke beim Spannungsmessgerät ein Kabel absichtlich in die Buchse 10A statt in V Ω und lies, was die App meldet. Stecke danach richtig um.\nEreignis: messgeraet-falsch-angeschlossen\nTipp: Das rote Ausrufezeichen und der blinkende Ring zeigen dir die falsche Buchse.\nXP: 5\n\n### App-Aufgabe: Leistung von Glühlampen\nAuf den drei Lampen stehen nur Spannung und Leistung. Lass jede Lampe mit ihrer Nennspannung leuchten und miss die Stromstärke. Berechne jeweils $U \\cdot I$ und vergleiche mit $P$.\n```vorlage\nlampen: 6 V | 3 W; 6 V | 1,8 W; 12 V | 6 W\nzeigen: U, P\ntisch: Netzgerät, Stromstärkemessgerät, Spannungsmessgerät\n```\nPrüfung: Strom durch Lampe A gemessen; Strom durch Lampe B gemessen; Strom durch Lampe C gemessen\nTipp: Stelle die Spannung mit dem Spannungsmessgerät genau ein – die Anzeige des Netzgeräts ist nicht ganz genau.\nXP: 15\n\n### Quiz\n? Deine Messwerte für $U \\cdot I$ weichen ein wenig von $P$ ab. Woran liegt das?\n[x] Jede Messung hat eine kleine Messungenauigkeit – Geräte und Lampen weichen etwas von den Nennwerten ab.\n[ ] Die Formel $P = U \\cdot I$ gilt nur ungefähr.\n\n### App-Aufgabe: Nur zwei Messgeräte\nHier gibt es nur zwei Multimeter – und ein falsch eingebautes geht beim Einschalten kaputt. Baue einen Stromkreis mit Lampe A, miss Stromstärke und Spannung, ohne ein Gerät zu verlieren. Prüfe vor dem Einschalten Buchsen und Drehschalter.\n```vorlage\nlampen: 6 V | 0,5 A\ntisch: Netzgerät\nmessgeraete: 2\ndefekt: an\n```\nEreignis: spannung-gemessen\nTipp: Erst verkabeln, dann den Drehschalter stellen – und das Netzgerät zuletzt hochdrehen.\nXP: 15\n\n### App-Aufgabe: Kurzschluss\nSchließe ein Stromstärkemessgerät direkt an die beiden Pole des Netzgeräts an. Lies die Meldung und baue danach wieder richtig.\nEreignis: kurzschluss-ausgeloest\nTipp: Das Netzgerät schaltet sich zum Schutz ab.\nXP: 5\n\n### App-Aufgabe: Sicherung\nHol eine **Sicherung** aus dem Kasten, stelle sie auf 0,2 A und baue sie in Reihe mit Lampe A (0,5 A) ein. Was passiert beim Einschalten?\n```vorlage\nlampen: 6 V | 0,5 A\ntisch: Netzgerät, Sicherung 0,2 A\nsicherungen: 2\n```\nEreignis: sicherung-ausgeloest\nTipp: Die Lampe braucht 0,5 A – mehr, als die Sicherung durchlässt.\nXP: 10\n\n### App-Aufgabe: Schaltplan\nSchalte auf **Schaltzeichen** um und vergleiche deinen Aufbau mit dem Schaltplan.\nEreignis: schaltzeichen-angezeigt\nTipp: Der Knopf steht oben links.\nXP: 5\n\n### Quiz\n? Wie schließt du ein Spannungsmessgerät an eine Lampe an?\n[x] An die beiden Anschlüsse der Lampe, also parallel zu ihr\n[ ] Hinter die Lampe in den Stromkreis, also in Reihe\n\n## Station: Wechselspannung, Spulen und Transformator\nStations-Deko: anhang:kabel | rechts\nDas **Netzgerät** hat zwei Ausgänge: links Gleichspannung (− und +), rechts Wechselspannung (die beiden ~-Buchsen). Ein Stromkreis nutzt immer nur einen Ausgang. Am Multimeter wählst du mit **MODE** zwischen DC (Gleichgrößen) und AC (Wechselgrößen). **Spulen** ziehst du auf einen Schenkel des **Eisenkerns**; antippen des Kerns setzt das Joch auf oder ab.\n\n### App-Aufgabe: Elektromagnet\nLege einen Kompass neben eine Spule und schicke Gleichstrom durch die Spule, bis die Nadel ausschlägt.\nEreignis: kompass-ausgelenkt\nTipp: Mit dem Eisenkern ohne Joch wird das Magnetfeld viel stärker.\nXP: 10\n\n### App-Aufgabe: Transformator\nSetze zwei Spulen auf den Eisenkern, schließe die erste an Wechselspannung an und miss die Spannung an der zweiten.\nEreignis: spannung-transformiert\nTipp: Spannungsmessgerät auf V≂ und MODE auf AC.\nXP: 10\n\n### App-Aufgabe: Ausgänge nicht mischen\nVerbinde absichtlich eine Gleichspannungsbuchse und eine ~-Buchse im selben Stromkreis und lies die Meldung. Baue danach richtig.\nEreignis: netzgeraet-falsch-angeschlossen\nTipp: Achte auf das rote Ausrufezeichen am Netzgerät.\nXP: 5\n\n### Quiz\n? Warum liefert ein Transformator an Gleichspannung auf der zweiten Spule keine Spannung?\n[x] Nur ein sich änderndes Magnetfeld erzeugt in der zweiten Spule eine Spannung.\n[ ] Gleichstrom kann nicht durch eine Spule fließen.\n\n## Anhang\nkopf: <svg viewBox='0 0 200 200'><rect width='200' height='200' rx='36' fill='#dde3da'/><circle cx='100' cy='82' r='62' fill='#ffd36b' opacity='.35'/><circle cx='100' cy='82' r='40' fill='#ffc94a' opacity='.55'/><path d='M88,118C88,108 70,102 70,82A30,30 0 1 1 130,82C130,102 112,108 112,118Z' fill='#fff6d8' stroke='#1e2b33' stroke-width='4'/><path d='M92,118V96l4,-9 4,9 4,-9 4,9V118' fill='none' stroke='#e07b1f' stroke-width='3.5' stroke-linejoin='round'/><rect x='86' y='118' width='28' height='22' rx='3' fill='#b79a5e' stroke='#1e2b33' stroke-width='3'/><path d='M86,128h28' stroke='#1e2b33' stroke-width='2' opacity='.5'/><path d='M90,140C80,170 40,150 30,182' fill='none' stroke='#2a5fc0' stroke-width='8' stroke-linecap='round'/><path d='M110,140C120,170 160,150 170,182' fill='none' stroke='#cf3a34' stroke-width='8' stroke-linecap='round'/><circle cx='30' cy='182' r='9' fill='#2a5fc0' stroke='#1e2b33' stroke-width='3'/><circle cx='170' cy='182' r='9' fill='#cf3a34' stroke='#1e2b33' stroke-width='3'/></svg>\nkabel: <svg viewBox='0 0 80 300'><path d='M22,0C22,60 14,120 22,190' fill='none' stroke='#cf3a34' stroke-width='6' stroke-linecap='round'/><rect x='15' y='188' width='14' height='30' rx='4' fill='#cf3a34' stroke='#1e2b33' stroke-width='2'/><path d='M22,218v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/><path d='M56,0C56,80 66,150 56,240' fill='none' stroke='#2a5fc0' stroke-width='6' stroke-linecap='round'/><rect x='49' y='238' width='14' height='30' rx='4' fill='#2a5fc0' stroke='#1e2b33' stroke-width='2'/><path d='M56,268v14' stroke='#8d939a' stroke-width='4' stroke-linecap='round'/></svg>\n",
  "theme": {
   "farben": {
    "hell": {
@@ -113,12 +117,12 @@
   "muster": "Punkte",
   "deko": "herunterhängende rote und blaue Experimentierkabel mit Bananensteckern, kleine Glühlampen in Fassungen"
  },
- "vorlagen": "Text mit Zeilen „Schlüssel: Wert“ (alle optional). „lampen:“ – eigene Glühlampen für diese Aufgabe, durch Semikolon getrennt; je Lampe mindestens zwei der Nennwerte Spannung (V), Stromstärke (A oder mA) und Leistung (W), z. B. „6 V | 3 W; 12 V | 0,5 A; 0,3 A | 1,8 W“ (Komma oder Punkt als Dezimalzeichen). Die App rechnet den fehlenden Wert mit P = U · I aus; die Lampen heißen im Kasten „Lampe A“, „Lampe B“ … und ersetzen dort die beiden Standardlampen. „zeigen:“ – welche Nennwerte die Schüler auf Kasten und Lampe sehen: U, I, P in beliebiger Auswahl (z. B. „zeigen: U, P“) oder „nichts“; nicht gezeigte Werte erscheinen gar nicht (Standard: U, I). „tisch:“ – Geräte, die zu Beginn schon (unverkabelt) auf dem Tisch liegen, durch Komma getrennt, mit optionaler Anzahl davor: Netzgerät, Batterie, Schalter, Stromstärkemessgerät, Spannungsmessgerät, Lampe A (B, C …), Lampe 0,5 A, Lampe 0,3 A, Spule 250 / 500 / 1000, Eisenkern, Kompass – z. B. „tisch: Netzgerät, 2 Spannungsmessgerät, Stromstärkemessgerät“. „defekt: an“ – strenger Modus (z. B. für Challenges oder Prüfungen): Sobald an einem falsch eingebauten Multimeter Spannung anliegt oder Strom fließt (jede rote Meldung „Falsch angeschlossen“ und jeder Kurzschluss über ein Messgerät), ist es kaputt – rot markiert, zeigt nichts mehr; auch eine durchgebrannte Sicherung der mA-Buchse macht es kaputt. Die Schüler tauschen es mit „Gegen ein heiles tauschen“ (das neue Gerät steht auf OFF und muss neu verkabelt werden) oder nehmen es vom Tisch und holen ein neues. Ohne Strom bleibt es bei der Meldung, damit sie vor dem Einschalten prüfen können. „messgeraete: 3“ – so viele Multimeter gibt es insgesamt (Strom- und Spannungsmessgeräte zusammen, auch die auf dem „tisch:“); die Zahl im Kasten an den Messgeräten zeigt, wie viele davon noch heil sind (sie sinkt, wenn eines kaputtgeht, nicht beim Herausnehmen). Zurückgelegte heile Geräte zählen wieder, kaputte nicht; ist der Vorrat leer, gibt es kein weiteres (erst „Neu beginnen“ füllt ihn auf). „messfehler: aus“ – Messgeräte, Netzgerät und Lampen ohne die realistischen kleinen Abweichungen (Standard: an). Jede Aufgabe mit Vorlage hat ihren eigenen Tisch; kehrt man zur Aufgabe zurück, steht der eigene Aufbau wieder da. Eine Prüfung (Bedingung) gibt es nicht – App-Aufgaben mit Vorlage prüfen zusätzlich über „Ereignis:“.",
+ "vorlagen": "Text mit Zeilen „Schlüssel: Wert“ (alle optional). „lampen:“ – eigene Glühlampen für diese Aufgabe, durch Semikolon getrennt; je Lampe mindestens zwei der Nennwerte Spannung (V), Stromstärke (A oder mA) und Leistung (W), z. B. „6 V | 3 W; 12 V | 0,5 A; 0,3 A | 1,8 W“ (Komma oder Punkt als Dezimalzeichen). Die App rechnet den fehlenden Wert mit P = U · I aus; die Lampen heißen im Kasten „Lampe A“, „Lampe B“ … und ersetzen dort die beiden Standardlampen. „zeigen:“ – welche Nennwerte die Schüler auf Kasten und Lampe sehen: U, I, P in beliebiger Auswahl (z. B. „zeigen: U, P“) oder „nichts“; nicht gezeigte Werte erscheinen gar nicht (Standard: U, I). „tisch:“ – Geräte, die zu Beginn schon (unverkabelt) auf dem Tisch liegen, durch Komma getrennt, mit optionaler Anzahl davor: Netzgerät, Batterie, Schalter, Sicherung 0,5 A (Nennstrom 0,1 bis 5 A, z. B. „Sicherung 200 mA“; ohne Wert 0,5 A), Stromstärkemessgerät, Spannungsmessgerät, Lampe A (B, C …), Lampe 0,5 A, Lampe 0,3 A, Spule 250 / 500 / 1000, Eisenkern, Kompass – z. B. „tisch: Netzgerät, 2 Spannungsmessgerät, Stromstärkemessgerät“. „defekt: an“ – strenger Modus (z. B. für Challenges oder Prüfungen): Sobald an einem falsch eingebauten Multimeter Spannung anliegt oder Strom fließt (jede rote Meldung „Falsch angeschlossen“ und jeder Kurzschluss über ein Messgerät), ist es kaputt – rot markiert, zeigt nichts mehr; auch eine durchgebrannte Sicherung der mA-Buchse macht es kaputt. Die Schüler tauschen es mit „Gegen ein heiles tauschen“ (das neue Gerät steht auf OFF und muss neu verkabelt werden) oder nehmen es vom Tisch und holen ein neues. Ohne Strom bleibt es bei der Meldung, damit sie vor dem Einschalten prüfen können. „messgeraete: 3“ – so viele Multimeter gibt es insgesamt (Strom- und Spannungsmessgeräte zusammen, auch die auf dem „tisch:“); die Zahl im Kasten an den Messgeräten zeigt, wie viele davon noch heil sind (sie sinkt, wenn eines kaputtgeht, nicht beim Herausnehmen). Zurückgelegte heile Geräte zählen wieder, kaputte nicht; ist der Vorrat leer, gibt es kein weiteres (erst „Neu beginnen“ füllt ihn auf). „sicherungen: 3“ – so viele Ersatzsicherungen gibt es für die Sicherungen auf dem Tisch (ohne Angabe unbegrenzt; „Neu beginnen“ füllt auf). „messfehler: aus“ – Messgeräte, Netzgerät und Lampen ohne die realistischen kleinen Abweichungen (Standard: an). Jede Aufgabe mit Vorlage hat ihren eigenen Tisch; kehrt man zur Aufgabe zurück, steht der eigene Aufbau wieder da. Eine Prüfung (Bedingung) gibt es nicht – App-Aufgaben mit Vorlage prüfen zusätzlich über „Ereignis:“.",
  "vorlageBeispiel": "lampen: 6 V | 3 W; 6 V | 1,8 W; 12 V | 6 W\nzeigen: U, P\ntisch: Netzgerät, Stromstärkemessgerät, Spannungsmessgerät",
  "loesungsansicht": true,
  "loesung": "Kein eigener Block nötig: Die Lösungsansicht zeigt den Tisch der Vorlage mit allen Nennwerten der Lampen (U, I und P) und darunter die Bedingungen der Prüfung.",
  "pruefungsmodus": true,
- "pruefung": "Bedingungen, durch Semikolon getrennt; die Aufgabe ist gelöst, wenn alle erfüllt sind (Teilpunkte: Anteil der erfüllten). Bauteile nennt man „Lampe A“ (Lampen der Vorlage), „L1“ (Name auf dem Tisch), „Spule 1000“ oder „Sp2“. Bedingungen: „Strom durch Lampe A gemessen“ (ein Multimeter ist richtig gesteckt und eingestellt und liegt in Reihe mit der Lampe); „Spannung an Lampe B gemessen“ (ein Multimeter liegt richtig gesteckt und eingestellt parallel zur Lampe); „Strom durch Lampe A = 0,25 A ± 0,01“ bzw. „Spannung an Lampe A = 6 V ± 0,2“ (Effektivwert am echten Stromkreis; ohne ± gelten 5 %); „Lampe A leuchtet“, „Lampe A leuchtet nicht“, „alle Lampen leuchten“; „kein Gerät kaputt“ (kein kaputtes Messgerät, keine durchgebrannte Lampe oder Sicherung); „keine Fehler“ (keine Meldung „Falsch angeschlossen“). In Lernpfaden und Challenges meldet die App „gelöst“, sobald alle Bedingungen erfüllt sind; in Prüfungen bewertet sie nach der Abgabe. Werte bitte mit großzügiger Toleranz (Messabweichungen, Glühlampen sind nicht Ohm'sch).",
+ "pruefung": "Bedingungen, durch Semikolon getrennt; die Aufgabe ist gelöst, wenn alle erfüllt sind (Teilpunkte: Anteil der erfüllten). Bauteile nennt man „Lampe A“ (Lampen der Vorlage), „L1“ bzw. „F1“ (Name auf dem Tisch), „Spule 1000“ oder „Sp2“. Bedingungen: „Strom durch Lampe A gemessen“ (ein Multimeter ist richtig gesteckt und eingestellt und liegt in Reihe mit der Lampe); „Spannung an Lampe B gemessen“ (ein Multimeter liegt richtig gesteckt und eingestellt parallel zur Lampe); „Strom durch Lampe A = 0,25 A ± 0,01“ bzw. „Spannung an Lampe A = 6 V ± 0,2“ (Effektivwert am echten Stromkreis; ohne ± gelten 5 %); „Lampe A leuchtet“, „Lampe A leuchtet nicht“, „alle Lampen leuchten“; „Sicherung F1 ausgelöst“ bzw. „Sicherung F1 nicht ausgelöst“ (ohne Namen: irgendeine Sicherung), „keine Sicherung ausgelöst“; „Strom durch F1 = 0,4 A“ wie bei Lampen; „kein Gerät kaputt“ (kein kaputtes Messgerät, keine durchgebrannte Lampe oder Sicherung); „keine Fehler“ (keine Meldung „Falsch angeschlossen“). In Lernpfaden und Challenges meldet die App „gelöst“, sobald alle Bedingungen erfüllt sind; in Prüfungen bewertet sie nach der Abgabe. Werte bitte mit großzügiger Toleranz (Messabweichungen, Glühlampen sind nicht Ohm'sch).",
  "pruefungBeispiel": "Strom durch Lampe A gemessen; Strom durch Lampe B gemessen; Strom durch Lampe C gemessen"
 }
 </script>
@@ -304,6 +308,7 @@ body.ro #stage *{cursor:default!important}
       <li><b>Netzgerät:</b> links Gleichspannung (Buchsen − und +), rechts Wechselspannung (die beiden ~-Buchsen). Jeder Ausgang hat eigene Knöpfe − und +. Gedrückt halten geht schneller. Nimm für einen Stromkreis immer nur einen Ausgang.</li>
       <li><b>Spulen und Eisenkern:</b> Zieh eine Spule auf einen Schenkel des Eisenkerns – sie rastet ein. Tippst du den Kern an, setzt du das Joch auf oder ab. Ein Kompass zeigt das Magnetfeld einer Spule.</li>
       <li><b>Messgeräte (Multimeter):</b> Ein Kabel steckt immer in der schwarzen Buchse <b>COM</b>. Das zweite steckt in der Buchse, die zum <b>Drehschalter</b> passt: <b>V Ω</b> für Spannung (V≂), <b>mA</b> (bis 0,4 A) oder <b>10A</b> für Stromstärke (mA≂ bzw. 10A≂). Neue Messgeräte stehen auf <b>OFF</b> – entscheide vor jeder Messung, worauf du den Drehschalter stellst (Antippen dreht weiter; der blaue Knopf oben links schaltet aus und wieder ein). <b>MODE</b> wechselt zwischen DC (Gleich-) und AC (Wechselgrößen). Steckst du falsch, erscheint ein rotes Ausrufezeichen. Zeigt ein Messgerät ein Minuszeichen, sind die beiden Kabel vertauscht.</li>
+      <li><b>Sicherung:</b> Fließt mehr Strom als ihr Nennstrom, brennt sie durch und unterbricht den Stromkreis. Den Nennstrom (0,1 A bis 5 A) stellst du unten ein, wenn sie angetippt ist – dort setzt du auch eine neue ein.</li>
       <li><b>Entfernen:</b> Bauteil oder Kabel antippen, dann unten „Entfernen“ wählen. Dort kannst du auch die Kabelfarbe ändern.</li>
       <li><b>Schaltzeichen:</b> Oben schaltest du zwischen Geräten und Schaltzeichen um.</li>
       <li><b>Neu beginnen:</b> räumt alles ab. Einzelne Schritte nimmst du mit „Rückgängig“ zurück.</li>
@@ -327,6 +332,7 @@ body.ro #stage *{cursor:default!important}
       <tr><td>Lampen</td><td>6 V | 0,5 A und 6 V | 0,3 A; realistisch: <i>I</i> ~ <i>U</i><sup>0,55</sup></td></tr>
       <tr><td>Multimeter</td><td>Buchsen mA und 10A: 1 mΩ (mA mit Sicherung 0,4 A), V Ω: 1 MΩ – wie beim echten Gerät unabhängig vom Drehschalter; MODE DC zeigt den Gleichanteil, AC den Effektivwert des Wechselanteils</td></tr>
       <tr><td>Anzeige</td><td>V⎓ auf 0,001 V (ab 4 V auf 0,01 V), mA⎓ auf 0,1 mA, 10A⎓ auf 0,01 A</td></tr>
+      <tr><td>Sicherung</td><td>0,1 / 0,2 / 0,5 / 1 / 2 / 5 A, 0,02 Ω; löst sofort aus, sobald der Effektivwert den Nennstrom überschreitet (vor dem Abschalten des Netzgeräts)</td></tr>
       <tr><td>Kabel, Schalter</td><td>ohne Widerstand</td></tr>
     </table>
     <p>Die Einstellungen gehören zum gespeicherten Aufbau.</p>
@@ -380,6 +386,8 @@ const RI=0.001,RA=0.001,RV=1e6,IMAX=5,BURN=1.4,IFUSE=0.4;
 const INK='#1e2b33';
 const WCOL=[['Rot','#cf3a34'],['Blau','#2a5fc0'],['Schwarz','#2a2f35'],['Gelb','#e3ab00'],['Grün','#2f8f5b']];
 const EV_DEFEKT='messgeraet-defekt';
+const EV_SIC='sicherung-ausgeloest';
+const FUSES=[.1,.2,.5,1,2,5],RF=.02;   // Feinsicherungen (Nennstrom in A) und ihr Widerstand in Ω
 const EVENTS=['lampe-leuchtet','lampe-durchgebrannt','reihe-gebaut','parallel-gebaut','strom-gemessen','spannung-gemessen','kurzschluss-ausgeloest','schaltzeichen-angezeigt','spannung-transformiert','kompass-ausgelenkt'];
 const locked=()=>readonly||!loaded;
 
@@ -392,6 +400,7 @@ const TYPES={
   bat:{name:'Batterie',w:124,h:104,sy:-26,term:[{x:-36,y:30,k:'minus'},{x:36,y:30,k:'plus'}]},
   lamp:{name:'Lampe',w:124,h:112,sy:-24,prefix:'L',term:[{x:-42,y:30,k:'n'},{x:42,y:30,k:'n'}]},
   sw:{name:'Schalter',w:132,h:108,sy:-22,prefix:'S',term:[{x:-46,y:30,k:'n'},{x:46,y:30,k:'n'}]},
+  fuse:{name:'Sicherung',w:132,h:104,sy:-22,prefix:'F',term:[{x:-46,y:30,k:'n'},{x:46,y:30,k:'n'}]},
   // Multimeter wie im Physiksaal: Buchsen 10A, mA, V Ω, COM (von links). Buchse 0 = COM, Buchse 1 = die zum Gerät passende (wie in Fassung 1 „plus“)
   am:{name:'Stromstärkemessgerät',w:176,h:220,sy:-56,sb:46,sw:152,meter:true,prefix:'A',term:[{x:63,y:84,k:'com'},{x:-63,y:84,k:'a10'},{x:-21,y:84,k:'ma'},{x:21,y:84,k:'v'}]},
   vm:{name:'Spannungsmessgerät',w:176,h:220,sy:-56,sb:46,sw:152,meter:true,prefix:'V',term:[{x:63,y:84,k:'com'},{x:21,y:84,k:'v'},{x:-63,y:84,k:'a10'},{x:-21,y:84,k:'ma'}]}
@@ -415,6 +424,7 @@ const KIND={
   lampA:{type:'lamp',name:'Lampe',short:'Lampe 0,5 A',sub:'6 V | 0,5 A',Un:6,In:.5},
   lampB:{type:'lamp',name:'Lampe',short:'Lampe 0,3 A',sub:'6 V | 0,3 A',Un:6,In:.3},
   sw:{type:'sw',name:'Schalter',short:'Schalter',sub:'antippen zum Schalten'},
+  fuse:{type:'fuse',name:'Sicherung',short:'Sicherung',sub:'0,1 A bis 5 A einstellbar'},
   am:{type:'am',name:'Stromstärke&shy;messgerät',short:'Strom&shy;messer',sub:'Multimeter, auf OFF'},
   vm:{type:'vm',name:'Spannungs&shy;messgerät',short:'Spannungs&shy;messer',sub:'Multimeter, auf OFF'},
   coil250:{type:'coil',name:'Spule 250',short:'Spule 250',sub:'250 Windungen',N:250},
@@ -448,6 +458,7 @@ function repariere(st){
 function repBench(st){
   const okC=st.comps.filter(c=>c&&TYPES[c.type]&&num(c.id)&&num(c.x)&&num(c.y)&&
     (c.type!=='lamp'||(num(c.Un)&&num(c.In)&&c.Un>0&&c.In>0))&&((c.type!=='src'&&c.type!=='bat')||num(c.U))&&(c.type!=='coil'||[250,500,1000].includes(c.N)));
+  for(const c of st.comps)if(c.type==='fuse'){if(!FUSES.includes(c.In))c.In=.5;c.blown=c.blown===true}
   if(okC.length!==st.comps.length)st.comps=okC;
   const nT=new Map(st.comps.map(c=>[c.id,TYPES[c.type].term.length])),okT=r=>r&&nT.has(r.c)&&Number.isInteger(r.t)&&r.t>=0&&r.t<nT.get(r.c);
   for(const c of st.comps)if(TYPES[c.type].meter){if(!DIALS.includes(c.dial))c.dial=c.type==='am'?'10A':'V';c.fuse=c.fuse===true;if(c.mode!=='AC')c.mode='DC'}   // Fassung 1 kannte keinen Drehschalter, bis Fassung 3 nur DC
@@ -467,7 +478,7 @@ function melde(name){
   ereignis(name);
   if(!S.erreicht.includes(name)){S.erreicht.push(name);speichern()}
 }
-const snapshot=()=>JSON.stringify({comps:S.comps,wires:S.wires,nid:S.nid});
+const snapshot=()=>JSON.stringify({comps:S.comps,wires:S.wires,nid:S.nid,sic:S.sic||0});   // sic: verbrauchte Ersatzsicherungen (Rückgängig gibt sie zurück)
 function undoPush(s){undo.push(s||snapshot());if(undo.length>80)undo.shift();$('#bUndo').disabled=false}
 function doUndo(){if(locked())return;const s=undo.pop();if(!s)return;Object.assign(S,JSON.parse(s));sel=null;pending=null;toast=null;$('#bUndo').disabled=!undo.length;speichern();render()}
 
@@ -481,6 +492,7 @@ function newComp(kind,x,y){
   const K=KIND[kind],c={id:S.nid++,type:K.type,x:Math.round(x),y:Math.round(y)};
   if(K.type==='lamp'){c.Un=K.Un;c.In=K.In;c.broken=false;if(K.typ){c.typ=K.typ;c.Pn=K.Pn;c.show=K.show.slice()}}
   if(K.type==='sw')c.closed=false;
+  if(K.type==='fuse'){c.In=.5;c.blown=false}
   if(K.type==='src'){c.U=6;c.Uac=6}
   if(K.type==='coil')c.N=K.N;
   if(K.type==='core')c.joch=true;
@@ -505,7 +517,8 @@ function addWire(a,b){
 }
 function removeSel(){
   if(!sel||locked())return;undoPush();
-  if(sel.k==='c'){const d=byId(sel.id);if(d&&d.defekt){S.kaputt=(S.kaputt||0)+1;undo=[];$('#bUndo').disabled=true}   // kaputt weggelegt: kommt nicht zurück (auch nicht per Rückgängig)
+  if(sel.k==='c'){const d=byId(sel.id);if(d&&d.defekt){S.kaputt=(S.kaputt||0)+1;undo=[];$('#bUndo').disabled=true}
+    if(d&&d.type==='fuse'&&!d.blown&&sicLeft()!==Infinity&&S.sic>0)S.sic--;   // heile Sicherung zurück in den Kasten   // kaputt weggelegt: kommt nicht zurück (auch nicht per Rückgängig)
     S.comps=S.comps.filter(c=>c.id!==sel.id);S.wires=S.wires.filter(w=>w.a.c!==sel.id&&w.b.c!==sel.id);S.comps.forEach(c=>{if(c.on===sel.id){delete c.on;delete c.slot}})}
   else S.wires=S.wires.filter(w=>w.id!==sel.id);
   sel=null;speichern();render();
@@ -516,7 +529,7 @@ function say(text,cls){toast={text,cls};clearTimeout(toastT);toastT=setTimeout((
 const zahl=t=>parseFloat(String(t).replace(',','.'));
 const fmtN=n=>String(Math.round(n*1000)/1000).replace('.',',');
 function parseVorlage(t){
-  const o={lampen:[],zeigen:null,tisch:[],mess:true,defekt:false,mg:null};
+  const o={lampen:[],zeigen:null,tisch:[],mess:true,defekt:false,mg:null,sic:null};
   for(const line of String(t||'').split(/\r?\n/)){
     const m=line.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*:\s*(.*)$/);if(!m)continue;const k=m[1].toLowerCase(),v=m[2].trim();
     if(k==='lampen'||k==='lampe')for(const part of v.split(';')){
@@ -525,10 +538,12 @@ function parseVorlage(t){
       if(U>0&&I>0&&U<=24&&I<=5)o.lampen.push({U,I,P});
     }
     if(k==='zeigen')o.zeigen=/nichts|keine/i.test(v)?[]:['U','I','P'].filter(x=>new RegExp('\\b'+x+'\\b','i').test(v));
-    if(k==='tisch')for(const p of v.split(',')){const q=p.trim().match(/^(\d+)\s*(?:x|×)?\s*(.*)$/i),n=q?Math.min(4,+q[1]):1,name=(q?q[2]:p).trim().toLowerCase();const id=tischKind(name,o);if(id)for(let i=0;i<n;i++)o.tisch.push(id)}
+    if(k==='tisch')for(const p of v.split(/,(?!\d)/)){   // Komma zwischen Ziffern ist ein Dezimalkomma („Sicherung 0,2 A“)
+      const q=p.trim().match(/^(\d+)\s*(?:x|×)?\s*(.*)$/i),n=q?Math.min(4,+q[1]):1,name=(q?q[2]:p).trim().toLowerCase();const id=tischKind(name,o);if(id)for(let i=0;i<n;i++)o.tisch.push(id)}
     if(k==='messfehler'||k==='messfehlern')o.mess=!/aus|nein|ohne/i.test(v);
     if(k==='defekt'||k==='defekte')o.defekt=/an|ja|ein/i.test(v);
     if(/^messger(ae|ä)te?$/.test(k)){const n=parseInt(v,10);if(n>=0&&n<=20)o.mg=n}
+    if(/^sicherungen?$/.test(k)){const n=parseInt(v,10);if(n>=0&&n<=50)o.sic=n}   // Ersatzsicherungen
   }
   if(!o.zeigen)o.zeigen=['U','I'];
   return o;
@@ -536,6 +551,7 @@ function parseVorlage(t){
 function tischKind(n,o){
   const L=n.match(/^lampe\s+([a-z])$/i);if(L)return'vl'+(L[1].toUpperCase().charCodeAt(0)-65);
   if(/^lampe.*0[,.]5/.test(n))return'lampA';if(/^lampe.*0[,.]3/.test(n))return'lampB';
+  if(/sicherung/.test(n)){const x=n.match(/(\d+(?:[.,]\d+)?)\s*(m?a)\b/i);let I=x?zahl(x[1])/(x[2].toLowerCase()==='ma'?1000:1):.5;if(!FUSES.includes(I))I=FUSES.reduce((a,b)=>Math.abs(b-I)<Math.abs(a-I)?b:a);return'fuse@'+I}
   if(/netz/.test(n))return'src';if(/batter/.test(n))return'bat';if(/schalter/.test(n))return'sw';if(/strom|ampere/.test(n))return'am';if(/spannung|volt/.test(n))return'vm';
   const sp=n.match(/spule\s*(250|500|1000)/);if(sp)return'coil'+sp[1];if(/kern|joch/.test(n))return'core';if(/kompass/.test(n))return'komp';return'';
 }
@@ -556,12 +572,14 @@ function lampText(c){
 const mgLeft=()=>!S.vorlage||VL.mg==null?Infinity:VL.mg-S.comps.filter(isMeter).length-(S.kaputt||0);   // noch im Kasten (zum Herausnehmen)
 /** Hinweis nach dem Kaputtgehen: tauschen (mit Zahl der heilen) – oder ohne Vorrat: entfernen und ein neues holen */
 const tauschTxt=()=>{const H=mgHeil();if(H===Infinity)return'Nimm es vom Tisch (antippen → Entfernen) und hol ein neues aus dem Kasten.';return mgLeft()>0?`Tippe es an und wähle „Gegen ein heiles tauschen“ – noch ${H} heile${H===1?'s':''} Messgerät${H===1?'':'e'}.`:H>0?'Im Kasten liegt kein Ersatz mehr – arbeite mit dem heilen Gerät auf dem Tisch weiter.':'Es gibt keine heilen Messgeräte mehr.'};
+/** Ersatzsicherungen (Vorlage „sicherungen: n“), sonst unbegrenzt */
+const sicLeft=()=>!S.vorlage||VL.sic==null?Infinity:Math.max(0,VL.sic-(S.sic||0));
 /** heile Multimeter insgesamt (Kasten und Tisch) – das zeigt die Zahl am Kasten: sie sinkt, sobald ein Gerät kaputtgeht, nicht beim Herausnehmen */
 const mgHeil=()=>!S.vorlage||VL.mg==null?Infinity:VL.mg-(S.kaputt||0)-S.comps.filter(c=>isMeter(c)&&c.defekt).length;
 function benchNeu(text){
-  const V=parseVorlage(text),b={comps:[],wires:[],nid:1,vorlage:text||'',kaputt:0},keep={comps:S.comps,nid:S.nid};
+  const V=parseVorlage(text),b={comps:[],wires:[],nid:1,vorlage:text||'',kaputt:0,sic:0},keep={comps:S.comps,nid:S.nid};
   S.comps=b.comps;S.nid=1;const save=S.vorlage;S.vorlage=text||'';vlKinds();
-  for(const k of V.tisch){if(!KIND[k])continue;const q=freeSpot(KIND[k].type),c=newComp(k,q.x,q.y);S.comps.push(c)}
+  for(const k0 of V.tisch){const[k,arg]=k0.split('@');if(!KIND[k])continue;const q=freeSpot(KIND[k].type),c=newComp(k,q.x,q.y);if(arg&&c.type==='fuse')c.In=+arg;S.comps.push(c)}
   b.nid=S.nid;S.comps=keep.comps;S.nid=keep.nid;S.vorlage=save;return b;
 }
 /** Aufgabe aus dem Lernpfad: jeder Aufgabe ihr eigener Tisch; ohne Vorlage gilt der freie Tisch */
@@ -569,12 +587,12 @@ function ladeVorlage(t){
   if(!t||loesungView)return;
   const id=t.vorlage?String(t.id||'aufgabe'):null,text=String(t.vorlage||'');
   if(id===S.task){if(id&&text!==S.vorlage){S.vorlage=text;vlKinds();buildTray();speichern();render()}return}   // dieselbe Aufgabe (ggf. korrigierte Vorlage): Aufbau bleibt
-  const cur={comps:S.comps,wires:S.wires,nid:S.nid,vorlage:S.vorlage,kaputt:S.kaputt||0};
+  const cur={comps:S.comps,wires:S.wires,nid:S.nid,vorlage:S.vorlage,kaputt:S.kaputt||0,sic:S.sic||0};
   if(S.task)S.aufgaben[S.task]=cur;else S.frei=cur;
   let nb=id?S.aufgaben[id]:S.frei;
   if(!nb)nb=id?benchNeu(text):{comps:[],wires:[],nid:1,vorlage:''};
   if(id)delete S.aufgaben[id];else delete S.frei;
-  S.comps=nb.comps;S.wires=nb.wires;S.nid=nb.nid;S.kaputt=nb.kaputt||0;S.task=id;S.vorlage=id?text:'';
+  S.comps=nb.comps;S.wires=nb.wires;S.nid=nb.nid;S.kaputt=nb.kaputt||0;S.sic=nb.sic||0;S.task=id;S.vorlage=id?text:'';
   undo=[];sel=null;pending=null;drag=null;toast=null;primed=false;$('#bUndo').disabled=true;
   vlKinds();buildTray();speichern();render();
 }
@@ -600,7 +618,7 @@ function refComps(t){   // „Lampe A“, „L1“, „Spule 1000“, „Sp2“
   return S.comps.filter(c=>c.label&&c.label.toLowerCase()===t.toLowerCase());
 }
 const rmsU=(c,R)=>c.type==='lamp'?Math.abs(R.U[c.id]):c.type==='coil'?Math.hypot(R.U[c.id]||0,R.IC[c.id]?R.IC[c.id].uac:0):Math.abs(R.U[c.id]||0);
-const rmsI=(c,R)=>c.type==='lamp'?(R.IL[c.id]||0):c.type==='coil'?(R.IC[c.id]?R.IC[c.id].rms:0):0;   // Lampe: I aus U und Widerstand (realistisch: näherungsweise)
+const rmsI=(c,R)=>c.type==='fuse'?(R.IF[c.id]||0):c.type==='lamp'?(R.IL[c.id]||0):c.type==='coil'?(R.IC[c.id]?R.IC[c.id].rms:0):0;   // Lampe: I aus U und Widerstand (realistisch: näherungsweise)
 function measOk(m,R,W,kind){   // Multimeter richtig gesteckt, eingestellt, heil und zeigt etwas an
   if(!isMeter(m)||m.defekt||m.dial==='OFF'||W.has(m.id)||!R.MR[m.id])return false;
   const used=new Set();for(const w of S.wires)for(const r of[w.a,w.b])if(r.c===m.id)used.add(TYPES[m.type].term[r.t].k);
@@ -627,6 +645,8 @@ function bedingung(txt,R,W){
   if((m=t.match(/^alle\s+lampen\s+leuchten$/i))){const L=S.comps.filter(c=>c.type==='lamp');return{ok:L.length>0&&L.every(c=>lampLook(c,R).op>.2),txt:t,info:''}}
   if((m=t.match(/^(.+?)\s+leuchtet(\s+nicht)?$/i))){const L=refComps(m[1]),on=L.some(c=>lampLook(c,R).op>.2);return{ok:m[2]?L.length>0&&!on:on,txt:t,info:L.length?'':' (Bauteil nicht auf dem Tisch)'}}
   if(/^kein(e)?\s+gerät(e)?\s+kaputt$/i.test(t))return{ok:!S.comps.some(c=>c.defekt||c.broken||c.fuse),txt:t,info:''};
+  if((m=t.match(/^sicherung(?:\s+(.+?))?\s+(nicht\s+)?(?:ausgelöst|ausgeloest|durchgebrannt)$/i))){const L=m[1]?refComps(m[1]).filter(c=>c.type==='fuse'):S.comps.filter(c=>c.type==='fuse'),on=L.some(c=>c.blown);return{ok:m[2]?L.length>0&&!on:on,txt:t,info:L.length?'':' (keine Sicherung auf dem Tisch)'}}
+  if(/^keine\s+sicherung\s+(ausgelöst|ausgeloest|durchgebrannt)$/i.test(t))return{ok:!S.comps.some(c=>c.type==='fuse'&&c.blown),txt:t,info:''};
   if(/^keine\s+fehler$/i.test(t))return{ok:![...W.values()].some(x=>x.kind==='meter'||x.kind==='src'||x.kind==='kaputt'),txt:t,info:''};
   return{ok:false,txt:t,info:' (Bedingung nicht verstanden)'};
 }
@@ -640,8 +660,8 @@ function bewerte(t){
     if(!t||!t.pruefung)return{ok:false,score:0,note:'Keine Prüfbedingung angegeben.'};
     const id=String(t.id||''),b=id===S.task?null:S.aufgaben&&S.aufgaben[id];
     if(id!==S.task&&!b)return{ok:false,score:0,note:'Nicht bearbeitet.'};
-    const keep={comps:S.comps,wires:S.wires,nid:S.nid,vorlage:S.vorlage,task:S.task,kaputt:S.kaputt},ro=readonly;readonly=true;
-    if(b){S.comps=b.comps;S.wires=b.wires;S.nid=b.nid;S.vorlage=b.vorlage;S.task=id;S.kaputt=b.kaputt}
+    const keep={comps:S.comps,wires:S.wires,nid:S.nid,vorlage:S.vorlage,task:S.task,kaputt:S.kaputt,sic:S.sic},ro=readonly;readonly=true;
+    if(b){S.comps=b.comps;S.wires=b.wires;S.nid=b.nid;S.vorlage=b.vorlage;S.task=id;S.kaputt=b.kaputt;S.sic=b.sic}
     VL=parseVorlage(S.vorlage);
     const R=compute(),W=verkabelung(R),P=pruefeAlle(t.pruefung,R,W);
     Object.assign(S,keep);VL=parseVorlage(S.vorlage);readonly=ro;
@@ -735,6 +755,7 @@ function solve(trip,shortV){   // trip: abgeschaltete Ausgänge („id:dc“, �
       continue;
     }
     if(c.type==='lamp'){if(!c.broken)both(a,b,inA(c)/c.Un,{c,lamp:true});continue}
+    if(c.type==='fuse'){if(!c.blown)both(a,b,1/RF,{c,fuse:true});continue}   // Sicherung: fast ein Kabel, durchgebrannt offen
     if(c.type==='coil'){   // Gleichstrom: nur Drahtwiderstand; Wechselstrom: Drahtwiderstand bis zum inneren Knoten x, dann die Induktivität
       const P=COIL[c.N],x=n++;CN[c.id]={a,b,x,R:P.R};
       D.push({a,b,gr:1/P.R,gi:0,c,coil:true});A.push({a,b:x,gr:1/P.R,gi:0,c,coil:true});
@@ -776,14 +797,15 @@ function solve(trip,shortV){   // trip: abgeschaltete Ausgänge („id:dc“, �
     U[c.id]=uV.d;I[c.id]=Math.hypot(iMA.d+iA.d,iMA.a+iA.a);
     MR[c.id]={uV,iMA,iA,ima:Math.hypot(iMA.d,iMA.a),P,rd:c.mode==='AC'?P.a:P.d};   // rd: was die Anzeige zeigt
   }
+  const IF={};for(const c of S.comps)if(c.type==='fuse')IF[c.id]=c.blown?0:Math.hypot(dv(na[c.id],nb[c.id]),av(na[c.id],nb[c.id]))/RF;   // Strom durch die Sicherung (Effektivwert)
   for(const c of S.comps)if(c.type==='coil'){const k=CN[c.id],d=dv(k.b,k.a)/k.R,a=av(k.x,k.a)/k.R;IC[c.id]={d,a,rms:Math.hypot(d,a),uac:av(k.a,k.b)}}
   // Topologie für Reihe/Parallel: Stromstärkemessgeräte zählen wie Kabel, Spannungsmessgeräte zählen nicht mit
   const p2=Array.from({length:n},(_,i)=>i),f2=i=>p2[i]===i?i:(p2[i]=f2(p2[i]));
-  for(const e of D)if(e.meter==='ma'||e.meter==='a10'){const x=f2(e.a),y=f2(e.b);if(x!==y)p2[x]=y}
+  for(const e of D)if(e.meter==='ma'||e.meter==='a10'||e.fuse){const x=f2(e.a),y=f2(e.b);if(x!==y)p2[x]=y}   // Strommesser und Sicherungen zählen wie Kabel
   const deg=new Int32Array(n),ta={},tb={};
-  for(const e of D)if(!e.meter){deg[f2(e.a)]++;deg[f2(e.b)]++}
+  for(const e of D)if(!e.meter&&!e.fuse){deg[f2(e.a)]++;deg[f2(e.b)]++}
   for(const c of S.comps)if(na[c.id]!=null){ta[c.id]=f2(na[c.id]);tb[c.id]=f2(nb[c.id])}
-  return{U,I,IL,MR,IS,IC,ta,tb,deg,D,N,nodes:(id,t)=>N(id,t)};
+  return{U,I,IL,IF,MR,IS,IC,ta,tb,deg,D,N,nodes:(id,t)=>N(id,t)};
 }
 const OUTS=c=>c.type==='src'?['dc','ac']:c.type==='bat'?['dc']:[];
 function solveLoop(){
@@ -810,6 +832,15 @@ function compute(){
       fb.fuse=true;
       say(`<b>Die Sicherung in ${fb.label} ist durchgebrannt.</b> Durch die mA-Buchse sollten ${de(Math.min(99,r0.MR[fb.id].ima),2)} A fließen – sie verträgt höchstens 0,4 A. Für größere Stromstärken: Kabel in die 10A-Buchse und Drehschalter auf 10A≂. Tippe das Messgerät an, um eine neue Sicherung einzusetzen.`,'amber');
       speichern();melde('sicherung-durchgebrannt');return compute();
+    }
+  }
+  if(!readonly&&S.comps.some(c=>c.type==='fuse'&&!c.blown)){   // Sicherung: brennt sofort durch, wenn mehr als der Nennstrom fließt – vor dem Abschalten des Netzgeräts
+    const r1=solve(new Set());let worst=null,wq=1.0005;
+    for(const c of S.comps)if(c.type==='fuse'&&!c.blown){const q=(r1.IF[c.id]||0)/c.In;if(q>wq){wq=q;worst=c}}
+    if(worst){
+      worst.blown=true;const I=r1.IF[worst.id];
+      say(`<b>Die Sicherung ${worst.label} (${fmtN(worst.In)} A) hat ausgelöst.</b> Es sollten ${I>50?'über 50':de(I,I<1?2:1)} A fließen – mehr als ${fmtN(worst.In)} A. Der Stromkreis ist jetzt unterbrochen. Finde die Ursache, dann tippe die Sicherung an und setze eine neue ein.`,'amber');
+      speichern();melde(EV_SIC);return compute();
     }
   }
   const r=solveLoop();
@@ -981,6 +1012,14 @@ const REAL={
       `<circle cx="-18" cy="16" r="5.5" fill="#b79a5e" stroke="${INK}" stroke-width="1.3"/>`+
       `<text class="t" x="0" y="45">${c.label}</text>`;
   },
+  fuse(c){   // Feinsicherung: Glasröhrchen mit Metallkappen im Halter; durchgebrannt: Draht unterbrochen, Glas angerußt
+    return plate(-66,6,132,46,'#e4dccb',9)+
+      `<path d="M-46,30L-40,16M46,30L40,16" stroke="#8a744a" stroke-width="3" fill="none"/>`+
+      `<rect x="-36" y="6" width="72" height="20" rx="9" fill="${c.blown?'#b9b2a6':'#e9f2f5'}" fill-opacity="${c.blown?.85:.8}" stroke="${INK}" stroke-width="1.3"/>`+
+      `<rect x="-44" y="7" width="14" height="18" rx="3" fill="#c9ccce" stroke="${INK}" stroke-width="1.2"/><rect x="30" y="7" width="14" height="18" rx="3" fill="#c9ccce" stroke="${INK}" stroke-width="1.2"/>`+
+      (c.blown?`<path d="M-30,16H-6M6,16H30" stroke="#3d4348" stroke-width="1.6"/><circle cx="0" cy="16" r="6" fill="#4a4440" opacity=".55"/>`:`<path d="M-30,16H30" stroke="#5b6066" stroke-width="1.6"/>`)+
+      `<text class="t" x="0" y="45">${c.label} · ${fmtN(c.In)} A</text>`+(c.blown?`<text class="ts" x="0" y="-4" style="fill:#a3261f;font-weight:800;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:3px">ausgelöst</text>`:'');
+  },
   am(c,R){return meter(c,R)},
   vm(c,R){return meter(c,R)},
   coil(c,R){   // Spule im Stil der Schulspulen: Spulenkörper mit Kupferwicklung, Buchsen unten
@@ -1060,6 +1099,11 @@ const SYM={
     const y=t.term[0].y,x=t.term[1].x;
     return `<text class="t" x="0" y="-2">${c.label}</text>`+leads(x,y,18)+
       `<path class="ln" d="M-18,${y}L${c.closed?18:14},${c.closed?y:y-18}"/><circle cx="-18" cy="${y}" r="3.2" fill="${INK}"/><circle cx="18" cy="${y}" r="3.2" fill="${INK}"/>`;
+  },
+  fuse(c,R,t){   // Schaltzeichen der Sicherung: Rechteck mit durchgehender Linie
+    const y=t.term[0].y,x=t.term[1].x;
+    return `<text class="t" x="-4" y="-2">${c.label}</text><text class="ts" x="0" y="${y+30}"${c.blown?' style="fill:#a3261f;font-weight:700"':''}>${c.blown?'ausgelöst':fmtN(c.In)+" A"}</text>`+leads(x,y,20)+
+      `<rect x="-20" y="${y-8}" width="40" height="16" fill="#fff" class="ln"/>`+(c.blown?`<path class="ln" d="M-20,${y}H-5M5,${y}H20"/>`:`<path class="ln" d="M-20,${y}H20"/>`);
   },
   am(c,R,t){return symMeter(c,R,t,'A')},
   vm(c,R,t){return symMeter(c,R,t,'V')},
@@ -1206,6 +1250,8 @@ function render(){
       const c=byId(sel.id),t=TYPES[c.type];
       h=`<span>${t.name}${c.label?' '+c.label:''}</span>`;
       if(c.type==='lamp'&&c.broken)h+=`<button type="button" class="act" data-act="fix">Neue Lampe einsetzen</button>`;
+      if(c.type==='fuse'){const ok=sicLeft()>0;h+=`<span class="dl">Nennstrom</span>`+FUSES.map(v=>`<button type="button" class="act opt" data-act="in:${v}" aria-pressed="${c.In===v}">${fmtN(v)} A</button>`).join('');
+        if(c.blown)h+=ok?`<button type="button" class="act" data-act="sic">Neue Sicherung einsetzen${sicLeft()!==Infinity?` (noch ${sicLeft()})`:''}</button>`:`<span class="dl">keine Ersatzsicherung mehr</span>`}
       if(c.type==='core')h+=`<button type="button" class="act" data-act="joch">${c.joch?'Joch abnehmen':'Joch aufsetzen'}</button>`;
       if(c.type==='coil'&&coreOf(c))h+=`<button type="button" class="act" data-act="off">Vom Kern nehmen</button>`;
       if(isMeter(c)){h+=`<span class="dl">Drehschalter</span>`+['OFF','V','mA','10A'].map(d=>`<button type="button" class="act opt" data-act="dial:${d}" aria-pressed="${c.dial===d}">${DLAB[d]}</button>`).join('')+
@@ -1232,6 +1278,8 @@ function updTray(){
     if(!n){n=document.createElement('span');n.className='cnt';b.appendChild(n)}
     n.textContent=Math.max(0,H);n.title=`${Math.max(0,H)} heile Messgeräte – ${Math.max(0,L)} davon noch im Kasten`;b.classList.toggle('leer',L<=0);
   });
+  const F=sicLeft(),fb=document.querySelector('.pitem[data-kind="fuse"]');
+  if(fb){let n=fb.querySelector('.cnt');if(F===Infinity){if(n)n.remove();fb.classList.remove('leer')}else{if(!n){n=document.createElement('span');n.className='cnt';fb.appendChild(n)}n.textContent=F;n.title=F+' Sicherungen im Kasten (auch zum Ersetzen)';fb.classList.toggle('leer',F<=0)}}
 }
 const schedule=()=>{if(!raf)raf=requestAnimationFrame(render)};
 
@@ -1330,6 +1378,8 @@ $('#selbar').addEventListener('click',e=>{
   else if(a==='joch'){const c=byId(sel.id);if(c)c.joch=!c.joch}
   else if(a==='off'){const c=byId(sel.id);if(c){delete c.on;delete c.slot;c.x+=c.slot?90:-90;c.y+=150;clamp(c)}}
   else if(a==='fuse'){const c=byId(sel.id);if(c)c.fuse=false;toast=null}
+  else if(a.startsWith('in:')){const c=byId(sel.id),v=+a.slice(3);if(c&&c.type==='fuse'&&FUSES.includes(v))c.In=v}
+  else if(a==='sic'){const c=byId(sel.id);if(c&&c.type==='fuse'&&c.blown&&sicLeft()>0){c.blown=false;if(sicLeft()!==Infinity)S.sic=(S.sic||0)+1;toast=null}}
   else if(a==='tausch'){const c=byId(sel.id);if(c&&c.defekt&&mgLeft()>0){   // kaputtes Gerät weg, heiles aus dem Kasten an dieselbe Stelle – neu verkabeln, Drehschalter auf OFF
     S.kaputt=(S.kaputt||0)+1;c.defekt=false;c.fuse=false;c.dial='OFF';c.mode='DC';delete c.last;S.wires=S.wires.filter(w=>w.a.c!==c.id&&w.b.c!==c.id);undo=[];$('#bUndo').disabled=true;
     say(`<b>${c.label} ist ersetzt.</b> Das neue Gerät steht auf OFF und ist noch nicht verkabelt${mgHeil()!==Infinity?` – ${mgHeil()} heile${mgHeil()===1?'s':''} Messgerät${mgHeil()===1?'':'e'} insgesamt`:''}.`,'ok')}}
@@ -1354,6 +1404,7 @@ const ICON={
 ICON.lampB=ICON.lampA;
 ICON.coil250=ICON.coil500=ICON.coil1000='<path d="M2,15H12M32,15H42"/><rect x="12" y="10" width="20" height="10" fill="currentColor"/>';
 ICON.core='<path d="M11,3V26H33V3" stroke-width="5"/><path d="M8,3H36" stroke-width="3"/>';
+ICON.fuse='<path d="M2,15H42"/><rect x="12" y="9" width="20" height="12"/>';
 ICON.komp='<circle cx="22" cy="15" r="12"/><path d="M22,5L25.5,15H18.5Z" fill="currentColor"/>';
 function buildTray(){
   const tr=$('#tray');
@@ -1363,6 +1414,7 @@ function buildTray(){
   tr.querySelectorAll('.pitem').forEach(el=>{
     let pd=null;const kind=el.dataset.kind;
     el.addEventListener('pointerdown',e=>{if(locked()||e.button>0)return;
+      if(kind==='fuse'&&sicLeft()<=0){say('<b>Keine Sicherungen mehr im Kasten.</b> Der Vorrat für diese Aufgabe ist aufgebraucht.','amber');render();return}
       if((kind==='am'||kind==='vm')&&mgLeft()<=0){say('<b>Keine Messgeräte mehr im Kasten.</b> Nimm ein heiles Messgerät vom Tisch, um es anders zu verwenden – kaputte kommen nicht zurück.','amber');render();return}try{el.setPointerCapture(e.pointerId)}catch(_){}pd={sx:e.clientX,sy:e.clientY,c:null,snap:snapshot()}});
     el.addEventListener('pointermove',e=>{
       if(!pd)return;
@@ -1382,6 +1434,7 @@ function buildTray(){
       }else if(!cancel){
         undoPush(d.snap);const q=freeSpot(KIND[kind].type),c=newComp(kind,q.x,q.y);S.comps.push(c);sel={k:'c',id:c.id};pending=null;
       }else return;
+      if(kind==='fuse'&&sicLeft()!==Infinity)S.sic=(S.sic||0)+1;   // Sicherung aus dem Kasten: zählt zum Vorrat der Vorlage
       speichern();render();
     };
     el.addEventListener('pointerup',e=>up(e,false));
@@ -1408,7 +1461,7 @@ $('#bUndo').onclick=doUndo;
 $('#bNew').onclick=()=>{if(!locked())$('#ovNew').hidden=false};
 $('#bNewYes').onclick=()=>{
   $('#ovNew').hidden=true;if(locked())return;
-  if(S.task){const b=benchNeu(S.vorlage);S.comps=b.comps;S.wires=[];S.nid=b.nid;S.kaputt=0}   // Aufgabe mit Vorlage: nur diesen Tisch auf den Anfang der Vorlage zurücksetzen
+  if(S.task){const b=benchNeu(S.vorlage);S.comps=b.comps;S.wires=[];S.nid=b.nid;S.kaputt=0;S.sic=0}   // Aufgabe mit Vorlage: nur diesen Tisch auf den Anfang der Vorlage zurücksetzen
   else{const keep={aufgaben:S.aufgaben};S=neuerStand();S.aufgaben=keep.aufgaben;state=S}
   undo=[];$('#bUndo').disabled=true;sel=null;pending=null;toast=null;
   vlKinds();buildTray();ansichtKnoepfe();drawSwatches();speichern();render();
