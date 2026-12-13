@@ -976,3 +976,23 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .ev-leih > svg { width: 20px; height: 20px; flex: none; color: var(--a2); }
 .ev-leih p { margin: 0; flex: 1; min-width: 220px; font-size: 14.5px; line-height: 1.4; }
 @media (prefers-color-scheme: dark) { .kl-warn { border-color: #ff8a7a; } .kl-warn > svg, .kl-warn b { color: #ff8a7a; } }
+/* Ergebnisblätter: Druckansicht über der Seite; gedruckt wird nur sie, immer hell */
+#rsPrint { position: fixed; inset: 0; z-index: 2147483002; overflow: auto; background: var(--bg); padding: 0 0 40px; }
+.rs-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: max(10px, env(safe-area-inset-top)) 20px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.rs-bar .help { flex: 1 1 280px; } .rs-bar .sp { flex: 1; }
+.rs-pages { max-width: 820px; margin: 20px auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
+.rs-code { display: flex; gap: 16px; align-items: center; margin-top: 12px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 12px; }
+.rs-qr { width: 96px; flex: none; } .rs-qr svg { width: 100%; height: auto; display: block; background: #fff; }
+.rs-code b { display: block; font-size: 20px; letter-spacing: .04em; margin: 2px 0; }
+.rs-code .help { display: block; }
+@media print {
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f2f3f7; --ink: #111; --ink-2: #555; --line: #ccc; --a1s: #e6ebfc; --a2s: #fdf0dc; --good: #2f8a5b; --bad: #c0392b; }
+  body.rs-printing > *:not(#rsPrint) { display: none !important; }
+  body.rs-printing #rsPrint, body.rs-printing #rsPrint * { visibility: visible; } /* übersteuert „body * { visibility: hidden }“ der übrigen Druckansichten */
+  #rsPrint .no-print { display: none !important; }
+  body.rs-printing #rsPrint { position: static; overflow: visible; padding: 0; background: #fff; }
+  .rs-pages { max-width: none; margin: 0; padding: 0; gap: 0; display: block; }
+  .rs-sheet { break-after: page; page-break-after: always; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  .rs-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .rs-code { break-inside: avoid; }
+}

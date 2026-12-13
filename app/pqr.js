@@ -64,7 +64,7 @@ export function qrSheetPdf(e, R, k = '') {
     pdf.rect(M, y - 13, tw, 44, '#f3f5fa');
     pdf.text('Zugangscode zu deiner Auswertung', M + 10, y + 1, 8.5, { col: '#666666' });
     pdf.text(r.r || '–', M + 10, y + 20, 15, { bold: true, col: '#1f2a44' });
-    const hint = `Nach der Korrektur einsehbar unter ${site}`;
+    const hint = `Nach der Korrektur: diesen QR-Code wieder scannen (oder ${site})`;
     pdf.text(fit(hint, 8, false, tw - 20 - textW(r.r || '–', 15, true) - 14), M + tw - 10, y + 20, 8, { col: '#777777', align: 'right' });
     // QR-Code rechts oben (dunkle Module zeilenweise als Streifen)
     const QM = qrMatrix(personalLink(e.code, r, k)), c = Q / QM.length, qy = M;

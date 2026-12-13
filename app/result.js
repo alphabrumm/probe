@@ -2,8 +2,8 @@
 // Aus dem Code entstehen Bericht-ID und Schlüssel; der Server kennt weder Namen noch Noten. Kommentare gehen verschlüsselt an die Lehrkraft.
 import './icons.js';
 import * as K from './crypto.js';
-import { codeAnswerHtml } from './hl.js';
-import { annViewHtml, solutionHtml, ensureCss } from './handview.js';
+import { ensureCss } from './handview.js';
+import { reportHtml } from './reportview.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,22 +41,7 @@ async function show() {
     const r = await api('r_get', { rid });
     R = await K.openSym(key, r.report_enc); R.expires = r.expires;
   } catch (e) { return ask(e.message); }
-  const x = R.exam;
-  main.innerHTML = `<div class="card stack">
-    <div class="res-head"><div><div class="help">${esc(x.fach)} · ${esc(x.klasse)} · ${esc(x.art)} · ${esc(fmtDate(x.datum))}</div><h1>${esc(x.titel || 'Prüfung')}</h1><p><b>${esc(R.name)}</b></p></div>
-      <div class="res-note${R.wert === 'nicht' ? ' fikt' : ''}"><b>${R.wert === 'nicht' ? `(${esc(R.note)})` : esc(R.note)}</b><span>${R.wert === 'nicht' ? 'fiktive Leistung' : R.skala === 'punkte' ? 'Notenpunkte' : 'Note'}</span></div></div>
-    <p><b>${fmt(R.punkte)} von ${fmt(R.max)} Punkten</b> (${Math.round(R.pct)} %)</p>
-    ${R.wert === 'nicht' ? `<div class="fb wert"><b>Nicht gewertet:</b> Diese Prüfung zählt für dich nicht. Deine fiktive Leistung wäre ${R.skala === 'punkte' ? `${esc(R.note)} Notenpunkte` : `die Note ${esc(R.note)}`}.</div>` : ''}
-    ${R.wert === 'taeusch' ? '<div class="fb wert bad"><b>Täuschungsversuch</b> – die Prüfung wird mit der schlechtesten Note bewertet.</div>' : ''}
-    ${R.gfb ? `<div class="fb gfb"><b>Gesamtfeedback</b><div>${esc(R.gfb).replace(/\n/g, '<br>')}</div></div>` : ''}
-    <div class="btns no-print">${R.dk ? '<button class="btn pri" id="look">👁 Prüfung ansehen</button>' : ''}${R.leih ? '' : '<button class="btn" id="pr">🖨 Als PDF sichern</button>'}<button class="btn" id="fertig" title="Ergebnis vom Bildschirm nehmen">✓ Fertig – schließen</button><span class="help">Diese Seite ist nur bis ${new Date(R.expires * 1000).toLocaleDateString('de-DE')} abrufbar.</span></div>
-    ${R.items.map((t, i) => `<section class="task"><h3><span>Aufgabe ${i + 1}: ${esc(t.title)}</span><span>${t.dropped ? 'nicht gewertet' : `${fmt(t.pts)} / ${fmt(t.max)} P.`}</span></h3>
-      ${t.answer ? `<div class="ans">Deine Antwort: ${esc(t.answer)}</div>` : ''}${t.parts.map(p => `<div class="part ${p.ok ? 'ok' : 'no'}">${esc(p.label)}${/[?:.!]$/.test(p.label) ? '' : ':'} <b>${esc(p.given || '–')}</b>${p.ok || !p.expected ? '' : ` <span class="exp">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
-      ${t.hand ? ((annViewHtml(t.img, t.ann, 'add') || '<div class="ans">– kein Foto abgegeben –</div>') + solutionHtml(t.solution)) : t.text != null ? (t.code && t.text ? codeAnswerHtml(t.text, t.app || 'jpad') : `<div class="ans">${esc(t.text || '– keine Antwort –')}</div>`) : ''}
-      ${t.rubric?.length ? `<div class="help">Erwartet: ${t.rubric.map(r => `${esc(r.t)} (${fmt(r.p)} P.)`).join(' · ')}</div>` : ''}
-      ${t.feedback ? `<div class="fb"><b>Rückmeldung:</b> ${esc(t.feedback)}</div>` : ''}
-      <div class="cm no-print" data-i="${i}"><details><summary class="help">Frage oder Anmerkung zu dieser Aufgabe</summary><textarea placeholder="Was möchtest du deiner Lehrkraft zu dieser Aufgabe sagen?"></textarea><div class="btns" style="margin-top:6px"><button class="btn sm" data-send>Senden</button><span class="st"></span></div></details></div>
-    </section>`).join('')}</div>`;
+  main.innerHTML = `<div class="card stack">${reportHtml(R, { comments: true, actions: `<div class="btns no-print">${R.dk ? '<button class="btn pri" id="look">👁 Prüfung ansehen</button>' : ''}${R.leih ? '' : '<button class="btn" id="pr">🖨 Als PDF sichern</button>'}<button class="btn" id="fertig" title="Ergebnis vom Bildschirm nehmen">✓ Fertig – schließen</button><span class="help">Diese Seite ist nur bis ${new Date(R.expires * 1000).toLocaleDateString('de-DE')} abrufbar.</span></div>` })}</div>`;
   $('#pr') && ($('#pr').onclick = () => print());
   // „Fertig“ und nach 10 Minuten ohne Eingabe: Ergebnis vom Bildschirm nehmen (geteilte iPads: das nächste Kind sieht nichts)
   const wipe = () => { clearTimeout(idleT); ['pointerdown', 'keydown', 'scroll'].forEach(t => removeEventListener(t, bump, true)); main.innerHTML = ''; ask(); };

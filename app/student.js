@@ -123,6 +123,7 @@ async function boot() {
 function joinForm() {
   const x = info.exam;
   const me = personal ? `<div class="me">👤 <b>${esc(personal.v)} ${esc(personal.n)}</b></div>` : '';
+  if (personal?.r && x.status === 'veroeffentlicht') { location.replace(new URL('e.html', location.href).href.replace(/[?#].*$/, '') + '#' + personal.r); return; } // persönlicher QR-Code nach der Freigabe: führt direkt zum eigenen Ergebnis
   if (x.status !== 'offen' || !x.join_open) { show(`<img class="ic" src="app/themes/gelb.svg" alt="">${me}<h2>${x.status === 'offen' ? 'Einlass geschlossen' : x.status === 'entwurf' || x.status === 'geschlossen' ? 'Die Prüfung ist nicht geöffnet' : 'Die Prüfung ist beendet'}</h2><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}</p><p class="help">${personal && x.status === 'entwurf' ? 'Deine Lehrkraft startet die Prüfung gleich. Tippe dann auf „Nochmal versuchen“ – du musst nicht neu scannen.' : 'Bitte melde dich bei deiner Lehrkraft.'}</p><button class="btn alt" onclick="location.reload()">Nochmal versuchen</button>`); return; }
   show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>${esc(x.titel || 'Prüfung')}</h1><p class="meta">${esc(x.klasse)} · ${esc(x.fach)} · ${esc(x.art)}${x.dauer ? ` · ${x.dauer} Minuten` : ''}</p>
     <form id="f" style="display:contents">${personal ? `${me}<p class="help">Du meldest dich mit deinem persönlichen QR-Code an. Nicht du? Bitte melde dich bei deiner Lehrkraft.</p>` : `<label>Vorname<input id="v" autocomplete="given-name" autocapitalize="words" required></label>

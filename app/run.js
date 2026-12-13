@@ -10,6 +10,7 @@ import { showPdf } from './pdf.js';
 import { matchRoster } from './names.js';
 import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
 import { tokenFixed, ensureTokens, personalLink, resultCardsPdf } from './pqr.js';
+import { reportHtml } from './reportview.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { indivDialog, startOnPublish } from './indch.js';
 import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
@@ -484,7 +485,7 @@ function drawEval() {
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
         <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
+        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rsheets" title="Je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode – zum Austeilen auf Papier">${ic('print')} Ergebnisblätter drucken</button><button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
       ${e.leih ? `<div class="ev-leih">${ic('lock')}<p><b>Kurs mit Leih-iPads:</b> Die Kinder haben ihren Ergebniscode nicht auf dem iPad. Teile mit der Freigabe die Ergebniskärtchen aus.</p><button class="btn sm" id="rcards2">${ic('ticket')} Ergebniskärtchen drucken</button></div>` : ''}
       <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
       ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
@@ -533,6 +534,7 @@ function drawEval() {
     showPdf(resultCardsPdf(e, L), `Ergebniskaertchen_${e.klasse}_${e.fach}_${e.datum}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'));
     if (e.status !== 'veroeffentlicht') X.toast('Die Ergebnisseiten öffnen sich erst nach dem Veröffentlichen.', 5000);
   };
+  $('#rsheets').onclick = () => printSheets();
   $('#rcards').onclick = rcPrint; $('#rcards2') && ($('#rcards2').onclick = rcPrint);
   $('#csv').onclick = () => {
     const rows = [['Nachname', 'Vorname', 'Punkte', 'Max', 'Prozent', pts ? 'Notenpunkte' : 'Note', 'Wertung'], ...results().map(x => [x.p.n, x.p.v, fmtPts(x.R.total), fmtPts(x.R.max), Math.round(x.R.pct), x.note, x.w ? wertText(x, e.skala) : 'gewertet'])];
@@ -962,6 +964,31 @@ function kiWizard(start = 1) {
   };
   draw();
 }
+/** Bericht eines Kindes, genau wie auf seiner Ergebnisseite (ohne Grund bei „nicht gewertet“, ohne Fokus, ohne Notizen) – für Veröffentlichen und Ergebnisblätter */
+function reportOf(x, extra = {}) {
+  const { e, key, g } = S2;
+  const fb = g.feedback[x.p.id] || {};
+  return { v: 1, exam: { titel: e.titel, fach: e.fach, klasse: e.klasse, art: e.art, datum: e.datum }, leih: !!e.leih, name: `${x.p.v} ${x.p.n}`, skala: e.skala, note: x.note,
+          ...(x.w ? { wert: x.w.s } : {}), ...(g.gfb?.[x.p.id] ? { gfb: g.gfb[x.p.id] } : {}), // Wertung (ohne Grund) und Gesamtfeedback
+          punkte: x.R.total, max: x.R.max, pct: x.R.pct, ...extra,
+          items: x.R.items.map((it, i) => ({ id: it.id, title: it.title, pts: it.pts || 0, max: key.tasks[i].pts, dropped: !!it.dropped, parts: it.parts.map(({ w, got, tg, ti, wrong, ...q }) => q), ...(it.answer ? { answer: it.answer } : {}), ...(it.hand ? { hand: true, img: it.img || '', ann: annForReport(g.hk?.[x.p.id]?.[it.id], g.hkMode?.[it.id] || 'add'), solution: key.tasks[i].solution || '' } : {}), text: it.text != null ? it.text : it.auto ? undefined : '', ...(it.type === 'app' ? { code: true, app: key.tasks[i].app } : {}), rubric: key.tasks[i].rubric || [], feedback: fb[it.id] || '' })) };
+}
+/** Ergebnisblätter: je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode samt QR-Code.
+    Entsteht nur im Browser der Lehrkraft (Druckansicht über der Seite, gedruckt wird nur sie); nichts geht an den Server. */
+async function printSheets() {
+  const { esc } = X, e = S2.e, RS = results().slice().sort((a, b) => (a.p.n + a.p.v).localeCompare(b.p.n + b.p.v, 'de'));
+  if (!RS.length) { X.toast('Noch keine Abgaben.'); return; }
+  if (!document.querySelector('link[href$="result.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'app/result.css'; document.head.appendChild(l); }
+  hkCss();
+  const pub = e.status === 'veroeffentlicht', bis = pub && e.expires ? new Date(e.expires * 1000).toLocaleDateString('de-DE') : '';
+  const sheet = x => { const R = reportOf(x), link = x.p.rc ? resultLink(x.p.rc) : '';
+    return `<section class="rs-sheet card stack">${reportHtml(R)}${x.p.rc ? `<div class="rs-code"><div class="rs-qr">${qrSvg(link)}</div><div><span class="help">Dein Ergebniscode</span><b>${esc(x.p.rc)}</b><span class="help">${pub ? `Online abrufbar bis ${esc(bis)}: QR-Code scannen oder den Code eingeben.` : 'Online abrufbar, sobald deine Lehrkraft die Ergebnisse veröffentlicht.'} Gut aufbewahren – ohne den Code kann niemand deine Ergebnisse öffnen.</span></div></div>` : ''}</section>`; };
+  const w = document.createElement('div'); w.id = 'rsPrint';
+  w.innerHTML = `<div class="rs-bar no-print"><b>Ergebnisblätter · ${esc(e.klasse)} ${esc(e.fach)} · ${RS.length} Kinder</b><span class="help">Je Kind eine Seite, wie seine Ergebnisseite – ohne deine Notizen, Fokus-Verluste und den Grund bei „nicht gewertet“.</span><span class="sp"></span><button class="btn pri" data-rsp>${ic('print')} Drucken</button><button class="btn" data-rsx>Schließen</button></div>
+    <div class="rs-pages">${RS.map(sheet).join('')}</div>`;
+  document.body.appendChild(w); document.body.classList.add('rs-printing');
+  w.onclick = ev => { if (ev.target.closest('[data-rsp]')) print(); if (ev.target.closest('[data-rsx]')) { w.remove(); document.body.classList.remove('rs-printing'); } };
+}
 /** Quittieren: für jeden Schüler einen Bericht, verschlüsselt mit seinem Ergebniscode */
 async function publish() {
   const { esc } = X, { e, key, g } = S2, RS = results(), pend = RS.reduce((s, x) => s + x.R.pending, 0);
@@ -974,11 +1001,7 @@ async function publish() {
       const dk = e.draft ? X.K.newExamKey() : '', doc_enc = dk ? await X.K.sealExamDoc(dk, e.draft) : null;
       for (const x of RS) {
         if (!x.p.rc) continue;
-        const fb = g.feedback[x.p.id] || {};
-        const rep = { v: 1, exam: { titel: e.titel, fach: e.fach, klasse: e.klasse, art: e.art, datum: e.datum }, leih: !!e.leih, name: `${x.p.v} ${x.p.n}`, skala: e.skala, note: x.note,
-          ...(x.w ? { wert: x.w.s } : {}), ...(g.gfb?.[x.p.id] ? { gfb: g.gfb[x.p.id] } : {}), // Wertung (ohne Grund) und Gesamtfeedback
-          punkte: x.R.total, max: x.R.max, pct: x.R.pct, pub: X.S.keys.pub_key, ...(dk ? { dk } : {}),
-          items: x.R.items.map((it, i) => ({ id: it.id, title: it.title, pts: it.pts || 0, max: key.tasks[i].pts, dropped: !!it.dropped, parts: it.parts.map(({ w, got, tg, ti, wrong, ...q }) => q), ...(it.answer ? { answer: it.answer } : {}), ...(it.hand ? { hand: true, img: it.img || '', ann: annForReport(g.hk?.[x.p.id]?.[it.id], g.hkMode?.[it.id] || 'add'), solution: key.tasks[i].solution || '' } : {}), text: it.text != null ? it.text : it.auto ? undefined : '', ...(it.type === 'app' ? { code: true, app: key.tasks[i].app } : {}), rubric: key.tasks[i].rubric || [], feedback: fb[it.id] || '' })) };
+        const rep = reportOf(x, { pub: X.S.keys.pub_key, ...(dk ? { dk } : {}) });
         for (const rc of [x.p.rc, ...x.p.merged.map(q => q.rc)].filter(Boolean)) { // doppelt angemeldet: unter jedem Ergebniscode dieselbe Seite
           const { rid, key: k } = await X.K.reportKeys(rc);
           reports.push({ rid, report_enc: await X.K.sealSym(k, rep) });
