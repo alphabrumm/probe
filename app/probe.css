@@ -489,7 +489,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-steps h3 { margin: 16px 0 6px; font-size: 16px; }
 .pa-own { gap: 0; } .pa-own .pa-intro { margin: 0 0 6px; }
 .pa-own .pa-sec2 { display: flex; flex-direction: column; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); } .pa-own .pa-sec2:first-of-type { border-top: 0; padding-top: 8px; }
-.pa-own .pa-sec2 h3 { margin: 0; display: flex; align-items: center; gap: 10px; } .pa-own .pa-sec2 h3 .pa-no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--a1s); color: var(--a1); font-size: 15px; flex: none; }
+.pa-own .pa-sec2 h3 { margin: 0; display: flex; align-items: center; gap: 10px; } .pa-own .pa-sec2 h3 .pa-no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #c2307e; color: #fff; font-size: 15px; flex: none; } /* Schrittnummern wie in der KI-Korrektur */
 .pa-own label.f, .pa-own .f { margin: 0; } .pa-own .pa-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
 @media (max-width: 560px) { .pa-own .pa-2 { grid-template-columns: 1fr; } }
 .pa-own .pa-fl { display: flex; flex-direction: column; gap: 8px; } .pa-own .pa-fl > b { font-size: 14px; } .pa-own .pa-fl > b .h { font-weight: 400; color: var(--ink-2); font-size: 13.5px; }
@@ -718,11 +718,11 @@ tr.u-fokalarm > td:first-child, tr.fok-alarm > td:first-child { box-shadow: inse
 .pa-faecher { display: flex; flex-wrap: wrap; gap: 8px; } /* Fächer als Chips zum Antippen (13.12.2026) */
 .pa-faecher .pa-fb { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 400; font-size: 15px; cursor: pointer; user-select: none; }
 .pa-faecher .pa-fb input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-.pa-faecher .pa-fb:hover { border-color: var(--a1); }
-.pa-faecher .pa-fmore { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px dashed var(--line); background: transparent; color: var(--a1); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .pa-faecher .pa-fmore:hover { border-color: var(--a1); }
-.pa-faecher .pa-fb:has(input:checked) { background: var(--a1s); border-color: var(--a1); font-weight: 700; }
+.pa-faecher .pa-fb:hover { border-color: #e0559f; }
+.pa-faecher .pa-fmore { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px dashed var(--line); background: transparent; color: var(--ki-c); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .pa-faecher .pa-fmore:hover { border-color: #e0559f; background: var(--ki-bg); }
+.pa-faecher .pa-fb:has(input:checked) { background: var(--ki-bg); border-color: #e0559f; color: var(--ki-c); font-weight: 700; } /* KI-Farbe Pink wie in den übrigen KI-Dialogen */
 .pa-faecher .pa-fb:has(input:checked)::before { content: "✓"; }
-.pa-faecher .pa-fb:has(input:focus-visible) { outline: 2px solid var(--a1); outline-offset: 2px; }
+.pa-faecher .pa-fb:has(input:focus-visible) { outline: 2px solid #e0559f; outline-offset: 2px; }
 
 /* fremde HTML-Seiten (fremd.js) – Farben über die Variablen, damit hell und dunkel passen */
 .chip.fr-chip { background: var(--surface-2); color: var(--ink-2); border: 1px dashed var(--line); font-weight: 600; }
