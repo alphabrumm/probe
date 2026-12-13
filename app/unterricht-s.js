@@ -879,26 +879,41 @@ async function openLp(o) {
     ...(data.prog || LEIH ? { progress: data.prog || {} } : {}), host }); // Leih-iPad: nie einen Stand aus dem Speicher des Browsers (vom Kind davor)
   liveCheck(o);
 }
-/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard rechts, doc.appSide = 'links'; ⇄ tauscht für dieses Gerät), bis „Erledigt“ */
+/** App-Aufgaben im normalen Lernpfad: „App öffnen“ blendet die App neben dem Lernpfad ein (Standard rechts, doc.appSide = 'links'; ⇄ tauscht für dieses Gerät), bis „Erledigt“.
+ *  Mit „Daneben:“ (b.app2) öffnen sich zwei Apps nebeneinander; der Lernpfad wird ausgeblendet und der Auftrag steht als einklappbare Karte über den Apps.
+ *  Gelöst wird die Aufgabe nur über die erste App; die zweite bekommt ihre Vorlage (b.vorlage2) und speichert ihren Stand wie jede App (D.apps[Kennung]). */
 function sideApps(PP, d, D, push, mode) {
-  const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { id, panel, app, sp }
-  const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } if (D.appOpen) { delete D.appOpen; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */ x.sp?.destroy(); x.app.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
+  const ah = PP.createAppHost({ events: [], name: 'App' }); let S = null; // S: { key, id, id2, panel, app, app2, sp, duo, card }
+  const close = async () => { if (!S) return; const x = S; S = null; try { await x.app.flush(); } catch (e) { } try { await x.app2?.flush(); } catch (e) { }
+    if (D.appOpen || D.appOpen2) { delete D.appOpen; delete D.appOpen2; push(); } /* Live-Ansicht der Lehrkraft: keine App mehr offen */
+    x.card?.destroy(); x.sp?.destroy(); x.app.destroy(); x.app2?.destroy(); x.duo?.destroy(); x.panel.remove(); $('#app').classList.remove('u-split'); window.dispatchEvent(new Event('resize')); };
   const open = async (b, how) => { // how.view: gelöste Aufgabe ansehen – App mit dem Stand des Kindes, Vorlage nicht neu laden
     const a = d.apps?.[b.app]; if (!a?.html) { alert('Diese App ist im Lernpfad nicht enthalten – bitte deiner Lehrkraft Bescheid geben.'); return; }
+    const a2 = b.app2 && b.app2 !== b.app && d.apps?.[b.app2]?.html ? d.apps[b.app2] : null; // zweite App daneben
     // Rechenweg-App: hält je Aufgabe ein eigenes Blatt – immer sagen, welche Aufgabe (auch beim Ansehen einer gelösten), sonst zeigt sie das Blatt der zuletzt geöffneten
     const own = b.app === 'rechenweg', t = (own || b.vorlage || (!how?.view && b.pruefung)) ?   // mit Vorlage: auch beim Ansehen die Aufgabe nennen (die App zeigt dann den Tisch dieser Aufgabe)
       { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
-    if (S && S.id === b.app) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); S.sp?.show('app'); return; }
+    const t2 = a2 && (b.vorlage2 || b.app2 === 'rechenweg') ? { id: b.id + '~2', title: b.title || '', vorlage: b.vorlage2 || '', pruefung: '' } : null; // zweite App: nur Vorlage, keine Prüfung
+    const key = b.app + (a2 ? '+' + b.app2 : '');
+    if (S && S.key === key) { if (t) S.app.ready ? S.app.task(t) : (S.pend = t); if (t2) S.app2.ready ? S.app2.task(t2) : (S.pend2 = t2);
+      if (S.duo) { S.sp?.hide('lp'); S.card?.set({ title: b.title, html: b.html }); } else S.sp?.show('app'); return; }
     await close();
+    const SP = await import('./split.js');
     const A = $('#app'), right = d.appSide !== 'links', panel = document.createElement('div'); panel.className = 'u-papp u-side';
-    panel.innerHTML = `<div class="u-sidehd"><span class="u-sideic">${esc(a.icon || '')}</span><b>${esc(a.name || 'App')}</b><span class="sp"></span><button type="button" class="u-sidedone">✓ Erledigt</button></div><div class="u-sidebody"></div>`;
+    const tag = x => `<span class="u-sideic">${esc(x.icon || '')}</span><b>${esc(x.name || 'App')}</b>`;
+    panel.innerHTML = `<div class="u-sidehd">${tag(a)}${a2 ? '<span class="u-sideplus">+</span>' + tag(a2) : ''}<span class="sp"></span><button type="button" class="u-sidedone">✓ Erledigt</button></div><div class="u-sidebody"></div>`;
     if (right) A.append(panel); else A.prepend(panel); A.classList.add('u-split');
-    const x = S = { id: b.app, panel, pend: t }; D.appOpen = b.app; push(); /* Live-Ansicht der Lehrkraft zeigt diese App */
-    x.app = PP.mountApp(panel.querySelector('.u-sidebody'), { html: a.html, state: D.apps?.[b.app]?.state ?? null, readonly: mode === 'ro',
-      onReady: () => { if (x.pend) setTimeout(() => { if (x.pend) { x.app.task(x.pend); x.pend = null; } }, 0); }, // erst nach „load“ (sonst überschreibt der Stand die Vorlage)
-      onState: (state, summary) => { D.apps = { ...(D.apps || {}), [x.id]: { state, summary } }; push(); },
-      onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id), onError: msg => console.warn('App:', msg) });
-    const SP = await import('./split.js'); x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a.name || 'App', appRight: right, swapKey: 'probe-app-seite' });
+    const x = S = { key, id: b.app, id2: a2 ? b.app2 : null, panel, pend: t, pend2: t2 }; D.appOpen = b.app; if (a2) D.appOpen2 = b.app2; else delete D.appOpen2; push(); /* Live-Ansicht der Lehrkraft zeigt diese App(s) */
+    const body = panel.querySelector('.u-sidebody');
+    if (a2) x.duo = SP.makeDuo(body, { names: [a.name || 'App 1', a2.name || 'App 2'], key: 'probe-duo' });
+    const mount = (el, id, pk, first) => PP.mountApp(el, { html: d.apps[id].html, state: D.apps?.[id]?.state ?? null, readonly: mode === 'ro',
+      onReady: () => { if (x[pk]) setTimeout(() => { if (x[pk]) { (first ? x.app : x.app2).task(x[pk]); x[pk] = null; } }, 0); }, // erst nach „load“ (sonst überschreibt der Stand die Vorlage)
+      onState: (state, summary) => { D.apps = { ...(D.apps || {}), [id]: { state, summary } }; push(); },
+      onEvent: n => ah.event(n, id), onSolved: tid => { if (first) ah.solved(tid); }, onError: msg => console.warn('App:', msg) }); // gelöst nur über die erste App
+    x.app = mount(x.duo ? x.duo.cells[0] : body, b.app, 'pend', true);
+    if (a2) x.app2 = mount(x.duo.cells[1], b.app2, 'pend2', false);
+    x.sp = SP.makeSplit(A, panel, $('.lpwrap', A), { key: 'probe-split-side', appName: a2 ? `${a.name || 'App'} + ${a2.name || 'App'}` : a.name || 'App', appRight: right, swapKey: 'probe-app-seite' });
+    if (a2) { x.sp.hide('lp'); x.card = SP.auftragKarte(panel, panel.querySelector('.u-sidehd'), { title: b.title, html: b.html, anchor: x.duo.cells[0].parentElement }); } // zwei Apps brauchen den Platz: Lernpfad weg, Auftrag als Karte
     panel.querySelector('.u-sidedone').onclick = close;
   };
   const rwState = b => b.app === 'rechenweg' && d.apps?.rechenweg ? D.apps?.rechenweg?.state?.aufg?.[b.id] ?? null : undefined; // Rechenwege fürs Heft (PDF am Ende)

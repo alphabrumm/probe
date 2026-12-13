@@ -5,6 +5,12 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="vendor/pathfinder/core/pathfinder.css">
 <link rel="stylesheet" href="app/pf-look.css"><!-- probe-Look für die Bedienung (nur Aussehen; Datei entfernen = alter Look) -->
+<style>/* Vorschau einer App-Aufgabe neben dem Lernpfad (hell und dunkel) */
+  .ed-side { display: flex; flex-direction: column; height: 100%; position: relative; background: #fff; color: #1d2433; }
+  .ed-sidehd { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #dde2ec; font: 600 15px system-ui, sans-serif; }
+  .ed-sidenote { font-weight: 400; color: #667; font-size: 13px; } .ed-sidedone { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #c9d2ea; background: #f3f6ff; color: #23345e; font: inherit; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { .ed-side { background: #12162a; color: #e6e9f5; } .ed-sidehd { border-color: #2d3452; } .ed-sidenote { color: #a9b1cc; } .ed-sidedone { background: #222a45; color: #e6e9f5; border-color: #3a4466; } }
+</style>
 </head>
 <body>
 <!-- pathfinder, eingebettet in probe: wird von der probe-Seite gestartet (window.probeEdit) -->
@@ -30,7 +36,7 @@
 import { startPathFinder } from './vendor/pathfinder/core/pathfinder.js';
 import { jpadPlugin } from './vendor/pathfinder/core/pfjpad.js'; // „Programmier-Aufgabe“ für die JPad-Lernumgebung (Modul Unterricht)
 import { pappPlugin, createAppHost, mountApp, showLoesung } from './vendor/pathfinder/core/pfpapp.js';
-import { makeSplit } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in pathfinder)
+import { makeSplit, makeDuo, auftragKarte } from './app/split.js'; // Vorschau einer App-Aufgabe: App und Lernpfad nebeneinander (wie in pathfinder)
 let EDSIDE = null; // in der Vorschau mit ⇄ gewählte Seite (Schülersicht ausprobieren)
 // Vorgaben aus probe (URL): Fach, Klasse → Jahrgangsstufe, Bearbeitungszeit → Umfang, Kopfzeile – für den KI-Dialog
 const q = new URLSearchParams(location.search), SV = q.get('form') === 'befragung', ki = { art: SV ? 'befragung' : 'pruefung' }; // Umfragen: Befragung statt Prüfung
@@ -66,19 +72,26 @@ let SIDE = null; const EDST = {}; // Stand der Apps in der Vorschau (bis zum Neu
 async function sideApp(b, api, ah, o = {}) {
   const sol = !!o.loesung; // Lösungsansicht: frische App, zeigt die Musterlösung, Stand der Vorschau bleibt unberührt
   const t = sol ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '', loesung: b.appsol || '' } : (b.vorlage || b.pruefung) ? { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : null;
-  if (SIDE && SIDE.id === b.app && !sol && !SIDE.sol) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); return; }
+  const id2 = !sol && b.app2 && b.app2 !== b.app ? b.app2 : null, t2 = id2 && b.vorlage2 ? { id: b.id + '~2', title: b.title || '', vorlage: b.vorlage2, pruefung: '' } : null; // zweite App daneben (nicht in der Lösungsansicht)
+  const key = b.app + (id2 ? '+' + id2 : '');
+  if (SIDE && SIDE.key === key && !sol && !SIDE.sol) { if (t) SIDE.app.ready ? SIDE.app.task(t) : (SIDE.pend = t); if (t2) SIDE.app2.ready ? SIDE.app2.task(t2) : (SIDE.pend2 = t2); SIDE.card?.set({ title: b.title, html: b.html }); return; }
   SIDE?.close();
-  let html = ''; try { html = await parent.probeAppHtml?.(b.app); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
-  const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, right = api?.doc?.appSide !== 'links', el = document.createElement('div');
-  el.style.cssText = 'background:#fff;display:flex;flex-direction:column;height:100%';
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dde2ec;font:600 15px system-ui,sans-serif"><span>${(a.icon || '').replace(/[<&>"]/g, '')}</span><b>${String(a.name).replace(/[<&>"]/g, '')}</b><span style="flex:1"></span><span style="font-weight:400;color:#667;font-size:13px">${sol ? '✓ Musterlösung' : 'Vorschau'}</span><button type="button" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d2ea;background:#f3f6ff;font:inherit;cursor:pointer">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
+  let html = '', html2 = ''; try { html = await parent.probeAppHtml?.(b.app); if (id2) html2 = await parent.probeAppHtml?.(id2); } catch (e) { } if (!html) { api?.toast('Die App ließ sich nicht laden.'); return; }
+  const a = (ah.lpApps || []).find(x => x.id === b.app) || { name: 'App' }, a2 = html2 ? (ah.lpApps || []).find(x => x.id === id2) || { name: 'App' } : null, right = api?.doc?.appSide !== 'links', el = document.createElement('div');
+  const E = s => String(s ?? '').replace(/[<&>"]/g, ''), tag = x => `<span>${E(x.icon)}</span><b>${E(x.name)}</b>`;
+  el.className = 'ed-side';
+  el.innerHTML = `<div class="ed-sidehd">${tag(a)}${a2 ? '<span style="opacity:.6">+</span>' + tag(a2) : ''}<span class="sp" style="flex:1"></span><span class="ed-sidenote">${sol ? '✓ Musterlösung' : 'Vorschau'}</span><button type="button" class="ed-sidedone">✓ Erledigt</button></div><div style="flex:1;min-height:0"></div>`;
   const wrap = document.getElementById('app'), lpw = wrap.querySelector('.lpwrap');
   wrap.prepend(el); wrap.style.display = 'flex'; // .app ist sonst ein Raster
-  const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: a.name || 'App', appRight: EDSIDE ?? right, swap: true, onSide: r => { EDSIDE = r; } }); // ⇄ wie bei Schülern; gilt bis zum Neuladen
-  const x = SIDE = { id: b.app, pend: t, sp, sol };
-  x.app = mountApp(el.lastElementChild, { html, state: sol ? null : EDST[b.app] ?? null, readonly: sol, onState: st => { if (!sol) EDST[b.app] = st; }, onReady: () => { if (x.pend) setTimeout(() => { if (!x.pend) return; const p = x.pend; x.pend = null; if (sol) showLoesung(x.app, p, m => api?.toast(m, 6000)); else x.app.task(p); }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
-  x.close = () => { if (SIDE === x) SIDE = null; x.app.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; window.dispatchEvent(new Event('resize')); };
-  el.querySelector('button').onclick = x.close;
+  const name = a2 ? `${a.name || 'App'} + ${a2.name || 'App'}` : a.name || 'App';
+  const sp = makeSplit(wrap, el, lpw, { key: 'probe-split-ed', appName: name, appRight: EDSIDE ?? right, swap: true, onSide: r => { EDSIDE = r; } }); // ⇄ wie bei Schülern; gilt bis zum Neuladen
+  const x = SIDE = { key, id: b.app, pend: t, pend2: t2, sp, sol };
+  const body = el.lastElementChild; if (a2) x.duo = makeDuo(body, { names: [a.name || 'App 1', a2.name || 'App 2'], key: 'probe-duo' });
+  x.app = mountApp(x.duo ? x.duo.cells[0] : body, { html, state: sol ? null : EDST[b.app] ?? null, readonly: sol, onState: st => { if (!sol) EDST[b.app] = st; }, onReady: () => { if (x.pend) setTimeout(() => { if (!x.pend) return; const p = x.pend; x.pend = null; if (sol) showLoesung(x.app, p, m => api?.toast(m, 6000)); else x.app.task(p); }, 0); }, onEvent: n => ah.event(n, x.id), onSolved: id => ah.solved(id) });
+  if (a2) { x.app2 = mountApp(x.duo.cells[1], { html: html2, state: EDST[id2] ?? null, onState: st => { EDST[id2] = st; }, onReady: () => { if (x.pend2) setTimeout(() => { if (!x.pend2) return; const p = x.pend2; x.pend2 = null; x.app2.task(p); }, 0); }, onEvent: n => ah.event(n, id2) }); // zweite App: löst die Aufgabe nicht
+    sp.hide('lp'); x.card = auftragKarte(el, el.firstElementChild, { title: b.title, html: b.html, anchor: x.duo.cells[0].parentElement }); } // zwei Apps: Lernpfad aus, Auftrag als Karte
+  x.close = () => { if (SIDE === x) SIDE = null; x.card?.destroy(); x.app.destroy(); x.app2?.destroy(); x.duo?.destroy(); sp.destroy(); el.remove(); wrap.style.display = ''; window.dispatchEvent(new Event('resize')); };
+  el.querySelector('.ed-sidedone').onclick = x.close;
 }
 window.dispatchEvent(new Event('probe-editor-ready'));
 parent.postMessage({ probeEditor: 'ready' }, location.origin);

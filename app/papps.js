@@ -1,7 +1,7 @@
 // probe-Apps im Modul Unterricht (Lehrkraft): welche Apps es gibt, Freigaben, „Lernpfad + App“ bauen (links die App, rechts
 // der Lernpfad-Editor), eigene App per KI ergänzen (mit probe-Check), Live-Ansicht einer App-Einheit.
 // Protokoll und Sandbox: vendor/pathfinder/core/pfpapp.js
-import { makeSplit } from './split.js';
+import { makeSplit, makeDuo } from './split.js';
 import { kiBtn, kiCopy, KI_ICON } from '../vendor/pathfinder/core/pfki.js';
 import { ic } from './icons.js';
 import { readManifest, urlAppHtml, withAppUrl, fileAppHtml, appFullHtml, checkApp, mountApp, appPromptRules, appBuildPrompt, appFixPrompt, appFitsFach, appFitsJg, appEditPrompt, appBlocksFixPrompt, readAppAnswer, setManifest, demoDoc, pappPlugin, appDemoTasks, themeDesign, appCheckPrompt, appExamRules } from '../vendor/pathfinder/core/pfpapp.js';
@@ -144,7 +144,7 @@ export function material(a, lernpfad) {
 }
 /** normaler Lernpfad/Challenge: Apps, die App-Aufgaben öffnen (b.app), für die Schüler mit einpacken → doc.apps; fehlende Kennungen zurückgeben */
 export async function bundleApps(H, doc) {
-  const ids = [...new Set((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.app).map(b => String(b.app)))];
+  const ids = [...new Set((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.app).flatMap(b => [String(b.app), ...(b.app2 && b.app2 !== b.app ? [String(b.app2)] : [])]))]; // auch die zweite App daneben
   if (!ids.length) { delete doc.apps; return []; }
   const C = await loadApps(H), out = {}, miss = [];
   for (const id of ids) { const a = C.apps.find(x => x.id === id && x.html); if (!a) { if (doc.apps?.[id]?.html) out[id] = doc.apps[id]; else miss.push(id); continue; }
@@ -556,22 +556,26 @@ export function watchLive(H, { title, live, app, apps, lernpfad, get, comments, 
     <div class="pa-split">${app || side ? '<div class="pa-app" id="paApp"></div>' : ''}${lernpfad ? `<div class="pa-lp"${app || side ? '' : ' style="flex:1"'}><iframe src="lv.html" title="Lernpfad (Live-Ansicht)"></iframe></div>` : ''}</div>`;
   document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const x0 = get(), fr = $('iframe', w); let last = x0?.updated || 0, ready = false; // gesprungen wird nur beim Öffnen (und auf „📍 Zur Station“)
-  let A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null, sideId = null;
-  const showSide = x => { if (!side) return; const id = x?.appOpen && side[x.appOpen]?.html ? x.appOpen : null; if (id === sideId && (A || !id)) { if (A && id) A.load(x?.apps?.[id]?.state ?? null, true); return; }
-    A?.destroy(); A = null; sideId = id; const el = $('#paApp', w); el.innerHTML = '';
-    if (!id) { el.innerHTML = '<p class="help" style="padding:16px">Gerade ist keine App geöffnet – sobald die Person eine App-Aufgabe öffnet, erscheint die App hier.</p>'; return; }
-    A = mountApp(el, { html: side[id].html, state: x?.apps?.[id]?.state ?? null, readonly: true }); };
+  let A = app ? mountApp($('#paApp', w), { html: app.html || '', state: x0?.app?.state ?? null, readonly: true }) : null, A2 = null, duo = null, sideId = null;
+  const showSide = x => { if (!side) return; // zwei Apps nebeneinander (App-Aufgabe mit „Daneben:“): beide mit dem Stand der Person
+    const id1 = x?.appOpen && side[x.appOpen]?.html ? x.appOpen : null, id2 = id1 && x?.appOpen2 && x.appOpen2 !== id1 && side[x.appOpen2]?.html ? x.appOpen2 : null, id = id1 ? id1 + (id2 ? '+' + id2 : '') : null;
+    if (id === sideId && (A || !id)) { if (A && id1) A.load(x?.apps?.[id1]?.state ?? null, true); if (A2 && id2) A2.load(x?.apps?.[id2]?.state ?? null, true); return; }
+    A?.destroy(); A2?.destroy(); duo?.destroy(); A = A2 = duo = null; sideId = id; const el = $('#paApp', w); el.innerHTML = '';
+    if (!id1) { el.innerHTML = '<p class="help" style="padding:16px">Gerade ist keine App geöffnet – sobald die Person eine App-Aufgabe öffnet, erscheint die App hier.</p>'; return; }
+    if (id2) duo = makeDuo(el, { names: [side[id1].name || 'App 1', side[id2].name || 'App 2'], key: 'probe-duo-live' });
+    A = mountApp(duo ? duo.cells[0] : el, { html: side[id1].html, state: x?.apps?.[id1]?.state ?? null, readonly: true });
+    if (id2) A2 = mountApp(duo.cells[1], { html: side[id2].html, state: x?.apps?.[id2]?.state ?? null, readonly: true }); };
   showSide(x0);
   const sp = (app || side) && lernpfad ? makeSplit($('.pa-split', w), $('#paApp', w), $('.pa-lp', w), { key: 'probe-split-live', appName: app?.m?.name || 'App', appRight: lernpfad?.appSide !== 'links', swap: true }) : null;
   const onMsg = ev => { if (!fr || ev.source !== fr.contentWindow || ev.data?.probeLv !== 'ready') return; removeEventListener('message', onMsg); ready = true;
     const x = get(); fr.contentWindow.lvStart({ doc: lernpfad, progress: x?.prog || {}, events: app?.m?.events || [], name: app?.m?.name, icon: app?.m?.icon, follow: true }); };
   addEventListener('message', onMsg);
   const stName = id => plain(lernpfad?.stations?.find(s => s.id === id)?.title) || '';
-  const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text || (side && x.appOpen ? (side[x.appOpen]?.name || 'App') + (x.apps?.[x.appOpen]?.summary?.text ? ': ' + x.apps[x.appOpen].summary.text : ' offen') : ''), x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
+  const line = () => { const x = get(); $('#paSum', w).textContent = x ? [x.app?.summary?.text || (side && x.appOpen ? (side[x.appOpen]?.name || 'App') + (x.apps?.[x.appOpen]?.summary?.text ? ': ' + x.apps[x.appOpen].summary.text : ' offen') + (x.appOpen2 && side[x.appOpen2] ? ` + ${side[x.appOpen2].name || 'App'}${x.apps?.[x.appOpen2]?.summary?.text ? ': ' + x.apps[x.appOpen2].summary.text : ''}` : '') : ''), x.sum ? `Lernpfad ${x.sum.pct} %` : '', x.prog?.here && stName(x.prog.here) ? `📍 ${stName(x.prog.here)}` : '', `zuletzt ${new Date(x.updated * 1000).toLocaleTimeString('de-DE')}`].filter(Boolean).join(' · ') : 'noch nichts gemacht'; };
   line();
   const iv = setInterval(() => { const x = get(); if (x && x.updated !== last) { last = x.updated; if (side) showSide(x); else A?.load(x.app?.state ?? null, true); if (ready) try { fr.contentWindow.lvSet(x.prog || {}, false); } catch (e) { } } line(); }, 1500);
   w.onclick = async ev => {
-    if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); sp?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
+    if (ev.target.closest('[data-x]')) { clearInterval(iv); removeEventListener('message', onMsg); A?.destroy(); A2?.destroy(); duo?.destroy(); sp?.destroy(); w.remove(); document.body.style.overflow = ''; onClose?.(); return; }
     if (ev.target.closest('[data-go]')) { try { fr.contentWindow.lvGo(); } catch (e) { } return; }
     if (!ev.target.closest('[data-cm]')) return;
     const here = get()?.prog?.here, L = (await comments?.()) || [];

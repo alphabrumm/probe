@@ -113,3 +113,87 @@ export function makeSplit(wrap, left, right, { key = 'probe-split', appName = 'A
     destroy() { ro?.disconnect(); div.remove(); right.classList.remove('pr-card'); left.classList.remove('pr-app'); wrap.classList.remove('pr-split', 'pr-vert', 'pr-noapp', 'pr-nolp', 'pr-right'); left.style.flex = right.style.flex = ''; left.style.order = right.style.order = ''; delete right.dataset.pfStops; },
   };
 }
+
+/* ---------- Zwei Apps nebeneinander (App-Aufgabe mit „Daneben:“): z. B. Stromkreis-Labor und Experiment ----------
+   wrap: leerer Bereich (Flex-Spalte); makeDuo legt zwei Zellen an, dazwischen einen Griff. Ist der Bereich schmaler als 900 px
+   (Hochformat, kleines Fenster), steht immer nur eine App da – oben Reiter zum Umschalten. iFrames werden nie umgehängt
+   (nur ein- und ausgeblendet), sonst laden sie neu. Die Breite merkt sich das Gerät (nur eine Zahl). */
+const DUO_CSS = `
+.pr-duo { display: flex; flex-direction: column; min-height: 0; }
+.pr-duo-tabs { display: none; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #dde2ec; background: #f6f8fd; }
+.pr-duo.pr-duo-narrow > .pr-duo-tabs { display: flex; }
+.pr-duo-tabs button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #c9d2ea; background: #fff; color: #2c3a66; font: 700 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+.pr-duo-tabs button[aria-pressed="true"] { background: #3b63c4; border-color: #3b63c4; color: #fff; }
+.pr-duo-row { flex: 1; min-height: 0; display: flex; }
+.pr-duo-row > .pr-duo-c { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pr-duo-row > .pr-duo-c > * { flex: 1; min-height: 0; }
+.pr-duo-c.pr-duo-off { visibility: hidden; overflow: hidden; }
+.pr-duo-g { flex: 0 0 10px; display: grid; place-items: center; cursor: col-resize; touch-action: none; background: #e8ecf4; position: relative; outline: none; }
+.pr-duo-g::before { content: ''; position: absolute; inset: 0 -10px; }
+.pr-duo-g i { width: 5px; height: 40px; border-radius: 3px; background: #aab3c9; }
+.pr-duo-g:hover i, .pr-duo-g.on i, .pr-duo-g:focus-visible i { background: #3b63c4; }
+.pr-duo.pr-duo-narrow .pr-duo-g { display: none; }
+.pr-auftrag { position: absolute; z-index: 30; top: 52px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: 45%; overflow: auto;
+  background: #fffdf3; color: #1d2433; border: 1px solid #e3d9a8; border-radius: 14px; box-shadow: 0 8px 28px rgba(25, 35, 70, .22); padding: 10px 14px 12px; font: 15px/1.45 system-ui, sans-serif; }
+.pr-auftrag[hidden] { display: none; }
+.pr-auftrag .pr-au-h { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.pr-auftrag .pr-au-h span { flex: 1; }
+.pr-auftrag .pr-au-x { min-width: 40px; min-height: 40px; border-radius: 10px; border: 1px solid #e3d9a8; background: transparent; color: inherit; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+.pr-auftrag img { max-width: 100%; height: auto; }
+.pr-au-btn { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #c9d2ea; background: #fff; color: #2c3a66; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+@media (prefers-color-scheme: dark) {
+  .pr-duo-tabs { background: #161b2e; border-color: #2d3452; } .pr-duo-tabs button, .pr-au-btn { background: #181d33; color: #dfe4f7; border-color: #2d3452; }
+  .pr-duo-tabs button[aria-pressed="true"] { background: #4a6fd0; border-color: #4a6fd0; color: #fff; }
+  .pr-duo-g { background: #0f1324; } .pr-duo-g i { background: #4a5478; }
+  .pr-auftrag { background: #23263a; color: #e6e9f5; border-color: #4a4a66; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); } .pr-auftrag .pr-au-x { border-color: #4a4a66; }
+}`;
+let duoCss = false;
+const escD = s => String(s ?? '').replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]));
+/** → { cells: [Zelle 1, Zelle 2], show(i), destroy() } */
+export function makeDuo(wrap, { names = ['App 1', 'App 2'], key = 'probe-duo' } = {}) {
+  if (!duoCss) { const st = document.createElement('style'); st.textContent = DUO_CSS; document.head.appendChild(st); duoCss = true; }
+  wrap.classList.add('pr-duo');
+  const tabs = document.createElement('div'); tabs.className = 'pr-duo-tabs'; tabs.setAttribute('role', 'tablist');
+  tabs.innerHTML = names.map((n, i) => `<button type="button" role="tab" data-duo="${i}">${escD(n)}</button>`).join('');
+  const row = document.createElement('div'); row.className = 'pr-duo-row';
+  const a = document.createElement('div'), b = document.createElement('div'), g = document.createElement('div');
+  a.className = b.className = 'pr-duo-c'; g.className = 'pr-duo-g'; g.innerHTML = '<i></i>'; g.tabIndex = 0;
+  g.setAttribute('role', 'separator'); g.setAttribute('aria-orientation', 'vertical'); g.setAttribute('aria-label', 'Breite der beiden Apps – ziehen oder mit den Pfeiltasten');
+  row.append(a, g, b); wrap.append(tabs, row);
+  let pct = +(get(key) || 50); if (!(pct >= 20 && pct <= 80)) pct = 50;
+  let cur = 0, narrow = null;
+  const apply = () => {
+    narrow = wrap.clientWidth > 0 && wrap.clientWidth < 900; wrap.classList.toggle('pr-duo-narrow', narrow);
+    a.classList.toggle('pr-duo-off', narrow && cur !== 0); b.classList.toggle('pr-duo-off', narrow && cur !== 1);
+    a.style.flex = narrow ? (cur === 0 ? '1 1 0' : '0 0 0') : `0 0 ${pct}%`; b.style.flex = narrow ? (cur === 1 ? '1 1 0' : '0 0 0') : '1 1 0';
+    tabs.querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', String(i === cur)));
+    window.dispatchEvent(new Event('resize'));
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const n = wrap.clientWidth > 0 && wrap.clientWidth < 900; if (n !== narrow) apply(); }) : null; ro?.observe(wrap);
+  tabs.addEventListener('click', e => { const t = e.target.closest('[data-duo]'); if (!t) return; cur = +t.dataset.duo; apply(); });
+  g.addEventListener('pointerdown', e => {
+    e.preventDefault(); const r = row.getBoundingClientRect(), cover = document.createElement('div'); cover.className = 'pr-cover'; document.body.appendChild(cover); g.classList.add('on');
+    const mv = ev => { pct = Math.max(25, Math.min(75, (ev.clientX - r.left) / r.width * 100)); a.style.flex = `0 0 ${pct}%`; };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); cover.remove(); g.classList.remove('on'); put(key, pct.toFixed(1)); apply(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  g.addEventListener('dblclick', () => { pct = 50; put(key, '50'); apply(); });
+  g.addEventListener('keydown', e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (!d) return; e.preventDefault(); pct = Math.max(25, Math.min(75, pct + d)); put(key, pct.toFixed(1)); apply(); });
+  if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; } // .pr-cover kommt aus dem Grund-CSS
+  apply();
+  return { cells: [a, b], show(i) { cur = i ? 1 : 0; apply(); }, destroy() { ro?.disconnect(); tabs.remove(); row.remove(); wrap.classList.remove('pr-duo', 'pr-duo-narrow'); } };
+}
+/** Auftragskarte über zwei Apps (der Lernpfad ist dann ausgeblendet): Titel und Text der Aufgabe, einklappbar.
+ *  host: Element mit position: relative; btnBox: wo der Knopf „Auftrag“ hin soll → { el, toggle(on), destroy() } */
+export function auftragKarte(host, btnBox, { title = '', html = '', anchor = null } = {}) { // anchor: Karte direkt unter dessen Oberkante (z. B. unter den Reitern)
+  if (!duoCss) { const st = document.createElement('style'); st.textContent = DUO_CSS; document.head.appendChild(st); duoCss = true; }
+  const el = document.createElement('div'); el.className = 'pr-auftrag'; el.setAttribute('role', 'note');
+  el.innerHTML = `<div class="pr-au-h">📋 <span>${escD(title || 'Auftrag')}</span><button type="button" class="pr-au-x" aria-label="Auftrag einklappen" title="Einklappen">▴</button></div><div class="pr-au-t">${html || ''}</div>`;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pr-au-btn'; btn.textContent = '📋 Auftrag'; btn.title = 'Arbeitsauftrag ein- oder ausklappen';
+  host.appendChild(el); { const ref = btnBox?.querySelector('.sp'); if (ref) ref.after(btn); else btnBox?.prepend(btn); }
+  const pos = () => { if (anchor) el.style.top = (anchor.getBoundingClientRect().top - host.getBoundingClientRect().top + 8) + 'px'; };
+  const toggle = on => { el.hidden = on == null ? !el.hidden : !on; btn.setAttribute('aria-pressed', String(!el.hidden)); pos(); };
+  addEventListener('resize', pos);
+  btn.onclick = () => toggle(); el.querySelector('.pr-au-x').onclick = () => toggle(false); toggle(true);
+  return { el, toggle, set({ title: t = '', html: h = '' } = {}) { el.querySelector('.pr-au-h span').textContent = t || 'Auftrag'; el.querySelector('.pr-au-t').innerHTML = h || ''; toggle(true); }, destroy() { removeEventListener('resize', pos); el.remove(); btn.remove(); } };
+}
