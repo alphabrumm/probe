@@ -146,7 +146,7 @@ export function uploadDialog(H, fname, html, { save, onSaved, convert }) {
 export function tile(H, x, { pulse = false } = {}) {
   const { esc, fmtDate } = H, conv = x.meta?.conv;
   const meta = [x.meta?.fach, x.meta?.jg ? `${x.meta.jg}. Jgst.` : ''].filter(Boolean).join(' · ');
-  return `<div class="tile lp-t fr-t${pulse ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k"><span class="chip fr-chip" title="Eigene HTML-Seite, nicht in pathfinder gebaut – läuft abgeschottet ohne Internet">HTML · fremd</span>${meta ? ' ' + esc(meta) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
+  return `<div class="tile lp-t fr-t${pulse ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k"><span class="chip fr-chip" title="Eigene HTML-Seite, nicht im Editor gebaut – läuft abgeschottet ohne Internet">HTML · fremd</span>${meta ? ' ' + esc(meta) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
     <span class="m">${conv ? `<span class="chip warn" title="Der Prompt ist erstellt – die Antwort der KI fehlt noch">${ic('hourglass')} Umwandlung offen</span> seit ${new Date(x.updated * 1000).toLocaleDateString('de-DE')}` : `geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}`}</span>
     <span class="s">${conv ? `<button class="btn sm pri" data-frconv="${x.id}" title="Den Dialog dort fortsetzen, wo du warst – Antwort der KI als Text oder Datei einsetzen">${ic('edit')} Antwort einsetzen</button>`
       : `<button class="btn sm" data-frconv="${x.id}" title="Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt">${ic('swap')} Konvertieren</button>`}<button class="btn sm" data-frview="${x.id}" title="Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)">${ic('eye')}</button><button class="btn sm" data-ed="${x.id}" title="Infos, Titel, Einordnung">${ic('info')}</button><button class="btn sm" data-share="${x.id}" title="Mit einer Lehrkraft, der Fachschaft oder allen teilen">${ic('share')}</button><button class="btn sm ghost danger" data-del="${x.id}" title="Löschen">${ic('trash')}</button></span></div>`;
@@ -272,10 +272,10 @@ export function convertDialog(H, id, d, { save, toLernpfad, onDone }) {
     <div class="fr-opts">
       <button type="button" class="fr-opt" data-cv="lp"><span class="fr-oh">${ic('book')} In einen probe-Lernpfad umwandeln</span>
         <span class="fr-ol"><b>Du bekommst:</b> einen neuen Lernpfad oder eine Challenge im pathfinder-Format, den du selbst weiter bearbeiten kannst – mit Fortschritt je Station, Live-Ansicht, Lösungen und Tipps, Rechenweg und „Für die Klasse korrigieren“.</span>
-        <span class="fr-ol"><b>Dafür:</b> Das Aussehen ist das von probe, nicht das Original. Was es in pathfinder nicht gibt (z. B. Simulationen, Spiele), listet die KI unter „Nicht übernommen“ auf.</span></button>
+        <span class="fr-ol"><b>Dafür:</b> Das Aussehen ist das von probe, nicht das Original. Was der Editor nicht kann (z. B. Simulationen, Spiele), listet die KI unter „Nicht übernommen“ auf.</span></button>
       <button type="button" class="fr-opt" data-cv="app"><span class="fr-oh">${ic('link')} HTML behalten, nur an probe anbinden</span>
         <span class="fr-ol"><b>Du bekommst:</b> dieselbe Seite, im Stil exakt wie bisher – aber sie meldet probe ihren Stand und Fortschritt in Prozent. Du siehst die Kinder live (Auge im Dashboard), ihr Stand wird gesichert.</span>
-        <span class="fr-ol"><b>Dafür:</b> Die Inhalte bleiben eine fertige Seite – in pathfinder bearbeiten kannst du sie nicht. Die vorige Fassung lässt sich zurückholen.</span></button>
+        <span class="fr-ol"><b>Dafür:</b> Die Inhalte bleiben eine fertige Seite – im Editor bearbeiten kannst du sie nicht. Die vorige Fassung lässt sich zurückholen.</span></button>
     </div>
     <details class="help fr-more"><summary>Wie kommt die Seite zur KI?</summary>
       <p>Beim Umwandeln steckt der Inhalt der Seite (Texte, Aufgaben, Skripte – ohne Gestaltung und große Bilder) im Prompt; sehr große Seiten lädst du zusätzlich als Datei in der KI hoch.
@@ -369,10 +369,10 @@ export function aboutDialog(H, bridged = null) {
     ${bridged === false ? `<div class="fr-warn" style="margin:8px 0">Diese Seite ist <b>nicht an probe angebunden</b>: Du siehst, wer sie geöffnet hat, Fokus-Wechsel und Abgaben – aber keinen Fortschritt und keine Live-Ansicht. Das ändert „Konvertieren → HTML behalten, nur an probe anbinden“ unter Unterricht → Lernpfade (gilt für neu gestartete Einheiten).</div>`
       : bridged === true ? `<div class="fr-good" style="margin:8px 0">Diese Seite ist an probe angebunden: Sie meldet Stand und Fortschritt, die Live-Ansicht (Auge) funktioniert.</div>` : ''}
     <h3 class="fr-h">Vorteile</h3>
-    <ul class="fr-list good">${li(['Das Aussehen bleibt genau wie im Original.', 'Sie kann Interaktives, das pathfinder nicht kann: Simulationen, Animationen, Werkstätten, Spiele.', 'Fertiges Material ist sofort einsatzbereit, ohne Umbau.'])}</ul>
+    <ul class="fr-list good">${li(['Das Aussehen bleibt genau wie im Original.', 'Sie kann Interaktives, das der Editor nicht kann: Simulationen, Animationen, Werkstätten, Spiele.', 'Fertiges Material ist sofort einsatzbereit, ohne Umbau.'])}</ul>
     <h3 class="fr-h">Nachteile</h3>
     <ul class="fr-list">${li([
-      '<b>Nicht in pathfinder bearbeitbar:</b> Jeder Tippfehler und jede neue Aufgabe geht über einen neuen KI-Durchlauf. „Für die Klasse korrigieren“ gibt es nicht – zum Nachbessern die Einheit beenden und neu starten.',
+      '<b>Nicht im Editor bearbeitbar:</b> Jeder Tippfehler und jede neue Aufgabe geht über einen neuen KI-Durchlauf. „Für die Klasse korrigieren“ gibt es nicht – zum Nachbessern die Einheit beenden und neu starten.',
       '<b>Dashboard gröber:</b> nur eine Zahl und eine Textzeile von der Seite selbst – keine Spalten je Station, keine Tipps, keine Zeit je Station, kein „alles gelöst“. Was die Prozente bedeuten, hat die KI beim Anbinden festgelegt.',
       '<b>Live-Ansicht</b> nur so gut wie die Wiederherstellung, die die KI eingebaut hat; kein „Zur Station springen“. „Vorlage ansehen“ zeigt die Seite, keine Ansicht mit allen Lösungen.',
       '<b>Ohne probe-Werkzeuge:</b> kein Rechenweg, keine App-Bausteine, keine Zusammenfassung fürs Heft; Schriftgröße und Dunkelmodus nur, wenn die Seite sie selbst mitbringt.',

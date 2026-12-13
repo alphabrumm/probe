@@ -21,7 +21,7 @@ function steps(mods) {
     { go: '#/', el: () => $('#topnav a[href="#/"]') || $("#topnav a"), t: 'Digitale Prüfungen', x: 'Unter <b>„Prüfungen“</b> planst du Prüfungen für deine Kurse – vom Erstellen über die Durchführung bis zur Auswertung mit Notenschlüssel.' },
     { go: '#/', el: byText('#main a.tile', /Magnetismus/), t: 'Fertig zum Auswerten', x: 'Die <b>Kurzarbeit Magnetismus</b> (7d) ist schon geschrieben. Öffne sie danach: geschlossene Aufgaben sind automatisch bewertet, Freitexte und Fotos von Handschrift korrigierst du mit Erwartungshorizont und Stempeln.' },
     { go: '#/', el: byText('#main a.tile', /Englisch|English/), t: 'Startklar', x: 'Die <b>Englisch-Prüfung 6a</b> ist vorbereitet. Starte sie und scanne den QR-Code mit einem zweiten iPad – so siehst du die Prüfung aus Schülersicht und live im Dashboard.' },
-    { go: '#/', el: '#neu', t: 'Neue Prüfung', x: 'Neue Prüfungen baust du im Editor (pathfinder) – von Hand oder mit KI-Hilfe aus einem Lernpfad.' });
+    { go: '#/', el: '#neu', t: 'Neue Prüfung', x: 'Neue Prüfungen baust du im Editor – von Hand oder mit KI-Hilfe aus einem Lernpfad.' });
   if (mods.includes('u')) S.push(
     { go: '#/unterricht', el: () => $('#topnav a[href="#/unterricht"]'), t: 'Unterricht mit Lernpaketen', x: 'Im <b>Unterricht</b> stellst du <b>Lernpakete</b> zusammen – einen Lernpfad oder eine Challenge, dazu den <b>Fahrplan</b> für den Einstieg – und schickst sie an eine Klasse. Sie erscheinen auf den gekoppelten iPads von selbst.' },
     { go: '#/unterricht', el: uk7d, t: 'Ein Kurs im Unterricht', x: 'Jeder Kurs hat hier eine Kachel – zum Beispiel <b>7d Physik</b>. Im Kurs koppelst du die iPads und siehst live, wie weit jede:r ist.' },

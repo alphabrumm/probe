@@ -1,4 +1,4 @@
-// probe – Umfragen: Fragebogen in pathfinder gestalten (Art „Befragung“, Stil Lumi), Teilnahme per QR-Code, Auswertung.
+// probe – Umfragen: Fragebogen im Editor gestalten (Art „Befragung“, Stil Lumi), Teilnahme per QR-Code, Auswertung.
 /** Symbol zum Farbschema der Lehrkraft (Standard Gelb, „Bunt“ = app/icon.svg) */
 const themeIco = () => { const t = document.documentElement.dataset.theme || 'gelb'; return t === 'bunt' ? 'app/icon.svg' : `app/themes/${t}.svg`; };
 //
@@ -63,7 +63,7 @@ export async function viewSurveyList(H) {
   let L; try { L = (await api('u_list')).surveys; } catch (e) { main.innerHTML = tabsHtml('u', S) + `<p class="err">${esc(e.message)}</p>`; return; }
   if (S.user.is_demo && !L.length && !S.uDemo) { S.uDemo = true; try { await createDemo(H); L = (await api('u_list')).surveys; } catch (e) { H.toast('⚠ ' + esc(e.message)); } }
   const bySj = {}; for (const s of L) (bySj[s.schuljahr] = bySj[s.schuljahr] || []).push(s);
-  main.innerHTML = `${tabsHtml('u', S)}<h1>Umfragen</h1><p class="sub">Fragebogen in pathfinder gestalten, per QR-Code ausfüllen lassen, Ergebnisse auswerten – die Antworten kannst nur du lesen.</p>
+  main.innerHTML = `${tabsHtml('u', S)}<h1>Umfragen</h1><p class="sub">Fragebogen im Editor gestalten, per QR-Code ausfüllen lassen, Ergebnisse auswerten – die Antworten kannst nur du lesen.</p>
     <div class="bar"><button class="btn pri" id="neu">＋ Neue Umfrage</button></div>
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(s => { const [st, cl] = state(s); return `<a class="tile" href="#/u/${s.id}">
       <span class="k">${esc(s.gruppe || 'ohne Gruppe')}</span><span class="t">${esc(s.titel || 'Umfrage ohne Titel')}</span><span class="m">${MODES[s.mode].ic} ${esc(MODES[s.mode].short)}</span>

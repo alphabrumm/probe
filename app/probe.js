@@ -966,7 +966,7 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
   const wrap = document.createElement('div'); wrap.className = 'editor';
   // Vorgaben für den KI-Dialog in pathfinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
   const q = new URLSearchParams({ fach: e.fach, klasse: e.klasse, kopf: `${e.fach} · ${e.klasse} · ${e.art}` }); if (e.dauer) q.set('min', e.dauer);
-  wrap.innerHTML = `<div class="editor-wait">pathfinder wird geladen …</div><iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`; // Hinweis scheint durch, bis pathfinder gezeichnet hat
+  wrap.innerHTML = `<div class="editor-wait">Editor wird geladen …</div><iframe src="editor.html?${esc(q.toString())}" title="${ro ? 'Prüfung ansehen' : 'Prüfung bearbeiten'}"></iframe>`; // Hinweis scheint durch, bis pathfinder gezeichnet hat
   document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
   const fr = $('iframe', wrap);
   let timer = null, pending = null, saving = Promise.resolve();

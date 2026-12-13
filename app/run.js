@@ -503,7 +503,7 @@ function drawEval() {
     if (!e.draft) { X.toast('⚠ Kein Inhalt gespeichert'); return; }
     const d = X.dialog('⇩ Prüfung laden', `<p>Heruntergeladen wird nur die <b>Prüfungsvorlage</b>: die Aufgaben mit Lösungen, Punkten und Erwartungshorizont.</p>
       <p><b>Nicht enthalten</b> sind die Ergebnisse der Schüler – keine Namen, Antworten, Fotos, Korrekturen oder Noten.</p>
-      <p class="help">Die Datei (.json) lässt sich in probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder in pathfinder bearbeiten.</p>
+      <p class="help">Die Datei (.json) lässt sich in probe in einer neuen Prüfung über „Prüfungsdatei laden“ wieder öffnen (z. B. für eine Nachschrift) oder im Editor bearbeiten.</p>
       <div class="btns"><button class="btn pri" id="go">⇩ Herunterladen</button></div>`);
     $('#go', d.el).onclick = () => { d.close(); dl(); };
   };
