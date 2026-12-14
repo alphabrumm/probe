@@ -44,6 +44,8 @@ export async function newKeyPair() {
   const kp = await C.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
   return { pub: b64(await C.exportKey('spki', kp.publicKey)), priv: kp.privateKey };
 }
+/** Schlüssel aus einer kurzen PIN (Briefkasten in pathfinder) – schützt nur zusammen mit der Sperre nach Fehlversuchen */
+export async function pinKey(pin, saltB64, rounds = 300000) { return aesKey(await pbkdf2(String(pin), saltB64, rounds, 256)); }
 export async function wrapPriv(priv, key) { return aesSeal(key, new Uint8Array(await C.exportKey('pkcs8', priv))); }
 export async function unwrapPriv(s, key) { return C.importKey('pkcs8', await aesOpen(key, s), { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); }
 /** privaten Schlüssel als Text (PKCS#8, Base64) – nur zum Weitergeben, immer selbst wieder versiegelt (z. B. Coaching-Schlüssel für die Coaches) */

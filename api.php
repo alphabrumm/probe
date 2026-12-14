@@ -2939,7 +2939,7 @@ case 'st_pub': out(['bycs' => setting('bycs_play') ?? '']); // Adresse der probe
 case 'ut_proj': proj_api($in); // Projekt-Sicherung: eigene Projekte der Kinder, verschlüsselt (intern/proj.php)
 case 'adm_space': { admin(); out(['speicher' => proj_usage()]); }
 case 'st_link': require_once __DIR__ . '/intern/stamm.php'; stamm_link($in); // Kärtchen + ByCS: ohne Konto (Schüler)
-case 'st_dev': case 'st_dev_ack': case 'stx_keys': case 'stx_put': case 'stx_revoke': require_once __DIR__ . '/intern/stamm.php'; stamm_inbox($a, $in); // Inbox: Geräte der Kinder (ByCS-Sitzung) und anonymer Einwurf der Lehrkräfte
+case 'st_dev': case 'st_dev_ack': case 'st_push': case 'stx_keys': case 'stx_put': case 'stx_revoke': require_once __DIR__ . '/intern/stamm.php'; stamm_inbox($a, $in); // Inbox: Geräte der Kinder (ByCS-Sitzung) und anonymer Einwurf der Lehrkräfte
 case 'st_list': case 'st_get': case 'st_save': case 'st_kl': case 'st_del': case 'st_cfg': case 'st_cards': case 'st_unlink': case 'st_gate': require_once __DIR__ . '/intern/stamm.php'; stamm($a, $in); // Stammklassen (Etappe 2a)
 case 'lt_setup': case 'lt_login': case 'lt_clean': require_once __DIR__ . '/intern/lasttest.php'; lasttest($a, $in); // Lasttest, nur Testinstanz (Schlüssel in config.deploy.php)
 default: fail('Unbekannte Aktion', 404);

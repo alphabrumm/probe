@@ -580,14 +580,15 @@ async function drawHome(msg = '') {
   if (k && !isSol(k)) return drawClass(k, msg);
   home.innerHTML = `${TITLE}${LEIH_OUT()}${msg}${MV.length ? '' : INSTALL()}
     ${!KL.length && !MV.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
-    ${postBox()}
+    <div data-postslot></div>
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
-      return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}">${POST.L.some(p => p.c === k.c && p.neu) ? '<span class="u-post-badge">Post</span>' : ''}<span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
+      return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span><i class="u-dot d-on"></i> ${run} läuft</span>` : ''}${pz ? `<span><i class="u-dot d-pause"></i> ${pz} pausiert</span>` : ''}${cp ? `<span><i class="u-dot d-copy"></i> ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
     <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
+  const ps = home.querySelector('[data-postslot]'); if (ps) { postDraw(); ps.replaceWith(postEl); }
   zoomLabel();
 }
 /* In Safari (nicht als Symbol): großer Hinweis „Jetzt auf den Home-Bildschirm“ – das Symbol hat eigenen Speicher, Kopplung und ByCS-Sitzung ziehen über MOVE mit */
@@ -614,7 +615,6 @@ function drawClass(k, msg = '') {
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
-    ${postBox(k.c)}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
       ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.end_at && !u.submitted ? `<span class="help u-due">${dueTxt(u.end_at)}</span>` : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
@@ -696,7 +696,6 @@ async function mergeTaken(k, r) {
   }
 }
 home.onclick = async ev => {
-  const po = ev.target.closest('[data-post]'); if (po) { postOpen(po.dataset.post); return; }
   if (ev.target.closest('[data-leihout]')) { if (confirm('Fertig? Du wirst abgemeldet – deine Arbeit ist gespeichert.')) leihEnd('Du hast dich abgemeldet. Deine Arbeit ist gespeichert – beim nächsten Mal mit dem Tafel-QR-Code und demselben Namen geht es weiter.', 'fertig'); return; }
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
@@ -1362,6 +1361,7 @@ async function inboxRun(force = false) {
   try {
     let dk = await getS('devkey').catch(() => null), r = await api('st_dev', { lti: tok, ...(dk ? { kid: dk.kid } : {}) });
     if (!r.linked || !r.allowed || r.revoked) return 0;
+    if (r.vapid) POST.push = { vapid: r.vapid, on: !!r.push };
     if (!dk) { // privater Schlüssel: nicht exportierbar
       const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
       dk = { id: 'devkey', kid: K.b64(crypto.getRandomValues(new Uint8Array(15))).replace(/\+/g, '-').replace(/\//g, '_'), pub: K.b64(await crypto.subtle.exportKey('spki', kp.publicKey)), priv: kp.privateKey, at: Date.now() }; await putS(dk);
@@ -1371,8 +1371,8 @@ async function inboxRun(force = false) {
     for (const it of r.items || []) {
       let x = null; try { x = await K.open(dk.priv, it.box); } catch (er) { }
       const ok = x && x.t === 'kurs' && Number.isInteger(x.c) && /^[A-Za-z0-9_-]{22}$/.test(x.s || '') && /^[A-Za-z0-9_-]{22}$/.test(x.k || ''); // nur Unterrichtskurse
-      const aw = x && x.t === 'ausw' && Number.isInteger(x.c) && /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/.test(x.rc || '') && Number.isInteger(x.bis); // Auswertung: nur Titel, Datum, Code, Ablauf
-      if (aw) await postAdd({ c: x.c, ti: String(x.ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(x.d || '') ? x.d : '', rc: x.rc, bis: x.bis });
+      const aw = postFields(x); // Auswertung: nur Titel, Datum, Code, Ablauf
+      if (aw) await postAdd(aw, it.box);
       if (ok && !(await allK()).some(k => k.c === x.c)) {
         try { const p = await api('ut_pair', { class: x.c, secret: x.s, lti: tok }); await putK({ c: x.c, token: p.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now(), inbox: 1 }); n++; }
         catch (er) { if (er.offline) continue; } // verbrauchter Code: Päckchen ist erledigt
@@ -1385,29 +1385,140 @@ async function inboxRun(force = false) {
 }
 
 /* ---------- Briefkasten: Auswertungen, die die Lehrkraft über die Inbox geschickt hat ----------
-   Nur Titel, Datum, Ergebniscode und Ablauf – nur auf diesem Gerät (IndexedDB), nach Ablauf weg. Die Ergebnisseite öffnet der Code. */
-const POST = { L: [] };
-async function postLoad() { const o = await getS('post').catch(() => null), now = Date.now() / 1000; POST.L = (o?.L || []).filter(p => p.bis > now); return POST.L; }
-async function postAdd(p) { await postLoad(); if (!POST.L.some(q => q.rc === p.rc)) POST.L.push({ ...p, neu: 1, at: Date.now() }); await putS({ id: 'post', L: POST.L }); }
-async function postSeen(rc) { await postLoad(); for (const p of POST.L) if (p.rc === rc) p.neu = 0; await putS({ id: 'post', L: POST.L }); }
+   Nur Titel, Datum, Ergebniscode und Ablauf – nur auf diesem Gerät (IndexedDB), nach Ablauf weg. Die Ergebnisseite öffnet der Code.
+   Briefkasten-PIN: Post wird gleich beim Eintreffen mit einem eigenen Schlüssel verschlossen, dessen privater Teil nur mit der PIN aufgeht
+   (die PIN selbst wird nirgends gespeichert). Vor dem Öffnen nur „Post für dich“ und die Anzahl – kein Titel, kein Kurs.
+   5 falsche PINs → 10 Minuten Pause, 10 falsche → Briefkasten geleert (die Codes stehen weiter auf QR-Blatt/Kärtchen). Ohne PIN noch:
+   Post bleibt für den Geräteschlüssel verschlossen, bis eine PIN festgelegt ist. Push: nur „pathfinder hat Post!“ (play-sw.js). */
+const POST = { L: [], K: null, priv: null, open: [], err: '', push: null, lockT: null, busy: false };
+const POST_ROUNDS = 300000, POST_WAIT = 10 * 60e3, POST_WIPE = 10, POST_PAUSE = 5, POST_IDLE = 5 * 60e3;
+const RC_OK = rc => /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/.test(rc || '');
+const postEl = document.createElement('section'); postEl.className = 'u-post'; postEl.setAttribute('aria-label', 'Briefkasten');
+async function postLoad() {
+  const o = await getS('post').catch(() => null), now = Date.now() / 1000;
+  POST.L = (o?.v === 2 ? o.L : []).filter(p => p.bis > now); POST.K = (await getS('postk').catch(() => null)) || null;
+  POST.open = POST.open.filter(p => POST.L.some(q => q.h === p.h));
+}
+const postSave = () => putS({ id: 'post', v: 2, L: POST.L });
+const postHash = async rc => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pf-post|' + rc))).slice(0, 8), x => x.toString(16).padStart(2, '0')).join('');
+/** aus der Inbox: p = geprüfte Felder, box = das Päckchen (für den Geräteschlüssel verschlossen) */
+async function postAdd(p, box) {
+  await postLoad(); const h = await postHash(p.rc); if (POST.L.some(q => q.h === h)) return;
+  const e = { h, bis: p.bis, neu: 1, at: Date.now() };
+  if (POST.K) e.s = await K.seal(POST.K.pub, p); else e.p = box; // ohne PIN: bleibt verschlossen wie geliefert
+  POST.L.push(e); await postSave(); if (POST.priv) POST.open.push({ ...p, h, neu: 1, at: e.at });
+}
+const postFields = x => (x && x.t === 'ausw' && Number.isInteger(x.c) && RC_OK(x.rc) && Number.isInteger(x.bis))
+  ? { c: x.c, ti: String(x.ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(x.d || '') ? x.d : '', rc: x.rc, bis: x.bis } : null;
+async function postWipe() { await delS('post').catch(() => { }); await delS('postk').catch(() => { }); POST.L = []; POST.K = null; postLock(); }
+function postLock() { POST.priv = null; POST.open = []; clearTimeout(POST.lockT); }
+function postTouch() { clearTimeout(POST.lockT); POST.lockT = setTimeout(() => { if (!document.querySelector('.u-postov')) { postLock(); postDraw(true); } }, POST_IDLE); }
+/** PIN festlegen: neues Schlüsselpaar, privater Teil mit der PIN verschlossen; bisher verschlossene Post umpacken */
+async function postSetPin(pin) {
+  const kp = await K.newKeyPair(), salt = K.randomSalt(), w = await K.wrapPriv(kp.priv, await K.pinKey(pin, salt, POST_ROUNDS));
+  POST.K = { id: 'postk', pub: kp.pub, w, salt, r: POST_ROUNDS, f: 0, u: 0 }; await putS(POST.K);
+  const dk = await getS('devkey').catch(() => null);
+  for (const e of POST.L) if (e.p) { let f = null; try { f = postFields(await K.open(dk.priv, e.p)); } catch (er) { } if (f) e.s = await K.seal(kp.pub, f); delete e.p; }
+  POST.L = POST.L.filter(e => e.s); await postSave();
+  await postUnlocked(kp.priv);
+}
+async function postUnlocked(priv) {
+  POST.priv = priv; POST.open = [];
+  for (const e of POST.L) { try { const f = postFields({ t: 'ausw', ...(await K.open(priv, e.s)) }); if (f) POST.open.push({ ...f, h: e.h, neu: e.neu, at: e.at }); } catch (er) { } }
+  try { navigator.clearAppBadge?.(); } catch (e) { }
+  postTouch();
+}
+async function postTry(pin) {
+  const k = POST.K; if (!k) return;
+  if (k.u > Date.now()) return;
+  let priv = null; try { priv = await K.unwrapPriv(k.w, await K.pinKey(pin, k.salt, k.r)); } catch (er) { }
+  if (priv) { k.f = 0; k.u = 0; await putS(k); POST.err = ''; return postUnlocked(priv); }
+  k.f = (k.f || 0) + 1;
+  if (k.f >= POST_WIPE) { await postWipe(); POST.err = 'Zu oft eine falsche PIN: Dein Briefkasten wurde geleert. Deine Ergebniscodes stehen weiter auf dem QR-Blatt bzw. Kärtchen deiner Lehrkraft. Lege eine neue PIN fest, dann kommt neue Post wieder an.'; return; }
+  if (k.f === POST_PAUSE) k.u = Date.now() + POST_WAIT;
+  const rest = (k.f < POST_PAUSE ? POST_PAUSE : POST_WIPE) - k.f, vs = rest === 1 ? 'ein Versuch' : rest + ' Versuche';
+  await putS(k); POST.err = k.u > Date.now() ? '' : `Falsche PIN. Noch ${vs}, dann ${k.f < POST_PAUSE ? '10 Minuten Pause' : 'wird der Briefkasten geleert'}.`;
+}
 const MAILBOX = neu => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 24a12 12 0 0 1 24 0v20H14z" fill="var(--post-box2)"/><path d="M26 12h18a12 12 0 0 1 12 12v20H38V24a12 12 0 0 0-12-12z" fill="var(--post-box)"/><rect x="14" y="44" width="42" height="5" rx="1.5" fill="var(--post-box)"/><rect x="31" y="49" width="6" height="11" fill="var(--post-pole)"/>${neu ? '<rect x="17" y="17" width="18" height="12" rx="1.5" fill="#fff" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M18.5 19.5 26 24l8-5.6" fill="none" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M50 6v16" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 6h9v7h-9z" fill="var(--post-flag)"/>' : '<path d="M50 30v14" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 37h9v7h-9z" fill="var(--post-flag)" opacity=".55"/>'}</svg>`;
 const postDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
-/** c: nur Post dieses Kurses (Kursansicht); sonst alle (Home) */
-function postBox(c = null) {
-  const L = POST.L.filter(p => c == null || p.c === c).sort((a, b) => b.neu - a.neu || b.at - a.at); if (!L.length) return '';
-  const neu = L.filter(p => p.neu).length;
-  return `<section class="u-post${neu ? ' neu' : ''}" aria-label="Briefkasten"><div class="u-post-i">${MAILBOX(neu)}</div><div class="u-post-b">
-    <h2>${neu ? (neu === 1 ? 'Post für dich: eine neue Auswertung' : `Post für dich: ${neu} neue Auswertungen`) : 'Dein Briefkasten'}</h2>
-    ${L.map(p => { const I = INFO.get(p.c); return `<button class="u-post-r" data-post="${esc(p.rc)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-t"><b>${esc(p.ti || 'Auswertung')}</b><span class="help">${[c == null && I?.class ? I.class.name + (I.class.fach ? ' ' + I.class.fach : '') : '', postDate(p.d), 'ansehen bis ' + new Date(p.bis * 1000).toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Öffnen ›</span></button>`; }).join('')}
-  </div></section>`;
+const PIN_IN = (id, ph) => `<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
+const pushAvail = () => !!(POST.push?.vapid && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !LEIH && !DEMO && !TEST);
+function pushRow() {
+  if (!pushAvail()) return '';
+  if (POST.push.on && Notification.permission === 'granted') return `<p class="u-post-push help">🔔 Du bekommst eine Mitteilung, wenn Post kommt. <button class="linkbtn" data-pushoff>Ausschalten</button></p>`;
+  if (Notification.permission === 'denied') return `<p class="u-post-push help">🔕 Mitteilungen sind für pathfinder ausgeschaltet – ändern kannst du das in den Einstellungen unter „Mitteilungen“.</p>`;
+  return `<p class="u-post-push"><button class="btn alt" data-pushon>🔔 Mitteilung, wenn Post kommt</button></p>`;
 }
+/** Inhalt des Briefkastens (bleibt beim Neuzeichnen der Startseite stehen, solange darin getippt wird) */
+function postDraw(force = false) {
+  if (!force && (postEl.contains(document.activeElement) || [...postEl.querySelectorAll('input')].some(i => i.value))) return;
+  const n = POST.L.length, neu = POST.L.filter(p => p.neu).length, wait = POST.K?.u > Date.now() ? Math.ceil((POST.K.u - Date.now()) / 60e3) : 0;
+  const err = POST.err ? `<p class="u-post-err" role="alert">${esc(POST.err)}</p>` : '';
+  if (!n && !(POST.err && !POST.K)) { postEl.hidden = true; postEl.innerHTML = ''; return; }
+  postEl.hidden = false; postEl.classList.toggle('neu', !!neu);
+  let body;
+  if (!POST.K) body = `<h2>${n ? (n === 1 ? 'Post für dich!' : `Post für dich: ${n} Briefe`) : 'Dein Briefkasten'}</h2>${err}
+    <p>Lege zuerst eine <b>Briefkasten-PIN</b> fest (4–6 Ziffern). Dann kann nur noch, wer die PIN kennt, deine Post öffnen.</p>
+    <form class="u-post-pin" data-postset>${PIN_IN('pPin1', 'Neue PIN')}${PIN_IN('pPin2', 'PIN wiederholen')}<button class="btn">PIN festlegen</button></form>
+    <p class="help">Merke dir die PIN gut. Vergessen? Dann ist die alte Post weg – deine Codes stehen aber weiter auf dem QR-Blatt.</p>`;
+  else if (!POST.priv) body = `<h2>${neu ? (neu === 1 ? 'Post für dich: ein neuer Brief' : `Post für dich: ${neu} neue Briefe`) : `Dein Briefkasten: ${n === 1 ? 'ein Brief' : n + ' Briefe'}`}</h2>${err}
+    ${wait ? `<p class="u-post-err" role="alert">Zu viele falsche PINs. Dein Briefkasten ist ${wait === 1 ? 'noch eine Minute' : `noch ${wait} Minuten`} gesperrt.</p>`
+      : `<form class="u-post-pin" data-postgo>${PIN_IN('pPin', 'Briefkasten-PIN')}<button class="btn">🔒 Öffnen</button></form>`}
+    <p class="help"><button class="linkbtn" data-postforgot>PIN vergessen?</button></p>`;
+  else body = `<h2>Dein Briefkasten</h2>${err}
+    ${POST.open.slice().sort((a, b) => b.neu - a.neu || b.at - a.at).map(p => { const I = INFO.get(p.c); return `<button class="u-post-r" data-postrc="${esc(p.rc)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-t"><b>${esc(p.ti || 'Auswertung')}</b><span class="help">${[I?.class ? I.class.name + (I.class.fach ? ' ' + I.class.fach : '') : '', postDate(p.d), 'ansehen bis ' + new Date(p.bis * 1000).toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Öffnen ›</span></button>`; }).join('')}
+    <p class="u-post-foot"><button class="btn alt" data-postclose>🔒 Briefkasten schließen</button></p>`;
+  postEl.innerHTML = `<div class="u-post-i">${MAILBOX(neu)}</div><div class="u-post-b">${body}${POST.K ? pushRow() : ''}</div>`;
+}
+postEl.addEventListener('submit', async ev => {
+  ev.preventDefault(); if (POST.busy) return; POST.busy = true; const f = ev.target;
+  try {
+    f.querySelector('button').disabled = true;
+    if (f.matches('[data-postset]')) {
+      const a = $('#pPin1').value.trim(), b = $('#pPin2').value.trim();
+      if (!/^\d{4,6}$/.test(a)) POST.err = 'Die PIN braucht 4 bis 6 Ziffern.'; else if (a !== b) POST.err = 'Die beiden PINs sind verschieden.'; else { POST.err = ''; f.querySelector('button').textContent = 'Einen Moment …'; await postSetPin(a); }
+    } else if (f.matches('[data-postgo]')) {
+      const a = $('#pPin').value.trim(); if (!/^\d{4,6}$/.test(a)) POST.err = 'Bitte deine PIN (4–6 Ziffern) eintragen.'; else { f.querySelector('button').textContent = 'Einen Moment …'; await postTry(a); }
+    }
+  } finally { POST.busy = false; postDraw(true); }
+});
+postEl.addEventListener('click', async ev => {
+  const r = ev.target.closest('[data-postrc]'); if (r) { postTouch(); postOpen(r.dataset.postrc); return; }
+  if (ev.target.closest('[data-postclose]')) { postLock(); POST.err = ''; postDraw(true); return; }
+  if (ev.target.closest('[data-postforgot]')) { if (confirm('PIN vergessen? Dann wird dein Briefkasten geleert und du legst eine neue PIN fest. Deine Ergebniscodes stehen weiter auf dem QR-Blatt bzw. Kärtchen.')) { await postWipe(); POST.err = 'Briefkasten geleert. Neue Post kommt an, sobald du eine neue PIN festgelegt hast.'; postDraw(true); } return; }
+  const on = ev.target.closest('[data-pushon]'), off = ev.target.closest('[data-pushoff]');
+  if (on || off) { (on || off).disabled = true; try { await (on ? pushOn() : pushOff()); POST.err = ''; } catch (er) { POST.err = er.message || 'Mitteilungen gehen gerade nicht.'; } postDraw(true); }
+});
 /** Ergebnisseite über dem pathfinder öffnen (gleiche Domain); „Schließen“ führt zurück */
 async function postOpen(rc) {
-  await postSeen(rc);
+  const p = POST.open.find(x => x.rc === rc); if (!p) return;
+  const e = POST.L.find(x => x.h === p.h); if (e?.neu) { e.neu = 0; p.neu = 0; await postSave(); }
   const w = document.createElement('div'); w.className = 'u-postov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Deine Auswertung');
   w.innerHTML = `<div class="u-postov-bar"><b>Deine Auswertung</b><button class="btn alt" data-postx>Schließen</button></div><iframe src="e.html#${encodeURIComponent(rc)}" title="Deine Auswertung"></iframe>`;
-  document.body.appendChild(w); w.querySelector('[data-postx]').onclick = () => { w.remove(); drawHome(); };
+  document.body.appendChild(w); w.querySelector('[data-postx]').onclick = () => { w.remove(); postTouch(); postDraw(true); };
 }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { document.querySelector('.u-postov')?.remove(); if (POST.priv) { postLock(); postDraw(true); } } });
+/* Push: nur „pathfinder hat Post!“ – Anmeldung beim Push-Dienst des Geräts (Apple), Adresse an den Geräteschlüssel */
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function swReady(reg) {
+  const w = reg.active || reg.waiting || reg.installing; if (reg.active) return reg;
+  await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Mitteilungen: Dienst startet nicht.')), 10e3); w.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); ok(); } }); });
+  return reg;
+}
+async function pushOn() {
+  const perm = await Notification.requestPermission(); // direkt nach dem Tippen (verlangt iPadOS)
+  if (perm !== 'granted') throw new Error('Mitteilungen nicht erlaubt. Ändern kannst du das in den Einstellungen unter „Mitteilungen“ › pathfinder.');
+  const reg = await swReady(await navigator.serviceWorker.register('play-sw.js', { scope: './play' }));
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(POST.push.vapid) }); } catch (er) { throw new Error('Mitteilungen gehen auf diesem Gerät gerade nicht. Öffne pathfinder über das Symbol auf dem Home-Bildschirm und versuche es noch einmal.'); }
+  const j = sub.toJSON(), tok = await ltiTok(), dk = await getS('devkey').catch(() => null); if (!tok || !dk) throw new Error('Bitte pathfinder über ByCS starten.');
+  await api('st_push', { lti: tok, kid: dk.kid, ep: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }); POST.push.on = true;
+}
+async function pushOff() {
+  try { const reg = await navigator.serviceWorker.getRegistration('./play'); const sub = await reg?.pushManager.getSubscription(); await sub?.unsubscribe(); } catch (e) { }
+  const tok = await ltiTok(), dk = await getS('devkey').catch(() => null); if (tok && dk) await api('st_push', { lti: tok, kid: dk.kid, off: 1 }); POST.push.on = false;
+}
+try { navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.t === 'post' && !LEIH && !DEMO && !TEST) inboxRun(true).then(() => drawHome()); }); } catch (e) { }
 
 /* ---------- Start ---------- */
 (async () => {

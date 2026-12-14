@@ -133,12 +133,13 @@ function stamm_link(array $in): never {
    Gerät eines verknüpften Kindes (ByCS-Sitzung): hinterlegt seinen öffentlichen Schlüssel an der Schüler-ID und holt Päckchen ab.
    Lehrkraft: wirft Päckchen OHNE Anmeldung ein (Browser sendet keine Sitzung) und weist sich nur als „eine Lehrkraft dieser Schule“
    aus (gate = Wert aus dem Lehrkräfte-Schlüssel, hier nur als Hash) – die Datenbank kennt keinen Absender; „day“ ist nur der Tag.
-   Der Inhalt ist für den Geräteschlüssel verschlossen; hinein darf nur ein Kopplungs-Code für einen Unterrichtskurs (app/inbox.js).
+   Der Inhalt ist für den Geräteschlüssel verschlossen; hinein darf nur ein Kopplungs-Code für einen Unterrichtskurs oder der Hinweis auf eine Auswertung (app/inbox.js).
+   Bei Auswertungen klingelt der Server per Push (v66, intern/push.php) – Text fest „pathfinder hat Post!“.
    Jahrgang 5–7 (geteilte iPads): keine Geräteschlüssel, keine Inbox. */
 function stamm_inbox(string $a, array $in): never {
     $pdo = db(); $now = time();
     $shared = fn(string $kl): bool => (bool)preg_match('~^0?[5-7](\D|$)~', trim($kl));
-    if ($a === 'st_dev' || $a === 'st_dev_ack') {
+    if ($a === 'st_dev' || $a === 'st_dev_ack' || $a === 'st_push') {
         throttle('std', 120); $uid = lti_uid($in) ?? fail('Bitte pathfinder über ByCS starten.', 401);
         $st = $pdo->prepare('SELECT s.id, k.name FROM st_schueler s JOIN st_klassen k ON k.id = s.klasse_id WHERE s.lti_uid = ?'); $st->execute([$uid]); $s = $st->fetch(); $st->closeCursor();
         if (!$s) out(['linked' => false]);
@@ -155,6 +156,15 @@ function stamm_inbox(string $a, array $in): never {
         }
         if (!$key) out(['linked' => true, 'allowed' => true, 'known' => false, 'items' => []]);
         if ((int)$key['revoked']) out(['linked' => true, 'allowed' => true, 'known' => true, 'revoked' => true, 'items' => []]);
+        if ($a === 'st_push') { // Mitteilungen ein/aus (nur „pathfinder hat Post!“) – Adresse nur bei bekannten Push-Diensten
+            require_once __DIR__ . '/push.php';
+            if (!empty($in['off'])) { $pdo->prepare('DELETE FROM st_push WHERE key_id = ?')->execute([$key['id']]); out(['ok' => true, 'push' => false]); }
+            $ep = (string)($in['ep'] ?? ''); $pk = (string)($in['p256dh'] ?? ''); $au = (string)($in['auth'] ?? '');
+            if (!push_endpoint_ok($ep) || !preg_match('~^[A-Za-z0-9_-]{80,100}$~', $pk) || !preg_match('~^[A-Za-z0-9_-]{16,32}$~', $au)) fail('Mitteilungen: Anmeldung ungültig');
+            $pdo->prepare('INSERT INTO st_push (key_id, ep, p256dh, auth, created) VALUES (?,?,?,?,?) ON CONFLICT(key_id) DO UPDATE SET ep = excluded.ep, p256dh = excluded.p256dh, auth = excluded.auth, fails = 0')
+                ->execute([$key['id'], $ep, $pk, $au, $now]);
+            out(['ok' => true, 'push' => true]);
+        }
         if ($a === 'st_dev_ack') {
             $ack = $pdo->prepare('UPDATE st_inbox SET fetched = 1, box = NULL WHERE id = ? AND key_id = ?');
             foreach (array_slice((array)($in['ids'] ?? []), 0, 100) as $id) $ack->execute([(int)$id, $key['id']]);
@@ -162,7 +172,9 @@ function stamm_inbox(string $a, array $in): never {
         }
         $pdo->prepare('UPDATE st_keys SET seen = ? WHERE id = ? AND (seen IS NULL OR seen < ?)')->execute([$now, $key['id'], $now - 3600]);
         $it = $pdo->prepare('SELECT id, box FROM st_inbox WHERE key_id = ? AND fetched = 0 AND box IS NOT NULL ORDER BY id LIMIT 50'); $it->execute([$key['id']]);
-        out(['linked' => true, 'allowed' => true, 'known' => true, 'items' => $it->fetchAll()]);
+        $pu = $pdo->prepare('SELECT 1 FROM st_push WHERE key_id = ?'); $pu->execute([$key['id']]); $push = (bool)$pu->fetchColumn(); $pu->closeCursor();
+        require_once __DIR__ . '/push.php';
+        out(['linked' => true, 'allowed' => true, 'known' => true, 'items' => $it->fetchAll(), 'push' => $push, 'vapid' => vapid_public()]);
     }
     // Einwurf der Lehrkräfte: ohne Sitzung, nur mit dem Ausweis der Schule
     throttle('stx', 400); $g = (string)($in['gate'] ?? '');
@@ -180,20 +192,22 @@ function stamm_inbox(string $a, array $in): never {
         out(['keys' => $K, 'shared' => $shared5_7]);
     }
     if ($a === 'stx_put') {
-        $ok = $pdo->prepare("SELECT 1 FROM ($own AND k.revoked = 0) WHERE id = ?"); $ins = $pdo->prepare('INSERT OR IGNORE INTO st_inbox (key_id, tag, box, day) VALUES (?,?,?,?)'); $n = 0;
+        $ok = $pdo->prepare("SELECT 1 FROM ($own AND k.revoked = 0) WHERE id = ?"); $ins = $pdo->prepare('INSERT OR IGNORE INTO st_inbox (key_id, tag, box, day) VALUES (?,?,?,?)'); $n = 0; $ring = [];
         foreach (array_slice((array)($in['items'] ?? []), 0, 300) as $x) {
             $kid = (int)($x['key'] ?? 0); $tag = (string)($x['tag'] ?? ''); $box = (string)($x['box'] ?? '');
             if (!preg_match('~^[0-9a-f]{32,64}$~', $tag) || strlen($box) < 50 || strlen($box) > 4000 || !str_starts_with($box, '{"v":1,') || json_decode($box) === null) fail('Päckchen ungültig'); // Format von K.seal (crypto.js)
             $ok->execute([$sc, $kid]); $has = $ok->fetchColumn(); $ok->closeCursor(); if (!$has) continue;
             $c = $pdo->prepare('SELECT COUNT(*) FROM st_inbox WHERE key_id = ? AND fetched = 0'); $c->execute([$kid]); if ((int)$c->fetchColumn() >= 60) continue; // voller Briefkasten
             $ins->execute([$kid, $tag, $box, intdiv($now, 86400)]); $n += $ins->rowCount();
+            if ($ins->rowCount() && !empty($x['ring'])) $ring[] = $kid; // „klingeln“ setzt der Browser der Lehrkraft nur bei Auswertungen
         }
         $pdo->prepare('DELETE FROM st_inbox WHERE fetched = 0 AND day < ?')->execute([intdiv($now, 86400) - 120]); // nie abgeholt: nach 120 Tagen weg
-        out(['n' => $n]);
+        $rung = 0; if ($ring) { require_once __DIR__ . '/push.php'; try { $rung = push_ring($pdo, $ring); } catch (Throwable $e) { } }
+        out(['n' => $n, 'rung' => $rung]);
     }
     if ($a === 'stx_revoke') { // Gerät sperren: Schlüssel ungültig, offene Päckchen weg
         $kid = (int)($in['key'] ?? 0); $ok = $pdo->prepare("SELECT 1 FROM ($own) WHERE id = ?"); $ok->execute([$sc, $kid]); if (!$ok->fetchColumn()) fail('Gerät nicht gefunden', 404); $ok->closeCursor();
-        $pdo->prepare('UPDATE st_keys SET revoked = 1 WHERE id = ?')->execute([$kid]); $pdo->prepare('DELETE FROM st_inbox WHERE key_id = ? AND fetched = 0')->execute([$kid]);
+        $pdo->prepare('UPDATE st_keys SET revoked = 1 WHERE id = ?')->execute([$kid]); $pdo->prepare('DELETE FROM st_push WHERE key_id = ?')->execute([$kid]); $pdo->prepare('DELETE FROM st_inbox WHERE key_id = ? AND fetched = 0')->execute([$kid]);
         out(['ok' => true]);
     }
     fail('Unbekannt', 404);

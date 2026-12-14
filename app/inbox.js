@@ -104,7 +104,7 @@ export async function inboxAuswertung(H, cid, meta, L) {
     for (const key of keys.filter(k => k.st === r.st)) {
       if (!r.dev.some(d => d.k === key.id && !d.x)) continue; // nur versorgte, nicht gesperrte Geräte (Bremse gilt weiter)
       const tag = (await hex(`probe-inbox-ausw|${x.rc}|${key.id}`)).slice(0, 40); if (key.tags.includes(tag)) continue;
-      put.push({ key: key.id, tag, box: await K.seal(key.pub, auswertungPaket({ c: cid, ti: meta.ti, d: meta.d, rc: x.rc, bis: meta.bis })) }); // die zweite (und letzte) Stelle, die für die Inbox versiegelt
+      put.push({ key: key.id, tag, ring: 1, box: await K.seal(key.pub, auswertungPaket({ c: cid, ti: meta.ti, d: meta.d, rc: x.rc, bis: meta.bis })) }); // ring: Server klingelt per Push („pathfinder hat Post!“) // die zweite (und letzte) Stelle, die für die Inbox versiegelt
     }
   }
   if (put.length) await anon('stx_put', { gate: g, items: put });

@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 65;
+const DB_VERSION = 66;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -875,6 +875,15 @@ function migrate_steps(PDO $pdo, int $v): void {
             participant_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE CASCADE, h TEXT NOT NULL, enc TEXT NOT NULL, at INTEGER NOT NULL,
             PRIMARY KEY (participant_id, h));
         PRAGMA user_version = 65;
+        SQL);
+    }
+    if ($v < 66) { // Push-Mitteilungen für den Briefkasten in pathfinder: Anmeldung beim Push-Dienst je Geräteschlüssel (nur „pathfinder hat Post!“,
+                   // der Inhalt bleibt in der Inbox). ep = Adresse beim Push-Dienst (Apple, Google …), p256dh/auth = Schlüssel des Geräts für den Push-Inhalt.
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS st_push (
+            key_id INTEGER PRIMARY KEY REFERENCES st_keys(id) ON DELETE CASCADE, ep TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+            created INTEGER NOT NULL, last_push INTEGER, fails INTEGER NOT NULL DEFAULT 0);
+        PRAGMA user_version = 66;
         SQL);
     }
 }

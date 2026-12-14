@@ -180,3 +180,21 @@ html.ps-on .u-pph h3 { color: var(--ps-text); }
 }
 html.ps-on .u-post:not(.neu) { background: var(--ps-soft); color: var(--ps-onsoft); border-color: transparent; border-radius: var(--ps-r); }
 html.ps-on .u-post-r { background: var(--ps-card); color: var(--ps-text); }
+/* Briefkasten: PIN, Hinweise, Mitteilungen */
+.u-post[hidden] { display: none; }
+.u-post p { margin: 6px 0; }
+.u-post-pin { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.u-post-pin input { width: 11em; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #c3cbe6; background: #fff; color: #18203a; font: inherit; font-size: 18px; letter-spacing: .25em; }
+.u-post-pin input::placeholder { letter-spacing: normal; font-size: 15px; color: #7a8299; }
+.u-post-pin .btn { min-height: 46px; }
+.u-post-err { color: #a3141b; font-weight: 600; }
+.u-post-foot { margin-top: 12px !important; }
+.u-post-push { margin-top: 12px !important; }
+.u-post .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: #2b46b5; text-decoration: underline; cursor: pointer; }
+@media (prefers-color-scheme: dark) {
+  .u-post-pin input { background: #161b2e; color: #eef0fa; border-color: #4a5375; }
+  .u-post-pin input::placeholder { color: #9aa2bd; }
+  .u-post-err { color: #ffb3b3; }
+  .u-post .linkbtn { color: #9db0ff; }
+}
+html.ps-on .u-post-pin input { background: var(--ps-card); color: var(--ps-text); }

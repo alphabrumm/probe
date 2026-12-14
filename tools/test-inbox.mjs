@@ -35,9 +35,9 @@ for (const bad of [{ c: 7, rc: 'kein-code', bis: 1 }, { c: 0, rc: 'AB2C-DE3F-GH4
 }
 
 // 3) pathfinder: nimmt nur t === 'kurs' an und löst nur wie einen persönlichen QR-Code ein
-const run = P.match(/async function inboxRun[\s\S]*?\n}\n/)[0];
-ok(/x\.t === 'kurs'/.test(run) && /x\.t === 'ausw'/.test(run) && !/x\.t === '(?!kurs'|ausw')/.test(run), 'pathfinder nimmt nur t === "kurs" und t === "ausw" an');
-ok(/ausw[\s\S]*rc:[\s\S]*bis:/.test(run) && !/note|punkte|\bv:\s*x\.v[\s\S]*ausw/.test(run.replace(/\/\/.*$/gm, '').split("x.t === 'ausw'")[1] || ''), 'Auswertung: pathfinder übernimmt nur Titel, Datum, Ergebniscode, Ablauf');
+const run = P.match(/async function inboxRun[\s\S]*?\n}\n/)[0], pf = P.match(/const postFields = [\s\S]*?: null;\n/)?.[0] || ''; // Auswertungen prüft postFields (Briefkasten)
+ok(/x\.t === 'kurs'/.test(run) && /postFields\(x\)/.test(run) && /x\.t === 'ausw'/.test(pf) && !/x\.t === '(?!kurs'|ausw')/.test(run + pf), 'pathfinder nimmt nur t === "kurs" und t === "ausw" (postFields) an');
+ok(/rc:[\s\S]*bis:/.test(pf) && JSON.stringify([...pf.split('? {')[1].matchAll(/\b([a-z]+):/g)].map(m => m[1])) === JSON.stringify(['c', 'ti', 'd', 'rc', 'bis']) && !/note|punkte|x\.v\b|x\.n\b|x\.k\b/.test(pf), 'Auswertung: pathfinder übernimmt nur Titel, Datum, Ergebniscode, Ablauf (Kurs-Nr. zur Anzeige)');
 const calls = [...run.matchAll(/api\('([a-z_]+)'/g)].map(m => m[1]);
 ok(calls.every(a => ['st_dev', 'st_dev_ack', 'ut_pair'].includes(a)), 'pathfinder ruft in der Inbox nur st_dev, st_dev_ack und ut_pair auf: ' + [...new Set(calls)].join(', '));
 ok(!/exam|coach|pruef/i.test(run.replace(/\/\/.*$/gm, '')), 'kein Bezug zu Prüfung oder Coaching im Inbox-Code von pathfinder');
