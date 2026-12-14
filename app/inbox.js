@@ -92,7 +92,13 @@ export async function inboxMark(H, cid, D, sid, k, was) {
  * und nicht gesperrt sind; Jahrgang 5–7 nie. L = [{ v, n, rc }] – Zuordnung zur Kursliste über den Namen (nur hier im Browser).
  * meta = { ti, d, bis }. Doppelt Einwerfen verhindert das Kennzeichen (tag) je Ergebniscode und Gerät. → { sent, n }
  */
-export async function inboxAuswertung(H, cid, meta, L) {
+/** Welche Kinder (Name) über die Inbox erreichbar sind: Kurs mit dem Schülerverzeichnis verbunden, mindestens ein versorgtes, nicht gesperrtes Gerät. → Set „nachname|vorname“ (klein) */
+export async function inboxReach(H, cid) {
+  const D = await loadClass(H, cid), norm = x => String(x || '').trim().toLowerCase();
+  return new Set((D.roster || []).filter(r => r.st && !r.test && r.dev?.some(d => !d.x)).map(r => norm(r.n) + '|' + norm(r.v)));
+}
+/** again: nochmal zustellen (neues Kennzeichen) – pathfinder zeigt den Brief wieder als neu, der Server klingelt wieder */
+export async function inboxAuswertung(H, cid, meta, L, { again = false } = {}) {
   const { K } = H, D = await loadClass(H, cid), R = (D.roster || []).filter(r => r.st && !r.test && r.dev?.some(d => !d.x)); if (!R.length) return { sent: 0, n: 0 };
   const g = await gate(H); if (!g) return { sent: 0, n: 0 };
   const norm = x => String(x || '').trim().toLowerCase(), byName = new Map(R.map(r => [norm(r.n) + '|' + norm(r.v), r]));
@@ -103,12 +109,12 @@ export async function inboxAuswertung(H, cid, meta, L) {
     if (SH.has(r.st)) continue;
     for (const key of keys.filter(k => k.st === r.st)) {
       if (!r.dev.some(d => d.k === key.id && !d.x)) continue; // nur versorgte, nicht gesperrte Geräte (Bremse gilt weiter)
-      const tag = (await hex(`probe-inbox-ausw|${x.rc}|${key.id}`)).slice(0, 40); if (key.tags.includes(tag)) continue;
+      const tag = (await hex(`probe-inbox-ausw|${x.rc}|${key.id}${again ? '|' + Date.now() + '|' + Math.random() : ''}`)).slice(0, 40); if (key.tags.includes(tag)) continue;
       put.push({ key: key.id, tag, ring: 1, box: await K.seal(key.pub, auswertungPaket({ c: cid, ti: meta.ti, d: meta.d, rc: x.rc, bis: meta.bis })) }); // ring: Server klingelt per Push („pathfinder hat Post!“) // die zweite (und letzte) Stelle, die für die Inbox versiegelt
     }
   }
   if (put.length) await anon('stx_put', { gate: g, items: put });
-  return { sent: put.length, n: new Set(put.map(p => p.key)).size };
+  return { sent: put.length, n: new Set(put.map(p => p.key)).size, kids: new Set(put.map(p => keys.find(k => k.id === p.key)?.st)).size };
 }
 /** Im Hintergrund alle eigenen Kurse des Schuljahres versorgen (höchstens alle 10 Minuten je Sitzung) – neue Geräte, geleerter Safari-Speicher */
 export async function inboxAll(H) {

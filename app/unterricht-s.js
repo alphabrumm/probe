@@ -1403,7 +1403,12 @@ const postSave = () => putS({ id: 'post', v: 2, L: POST.L });
 const postHash = async rc => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pf-post|' + rc))).slice(0, 8), x => x.toString(16).padStart(2, '0')).join('');
 /** aus der Inbox: p = geprüfte Felder, box = das Päckchen (für den Geräteschlüssel verschlossen) */
 async function postAdd(p, box) {
-  await postLoad(); const h = await postHash(p.rc); if (POST.L.some(q => q.h === h)) return;
+  await postLoad(); const h = await postHash(p.rc), old = POST.L.find(q => q.h === h);
+  if (old) { // nochmal zugestellt (z. B. neu bewertet): wieder als neu zeigen
+    old.neu = 1; old.at = Date.now(); old.bis = Math.max(old.bis, p.bis); await postSave();
+    const o = POST.open.find(q => q.h === h); if (o) { o.neu = 1; o.at = old.at; o.bis = old.bis; }
+    return;
+  }
   const e = { h, bis: p.bis, neu: 1, at: Date.now() };
   if (POST.K) e.s = await K.seal(POST.K.pub, p); else e.p = box; // ohne PIN: bleibt verschlossen wie geliefert
   POST.L.push(e); await postSave(); if (POST.priv) POST.open.push({ ...p, h, neu: 1, at: e.at });

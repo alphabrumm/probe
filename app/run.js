@@ -485,7 +485,7 @@ function drawEval() {
       ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
         <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rsheets" title="Je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode – zum Austeilen auf Papier">${ic('print')} Ergebnisblätter drucken</button><button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
+        <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rsheets" title="Je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode – zum Austeilen auf Papier">${ic('print')} Ergebnisblätter drucken</button>${e.class_id ? `<button role="menuitem" id="postAgain" title="Hinweis auf die Ergebnisseite nochmal an pathfinder schicken – für die ganze Klasse oder einzelne Kinder (z. B. nach einer Neubewertung)">📬 Nochmal in den Briefkasten …</button>` : ''}<button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
       ${e.leih ? `<div class="ev-leih">${ic('lock')}<p><b>Kurs mit Leih-iPads:</b> Die Kinder haben ihren Ergebniscode nicht auf dem iPad. Teile mit der Freigabe die Ergebniskärtchen aus.</p><button class="btn sm" id="rcards2">${ic('ticket')} Ergebniskärtchen drucken</button></div>` : ''}
       <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
       ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
@@ -535,6 +535,7 @@ function drawEval() {
     if (e.status !== 'veroeffentlicht') X.toast('Die Ergebnisseiten öffnen sich erst nach dem Veröffentlichen.', 5000);
   };
   $('#rsheets').onclick = () => printSheets();
+  $('#postAgain') && ($('#postAgain').onclick = () => postAgain());
   $('#rcards').onclick = rcPrint; $('#rcards2') && ($('#rcards2').onclick = rcPrint);
   $('#csv').onclick = () => {
     const rows = [['Nachname', 'Vorname', 'Punkte', 'Max', 'Prozent', pts ? 'Notenpunkte' : 'Note', 'Wertung'], ...results().map(x => [x.p.n, x.p.v, fmtPts(x.R.total), fmtPts(x.R.max), Math.round(x.R.pct), x.note, x.w ? wertText(x, e.skala) : 'gewertet'])];
@@ -975,6 +976,32 @@ function reportOf(x, extra = {}) {
 }
 /** Ergebnisblätter: je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode samt QR-Code.
     Entsteht nur im Browser der Lehrkraft (Druckansicht über der Seite, gedruckt wird nur sie); nichts geht an den Server. */
+/** „Nochmal in den Briefkasten“: Hinweis auf die Ergebnisseite erneut an die Geräte verknüpfter Kinder (ganze Klasse oder Auswahl) – mit Mitteilung */
+async function postAgain() {
+  const { esc } = X, e = S2.e, RS = results(); if (!e.class_id) return;
+  if (e.status !== 'veroeffentlicht' || !e.expires) { X.toast('Erst veröffentlichen – vorher gibt es keine Ergebnisseite.', 5000); return; }
+  const M = await import('./inbox.js'); let reach;
+  try { reach = await X.withBusy('Briefkästen werden gesucht …', () => M.inboxReach(X, e.class_id)); } catch (er) { X.toast('⚠ ' + esc(er.message), 5000); return; }
+  const nk = p => String(p.n || '').trim().toLowerCase() + '|' + String(p.v || '').trim().toLowerCase();
+  const L = RS.filter(x => x.p.rc).map(x => x.p).sort((a, b) => (a.n + a.v).localeCompare(b.n + b.v, 'de')), ok = L.filter(p => reach.has(nk(p)));
+  if (!ok.length) { X.toast('Kein Kind dieser Prüfung hat einen Briefkasten in pathfinder (Kärtchen mit ByCS verknüpft, Kurs mit dem Schülerverzeichnis verbunden, ab Jahrgang 8).', 8000); return; }
+  const d = X.dialog('📬 Nochmal in den Briefkasten', `<p>Das Kind bekommt in pathfinder wieder einen neuen Brief zu seiner Ergebnisseite – und, wenn eingeschaltet, die Mitteilung „pathfinder hat Post!“.</p>
+    <p class="pa-hint">${ic('info')}<span>Etwas geändert? Erst <b>„Neu veröffentlichen“</b>, sonst zeigt die Ergebnisseite noch den alten Stand.</span></p>
+    <div class="pa-mode" role="radiogroup"><label><input type="radio" name="paM" value="all" checked> Ganze Klasse <span class="help">(${ok.length} ${ok.length === 1 ? 'Kind' : 'Kinder'} mit Briefkasten)</span></label><label><input type="radio" name="paM" value="sel"> Einzelne Schüler:innen</label></div>
+    <div class="pa-list" hidden>${L.map(p => reach.has(nk(p)) ? `<label><input type="checkbox" value="${esc(p.id)}"> ${esc(p.n)}, ${esc(p.v)}</label>` : `<label class="off" title="Kein Briefkasten in pathfinder"><input type="checkbox" disabled> ${esc(p.n)}, ${esc(p.v)} <span class="help">– kein Briefkasten</span></label>`).join('')}</div>
+    <div class="btns" style="justify-content:flex-end"><button class="btn ghost" data-close>Abbrechen</button><button class="btn pri" data-pago>📬 Schicken</button></div>`);
+  const list = d.el.querySelector('.pa-list'), go = d.el.querySelector('[data-pago]');
+  const sel = () => d.el.querySelector('[name=paM]:checked').value === 'sel' ? ok.filter(p => list.querySelector(`input[value="${CSS.escape(String(p.id))}"]`)?.checked) : ok;
+  const upd = () => { const s = d.el.querySelector('[name=paM]:checked').value === 'sel'; list.hidden = !s; const n = sel().length; go.disabled = !n; go.textContent = `📬 ${n === ok.length && !s ? 'An alle schicken' : n === 1 ? 'An 1 Kind schicken' : `An ${n} Kinder schicken`}`; };
+  d.el.onchange = upd; upd();
+  go.onclick = async () => {
+    const P = sel(); if (!P.length) return; go.disabled = true;
+    try {
+      const r = await X.withBusy('Wird zugestellt …', () => M.inboxAuswertung(X, e.class_id, { ti: e.titel || `${e.fach} – ${e.art}`, d: e.datum, bis: e.expires }, P.map(p => ({ v: p.v, n: p.n, rc: p.rc })), { again: true }));
+      d.close(); X.toast(r.sent ? `📬 ${r.kids === 1 ? '1 Kind' : r.kids + ' Kinder'} ${r.kids === 1 ? 'hat' : 'haben'} wieder Post (${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'})` : 'Niemand erreicht – die Geräte sind gesperrt oder gehören zu Jahrgang 5–7.', 6000);
+    } catch (er) { go.disabled = false; X.toast('⚠ ' + esc(er.message), 6000); }
+  };
+}
 async function printSheets() {
   const { esc } = X, e = S2.e, RS = results().slice().sort((a, b) => (a.p.n + a.p.v).localeCompare(b.p.n + b.p.v, 'de'));
   if (!RS.length) { X.toast('Noch keine Abgaben.'); return; }

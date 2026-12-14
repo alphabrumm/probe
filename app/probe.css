@@ -996,3 +996,12 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
   .rs-sheet:last-child { break-after: auto; page-break-after: auto; }
   .rs-code { break-inside: avoid; }
 }
+/* „Nochmal in den Briefkasten“ */
+.pa-hint { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--a1, #2b46b5) 10%, transparent); }
+.pa-hint svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.pa-mode { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 8px; }
+.pa-mode label, .pa-list label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.pa-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 14px; max-height: 46vh; overflow: auto; padding: 6px 10px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 10px; margin-bottom: 12px; }
+.pa-list[hidden] { display: none; }
+.pa-list label.off { opacity: .55; cursor: default; }
+.pa-mode input, .pa-list input { width: 18px; height: 18px; flex: none; }
