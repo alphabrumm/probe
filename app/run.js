@@ -966,16 +966,21 @@ function kiWizard(start = 1) {
   draw();
 }
 /** Bericht eines Kindes, genau wie auf seiner Ergebnisseite (ohne Grund bei „nicht gewertet“, ohne Fokus, ohne Notizen) – für Veröffentlichen und Ergebnisblätter */
+/** Lückentext für die Ergebnisseite: nur Text (ohne HTML), Lücken als Marken \u0001n\u0002 – die Einträge stehen in den Teilen „Lücke n“ */
+function gapText(html) {
+  let i = 0; const h = String(html || '').replace(/\[\[(.+?)\]\]/g, () => `\u0001${i++}\u0002`);
+  const d = new DOMParser().parseFromString(`<div>${h}</div>`, 'text/html');
+  d.querySelectorAll('br').forEach(n => n.replaceWith('\n')); d.querySelectorAll('p, div, li, h1, h2, h3, h4, tr').forEach(n => n.append('\n'));
+  return d.body.textContent.replace(/\n{3,}/g, '\n\n').trim().slice(0, 8000);
+}
 function reportOf(x, extra = {}) {
   const { e, key, g } = S2;
   const fb = g.feedback[x.p.id] || {};
   return { v: 1, exam: { titel: e.titel, fach: e.fach, klasse: e.klasse, art: e.art, datum: e.datum }, leih: !!e.leih, name: `${x.p.v} ${x.p.n}`, skala: e.skala, note: x.note,
           ...(x.w ? { wert: x.w.s } : {}), ...(g.gfb?.[x.p.id] ? { gfb: g.gfb[x.p.id] } : {}), // Wertung (ohne Grund) und Gesamtfeedback
-          punkte: x.R.total, max: x.R.max, pct: x.R.pct, ...extra,
-          items: x.R.items.map((it, i) => ({ id: it.id, title: it.title, pts: it.pts || 0, max: key.tasks[i].pts, dropped: !!it.dropped, parts: it.parts.map(({ w, got, tg, ti, wrong, ...q }) => q), ...(it.answer ? { answer: it.answer } : {}), ...(it.hand ? { hand: true, img: it.img || '', ann: annForReport(g.hk?.[x.p.id]?.[it.id], g.hkMode?.[it.id] || 'add'), solution: key.tasks[i].solution || '' } : {}), text: it.text != null ? it.text : it.auto ? undefined : '', ...(it.type === 'app' ? { code: true, app: key.tasks[i].app } : {}), rubric: key.tasks[i].rubric || [], feedback: fb[it.id] || '' })) };
+          punkte: x.R.total, max: x.R.max, pct: x.R.pct, gkey: (g.gkey || []).slice(), ...extra, // gkey: Notenschlüssel (Grenzen in %) für die Ergebnisseite
+          items: x.R.items.map((it, i) => ({ id: it.id, title: it.title, pts: it.pts || 0, max: key.tasks[i].pts, dropped: !!it.dropped, parts: it.parts.map(({ w, got, tg, ti, wrong, ...q }) => q), ...(it.answer ? { answer: it.answer } : {}), ...(it.hand ? { hand: true, img: it.img || '', ann: annForReport(g.hk?.[x.p.id]?.[it.id], g.hkMode?.[it.id] || 'add') } : {}), ...(key.tasks[i].solution ? { solution: String(key.tasks[i].solution) } : {}), ...(key.tasks[i].type === 'gap' && !it.paper ? { gtext: gapText(key.tasks[i].html) } : {}), text: it.text != null ? it.text : it.auto ? undefined : '', ...(it.type === 'app' ? { code: true, app: key.tasks[i].app } : {}), rubric: key.tasks[i].rubric || [], feedback: fb[it.id] || '' })) };
 }
-/** Ergebnisblätter: je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode samt QR-Code.
-    Entsteht nur im Browser der Lehrkraft (Druckansicht über der Seite, gedruckt wird nur sie); nichts geht an den Server. */
 /** „Nochmal in den Briefkasten“: Hinweis auf die Ergebnisseite erneut an die Geräte verknüpfter Kinder (ganze Klasse oder Auswahl) – mit Mitteilung */
 async function postAgain() {
   const { esc } = X, e = S2.e, RS = results(); if (!e.class_id) return;
@@ -1002,6 +1007,8 @@ async function postAgain() {
     } catch (er) { go.disabled = false; X.toast('⚠ ' + esc(er.message), 6000); }
   };
 }
+/** Ergebnisblätter: je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode samt QR-Code.
+    Entsteht nur im Browser der Lehrkraft (Druckansicht über der Seite, gedruckt wird nur sie); nichts geht an den Server. */
 async function printSheets() {
   const { esc } = X, e = S2.e, RS = results().slice().sort((a, b) => (a.p.n + a.p.v).localeCompare(b.p.n + b.p.v, 'de'));
   if (!RS.length) { X.toast('Noch keine Abgaben.'); return; }

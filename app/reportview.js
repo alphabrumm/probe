@@ -1,10 +1,57 @@
 // probe – Inhalt einer Ergebnisseite (Bericht R): gemeinsam für die Ergebnisseite der Kinder (result.js) und die Ergebnisblätter der Lehrkraft (run.js)
 import { codeAnswerHtml } from './hl.js';
-import { annViewHtml, solutionHtml } from './handview.js';
+import { annViewHtml, solText, mathTx, renderMath } from './handview.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+const rm = s => renderMath(String(s ?? '')); // Text mit $…$ (escaped)
+const ptsAb = (max, v) => Math.ceil(max * v / 100 * 2) / 2;
+
+/** Notenschlüssel der Prüfung (Grenzen in Prozent; Noten 1–6 bzw. Notenpunkte 0–15), die eigene Note hervorgehoben */
+function keyHtml(R) {
+  const K = R.gkey; if (!Array.isArray(K) || !K.length || !R.max) return '';
+  const pts = R.skala === 'punkte', own = String(R.note);
+  // Zeilen von der besten zur schlechtesten: [Note, ab Prozent oder null (= darunter)]
+  const rows = pts ? [...K.map((v, i) => [String(i + 1), v]).reverse(), ['0', null]] : [...K.map((v, i) => [String(5 - i), v]).reverse(), ['6', null]];
+  const lo = rows[rows.length - 2][1];
+  return `<details class="gk"${pts ? '' : ' open'}><summary><b>Notenschlüssel</b> <span class="help">${fmt(R.max)} Punkte erreichbar</span></summary>
+    <div class="gk-t${pts ? ' np' : ''}">${rows.map(([n, v]) => `<div class="gk-c${n === own ? ' me' : ''}"${n === own ? ' aria-current="true"' : ''}><b>${pts ? n + ' NP' : 'Note ' + n}</b><span>${v == null ? `unter ${fmt(ptsAb(R.max, lo))} P.` : `ab ${fmt(ptsAb(R.max, v))} P.`}</span><small>${v == null ? `unter ${lo} %` : `ab ${v} %`}</small></div>`).join('')}</div></details>`;
+}
+/** eine automatisch bewertete Teilantwort: Frage/Teil, deine Antwort, bei Fehlern die richtige */
+const partHtml = p => `<div class="pr ${p.ok ? 'ok' : 'no'}"><span class="pr-i" aria-label="${p.ok ? 'richtig' : 'falsch'}">${p.ok ? '✓' : '✗'}</span><div class="pr-b">
+    ${p.label && p.label !== 'Antwort' ? `<div class="pr-q">${rm(p.label)}</div>` : ''}
+    <div class="pr-r"><span class="pr-k">Deine Antwort</span><span class="pr-v">${p.given ? rm(p.given) : '<i>keine</i>'}</span></div>
+    ${!p.ok && p.expected ? `<div class="pr-r sol"><span class="pr-k">Richtig</span><span class="pr-v">${rm(p.expected)}</span></div>` : ''}</div></div>`;
+/** Lückentext: Text mit deinen Einträgen in den Lücken (richtig grün, falsch durchgestrichen mit Lösung) */
+function gapHtml(t) {
+  const P = t.parts || [];
+  const body = String(t.gtext).split(/\u0001(\d+)\u0002/).map((x, k) => {
+    if (k % 2 === 0) return esc(x).replace(/\n/g, '<br>');
+    const p = P[+x]; if (!p) return '<span class="gp">…</span>';
+    return p.ok ? `<span class="gp ok" title="richtig">${esc(p.given)}</span>` : `<span class="gp no"><s title="deine Antwort">${p.given ? esc(p.given) : '___'}</s> <b title="richtig">${esc(p.expected)}</b></span>`;
+  }).join('');
+  return `<div class="t-blk"><div class="t-lab">Dein Lückentext</div><div class="gap-t">${body}</div><p class="help gap-l"><span class="gp ok">richtig</span> <span class="gp no"><s>falsch</s> <b>Lösung</b></span></p></div>`;
+}
+const blk = (lab, html, cls = '') => `<div class="t-blk${cls ? ' ' + cls : ''}"><div class="t-lab">${lab}</div>${html}</div>`;
+
+function taskHtml(t, i, comments) {
+  const pc = t.dropped || !t.max ? null : t.pts / t.max, lvl = pc == null ? '' : pc >= 0.999 ? 'full' : pc >= 0.5 ? 'mid' : 'low';
+  const own = t.hand ? (annViewHtml(t.img, t.ann, 'add') || '<div class="ans none">kein Foto abgegeben</div>')
+    : t.text != null ? (t.code && t.text ? codeAnswerHtml(t.text, t.app || 'jpad') : `<div class="ans${t.text ? '' : ' none'}">${t.text ? esc(t.text) : 'keine Antwort'}</div>`) : '';
+  const sol = t.solution ? (t.code ? codeAnswerHtml(t.solution, t.app || 'jpad') : `<div class="sol-b">${renderMath(solText(t.solution))}</div>`) : '';
+  return `<section class="task">
+    <header class="t-h"><span class="t-nr">${i + 1}</span><h3>${esc(t.title)}</h3><span class="t-p ${lvl}">${t.dropped ? 'nicht gewertet' : `${fmt(t.pts)} / ${fmt(t.max)} P.`}</span></header>
+    ${pc != null ? `<div class="t-bar ${lvl}" aria-hidden="true"><i style="width:${Math.round(pc * 100)}%"></i></div>` : ''}
+    ${t.gtext ? gapHtml(t) : t.parts?.length ? `<div class="t-parts">${t.parts.map(partHtml).join('')}</div>` : ''}
+    ${t.answer ? blk('Deine Reihenfolge', `<div class="ans">${esc(t.answer)}</div>`) : ''}
+    ${own ? blk(t.hand ? 'Deine Lösung' : 'Deine Antwort', own) : ''}
+    ${sol ? blk('Musterlösung', sol, 'sol') : ''}
+    ${t.rubric?.length ? blk('Erwartungshorizont', `<ul class="rub">${t.rubric.map(r => `<li><span>${mathTx(r.t)}</span><b>${fmt(r.p)} P.</b></li>`).join('')}</ul>`) : ''}
+    ${t.feedback ? `<div class="fb"><b>Rückmeldung deiner Lehrkraft</b><div>${esc(t.feedback).replace(/\n/g, '<br>')}</div></div>` : ''}
+    ${comments ? `<div class="cm no-print" data-i="${i}"><details><summary class="help">Frage oder Anmerkung zu dieser Aufgabe</summary><textarea placeholder="Was möchtest du deiner Lehrkraft zu dieser Aufgabe sagen?"></textarea><div class="btns" style="margin-top:6px"><button class="btn sm" data-send>Senden</button><span class="st"></span></div></details></div>` : ''}
+  </section>`;
+}
 
 /** actions: HTML der Knopfzeile (nur Ergebnisseite); comments: Kommentarfelder je Aufgabe (nur Ergebnisseite) */
 export function reportHtml(R, { actions = '', comments = false } = {}) {
@@ -14,13 +61,8 @@ export function reportHtml(R, { actions = '', comments = false } = {}) {
     <p><b>${fmt(R.punkte)} von ${fmt(R.max)} Punkten</b> (${Math.round(R.pct)} %)</p>
     ${R.wert === 'nicht' ? `<div class="fb wert"><b>Nicht gewertet:</b> Diese Prüfung zählt für dich nicht. Deine fiktive Leistung wäre ${R.skala === 'punkte' ? `${esc(R.note)} Notenpunkte` : `die Note ${esc(R.note)}`}.</div>` : ''}
     ${R.wert === 'taeusch' ? '<div class="fb wert bad"><b>Täuschungsversuch</b> – die Prüfung wird mit der schlechtesten Note bewertet.</div>' : ''}
+    ${keyHtml(R)}
     ${R.gfb ? `<div class="fb gfb"><b>Gesamtfeedback</b><div>${esc(R.gfb).replace(/\n/g, '<br>')}</div></div>` : ''}
     ${actions}
-    ${R.items.map((t, i) => `<section class="task"><h3><span>Aufgabe ${i + 1}: ${esc(t.title)}</span><span>${t.dropped ? 'nicht gewertet' : `${fmt(t.pts)} / ${fmt(t.max)} P.`}</span></h3>
-      ${t.answer ? `<div class="ans">Deine Antwort: ${esc(t.answer)}</div>` : ''}${t.parts.map(p => `<div class="part ${p.ok ? 'ok' : 'no'}">${esc(p.label)}${/[?:.!]$/.test(p.label) ? '' : ':'} <b>${esc(p.given || '–')}</b>${p.ok || !p.expected ? '' : ` <span class="exp">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}
-      ${t.hand ? ((annViewHtml(t.img, t.ann, 'add') || '<div class="ans">– kein Foto abgegeben –</div>') + solutionHtml(t.solution)) : t.text != null ? (t.code && t.text ? codeAnswerHtml(t.text, t.app || 'jpad') : `<div class="ans">${esc(t.text || '– keine Antwort –')}</div>`) : ''}
-      ${t.rubric?.length ? `<div class="help">Erwartet: ${t.rubric.map(r => `${esc(r.t)} (${fmt(r.p)} P.)`).join(' · ')}</div>` : ''}
-      ${t.feedback ? `<div class="fb"><b>Rückmeldung:</b> ${esc(t.feedback)}</div>` : ''}
-      ${comments ? `<div class="cm no-print" data-i="${i}"><details><summary class="help">Frage oder Anmerkung zu dieser Aufgabe</summary><textarea placeholder="Was möchtest du deiner Lehrkraft zu dieser Aufgabe sagen?"></textarea><div class="btns" style="margin-top:6px"><button class="btn sm" data-send>Senden</button><span class="st"></span></div></details></div>` : ''}
-    </section>`).join('')}`;
+    ${R.items.map((t, i) => taskHtml(t, i, comments)).join('')}`;
 }
