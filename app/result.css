@@ -74,3 +74,4 @@
 @media (max-width: 560px) { .t-parts, .t-blk, .task > .fb, .task > .cm { margin-left: 0; } .t-bar { margin-left: 0; } .gk-t { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-r { grid-template-columns: 1fr; gap: 0; } }
 @media print { .gk:not([open]) .gk-t { display: grid; } .pr, .gk-c, .gap-t, .sol-b, .t-p, .gp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 @media print { .pr, .t-blk, .gk, .t-h { break-inside: avoid; } .t-h { break-after: avoid; } }
+@media print { :root { --r-good: var(--good); --r-bad: var(--bad); } .gk-c.me, .pr-i { color: #fff; } } /* Druck immer hell, auch wenn das Gerät dunkel eingestellt ist */

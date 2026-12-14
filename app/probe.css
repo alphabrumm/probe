@@ -127,9 +127,9 @@ table.t td.act { text-align: right; white-space: nowrap; }
 .busy { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(10, 14, 30, .25); font-weight: 700; }
 .busy span { background: var(--surface); padding: 14px 20px; border-radius: 12px; box-shadow: var(--shadow); }
 
-/* Drucken: nur der Kasten mit Code oder Startpasswort */
+/* Drucken: nur der Kasten mit Code oder Startpasswort – nur auf Seiten, die so einen Kasten haben (sonst bliebe z. B. die Ergebnisseite leer) */
 @media print {
-  body * { visibility: hidden; }
+  body:has(.printme) * { visibility: hidden; }
   .printme, .printme * { visibility: visible; }
   .printme { position: absolute; left: 0; top: 0; width: 100%; padding: 30px; color: #000; }
   .printme .codebox { background: #fff; border-color: #000; color: #000; }
@@ -986,7 +986,7 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .rs-code b { display: block; font-size: 20px; letter-spacing: .04em; margin: 2px 0; }
 .rs-code .help { display: block; }
 @media print {
-  :root { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f2f3f7; --ink: #111; --ink-2: #555; --line: #ccc; --a1s: #e6ebfc; --a2s: #fdf0dc; --good: #2f8a5b; --bad: #c0392b; }
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #f2f3f7; --ink: #111; --ink-2: #555; --line: #ccc; --a1: #2b46b5; --a1s: #e6ebfc; --a2: #e8961e; --a2s: #fdf0dc; --good: #2f8a5b; --goods: #e2f3ea; --bad: #c0392b; --bads: #fbe5e2; }
   body.rs-printing > *:not(#rsPrint) { display: none !important; }
   body.rs-printing #rsPrint, body.rs-printing #rsPrint * { visibility: visible; } /* übersteuert „body * { visibility: hidden }“ der übrigen Druckansichten */
   #rsPrint .no-print { display: none !important; }
