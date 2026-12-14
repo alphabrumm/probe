@@ -1005,3 +1005,34 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .pa-list[hidden] { display: none; }
 .pa-list label.off { opacity: .55; cursor: default; }
 .pa-mode input, .pa-list input { width: 18px; height: 18px; flex: none; }
+/* Prüfungen je Kurs: waagerechte Kachelreihe (neueste links) mit Zeitstrahl darunter */
+.klasse-card { overflow: hidden; }
+.es-wrap { overflow-x: auto; margin: 0 -18px -6px; padding: 2px 18px 10px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.es { display: grid; grid-auto-flow: column; grid-template-rows: 1fr auto; grid-auto-columns: max-content; width: max-content; }
+.es-t { padding: 0 6px 12px; display: flex; align-items: stretch; }
+.es-t > .tile, .es-t > .tgrp { width: 220px; }
+.es-t > .tile { min-height: 132px; }
+.es-l { position: relative; border-top: 2px solid var(--line); padding: 6px 6px 0; font-size: 12.5px; color: var(--ink-2); min-height: 26px; }
+.es-dot { position: absolute; left: 18px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--etc); box-shadow: 0 0 0 2px var(--surface); }
+.es-d { margin-left: 24px; white-space: nowrap; }
+.es-l.es-mon::before { content: ""; position: absolute; left: 6px; top: -14px; height: 14px; border-left: 2px solid var(--ink-2); }
+.es-ml { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.es-t.es-mon { padding: 0; }
+.es-t.es-today { padding: 0 0 0 6px; }
+.es-now { display: block; width: 2px; background: var(--bad); border-radius: 1px; }
+.es-l.es-today::before { content: ""; position: absolute; left: 6px; top: -14px; height: 14px; border-left: 2px solid var(--bad); }
+.es-nowl { color: var(--bad); font-weight: 700; white-space: nowrap; }
+.et { --etc: var(--ink-2); border-top: 5px solid var(--etc); padding: 12px 14px 12px; gap: 4px; }
+.et-draft, .es-dot.et-draft { --etc: #8a90a6; } .et-warn, .es-dot.et-warn, .et-todo, .es-dot.et-todo { --etc: var(--a2); }
+.et-ready, .es-dot.et-ready { --etc: var(--a1); } .et-run, .es-dot.et-run { --etc: var(--bad); } .et-pub, .es-dot.et-pub { --etc: var(--good); }
+.et-pill { align-self: flex-start; margin-right: 40px; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--etc) 16%, transparent); color: color-mix(in srgb, var(--etc) 70%, var(--ink)); }
+.et .t { font-size: 16px; line-height: 1.3; margin-top: 4px; }
+.et .m { font-size: 13px; }
+.et .s { min-height: 0; }
+.et-run { box-shadow: 0 0 0 1px var(--bad) inset; }
+.tile.et-add { width: 130px !important; flex-direction: row; justify-content: center; align-items: center; gap: 6px; border: 1.5px dashed var(--line); border-top-width: 1.5px; background: transparent; color: var(--ink-2); font-weight: 700; box-shadow: none; }
+.tile.et-add:hover { color: var(--a1); border-color: var(--a1); }
+.tile.et-add svg { width: 18px; height: 18px; }
+.es-t > .tgrp > .tile { border-radius: 0; } .es-t > .tgrp > .tile:first-child { border-radius: var(--r) var(--r) 0 0; } .es-t > .tgrp > .tile:last-child { border-radius: 0 0 var(--r) var(--r); }
+.es-empty { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .es-empty .tile.et-add { min-height: 64px; } .es-empty .help { margin: 0; }
+@media (max-width: 560px) { .es-t > .tile, .es-t > .tgrp { width: 200px; } .es-add .tile.et-add { width: 52px !important; } .es-add .tile.et-add span { display: none; } }

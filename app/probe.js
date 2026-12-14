@@ -577,39 +577,57 @@ async function viewDashboard() {
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
   for (const e of L) if (e.class_id && inC.has(e.class_id)) inC.get(e.class_id).push(e); else (loose[gk(e)] = loose[gk(e)] || []).push(e);
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
-  // „Aktuell“: läuft, steht in den nächsten 14 Tagen an, wartet auf die Auswertung
-  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date()), in14 = iso(new Date(Date.now() + 14 * 864e5));
+  // Je Kurs eine waagerechte Reihe gleicher Kacheln: links die neueste (auch geplante), nach rechts in die Vergangenheit; darunter ein Zeitstrahl
+  // mit Monatsstrichen und „heute“ (gleichmäßige Abstände, nicht maßstabsgetreu). Der Zustand steckt in Farbkante und Schildchen.
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date());
   const days = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
-  const run = L.filter(e => e.status === 'offen' || e.status === 'geschlossen'), soon = L.filter(e => e.status === 'entwurf' && e.datum >= today && e.datum <= in14).sort((a, b) => a.datum.localeCompare(b.datum)), todo = L.filter(e => e.status === 'beendet').sort((a, b) => b.datum.localeCompare(a.datum));
-  const nowCard = (e, kind) => { const d = days(e.datum), when = d === 0 ? 'HEUTE' : d === 1 ? 'MORGEN' : `IN ${d} TAGEN`;
-    const [lab, cls2, sub, btn] = kind === 'run' ? [e.status === 'offen' ? 'LÄUFT' : 'ANGEHALTEN', 'now-run', `${e.teilnehmer} Teilnehmer · ${esc(e.titel || 'ohne Titel')}`, 'Live-Ansicht ›']
-      : kind === 'soon' ? [`${when} · ${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }))}`, '', `${!e.has_draft ? 'Inhalt fehlt' : e.fertig ? `startklar · ${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} P.` : `Entwurf · ${e.aufgaben} Aufgaben`}`, 'Vorbereiten ›']
-      : ['AUSWERTEN', 'now-todo', `geschrieben am ${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }))} · ${e.teilnehmer} Teilnehmer`, 'Auswertung ›'];
-    return `<a class="now-card ${cls2}${kind === 'soon' && (!e.has_draft || !e.fertig) ? ' now-warn' : ''}" href="#/p/${e.id}"><span class="now-l">${lab}</span><b>${esc(e.klasse)} ${esc(e.fach)} · ${esc(e.art)}</b><span class="now-s">${sub}</span><span class="now-b">${btn}</span></a>`; };
-  const NOWL = [...run.map(e => [e, 'run']), ...soon.map(e => [e, 'soon']), ...todo.map(e => [e, 'todo'])].slice(0, 9);
-  const NOW = NOWL.map(([e, k]) => nowCard(e, k)), NOWID = new Set(NOWL.map(([e]) => e.id)); // was oben steht, zeigt der Kurs nur als Zeile (↑ Aktuell)
-  // Je Kurs: was ansteht oder läuft als Kärtchen, vergangene Prüfungen als kompakte Zeilen; Duplizieren und Löschen im „⋯“
-  const PAST = e => e.status === 'beendet' || e.status === 'veroeffentlicht';
+  const stOf = e => {
+    if (e.status === 'offen') return ['run', `läuft${e.teilnehmer ? ` · ${e.teilnehmer} dabei` : ''}`];
+    if (e.status === 'geschlossen') return ['run', 'angehalten'];
+    if (e.status === 'beendet') return ['todo', 'auswerten'];
+    if (e.status === 'veroeffentlicht') return ['pub', 'veröffentlicht'];
+    const d = days(e.datum), when = d === 0 ? 'heute' : d === 1 ? 'morgen' : d > 1 && d <= 14 ? `in ${d} Tagen` : '', w = when ? when + ' · ' : '';
+    return !e.has_draft ? ['warn', w + 'Inhalt fehlt'] : e.fertig ? ['ready', w + 'startklar'] : ['draft', w + 'Entwurf'];
+  };
+  // Reihenfolge der Kurse: läuft › auswerten › steht in 14 Tagen an › Rest (dann nach Name)
+  const prio = list => Math.min(3, ...list.map(e => e.status === 'offen' || e.status === 'geschlossen' ? 0 : e.status === 'beendet' ? 1 : e.status === 'entwurf' && days(e.datum) >= 0 && days(e.datum) <= 14 ? 2 : 3));
   const emenu = e => `<div class="ev-more e-more"><button type="button" class="btn sm ghost" data-emore="${e.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${esc(e.titel || 'Prüfung')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${e.has_draft ? `<button type="button" role="menuitem" data-tdup="${e.id}" title="Neue Prüfung mit denselben Aufgaben (ohne Abgaben und Bewertungen)">${ic('copy')} Duplizieren</button>` : ''}<button type="button" role="menuitem" class="danger" data-tdel="${e.id}">${ic('trash')} Löschen</button></div></div>`;
-  const archChip = e => !archivable(e) ? '' : e.archived_ok ? ' <span class="chip">archiviert</span>' : e.archived ? ' <span class="chip" title="Seit dem Archivieren geändert – beim nächsten Archivieren kommt die neue Fassung ins Archiv">seit Archiv geändert</span>' : '';
-  const tile = e => `<a class="tile${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><span class="k">${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}${e.dauer ? ` · ${e.dauer} min` : ''}${e.erwartet ? ` · ${e.erwartet} Teilnehmer` : ''}</span><span class="s">${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}<span class="sp"></span>${emenu(e)}</span></a>`;
-  // Nachholprüfung: angedockt an ihre Originalprüfung (gleiche Gruppe), mit Kopplungszeichen
-  const tilesOf = list => { const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
-    return list.filter(x => !(x.nach_of && ids.has(x.nach_of))).map(x => { const k = kids(x); return k.length ? `<div class="tgrp" style="--n:${1 + k.length}">${tile(x)}${k.map(y => `<span class="tlink" title="gekoppelt: Nachholprüfung" aria-hidden="true">${ic('link')}</span>${tile(y)}`).join('')}</div>` : tile(x); }).join(''); };
-  const rowsOf = list => `<div class="scroll-x"><table class="t e-past">${list.slice().sort((a, b) => b.datum.localeCompare(a.datum)).map(e => `<tr><td class="help nowrap">${esc(new Date(e.datum + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }))}</td>
-    <td><a href="#/p/${e.id}"><b>${esc(e.titel || 'ohne Titel')}</b></a> <span class="help">· ${esc(e.art)}${e.nach_of ? ' · Nachholprüfung' : ''}</span>${NOWID.has(e.id) ? ' <span class="chip now-mk" title="Steht oben unter „Aktuell“">↑ Aktuell</span>' : ''}</td><td>${statusChip(e)}${e.resp ? ' ' + glassesHtml(e.resp) + respChip(e.resp) : ''}${archChip(e)}</td><td class="e-act">${emenu(e)}</td></tr>`).join('')}</table></div>`;
-  const groupOf = list => { const up = list.filter(e => !PAST(e) && !NOWID.has(e.id)), past = list.filter(e => PAST(e) || NOWID.has(e.id));
-    return (up.length ? `<div class="tiles">${tilesOf(up)}</div>` : '') + (past.length ? rowsOf(past) : '') + (list.length ? '' : '<p class="help" style="margin:0 0 8px">Noch keine Prüfung.</p>'); };
+  const archChip = e => !archivable(e) ? '' : e.archived_ok ? '<span class="chip">archiviert</span>' : e.archived ? '<span class="chip" title="Seit dem Archivieren geändert – beim nächsten Archivieren kommt die neue Fassung ins Archiv">seit Archiv geändert</span>' : '';
+  const tile = e => { const [st, lab] = stOf(e), info = e.status === 'entwurf' ? (e.has_draft ? `${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} P.` : '') : e.teilnehmer ? `${e.teilnehmer} Teilnehmer` : e.erwartet ? `${e.erwartet} erwartet` : '';
+    return `<a class="tile et et-${st}${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><span class="et-pill">${esc(lab)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span>
+      <span class="m">${esc(e.art)}${e.dauer ? ` · ${e.dauer} min` : ''}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span>${info ? `<span class="m">${info}</span>` : ''}
+      <span class="s">${archChip(e)}${e.resp ? glassesHtml(e.resp) + respChip(e.resp) : ''}<span class="sp"></span>${emenu(e)}</span></a>`; };
+  const MON = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const dm = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
+  const strip = (list, cid) => {
+    const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
+    const top = list.filter(x => !(x.nach_of && ids.has(x.nach_of))).sort((a, b) => b.datum.localeCompare(a.datum) || b.id - a.id);
+    const C = []; let mon = null, tod = false, first = true; const col = (a, b, cls = '') => C.push(`<div class="es-t ${cls}">${a}</div><div class="es-l ${cls}">${b}</div>`);
+    const add = cid ? `<button type="button" class="tile et et-add" data-cx="${cid}" title="Neue Prüfung in diesem Kurs">${ic('plus')}<span> Prüfung</span></button>` : '';
+    if (!list.length) return `<div class="es-empty">${add}<p class="help">Noch keine Prüfung in diesem Kurs.</p></div>`;
+    if (cid) col(add, '', 'es-add');
+    if (top.some(x => x.datum === today)) tod = true; // Prüfung heute: ihr Punkt trägt „heute“, kein eigener Strich
+    const todayCol = () => { col('<i class="es-now" aria-hidden="true"></i>', '<span class="es-nowl">heute</span>', 'es-today'); tod = true; };
+    for (const x of top) {
+      if (!tod && x.datum < today) todayCol();
+      const m = x.datum.slice(0, 7);
+      if (m !== mon) { const [y, mm] = m.split('-'); col('', `<span class="es-ml">${MON[+mm - 1]}${mm === '01' || first ? ' ' + y.slice(2) : ''}</span>`, 'es-mon'); mon = m; first = false; }
+      const k = kids(x), [st] = stOf(x);
+      col(k.length ? `<div class="tgrp">${tile(x)}${k.map(y => `<span class="tlink" title="gekoppelt: Nachholprüfung" aria-hidden="true">${ic('link')}</span>${tile(y)}`).join('')}</div>` : tile(x),
+        `<i class="es-dot et-${st}" aria-hidden="true"></i><span class="es-d${x.datum === today ? ' es-nowl' : ''}">${x.datum === today ? 'heute' : dm(x.datum)}</span>`);
+    }
+    if (!tod) todayCol();
+    return `<div class="es-wrap"><div class="es" aria-label="Prüfungen, neueste zuerst">${C.join('')}</div></div>`;
+  };
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
-  const cls = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<section class="card klasse-card"><div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm ghost" href="#/k/${c.id}">${ic('chart')} Noten</a><button class="btn sm" data-cx="${c.id}">${ic('plus')} Prüfung</button></div>
-    ${groupOf(inC.get(c.id))}</section>`).join('');
-  const lk = Object.keys(loose).sort(sortK);
-  const rest = lk.map((k, ki) => `<section class="card klasse-card"><div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Kurs</span><span class="sp"></span><button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button></div>${groupOf(loose[k])}</section>`).join('');
+  const cls = CL.slice().sort((a, b) => prio(inC.get(a.id)) - prio(inC.get(b.id)) || sortK(a.name, b.name) || sortK(a.fach, b.fach)).map(c => `<section class="card klasse-card"><div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm ghost" href="#/k/${c.id}">${ic('chart')} Noten</a></div>
+    ${strip(inC.get(c.id), c.id)}</section>`).join('');
+  const lk = Object.keys(loose).sort((a, b) => prio(loose[a]) - prio(loose[b]) || sortK(a, b));
+  const rest = lk.map((k, ki) => `<section class="card klasse-card"><div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Kurs</span><span class="sp"></span><button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button></div>${strip(loose[k])}</section>`).join('');
   const nArch = L.filter(e => archivable(e) && !e.archived_ok).length;
   main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
       <div class="ev-more"><button class="btn" id="eMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Prüfung einlesen, Schuljahr archivieren" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="eMenu" role="menu" hidden><button role="menuitem" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">${ic('folder')} Prüfung einlesen</button>${L.some(archivable) ? `<button role="menuitem" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">${ic('box')} Schuljahr archivieren${nArch ? ` (${nArch} offen)` : ''}</button>` : ''}</div></div></div>
-    ${NOW.length ? `<h2 class="e-sec">Aktuell</h2><div class="now-grid">${NOW.join('')}</div>` : ''}
-    ${CL.length || lk.length ? `<h2 class="e-sec">Nach Kursen</h2>${cls}${rest}`
+    ${CL.length || lk.length ? `${cls}${rest}`
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   menuWire($('#eMore'), $('#eMenu'));
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };
