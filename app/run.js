@@ -1012,7 +1012,9 @@ async function publish() {
       const rg = await X.api('exam_grading', { id: e.id, grading_enc: await X.K.seal(X.S.keys.pub_key, g), ghash: await X.K.gradingHash(g) }); if (rg.exam) S2.e = { ...S2.e, ...rg.exam };
     });
     const ic2 = await startOnPublish(X, S2).catch(() => null); if (ic2 && ic2 !== 'schon') saveGrading(); // vorbereitete individuelle Challenge startet mit der Freigabe
-    X.toast(`✓ ${RS.filter(x => x.p.rc).length} Ergebnisseiten veröffentlicht${ic2 && ic2 !== 'schon' ? ` · 🏆 Challenge läuft bis ${new Date(ic2 * 1000).toLocaleDateString('de-DE')}` : ''}`, 6000); drawEval();
+    // Briefkasten in pathfinder: an die Geräte verknüpfter Kinder (Kurs mit dem Schülerverzeichnis verbunden, ab Jahrgang 8) – über die Inbox, nur Titel, Datum, Code, Ablauf
+    let post = null; if (e.class_id && S2.e.expires) try { post = await (await import('./inbox.js')).inboxAuswertung(X, e.class_id, { ti: e.titel || `${e.fach} – ${e.art}`, d: e.datum, bis: S2.e.expires }, RS.filter(x => x.p.rc).map(x => ({ v: x.p.v, n: x.p.n, rc: x.p.rc }))); } catch (er) { }
+    X.toast(`✓ ${RS.filter(x => x.p.rc).length} Ergebnisseiten veröffentlicht${post?.sent ? ` · 📬 ${post.sent === 1 ? 'eine Auswertung' : post.sent + ' Auswertungen'} in den Briefkasten von pathfinder` : ''}${ic2 && ic2 !== 'schon' ? ` · 🏆 Challenge läuft bis ${new Date(ic2 * 1000).toLocaleDateString('de-DE')}` : ''}`, 6000); drawEval();
   } catch (er) { X.toast('⚠ ' + esc(er.message), 5000); }
 }
 /** Vorschau: Ergebnisseite eines Schülers öffnen (nur nach dem Veröffentlichen) */

@@ -1,17 +1,18 @@
-// Prüft die feste Trennung der Inbox: In ein Päckchen darf nur ein Kopplungs-Code für einen Unterrichtskurs.
+// Prüft die feste Trennung der Inbox: In ein Päckchen darf nur ein Kopplungs-Code für einen Unterrichtskurs (kursPaket)
+// oder – seit 14.12.2026 – der Hinweis auf eine freigegebene Auswertung (auswertungPaket: Titel, Datum, Ergebniscode, Ablauf).
 // Aufruf: node tools/test-inbox.mjs  (bricht mit Fehler ab, wenn die Regel verletzt ist)
 import { readFileSync } from 'node:fs';
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const ok = (c, m) => { if (!c) { console.error('✗ ' + m); process.exitCode = 1; } else console.log('✓ ' + m); };
 const T = src('app/inbox.js'), P = src('app/unterricht-s.js');
 
-// 1) Lehrkraft-Seite: nur zwei Importe, genau eine Stelle versiegelt für ein Gerät – und nur kursPaket()
+// 1) Lehrkraft-Seite: nur zwei Importe, genau zwei Stellen versiegeln für ein Gerät – kursPaket() und auswertungPaket()
 const imp = [...T.matchAll(/^import .* from '([^']+)';/gm)].map(m => m[1]).sort();
 ok(JSON.stringify(imp) === JSON.stringify(['./klassen.js', './sol.js']), 'inbox.js importiert nur klassen.js und sol.js (nichts aus Prüfung, Coaching, Stammdaten-Pflege)');
 ok(!/import\(/.test(T), 'inbox.js lädt nichts dynamisch nach');
 const seals = [...T.matchAll(/K\.seal\(([^,]+),\s*([^;]+)/g)];
 const dev = seals.filter(m => m[1].trim() !== 'S.keys.pub_key' && m[1].trim() !== 'H.S.keys.pub_key');
-ok(dev.length === 1 && /^kursPaket\(/.test(dev[0][2].trim()), 'genau eine Versiegelung für ein Gerät, und zwar kursPaket(…)');
+ok(dev.length === 2 && dev.some(m => /^kursPaket\(/.test(m[2].trim())) && dev.some(m => /^auswertungPaket\(/.test(m[2].trim())) && dev.every(m => /^(kursPaket|auswertungPaket)\(/.test(m[2].trim())), 'genau zwei Versiegelungen für ein Gerät: kursPaket(…) und auswertungPaket(…)');
 ok(!/sol_key|exam|coach|pruef|nta_enc|\.nta\b|sign_priv|draft|data_enc/i.test(T.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/K\.newExamKey/g, 'K.newKey')), 'kein Prüfungs-, Coaching-, Stammdaten- oder Lehrkräfte-Schlüssel im Code der Inbox');
 
 // 2) kursPaket: nur die erlaubten Felder, nur gültige Codes
@@ -23,9 +24,20 @@ for (const bad of [{ c: 0, s: 'a'.repeat(22), k: 'b'.repeat(22) }, { c: 7, s: 'k
   let threw = false; try { kursPaket(bad); } catch (e) { threw = true; } ok(threw, 'kursPaket lehnt ab: ' + JSON.stringify(bad).slice(0, 50));
 }
 
+// 2b) auswertungPaket: nur Titel, Datum, Ergebniscode, Ablauf – keine Note, kein Name
+const fa = T.match(/export function auswertungPaket[\s\S]*?\n}/)[0].replace('export ', '');
+const RC_RE = /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
+const auswertungPaket = new Function('RC_RE', fa + '; return auswertungPaket;')(RC_RE);
+const ga = auswertungPaket({ c: 7, ti: 'Kurzarbeit Optik', d: '2026-12-15', rc: 'AB2C-DE3F-GH4J', bis: 1800000000, note: '1', v: 'Lena', n: 'Maier', k: 'x'.repeat(22), punkte: 19 });
+ok(JSON.stringify(Object.keys(ga).sort()) === JSON.stringify(['bis', 'c', 'd', 'rc', 't', 'ti']) && ga.t === 'ausw', 'auswertungPaket gibt nur t, c, ti, d, rc, bis weiter (keine Note, kein Name, kein Schlüssel)');
+for (const bad of [{ c: 7, rc: 'kein-code', bis: 1 }, { c: 0, rc: 'AB2C-DE3F-GH4J', bis: 1 }, { c: 7, rc: 'AB2C-DE3F-GH4J' }, { c: 7, rc: 'a'.repeat(22), bis: 1 }]) {
+  let threw = false; try { auswertungPaket(bad); } catch (e) { threw = true; } ok(threw, 'auswertungPaket lehnt ab: ' + JSON.stringify(bad).slice(0, 50));
+}
+
 // 3) pathfinder: nimmt nur t === 'kurs' an und löst nur wie einen persönlichen QR-Code ein
 const run = P.match(/async function inboxRun[\s\S]*?\n}\n/)[0];
-ok(/x\.t === 'kurs'/.test(run), 'pathfinder verwirft alles außer t === "kurs"');
+ok(/x\.t === 'kurs'/.test(run) && /x\.t === 'ausw'/.test(run) && !/x\.t === '(?!kurs'|ausw')/.test(run), 'pathfinder nimmt nur t === "kurs" und t === "ausw" an');
+ok(/ausw[\s\S]*rc:[\s\S]*bis:/.test(run) && !/note|punkte|\bv:\s*x\.v[\s\S]*ausw/.test(run.replace(/\/\/.*$/gm, '').split("x.t === 'ausw'")[1] || ''), 'Auswertung: pathfinder übernimmt nur Titel, Datum, Ergebniscode, Ablauf');
 const calls = [...run.matchAll(/api\('([a-z_]+)'/g)].map(m => m[1]);
 ok(calls.every(a => ['st_dev', 'st_dev_ack', 'ut_pair'].includes(a)), 'pathfinder ruft in der Inbox nur st_dev, st_dev_ack und ut_pair auf: ' + [...new Set(calls)].join(', '));
 ok(!/exam|coach|pruef/i.test(run.replace(/\/\/.*$/gm, '')), 'kein Bezug zu Prüfung oder Coaching im Inbox-Code von pathfinder');

@@ -572,7 +572,7 @@ function tileLinks(c, big = false) {
 }
 async function drawHome(msg = '') {
   msg = CARD + msg; // Kärtchen-Hinweis bleibt stehen, bis die Verknüpfung geklappt hat
-  KL = await allK(); PL = await allP().catch(() => []); await projMeta().catch(() => { });
+  KL = await allK(); PL = await allP().catch(() => []); await projMeta().catch(() => { }); if (!LEIH && !DEMO && !TEST) await postLoad().catch(() => { });
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
   // In Safari: Kurse, die das Symbol „pathfinder“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
   const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
@@ -580,9 +580,10 @@ async function drawHome(msg = '') {
   if (k && !isSol(k)) return drawClass(k, msg);
   home.innerHTML = `${TITLE}${LEIH_OUT()}${msg}${MV.length ? '' : INSTALL()}
     ${!KL.length && !MV.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
+    ${postBox()}
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
-      return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
+      return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}">${POST.L.some(p => p.c === k.c && p.neu) ? '<span class="u-post-badge">Post</span>' : ''}<span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span><i class="u-dot d-on"></i> ${run} läuft</span>` : ''}${pz ? `<span><i class="u-dot d-pause"></i> ${pz} pausiert</span>` : ''}${cp ? `<span><i class="u-dot d-copy"></i> ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
     ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
@@ -613,6 +614,7 @@ function drawClass(k, msg = '') {
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
     ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
+    ${postBox(k.c)}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
       ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.end_at && !u.submitted ? `<span class="help u-due">${dueTxt(u.end_at)}</span>` : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
@@ -694,6 +696,7 @@ async function mergeTaken(k, r) {
   }
 }
 home.onclick = async ev => {
+  const po = ev.target.closest('[data-post]'); if (po) { postOpen(po.dataset.post); return; }
   if (ev.target.closest('[data-leihout]')) { if (confirm('Fertig? Du wirst abgemeldet – deine Arbeit ist gespeichert.')) leihEnd('Du hast dich abgemeldet. Deine Arbeit ist gespeichert – beim nächsten Mal mit dem Tafel-QR-Code und demselben Namen geht es weiter.', 'fertig'); return; }
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
@@ -1368,6 +1371,8 @@ async function inboxRun(force = false) {
     for (const it of r.items || []) {
       let x = null; try { x = await K.open(dk.priv, it.box); } catch (er) { }
       const ok = x && x.t === 'kurs' && Number.isInteger(x.c) && /^[A-Za-z0-9_-]{22}$/.test(x.s || '') && /^[A-Za-z0-9_-]{22}$/.test(x.k || ''); // nur Unterrichtskurse
+      const aw = x && x.t === 'ausw' && Number.isInteger(x.c) && /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/.test(x.rc || '') && Number.isInteger(x.bis); // Auswertung: nur Titel, Datum, Code, Ablauf
+      if (aw) await postAdd({ c: x.c, ti: String(x.ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(x.d || '') ? x.d : '', rc: x.rc, bis: x.bis });
       if (ok && !(await allK()).some(k => k.c === x.c)) {
         try { const p = await api('ut_pair', { class: x.c, secret: x.s, lti: tok }); await putK({ c: x.c, token: p.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now(), inbox: 1 }); n++; }
         catch (er) { if (er.offline) continue; } // verbrauchter Code: Päckchen ist erledigt
@@ -1377,6 +1382,31 @@ async function inboxRun(force = false) {
     if (done.length) await api('st_dev_ack', { lti: tok, kid: dk.kid, ids: done });
     return n;
   } catch (er) { return 0; }
+}
+
+/* ---------- Briefkasten: Auswertungen, die die Lehrkraft über die Inbox geschickt hat ----------
+   Nur Titel, Datum, Ergebniscode und Ablauf – nur auf diesem Gerät (IndexedDB), nach Ablauf weg. Die Ergebnisseite öffnet der Code. */
+const POST = { L: [] };
+async function postLoad() { const o = await getS('post').catch(() => null), now = Date.now() / 1000; POST.L = (o?.L || []).filter(p => p.bis > now); return POST.L; }
+async function postAdd(p) { await postLoad(); if (!POST.L.some(q => q.rc === p.rc)) POST.L.push({ ...p, neu: 1, at: Date.now() }); await putS({ id: 'post', L: POST.L }); }
+async function postSeen(rc) { await postLoad(); for (const p of POST.L) if (p.rc === rc) p.neu = 0; await putS({ id: 'post', L: POST.L }); }
+const MAILBOX = neu => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 24a12 12 0 0 1 24 0v20H14z" fill="var(--post-box2)"/><path d="M26 12h18a12 12 0 0 1 12 12v20H38V24a12 12 0 0 0-12-12z" fill="var(--post-box)"/><rect x="14" y="44" width="42" height="5" rx="1.5" fill="var(--post-box)"/><rect x="31" y="49" width="6" height="11" fill="var(--post-pole)"/>${neu ? '<rect x="17" y="17" width="18" height="12" rx="1.5" fill="#fff" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M18.5 19.5 26 24l8-5.6" fill="none" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M50 6v16" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 6h9v7h-9z" fill="var(--post-flag)"/>' : '<path d="M50 30v14" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 37h9v7h-9z" fill="var(--post-flag)" opacity=".55"/>'}</svg>`;
+const postDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
+/** c: nur Post dieses Kurses (Kursansicht); sonst alle (Home) */
+function postBox(c = null) {
+  const L = POST.L.filter(p => c == null || p.c === c).sort((a, b) => b.neu - a.neu || b.at - a.at); if (!L.length) return '';
+  const neu = L.filter(p => p.neu).length;
+  return `<section class="u-post${neu ? ' neu' : ''}" aria-label="Briefkasten"><div class="u-post-i">${MAILBOX(neu)}</div><div class="u-post-b">
+    <h2>${neu ? (neu === 1 ? 'Post für dich: eine neue Auswertung' : `Post für dich: ${neu} neue Auswertungen`) : 'Dein Briefkasten'}</h2>
+    ${L.map(p => { const I = INFO.get(p.c); return `<button class="u-post-r" data-post="${esc(p.rc)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-t"><b>${esc(p.ti || 'Auswertung')}</b><span class="help">${[c == null && I?.class ? I.class.name + (I.class.fach ? ' ' + I.class.fach : '') : '', postDate(p.d), 'ansehen bis ' + new Date(p.bis * 1000).toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Öffnen ›</span></button>`; }).join('')}
+  </div></section>`;
+}
+/** Ergebnisseite über dem pathfinder öffnen (gleiche Domain); „Schließen“ führt zurück */
+async function postOpen(rc) {
+  await postSeen(rc);
+  const w = document.createElement('div'); w.className = 'u-postov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Deine Auswertung');
+  w.innerHTML = `<div class="u-postov-bar"><b>Deine Auswertung</b><button class="btn alt" data-postx>Schließen</button></div><iframe src="e.html#${encodeURIComponent(rc)}" title="Deine Auswertung"></iframe>`;
+  document.body.appendChild(w); w.querySelector('[data-postx]').onclick = () => { w.remove(); drawHome(); };
 }
 
 /* ---------- Start ---------- */

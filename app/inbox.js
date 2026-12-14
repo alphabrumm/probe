@@ -1,9 +1,11 @@
 // probe – Inbox (Lehrkraft): Kursschlüssel ohne Scan zu den Geräten verknüpfter Kinder (siehe claude/probe-wege-play-bycs.md)
 //
-// TRENNUNG (feste Regel, geprüft von tools/test-inbox.mjs): In die Inbox kommt AUSSCHLIESSLICH ein Kopplungs-Code für einen
-// Unterrichtskurs – dasselbe, was ein persönlicher QR-Code enthält (Kurs, Einmal-Geheimnis, Kursschlüssel, Name fürs Gerät).
-// Niemals Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Deshalb: genau EINE Stelle versiegelt
-// (K.seal in deposit), und nur das, was kursPaket() baut. Dieses Modul importiert nichts aus Prüfung, Coaching oder Stammdaten-Pflege.
+// TRENNUNG (feste Regel, geprüft von tools/test-inbox.mjs): In die Inbox kommen AUSSCHLIESSLICH zwei Arten von Päckchen:
+//  1. kursPaket – Kopplungs-Code für einen Unterrichtskurs, dasselbe wie ein persönlicher QR-Code (Kurs, Einmal-Geheimnis, Kursschlüssel, Name fürs Gerät);
+//  2. auswertungPaket (seit 14.12.2026, Entscheidung des DSB) – Hinweis auf eine freigegebene Auswertung: Titel, Datum, Ergebniscode, Ablauf.
+//     Keine Note, kein Name, keine Punkte – die Ergebnisseite öffnet erst der Code.
+// Niemals Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Deshalb versiegeln genau ZWEI Stellen,
+// und nur das, was kursPaket() bzw. auswertungPaket() baut. Dieses Modul importiert nichts aus Prüfung, Coaching oder Stammdaten-Pflege.
 //
 // Ablauf: Das Gerät eines verknüpften Kindes hinterlegt einen öffentlichen Schlüssel an seiner Schüler-ID (pathfinder, st_dev). Hier holt
 // der Browser der Lehrkraft die Schlüssel zu den Schüler-IDs seiner Kursliste, legt je Gerät ein Einmal-Geheimnis für die Kennung
@@ -21,6 +23,12 @@ export const WOCHE = 7 * 86400, BREMSE = 2; // mehr als 2 neue Geräte eines Kin
 export function kursPaket({ c, s, k, v, n }) {
   if (!Number.isInteger(c) || c <= 0 || !KEY_RE.test(s || '') || !KEY_RE.test(k || '')) throw new Error('Inbox: nur Kopplungs-Codes für Unterrichtskurse');
   return { t: 'kurs', c, s, k, v: String(v || '').slice(0, 40), n: String(n || '').slice(0, 40) };
+}
+const RC_RE = /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/; // Ergebniscode (crypto.js resultCode)
+/** Die zweite erlaubte Art: Hinweis auf eine freigegebene Auswertung – nur Titel, Datum, Ergebniscode und Ablauf (keine Note, kein Name) */
+export function auswertungPaket({ c, ti, d, rc, bis }) {
+  if (!Number.isInteger(c) || c <= 0 || !RC_RE.test(rc || '') || !Number.isInteger(bis) || bis <= 0) throw new Error('Inbox: Auswertung ungültig');
+  return { t: 'ausw', c, ti: String(ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '', rc, bis };
 }
 /** Anfrage ohne Sitzung (keine Cookies): der Server sieht nicht, welche Lehrkraft einwirft */
 async function anon(a, data) {
@@ -78,6 +86,29 @@ export async function inboxMark(H, cid, D, sid, k, was) {
     r.dev = [...(r.dev || []).filter(d => d.k !== k), { k, at: Math.floor(Date.now() / 1000), ok: 1, x: 1 }];
   }
   await saveRoster(H, cid, D.roster);
+}
+/**
+ * Auswertung an die Geräte verknüpfter Kinder (Briefkasten in pathfinder). Nur Geräte, die den Kurs schon über die Inbox bekommen haben
+ * und nicht gesperrt sind; Jahrgang 5–7 nie. L = [{ v, n, rc }] – Zuordnung zur Kursliste über den Namen (nur hier im Browser).
+ * meta = { ti, d, bis }. Doppelt Einwerfen verhindert das Kennzeichen (tag) je Ergebniscode und Gerät. → { sent, n }
+ */
+export async function inboxAuswertung(H, cid, meta, L) {
+  const { K } = H, D = await loadClass(H, cid), R = (D.roster || []).filter(r => r.st && !r.test && r.dev?.some(d => !d.x)); if (!R.length) return { sent: 0, n: 0 };
+  const g = await gate(H); if (!g) return { sent: 0, n: 0 };
+  const norm = x => String(x || '').trim().toLowerCase(), byName = new Map(R.map(r => [norm(r.n) + '|' + norm(r.v), r]));
+  const W = L.map(x => ({ x, r: byName.get(norm(x.n) + '|' + norm(x.v)) })).filter(w => w.r && RC_RE.test(w.x.rc || '')); if (!W.length) return { sent: 0, n: 0 };
+  const { keys, shared = [] } = await anon('stx_keys', { gate: g, ids: [...new Set(W.map(w => w.r.st))] }), SH = new Set(shared);
+  const put = [];
+  for (const { x, r } of W) {
+    if (SH.has(r.st)) continue;
+    for (const key of keys.filter(k => k.st === r.st)) {
+      if (!r.dev.some(d => d.k === key.id && !d.x)) continue; // nur versorgte, nicht gesperrte Geräte (Bremse gilt weiter)
+      const tag = (await hex(`probe-inbox-ausw|${x.rc}|${key.id}`)).slice(0, 40); if (key.tags.includes(tag)) continue;
+      put.push({ key: key.id, tag, box: await K.seal(key.pub, auswertungPaket({ c: cid, ti: meta.ti, d: meta.d, rc: x.rc, bis: meta.bis })) }); // die zweite (und letzte) Stelle, die für die Inbox versiegelt
+    }
+  }
+  if (put.length) await anon('stx_put', { gate: g, items: put });
+  return { sent: put.length, n: new Set(put.map(p => p.key)).size };
 }
 /** Im Hintergrund alle eigenen Kurse des Schuljahres versorgen (höchstens alle 10 Minuten je Sitzung) – neue Geräte, geleerter Safari-Speicher */
 export async function inboxAll(H) {
