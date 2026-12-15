@@ -31,7 +31,8 @@ let st = load(), info = null, ctx = null, skew = 0, deadline = null, auto = true
    Vorname und Ergebniscode, 30 Tage – Antworten, Prüfung und Anmeldetoken werden gelöscht.
    Kurse mit Leih-iPads (geteilte Geräte): nur „abgegeben“, kein Code, kein Name – den Code bekommt das Kind auf dem Ergebniskärtchen. */
 const DAY = 864e5;
-const slim = s => s.leih ? { done: true, leih: true, ts: s.ts || Date.now() } : { done: true, rc: s.rc || null, v: s.v || '', ts: s.ts || Date.now() };
+// nach der Abgabe: Leih-iPad nichts; mit persönlichem QR-Code (enthält den Ergebniscode) auch kein Code – das Blatt führt zur Ergebnisseite
+const slim = s => s.leih ? { done: true, leih: true, ts: s.ts || Date.now() } : { done: true, rc: personal?.r ? null : (s.rc || null), v: s.v || '', ts: s.ts || Date.now() };
 function load() { if (PREVIEW) return {}; sweep(); try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
 function keep() { if (PREVIEW) return; st.ts = Date.now(); if (st.done) { if (st.doc?.id) try { localStorage.removeItem('pathfinder.fortschritt.' + st.doc.id); } catch (e) { } st = slim(st); papps.del(); }
   try { localStorage.setItem(SK, JSON.stringify(st.doc?.papps ? { ...st, doc: { ...st.doc, papps: undefined } } : st)); } catch (e) { } } // Apps der Prüfung (bis 12 MB) nicht im localStorage, sondern in IndexedDB
@@ -283,13 +284,20 @@ function previewBoot() {
 /* ---------- Nach der Abgabe ---------- */
 function done(note = '', later = false) {
   finished = true; $('#app').hidden = true; $('#sbar').hidden = true; ctx?.closeApp?.();
-  if (PREVIEW) { show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>Vorschau beendet</h1><p>In der echten Prüfung wäre jetzt abgegeben. Die Schüler sehen dann ihren Ergebniscode mit QR-Code und der Bitte um einen Screenshot.</p>
+  if (PREVIEW) { show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>Vorschau beendet</h1><p>In der echten Prüfung wäre jetzt abgegeben. Kinder mit persönlichem QR-Code sehen dann nur „Abgegeben“ (das Blatt führt nach der Freigabe zur Ergebnisseite), die anderen ihren Ergebniscode zum Aufschreiben.</p>
       <p class="help">Es wurde nichts gespeichert oder gesendet.</p><div class="btns"><button class="btn" id="again">Nochmal von vorn</button></div>`); $('#again').onclick = () => location.reload(); return; }
   if (st.leih) { // Leih-iPad: kein Code, kein QR, kein Screenshot – auf dem geteilten Gerät bleibt nichts, was zur Ergebnisseite führt
     show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1>${note ? `<p class="help">${esc(note)}</p>` : ''}
       <p>${later ? 'Diese Prüfung wurde auf diesem iPad abgegeben.' : 'Danke! Deine Prüfung ist abgegeben.'}</p>
       <div class="shot leih">Deinen <b>Ergebniscode</b> bekommst du von deiner Lehrkraft auf einem Kärtchen.</div>
       <p class="help">Auf diesem iPad bleibt nichts gespeichert – weder dein Name noch deine Antworten. Du kannst es jetzt zurückgeben.</p>`);
+    return;
+  }
+  if (personal?.r) { // persönlicher QR-Code: kein Code auf dem Gerät, kein Screenshot – das Blatt (und ggf. der Briefkasten in pathfinder) führt zur Ergebnisseite
+    show(`<img class="ic" src="app/themes/gelb.svg" alt=""><h1>✓ Abgegeben</h1>${note ? `<p class="help">${esc(note)}</p>` : ''}
+      <p>${later ? 'Diese Prüfung wurde auf diesem Gerät abgegeben.' : `${st.v ? `Danke, ${esc(st.v)}! ` : 'Danke! '}Deine Prüfung ist abgegeben.`}</p>
+      <div class="shot leih">Deine Ergebnisse siehst du nach der Korrektur mit deinem <b>persönlichen QR-Code</b> – dem Blatt, mit dem du in die Prüfung gekommen bist. Heb es gut auf.</div>
+      <p class="help">Ist dein Kärtchen mit ByCS verknüpft, kommt die Auswertung zusätzlich in deinen Briefkasten in pathfinder.</p>`);
     return;
   }
   const link = resultLink();
@@ -304,8 +312,8 @@ function done(note = '', later = false) {
     <p>${st.v ? `Danke, ${esc(st.v)}! ` : ''}Mit diesem <b>Ergebniscode</b> siehst du später deine Ergebnisse:</p>
     <div class="code">${esc(st.rc || '–')}</div>
     <div class="qr">${st.rc ? qrSvg(link) : ''}</div><div class="link">${esc(link)}</div>
-    <div class="shot">📸 Mach jetzt einen Screenshot von diesem Bildschirm!</div>
-    <p class="help">Der Code bleibt 30 Tage auf diesem Gerät gespeichert, deine Antworten nicht. Ohne den Code kann niemand – auch nicht die Lehrkraft – deine Ergebnisseite öffnen.</p>`);
+    <div class="shot">✏️ Schreib dir den Code auf. Vergessen? Deine Lehrkraft kann ihn dir auf einem Kärtchen geben.</div>
+    <p class="help">Der Code bleibt 30 Tage auf diesem Gerät gespeichert, deine Antworten nicht. Ohne den Code kann niemand deine Ergebnisseite öffnen.</p>`);
 }
 
 /* ---------- Notfall: Abgabe als Datei, Vollbild ---------- */
