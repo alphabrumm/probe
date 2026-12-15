@@ -41,7 +41,7 @@ const GARLANDS = {
 export const PRESETS = [
   { name: 'Lava-Vulkan', hintergrund: '#1b0b0b', karte: '#2a1210', text: '#ffe9d6', akzent: '#ff5a1f', ecken: 'weich', schrift: 'marker', muster: 'streifen', girlande: GARLANDS.lava, bild: BILDER['Lava-Vulkan'] },
   { name: 'Bonbon-Laden', hintergrund: '#ffe4f1', karte: '#ffffff', text: '#5a1748', akzent: '#ff4fa3', ecken: 'rund', schrift: 'handschrift', muster: 'punkte', girlande: GARLANDS.bonbon, bild: BILDER['Bonbon-Laden'] },
-  { name: 'Weltraum', hintergrund: '#070b24', karte: '#121a44', text: '#e8f0ff', akzent: '#38f2ff', ecken: 'rund', schrift: 'modern', muster: 'sterne', girlande: GARLANDS.weltraum, bild: BILDER['Weltraum'] },
+  { name: 'Weltraum', hintergrund: '#070b24', karte: '#121a44', text: '#e8f0ff', akzent: '#38f2ff', ecken: 'kantig', schrift: 'modern', muster: 'sterne', girlande: GARLANDS.weltraum, bild: BILDER['Weltraum'] },
   { name: 'Dschungel', hintergrund: '#0f3d24', karte: '#f4f9e9', text: '#183b22', akzent: '#5aa91f', ecken: 'weich', schrift: 'handschrift', muster: 'wellen', girlande: GARLANDS.dschungel, bild: BILDER['Dschungel'] },
   { name: 'Retro-Konsole', hintergrund: '#000000', karte: '#0b130b', text: '#39ff6a', akzent: '#39ff6a', ecken: 'kantig', schrift: 'pixel', muster: 'karos', girlande: GARLANDS.retro, bild: BILDER['Retro-Konsole'] },
   { name: 'Zitronenbrause', hintergrund: '#fff7a8', karte: '#ffffff', text: '#2e2a00', akzent: '#00a396', ecken: 'rund', schrift: 'rund', muster: 'punkte', girlande: GARLANDS.zitrone, bild: BILDER['Zitronenbrause'] },
