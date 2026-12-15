@@ -184,7 +184,7 @@ function chooseAndRestore({ recs, errs }, onDone) {
 export async function yearArchive(H, sj) {
   X = H; const { esc } = X;
   let L; try { L = (await X.api('adm_exams', { schuljahr: sj })).items; } catch (er) { X.toast('⚠ ' + esc(er.message)); return; }
-  if (!L.length) { X.toast(`Im Schuljahr ${sj} gibt es keine beendeten Prüfungen.`); return; }
+  if (!L.length) { X.toast(`Im Schuljahr ${esc(sj)} gibt es keine beendeten Prüfungen.`); return; }
   const ok = L.filter(x => x.archiviert && x.snap).length;
   const d = X.dialog(`📦 Jahresarchiv ${esc(sj)}`, `<p><b>${L.length} beendete Prüfungen</b> aller Lehrkräfte, als ZIP-Datei mit einem Ordner je Fachschaft. Der Dateiname nennt Klasse, Fach, Art, Datum und den Nutzernamen der Lehrkraft.</p>
     <p class="warnbox">🔐 Alle Prüfungen bleiben verschlüsselt – du siehst nur die Dateinamen.

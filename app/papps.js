@@ -419,7 +419,7 @@ function compareApps(H, before, after) {
       <button class="btn sm" data-st>Stand von links übernehmen →</button><button class="btn sm pri" data-x>Schließen</button></div>
     <div class="pa-split"><div class="pa-app"><div class="pa-lab">Vorher</div><div id="cA" class="pa-app-in"></div></div><div class="pa-app"><div class="pa-lab">Nachher</div><div id="cB" class="pa-app-in"></div></div></div>`;
   document.body.appendChild(w);
-  const A = mountApp($('#cA', w), { html: before }), B = mountApp($('#cB', w), { html: after, onError: m => toast('⚠ Neue Fassung: ' + m, 6000) });
+  const A = mountApp($('#cA', w), { html: before }), B = mountApp($('#cB', w), { html: after, onError: m => toast('⚠ Neue Fassung: ' + H.esc(m), 6000) });
   w.onclick = async ev => {
     if (ev.target.closest('[data-x]')) { A.destroy(); B.destroy(); w.remove(); return; }
     if (ev.target.closest('[data-st]')) { const r = await A.flush(), st = r?.state ?? A.state; if (st == null) { toast('Links gibt es noch keinen Stand – erst etwas ausprobieren.'); return; } B.load(st, false); toast('Stand übernommen – sieht rechts alles richtig aus?'); }

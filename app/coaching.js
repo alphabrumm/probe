@@ -621,7 +621,7 @@ export async function viewBerater(H) {
       const kind = (st || ac).dataset.kind, L = tplCatalog(T, CFG, kind);
       try {
         if (st) { const x = L.find(v => v.id === st.dataset.ctstd); if (!x.active) { if (x.ex) CFG.aus = CFG.aus.filter(a => a !== x.id); else { await api('ct_active', { id: x.ct.id, active: 1 }); x.ct.active = true; } }
-          CFG.std = { ...CFG.std, [kind]: x.id }; await saveCfg(); H.toast(`✓ Standard: ${x.label}`); }
+          CFG.std = { ...CFG.std, [kind]: x.id }; await saveCfg(); H.toast(`✓ Standard: ${H.esc(x.label)}`); }
         else { const x = L.find(v => v.id === ac.dataset.ctact), on = ac.checked;
           if (!on && x.std) { ac.checked = true; H.toast('Der Standard bleibt aktiv – wähle zuerst einen anderen Bogen als Standard.', 5000); return; }
           if (!on && L.filter(v => v.active).length <= 1) { ac.checked = true; H.toast('Mindestens ein Bogen dieser Art muss aktiv bleiben.', 5000); return; }

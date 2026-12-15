@@ -785,7 +785,7 @@ async function pappView(t, who, a, sol0 = false, onClose) {
     $('[data-info]', w).innerHTML = sol ? 'nur ansehen' : c ? `Prüfung der App: ${Math.round(c.score * 100)} %${c.note ? ' – ' + X.esc(c.note) : ''}` : 'nur ansehen';
     const tg = $('[data-tog]', w); if (tg) tg.textContent = sol ? `🧩 Stand von ${who.v}` : '✓ Musterlösung in der App';
     A = PM.mountApp($('.pa-app', w), { html: P.html, state: sol ? null : a?.state ?? null, readonly: true, exam: true,
-      onReady: () => { if (sol) setTimeout(() => PM.showLoesung(A, { id: t.id, title: t.title, vorlage: t.vorlage || '', pruefung: t.pruefung || '', loesung: t.loesung || '' }, m => X.toast(m, 6000)), 60); } });
+      onReady: () => { if (sol) setTimeout(() => PM.showLoesung(A, { id: t.id, title: t.title, vorlage: t.vorlage || '', pruefung: t.pruefung || '', loesung: t.loesung || '' }, m => X.toast(X.esc(m), 6000)), 60); } });
   };
   show();
   const me = { close: silent => { A?.destroy(); w.remove(); document.body.style.overflow = ''; if (PAPP_CUR === me) PAPP_CUR = null; if (!silent) onClose?.(); } }; PAPP_CUR = me;
