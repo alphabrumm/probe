@@ -2501,14 +2501,17 @@ case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/
 }
 case 'adm_teachers': { admin(); out(['items' => db()->query('SELECT id, kuerzel, name FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll()]); }
 case 'ut_class_apps': { // Apps, die die Schüler dieser Klasse frei nutzen dürfen; docs = je App ihr Inhalt (mit dem Klassenschlüssel verschlüsselt)
-    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $pdo->beginTransaction();
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0));
+    // zu große App-Inhalte ablehnen statt abschneiden: gekürzt ließen sie sich nicht mehr entschlüsseln
+    foreach ((array)($in['docs'] ?? []) as $d) if (strlen((string)$d) > 8_000_000) fail('Der Inhalt einer App ist zu groß (über 8 MB) – es wurde nichts gespeichert.', 413);
+    $pdo = db(); $pdo->beginTransaction();
     $ids = array_values(array_unique(array_filter(array_map(fn($x) => preg_replace('~[^a-z0-9_-]~', '', strtolower((string)$x)), (array)($in['apps'] ?? [])))));
     $g = papp_grants($u); $alt = json_decode((string)($c['apps'] ?? ''), true) ?: []; // schon freigegebene Apps bleiben (laufender Unterricht), neue nur mit Freigabe des Admins
     $ids = array_values(array_filter($ids, fn($x) => papp_ok($g, $x) || in_array($x, $alt, true)));
     $pdo->prepare('UPDATE classes SET apps = ? WHERE id = ?')->execute([json_encode($ids), $c['id']]);
     $pdo->prepare('DELETE FROM capps WHERE class_id = ? AND app_id NOT IN (' . implode(',', array_fill(0, count($ids) ?: 1, '?')) . ')')->execute(array_merge([$c['id']], $ids ?: ['-']));
     foreach ((array)($in['docs'] ?? []) as $k => $d) { $k = preg_replace('~[^a-z0-9_-]~', '', strtolower((string)$k)); if (!in_array($k, $ids, true)) continue;
-        $pdo->prepare('INSERT INTO capps (class_id, app_id, doc_enc, updated) VALUES (?,?,?,?) ON CONFLICT(class_id, app_id) DO UPDATE SET doc_enc = excluded.doc_enc, updated = excluded.updated')->execute([$c['id'], $k, mb_substr((string)$d, 0, 8_000_000), time()]); }
+        $pdo->prepare('INSERT INTO capps (class_id, app_id, doc_enc, updated) VALUES (?,?,?,?) ON CONFLICT(class_id, app_id) DO UPDATE SET doc_enc = excluded.doc_enc, updated = excluded.updated')->execute([$c['id'], $k, (string)$d, time()]); }
     $pdo->commit(); out(['apps' => $ids]);
 }
 case 'ut_shares': { // Anfragen („bitte übernehmen“) und Geteiltes der Schüler einer Klasse
@@ -2923,12 +2926,14 @@ case 'exam_publish': { // Ergebnisse veröffentlichen (Quittieren): Berichte je 
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     if (!in_array($e['status'], ['beendet', 'veroeffentlicht'], true)) fail('Erst die Prüfung beenden.');
     $days = max(1, min(90, (int)($in['days'] ?? 14))); $exp = strtotime('tomorrow', time()) + ($days - 1) * 86400 + 86399;
+    // zu große Berichte ablehnen statt abschneiden: ein gekürzter verschlüsselter Bericht ließe sich nie mehr öffnen
+    foreach ((array)($in['reports'] ?? []) as $r) if (strlen((string)($r['report_enc'] ?? '')) > 2_000_000) fail('Ein Ergebnisbericht ist zu groß (über 2 MB) – es wurde nichts veröffentlicht. Bitte Kommentare oder Bilder in der Auswertung kürzen.', 413);
     $pdo = db(); $pdo->beginTransaction();
     $pdo->prepare('DELETE FROM reports WHERE exam_id = ?')->execute([$e['id']]);
     $st = $pdo->prepare('INSERT OR REPLACE INTO reports (rid, exam_id, report_enc, expires) VALUES (?,?,?,?)');
     foreach ((array)($in['reports'] ?? []) as $r) {
         $rid = (string)($r['rid'] ?? ''); if (!preg_match('~^[0-9a-f]{32,64}$~', $rid)) continue;
-        $st->execute([$rid, $e['id'], substr((string)($r['report_enc'] ?? ''), 0, 2_000_000), $exp]);
+        $st->execute([$rid, $e['id'], (string)($r['report_enc'] ?? ''), $exp]);
     }
     $pdo->prepare("UPDATE exams SET status = 'veroeffentlicht', published = ?, expires = ?, pubdoc_enc = ? WHERE id = ?")->execute([time(), $exp, blob($in, 'doc_enc', 8_000_000), $e['id']]);
     $pdo->commit();

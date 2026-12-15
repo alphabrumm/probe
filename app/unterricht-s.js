@@ -563,7 +563,7 @@ function solOpen(c, id) {
   box.innerHTML = `<div class="u-endin">${fachTag(d.f)}<h2>${esc(d.t || 'Auftrag')}</h2>
     <p class="help">${over ? 'war fällig' : 'fällig'} ${fmtDue(t.due)} · etwa ${t.minutes} Minuten${t.late_ok ? ' · Nachreichen erlaubt (zählt als „zu spät“)' : ''}</p>
     ${d.x ? `<p class="u-soltext">${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}
-    ${(d.l || []).length ? `<div class="u-sollinks">${d.l.map(l => `<a class="btn alt" href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t || l.u)}</a>`).join('')}</div>` : ''}
+    ${(d.l || []).some(l => /^https?:\/\//i.test(l?.u)) ? `<div class="u-sollinks">${d.l.filter(l => /^https?:\/\//i.test(l?.u)).map(l => `<a class="btn alt" href="${esc(l.u)}" target="_blank" rel="noopener">↗ ${esc(l.t || l.u)}</a>`).join('')}</div>` : ''}
     ${done ? `<p class="u-sb ${t.at > t.due ? 'late' : 'ok'}">✓ erledigt${t.at > t.due ? ' – ' + fmtLate(t.at - t.due) : ''}</p>` : locked ? '<p class="u-sb bad">nicht erledigt – die Fälligkeit ist vorbei</p>' : ''}
     ${t.unit ? `<p class="help">${done ? 'Abgegeben – damit ist der Auftrag erledigt.' : locked ? '' : 'Bearbeite den Lernpfad und tippe am Ende auf „Abgeben“ – dann ist der Auftrag erledigt.'}</p>` : ''}
     <div class="u-endbtns">${t.unit ? `<button data-unit="${t.unit}" class="u-go">▶ ${locked || !I.units?.some(u => u.id === t.unit) ? 'Ansehen' : done ? 'Weiterarbeiten' : 'Öffnen'}</button>`
