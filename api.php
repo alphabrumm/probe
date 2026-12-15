@@ -770,8 +770,9 @@ case 'prelogin': { // Salz zum Kürzel (für unbekannte Kürzel ein gleichbleibe
 case 'login': {
     $k = str($in, 'kuerzel', 20, true); $auth = str($in, 'auth', 64, true);
     $pdo = db(); $pdo->prepare('DELETE FROM login_fails WHERE t < ?')->execute([time() - 900]);
-    $st = $pdo->prepare('SELECT COUNT(*) FROM login_fails WHERE ip = ? OR kuerzel = ?'); $st->execute([ip(), mb_strtolower($k)]);
-    if ((int)$st->fetchColumn() >= 10) fail('Zu viele Fehlversuche – bitte 15 Minuten warten', 429);
+    // Sperre je Kürzel UND IP (10) sowie je IP insgesamt (100): eine Schule teilt sich eine IP – Fehlversuche eines Geräts dürfen nicht alle Lehrkräfte aussperren
+    $st = $pdo->prepare('SELECT COALESCE(SUM(kuerzel = ?), 0) AS k, COUNT(*) AS n FROM login_fails WHERE ip = ?'); $st->execute([mb_strtolower($k), ip()]); $lf = $st->fetch();
+    if ((int)$lf['k'] >= 10 || (int)$lf['n'] >= 100) fail('Zu viele Fehlversuche – bitte 15 Minuten warten', 429);
     $st = $pdo->prepare('SELECT * FROM users WHERE kuerzel = ?'); $st->execute([$k]); $u = $st->fetch();
     if (!$u || !password_verify($auth, $u['login_hash'])) {
         $pdo->prepare('INSERT INTO login_fails (ip, kuerzel, t) VALUES (?,?,?)')->execute([ip(), mb_strtolower($k), time()]);
@@ -813,7 +814,7 @@ case 'demo_end': {
 }
 case 'unlock_check': { // Passwort erneut prüfen (Sitzung noch gültig, Schlüssel nach Neuladen wieder entsperren)
     $u = me(); csrf();
-    $pdo = db(); $st = $pdo->prepare('SELECT COUNT(*) FROM login_fails WHERE kuerzel = ? AND t > ?'); $st->execute([mb_strtolower($u['kuerzel']), time() - 900]);
+    $pdo = db(); $st = $pdo->prepare('SELECT COUNT(*) FROM login_fails WHERE kuerzel = ? AND ip = ? AND t > ?'); $st->execute([mb_strtolower($u['kuerzel']), ip(), time() - 900]);
     if ((int)$st->fetchColumn() >= 10) fail('Zu viele Fehlversuche – bitte 15 Minuten warten', 429);
     if (!password_verify(str($in, 'auth', 64, true), $u['login_hash'])) { $pdo->prepare('INSERT INTO login_fails (ip, kuerzel, t) VALUES (?,?,?)')->execute([ip(), mb_strtolower($u['kuerzel']), time()]); usleep(300000); fail('Passwort stimmt nicht', 401); }
     out(['salt' => $u['salt']]);
@@ -1688,7 +1689,7 @@ case 'p_info': {
         + ($e['status'] === 'offen' && $e['join_open'] && $e['student_enc'] ? ['doc_enc' => $e['student_enc']] : [])); // verschlüsselt: prüft vor der Anmeldung, ob der QR-Code passt
 }
 case 'p_join': {
-    $code = strtoupper(str($in, 'code', 12, true)); throttle('j:' . $code, 15);
+    $code = strtoupper(str($in, 'code', 12, true)); throttle('j:' . $code, 120); // je Prüfung und IP: eine Schule teilt sich eine IP – 15 Vertipper eines Kindes dürfen nicht die ganze Klasse aussperren
     $e = exam_by_code($code);
     if ($e['status'] !== 'offen') fail($e['status'] === 'geschlossen' ? 'Die Prüfung ist gerade geschlossen.' : 'Die Prüfung ist nicht geöffnet.', 409);
     if (!$e['join_open']) fail('Der Einlass ist geschlossen. Bitte melde dich bei deiner Lehrkraft.', 409);
