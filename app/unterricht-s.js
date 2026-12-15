@@ -601,8 +601,7 @@ async function drawHome(msg = '') {
       return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span><i class="u-dot d-on"></i> ${run} läuft</span>` : ''}${pz ? `<span><i class="u-dot d-pause"></i> ${pz} pausiert</span>` : ''}${cp ? `<span><i class="u-dot d-copy"></i> ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
-    ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}
-    <p class="help" style="margin-top:24px">Deine Lehrkräfte sehen nur, wie weit du in den gestarteten Einheiten bist und was du im Lernplan erledigt hast – Inhalte verschlüsselt.</p>`;
+    ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}`;
   const ps = home.querySelector('[data-postslot]'); if (ps) { postDraw(); ps.replaceWith(postEl); }
   zoomLabel();
 }
