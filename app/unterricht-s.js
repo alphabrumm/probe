@@ -1372,7 +1372,7 @@ async function inboxRun(force = false) {
     for (const it of r.items || []) {
       let x = null; try { x = await K.open(dk.priv, it.box); } catch (er) { }
       const ok = x && x.t === 'kurs' && Number.isInteger(x.c) && /^[A-Za-z0-9_-]{22}$/.test(x.s || '') && /^[A-Za-z0-9_-]{22}$/.test(x.k || ''); // nur Unterrichtskurse
-      const aw = postFields(x); // Auswertung: nur Titel, Datum, Code, Ablauf
+      const aw = postFields(x) || msgFields(x); // Auswertung (Titel, Datum, Code, Ablauf) oder Mitteilung (Kürzel, Text, Zeit, Ablauf)
       if (aw) await postAdd(aw, it.box);
       if (ok && !(await allK()).some(k => k.c === x.c)) {
         try { const p = await api('ut_pair', { class: x.c, secret: x.s, lti: tok }); await putK({ c: x.c, token: p.token, k: x.k, v: String(x.v || '').slice(0, 40), n: String(x.n || '').slice(0, 40), at: Date.now(), inbox: 1 }); n++; }
@@ -1404,7 +1404,7 @@ const postSave = () => putS({ id: 'post', v: 2, L: POST.L });
 const postHash = async rc => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pf-post|' + rc))).slice(0, 8), x => x.toString(16).padStart(2, '0')).join('');
 /** aus der Inbox: p = geprüfte Felder, box = das Päckchen (für den Geräteschlüssel verschlossen) */
 async function postAdd(p, box) {
-  await postLoad(); const h = await postHash(p.rc), old = POST.L.find(q => q.h === h);
+  await postLoad(); const h = await postHash(p.rc || 'm:' + p.id), old = POST.L.find(q => q.h === h);
   if (old) { // nochmal zugestellt (z. B. neu bewertet): wieder als neu zeigen
     old.neu = 1; old.at = Date.now(); old.bis = Math.max(old.bis, p.bis); await postSave();
     const o = POST.open.find(q => q.h === h); if (o) { o.neu = 1; o.at = old.at; o.bis = old.bis; }
@@ -1414,6 +1414,9 @@ async function postAdd(p, box) {
   if (POST.K) e.s = await K.seal(POST.K.pub, p); else e.p = box; // ohne PIN: bleibt verschlossen wie geliefert
   POST.L.push(e); await postSave(); if (POST.priv) POST.open.push({ ...p, h, neu: 1, at: e.at });
 }
+/** Mitteilung einer Lehrkraft (seit 15.12.2026): nur Kurs-Nr., Kürzel, Text, Kennung, Zeitpunkt, Ablauf */
+const msgFields = x => (x && x.t === 'msg' && Number.isInteger(x.c) && /^[0-9a-f]{16}$/.test(x.id || '') && typeof x.tx === 'string' && x.tx.trim() && Number.isInteger(x.at) && Number.isInteger(x.bis))
+  ? { c: x.c, kz: String(x.kz || '').slice(0, 12), tx: x.tx.slice(0, 1000), id: x.id, at: x.at, bis: x.bis } : null;
 const postFields = x => (x && x.t === 'ausw' && Number.isInteger(x.c) && RC_OK(x.rc) && Number.isInteger(x.bis))
   ? { c: x.c, ti: String(x.ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(x.d || '') ? x.d : '', rc: x.rc, bis: x.bis } : null;
 async function postWipe() { await delS('post').catch(() => { }); await delS('postk').catch(() => { }); POST.L = []; POST.K = null; postLock(); }
@@ -1424,13 +1427,13 @@ async function postSetPin(pin) {
   const kp = await K.newKeyPair(), salt = K.randomSalt(), w = await K.wrapPriv(kp.priv, await K.pinKey(pin, salt, POST_ROUNDS));
   POST.K = { id: 'postk', pub: kp.pub, w, salt, r: POST_ROUNDS, f: 0, u: 0 }; await putS(POST.K);
   const dk = await getS('devkey').catch(() => null);
-  for (const e of POST.L) if (e.p) { let f = null; try { f = postFields(await K.open(dk.priv, e.p)); } catch (er) { } if (f) e.s = await K.seal(kp.pub, f); delete e.p; }
+  for (const e of POST.L) if (e.p) { let f = null; try { const x = await K.open(dk.priv, e.p); f = postFields(x) || msgFields(x); } catch (er) { } if (f) e.s = await K.seal(kp.pub, f); delete e.p; }
   POST.L = POST.L.filter(e => e.s); await postSave();
   await postUnlocked(kp.priv);
 }
 async function postUnlocked(priv) {
   POST.priv = priv; POST.open = [];
-  for (const e of POST.L) { try { const f = postFields({ t: 'ausw', ...(await K.open(priv, e.s)) }); if (f) POST.open.push({ ...f, h: e.h, neu: e.neu, at: e.at }); } catch (er) { } }
+  for (const e of POST.L) { try { const o = await K.open(priv, e.s), f = o.rc ? postFields({ ...o, t: 'ausw' }) : msgFields({ ...o, t: 'msg' }); if (f) POST.open.push({ ...f, sent: f.at, h: e.h, neu: e.neu, at: e.at }); } catch (er) { } }
   try { navigator.clearAppBadge?.(); } catch (e) { }
   postTouch();
 }
@@ -1447,6 +1450,12 @@ async function postTry(pin) {
 }
 const MAILBOX = neu => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 24a12 12 0 0 1 24 0v20H14z" fill="var(--post-box2)"/><path d="M26 12h18a12 12 0 0 1 12 12v20H38V24a12 12 0 0 0-12-12z" fill="var(--post-box)"/><rect x="14" y="44" width="42" height="5" rx="1.5" fill="var(--post-box)"/><rect x="31" y="49" width="6" height="11" fill="var(--post-pole)"/>${neu ? '<rect x="17" y="17" width="18" height="12" rx="1.5" fill="#fff" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M18.5 19.5 26 24l8-5.6" fill="none" stroke="var(--post-line)" stroke-width="1.6" transform="rotate(-12 26 23)"/><path d="M50 6v16" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 6h9v7h-9z" fill="var(--post-flag)"/>' : '<path d="M50 30v14" stroke="var(--post-pole)" stroke-width="3" stroke-linecap="round"/><path d="M50 37h9v7h-9z" fill="var(--post-flag)" opacity=".55"/>'}</svg>`;
 const postDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
+const kursOf = c => { const I = INFO.get(c); return I?.class ? I.class.name + (I.class.fach ? ' ' + I.class.fach : '') : ''; };
+const dtOf = t => new Date(t * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/** eine Zeile im geöffneten Briefkasten: Auswertung (öffnet die Ergebnisseite) oder Mitteilung (öffnet den Text) */
+const postRow = p => p.rc
+  ? `<button class="u-post-r" data-postrc="${esc(p.rc)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-k" aria-hidden="true">📄</span><span class="u-post-t"><b>${esc(p.ti || 'Auswertung')}</b><span class="help">${['Auswertung', kursOf(p.c), postDate(p.d), 'ansehen bis ' + new Date(p.bis * 1000).toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Öffnen ›</span></button>`
+  : `<button class="u-post-r" data-postmsg="${esc(p.id)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-k" aria-hidden="true">✉️</span><span class="u-post-t"><b>Mitteilung${p.kz ? ' von ' + esc(p.kz) : ''}</b><span class="u-post-pv">${esc(p.tx.replace(/\s+/g, ' ').slice(0, 90))}${p.tx.length > 90 ? ' …' : ''}</span><span class="help">${[kursOf(p.c), dtOf(p.sent)].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Lesen ›</span></button>`;
 const PIN_IN = (id, ph) => `<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
 const pushAvail = () => !!(POST.push?.vapid && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !LEIH && !DEMO && !TEST);
 function pushRow() {
@@ -1472,7 +1481,7 @@ function postDraw(force = false) {
       : `<form class="u-post-pin" data-postgo>${PIN_IN('pPin', 'Briefkasten-PIN')}<button class="btn">🔒 Öffnen</button></form>`}
     <p class="help"><button class="linkbtn" data-postforgot>PIN vergessen?</button></p>`;
   else body = `<h2>Dein Briefkasten</h2>${err}
-    ${POST.open.slice().sort((a, b) => b.neu - a.neu || b.at - a.at).map(p => { const I = INFO.get(p.c); return `<button class="u-post-r" data-postrc="${esc(p.rc)}">${p.neu ? '<i class="u-post-dot" aria-label="neu"></i>' : ''}<span class="u-post-t"><b>${esc(p.ti || 'Auswertung')}</b><span class="help">${[I?.class ? I.class.name + (I.class.fach ? ' ' + I.class.fach : '') : '', postDate(p.d), 'ansehen bis ' + new Date(p.bis * 1000).toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ')}</span></span><span class="u-post-go">Öffnen ›</span></button>`; }).join('')}
+    ${POST.open.slice().sort((a, b) => b.neu - a.neu || b.at - a.at).map(postRow).join('')}
     <p class="u-post-foot"><button class="btn alt" data-postclose>🔒 Briefkasten schließen</button></p>`;
   postEl.innerHTML = `<div class="u-post-i">${MAILBOX(neu)}</div><div class="u-post-b">${body}${POST.K ? pushRow() : ''}</div>`;
 }
@@ -1490,6 +1499,7 @@ postEl.addEventListener('submit', async ev => {
 });
 postEl.addEventListener('click', async ev => {
   const r = ev.target.closest('[data-postrc]'); if (r) { postTouch(); postOpen(r.dataset.postrc); return; }
+  const mg = ev.target.closest('[data-postmsg]'); if (mg) { postTouch(); postMsg(mg.dataset.postmsg); return; }
   if (ev.target.closest('[data-postclose]')) { postLock(); POST.err = ''; postDraw(true); return; }
   if (ev.target.closest('[data-postforgot]')) { if (confirm('PIN vergessen? Dann wird dein Briefkasten geleert und du legst eine neue PIN fest. Deine Ergebniscodes stehen weiter auf dem QR-Blatt bzw. Kärtchen.')) { await postWipe(); POST.err = 'Briefkasten geleert. Neue Post kommt an, sobald du eine neue PIN festgelegt hast.'; postDraw(true); } return; }
   const on = ev.target.closest('[data-pushon]'), off = ev.target.closest('[data-pushoff]');
@@ -1501,6 +1511,16 @@ async function postOpen(rc) {
   const e = POST.L.find(x => x.h === p.h); if (e?.neu) { e.neu = 0; p.neu = 0; await postSave(); }
   const w = document.createElement('div'); w.className = 'u-postov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Deine Auswertung');
   w.innerHTML = `<div class="u-postov-bar"><b>Deine Auswertung</b><button class="btn alt" data-postx>Schließen</button></div><iframe src="e.html#${encodeURIComponent(rc)}" title="Deine Auswertung"></iframe>`;
+  document.body.appendChild(w); w.querySelector('[data-postx]').onclick = () => { w.remove(); postTouch(); postDraw(true); };
+}
+/** Mitteilung lesen (Text über dem pathfinder) */
+async function postMsg(id) {
+  const p = POST.open.find(x => x.id === id); if (!p) return;
+  const e = POST.L.find(x => x.h === p.h); if (e?.neu) { e.neu = 0; p.neu = 0; await postSave(); }
+  const w = document.createElement('div'); w.className = 'u-postov u-postmsg'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Mitteilung');
+  w.innerHTML = `<div class="u-postov-bar"><b>✉️ Mitteilung${p.kz ? ' von ' + esc(p.kz) : ''}</b><button class="btn alt" data-postx>Schließen</button></div>
+    <div class="u-postmsg-b"><article class="u-postmsg-c"><p class="help">${[kursOf(p.c), dtOf(p.sent)].filter(Boolean).map(esc).join(' · ')}</p><div class="u-postmsg-t">${esc(p.tx)}</div>
+    <p class="help">Diese Mitteilung bleibt bis ${new Date(p.bis * 1000).toLocaleDateString('de-DE')} in deinem Briefkasten. Antworten geht hier nicht – frag deine Lehrkraft in der Stunde.</p></article></div>`;
   document.body.appendChild(w); w.querySelector('[data-postx]').onclick = () => { w.remove(); postTouch(); postDraw(true); };
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { document.querySelector('.u-postov')?.remove(); if (POST.priv) { postLock(); postDraw(true); } } });

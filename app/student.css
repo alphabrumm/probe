@@ -178,8 +178,18 @@ html.ps-on .u-pph h3 { color: var(--ps-text); }
   .u-post-r { background: #242a3d; box-shadow: none; } .u-post-t .help { color: #b8bfd8; } .u-post-go { color: #9db0ff; }
   .u-postov { background: #0e1222; } .u-postov-bar { background: #161b2e; border-color: #2d3452; color: #eef0fa; }
 }
-html.ps-on .u-post:not(.neu) { background: var(--ps-soft); color: var(--ps-onsoft); border-color: transparent; border-radius: var(--ps-r); }
-html.ps-on .u-post-r { background: var(--ps-card); color: var(--ps-text); }
+/* Briefkasten im gewählten Stil von pathfinder: Karte, Akzent, Ecken und Schrift aus dem Stil (--ps-…) */
+html.ps-on .u-post { --post-box: var(--ps-acc); --post-box2: color-mix(in srgb, var(--ps-acc) 78%, #000); --post-pole: var(--ps-muted); --post-line: var(--ps-acc);
+  background: var(--ps-card); color: var(--ps-text); border: 2px solid var(--ps-line); border-radius: var(--ps-r); font-family: var(--ps-font, inherit); }
+html.ps-on .u-post.neu { background: var(--ps-soft); color: var(--ps-onsoft); border-color: var(--ps-acc); }
+html.ps-on .u-post h2 { color: inherit; }
+html.ps-on .u-post-r { background: var(--ps-card); color: var(--ps-text); border: 1.5px solid var(--ps-line); border-radius: calc(var(--ps-r) * .75); box-shadow: none; }
+html.ps-on .u-post-t .help, html.ps-on .u-post .help { color: var(--ps-muted); }
+html.ps-on .u-post-go, html.ps-on .u-post .linkbtn { color: var(--ps-acc); }
+html.ps-on .u-post-pin input { border-color: var(--ps-line); border-radius: calc(var(--ps-r) * .75); }
+html.ps-on .u-post .btn:not(.alt) { background: var(--ps-acc); color: var(--ps-onacc); border-color: var(--ps-acc); }
+html.ps-on .u-postov { background: var(--ps-bg); } html.ps-on .u-postov-bar { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); }
+html.ps-on .u-postmsg-c { background: var(--ps-card); color: var(--ps-text); border-color: var(--ps-line); border-radius: var(--ps-r); font-family: var(--ps-font, inherit); }
 /* Briefkasten: PIN, Hinweise, Mitteilungen */
 .u-post[hidden] { display: none; }
 .u-post p { margin: 6px 0; }
@@ -198,3 +208,13 @@ html.ps-on .u-post-r { background: var(--ps-card); color: var(--ps-text); }
   .u-post .linkbtn { color: #9db0ff; }
 }
 html.ps-on .u-post-pin input { background: var(--ps-card); color: var(--ps-text); }
+/* Briefkasten: Art des Briefs, Vorschau einer Mitteilung, Mitteilung lesen */
+.u-post-k { flex: none; font-size: 22px; line-height: 1; }
+.u-post-pv { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-postmsg-b { flex: 1; overflow: auto; padding: 18px; }
+.u-postmsg-c { max-width: 680px; margin: 0 auto; padding: 18px 22px; background: #fff; color: #18203a; border: 1px solid #dde1ee; border-radius: 16px; }
+.u-postmsg-t { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; line-height: 1.55; margin: 8px 0 16px; }
+@media (prefers-color-scheme: dark) { .u-postmsg-c { background: #161b2e; color: #eef0fa; border-color: #2d3452; } }
+.u-postov-bar .btn { min-height: 44px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid #c3cbe6; background: #fff; color: #18203a; font: inherit; font-weight: 700; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .u-postov-bar .btn { background: #242a3d; color: #eef0fa; border-color: #4a5375; } }
+html.ps-on .u-postov-bar .btn { background: var(--ps-acc); color: var(--ps-onacc); border-color: var(--ps-acc); border-radius: calc(var(--ps-r) * .75); }

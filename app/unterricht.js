@@ -12,7 +12,7 @@ import * as FR from './fremd.js';
 import { speaksProbe } from './fremdrt.js';
 import { ic } from './icons.js';
 import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
-import { inboxSync, inboxMark } from './inbox.js';
+import { inboxSync, inboxMark, inboxMitteilung, darfMitteilen } from './inbox.js';
 import * as PL from './plenum.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -914,6 +914,29 @@ async function inboxRefresh(H, P) {
   try { const r = await inboxSync(H, P.cid, { D: P.D, ukey: P.ukey }), sig = JSON.stringify([r.neu, r.held, r.n, r.jung]); if (sig !== P.inboxSig) { P.inbox = r; P.inboxSig = sig; const el = $('#uInbox'); if (el) el.innerHTML = inboxHtml(H, P); } }
   catch (er) { } finally { P.inboxBusy = false; }
 }
+/** Textmitteilung in den Briefkasten (pathfinder): ganze Klasse oder einzelne Kinder mit Briefkasten (verbunden, versorgtes Gerät) */
+function msgDialog(H, P) {
+  const { esc, dialog, toast } = H, R = (P.D?.roster || []).filter(r => r.st && !r.test).sort((a, b) => (a.n + a.v).localeCompare(b.n + b.v, 'de'));
+  const has = r => r.dev?.some(d => !d.x), ok = R.filter(has);
+  if (!ok.length) { toast('In diesem Kurs hat noch kein Kind einen Briefkasten in pathfinder (Kärtchen mit ByCS verknüpft, Kurs mit dem Schülerverzeichnis verbunden, ab Jahrgang 8, pathfinder einmal über ByCS geöffnet).', 9000); return; }
+  const d = dialog('✉ Mitteilung in den Briefkasten', `<p class="help">Die Mitteilung landet im Briefkasten von pathfinder (lesbar mit der Briefkasten-PIN des Kindes, 30 Tage lang). Wer Mitteilungen eingeschaltet hat, bekommt „pathfinder hat Post!“. Absender: dein Kürzel. Antworten können die Kinder nicht.</p>
+    <label class="f">Text<textarea id="mTx" rows="5" maxlength="1000" placeholder="z. B. Bringt morgen bitte euer Geodreieck mit."></textarea></label><p class="help" id="mN" style="text-align:right;margin:2px 0 0">0 / 1000</p>
+    <div class="pa-mode" role="radiogroup"><label><input type="radio" name="mM" value="all" checked> Ganze Klasse <span class="help">(${ok.length} ${ok.length === 1 ? 'Kind' : 'Kinder'} mit Briefkasten)</span></label><label><input type="radio" name="mM" value="sel"> Einzelne Schüler:innen</label></div>
+    <div class="pa-list" hidden>${R.map(r => has(r) ? `<label><input type="checkbox" value="${esc(r.sid)}"> ${esc(r.n)}, ${esc(r.v)}</label>` : `<label class="off" title="Kein Briefkasten in pathfinder"><input type="checkbox" disabled> ${esc(r.n)}, ${esc(r.v)} <span class="help">– kein Briefkasten</span></label>`).join('')}</div>
+    <div class="btns" style="justify-content:flex-end"><button class="btn ghost" data-close>Abbrechen</button><button class="btn pri" data-mgo>✉ Schicken</button></div>`);
+  const tx = d.el.querySelector('#mTx'), list = d.el.querySelector('.pa-list'), go = d.el.querySelector('[data-mgo]');
+  const sel = () => d.el.querySelector('[name=mM]:checked').value === 'sel' ? [...list.querySelectorAll('input:checked')].map(i => i.value) : null;
+  const upd = () => { const s = sel(), n = s ? s.length : ok.length; list.hidden = !s; d.el.querySelector('#mN').textContent = `${tx.value.length} / 1000`;
+    go.disabled = !tx.value.trim() || !n; go.textContent = `✉ ${!s ? 'An alle schicken' : n === 1 ? 'An 1 Kind schicken' : `An ${n} Kinder schicken`}`; };
+  d.el.oninput = upd; d.el.onchange = upd; upd(); setTimeout(() => tx.focus(), 50);
+  go.onclick = async () => {
+    go.disabled = true;
+    try { const r = await H.withBusy('Wird zugestellt …', () => inboxMitteilung(H, P.cid, tx.value, sel()));
+      if (r.nokey) { toast('Dafür fehlt dir noch der Lehrkräfte-Schlüssel der Schule.', 6000); go.disabled = false; return; }
+      d.close(); toast(r.sent ? `✉ ${r.kids === 1 ? '1 Kind hat' : r.kids + ' Kinder haben'} Post (${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'})` : 'Niemand erreicht – die Geräte sind gesperrt oder gehören zu Jahrgang 5–7.', 6000);
+    } catch (er) { go.disabled = false; toast('⚠ ' + esc(er.message), 6000); }
+  };
+}
 function inboxHtml(H, P) {
   const { esc } = H, I = P.inbox; if (!I) return '';
   const jung = I.jung?.length ? `<p class="help u-inbjung">${ic('info')} ${I.jung.length === 1 ? `${esc(I.jung[0])} steht` : `${I.jung.length} verbundene Kinder stehen`} im Schülerverzeichnis in Jahrgang 5–7: Dort sind die iPads geteilt, deshalb kommt der Kurs nicht von selbst – ${I.jung.length === 1 ? 'es koppelt' : 'sie koppeln'} sich per QR-Code.${I.jung.length > 1 ? ` <span title="${esc(I.jung.join(', '))}">(wer?)</span>` : ''}</p>` : '';
@@ -1005,7 +1028,7 @@ function draw(H, P) {
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uPlay" title="pathfinder als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} pathfinder-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
       <div class="ev-more u-more"><button class="btn" id="uMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
-      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden><button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
+      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden>${darfMitteilen(H) ? `<button role="menuitem" id="uMsg" title="Kurze Textmitteilung in den Briefkasten von pathfinder – an alle Kinder des Kurses oder an einzelne (vorerst nur für Lehrkräfte mit Admin-Benachrichtigungen)">${ic('mail')} Mitteilung in den Briefkasten …</button>` : ''}<button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
       <span class="sp"></span><button class="btn u-reqtop" id="uReqTop" title="Kopien zum Übernehmen und mit dir geteilte Projekte"${shareN(P) ? '' : ' hidden'}>${ic('inbox')} Anfragen${shareBadge(P)}</button></div>`}
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
@@ -1019,6 +1042,7 @@ function draw(H, P) {
       ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
+  if ($('#uMsg')) $('#uMsg').onclick = () => msgDialog(H, P);
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
   // KollaBoard-Knopf ausgeblendet (12.12.2026, Wunsch des Nutzers): soll später als probe-App mit gemeinsamem Kanal wiederkommen.
   // Bestehende Boards lassen sich weiter öffnen und beenden; boardDialog bleibt dafür im Code.

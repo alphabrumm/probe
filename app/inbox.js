@@ -1,11 +1,13 @@
 // probe – Inbox (Lehrkraft): Kursschlüssel ohne Scan zu den Geräten verknüpfter Kinder (siehe claude/probe-wege-play-bycs.md)
 //
-// TRENNUNG (feste Regel, geprüft von tools/test-inbox.mjs): In die Inbox kommen AUSSCHLIESSLICH zwei Arten von Päckchen:
+// TRENNUNG (feste Regel, geprüft von tools/test-inbox.mjs): In die Inbox kommen AUSSCHLIESSLICH drei Arten von Päckchen:
 //  1. kursPaket – Kopplungs-Code für einen Unterrichtskurs, dasselbe wie ein persönlicher QR-Code (Kurs, Einmal-Geheimnis, Kursschlüssel, Name fürs Gerät);
 //  2. auswertungPaket (seit 14.12.2026, Entscheidung des DSB) – Hinweis auf eine freigegebene Auswertung: Titel, Datum, Ergebniscode, Ablauf.
 //     Keine Note, kein Name, keine Punkte – die Ergebnisseite öffnet erst der Code.
-// Niemals Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Deshalb versiegeln genau ZWEI Stellen,
-// und nur das, was kursPaket() bzw. auswertungPaket() baut. Dieses Modul importiert nichts aus Prüfung, Coaching oder Stammdaten-Pflege.
+//  3. mitteilungPaket (seit 15.12.2026, Entscheidung des DSB) – kurze Textmitteilung einer Lehrkraft an Kinder eines Kurses (Briefkasten in pathfinder):
+//     Kürzel der Lehrkraft, Text (höchstens 1000 Zeichen), Zeitpunkt, Ablauf. Senden dürfen vorerst nur Lehrkräfte mit Admin-Benachrichtigungen.
+// Niemals Prüfungs-, Coaching-, Stammdaten-/Nachteilsausgleichs- oder Lehrkräfte-Schlüssel. Deshalb versiegeln genau DREI Stellen,
+// und nur das, was kursPaket(), auswertungPaket() bzw. mitteilungPaket() baut. Dieses Modul importiert nichts aus Prüfung, Coaching oder Stammdaten-Pflege.
 //
 // Ablauf: Das Gerät eines verknüpften Kindes hinterlegt einen öffentlichen Schlüssel an seiner Schüler-ID (pathfinder, st_dev). Hier holt
 // der Browser der Lehrkraft die Schlüssel zu den Schüler-IDs seiner Kursliste, legt je Gerät ein Einmal-Geheimnis für die Kennung
@@ -30,6 +32,15 @@ export function auswertungPaket({ c, ti, d, rc, bis }) {
   if (!Number.isInteger(c) || c <= 0 || !RC_RE.test(rc || '') || !Number.isInteger(bis) || bis <= 0) throw new Error('Inbox: Auswertung ungültig');
   return { t: 'ausw', c, ti: String(ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '', rc, bis };
 }
+const MID_RE = /^[0-9a-f]{16}$/, MSG_TAGE = 30;
+/** Die dritte erlaubte Art: Textmitteilung – Kürzel der Lehrkraft, Text, Zeitpunkt, Ablauf (keine Schlüssel, keine Prüfungsdaten) */
+export function mitteilungPaket({ c, kz, tx, id, at, bis }) {
+  const t = String(tx || '').replace(/\r/g, '').trim().slice(0, 1000);
+  if (!Number.isInteger(c) || c <= 0 || !t || !MID_RE.test(id || '') || !Number.isInteger(at) || !Number.isInteger(bis) || bis <= at) throw new Error('Inbox: Mitteilung ungültig');
+  return { t: 'msg', c, kz: String(kz || '').slice(0, 12), tx: t, id, at, bis };
+}
+/** Darf diese Lehrkraft Mitteilungen in den Briefkasten schicken? (vorerst: Admin oder Admin-Benachrichtigungen) */
+export const darfMitteilen = H => !!(H.S.user && !H.S.user.is_demo && (H.S.user.is_admin || H.S.user.admin_notify));
 /** Anfrage ohne Sitzung (keine Cookies): der Server sieht nicht, welche Lehrkraft einwirft */
 async function anon(a, data) {
   const r = await fetch('api.php', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...data }) });
@@ -115,6 +126,25 @@ export async function inboxAuswertung(H, cid, meta, L, { again = false } = {}) {
   }
   if (put.length) await anon('stx_put', { gate: g, items: put });
   return { sent: put.length, n: new Set(put.map(p => p.key)).size, kids: new Set(put.map(p => keys.find(k => k.id === p.key)?.st)).size };
+}
+/** Textmitteilung in den Briefkasten: an alle Kinder des Kurses mit Briefkasten (sids = null) oder an einzelne (Kennungen im Kurs) */
+export async function inboxMitteilung(H, cid, text, sids = null) {
+  if (!darfMitteilen(H)) throw new Error('Mitteilungen dürfen vorerst nur Lehrkräfte mit Admin-Benachrichtigungen schicken.');
+  const { K } = H, D = await loadClass(H, cid), want = sids ? new Set(sids) : null;
+  const R = (D.roster || []).filter(r => r.st && !r.test && r.dev?.some(d => !d.x) && (!want || want.has(r.sid))); if (!R.length) return { sent: 0, kids: 0 };
+  const g = await gate(H); if (!g) return { sent: 0, kids: 0, nokey: true };
+  const at = Math.floor(Date.now() / 1000), id = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join('');
+  const P = mitteilungPaket({ c: cid, kz: H.S.user.kuerzel, tx: text, id, at, bis: at + MSG_TAGE * 86400 }); // einmal bauen: gleiche Mitteilung für alle Geräte
+  const { keys, shared = [] } = await anon('stx_keys', { gate: g, ids: [...new Set(R.map(r => r.st))] }), SH = new Set(shared), put = [];
+  for (const r of R) {
+    if (SH.has(r.st)) continue;
+    for (const key of keys.filter(k => k.st === r.st)) {
+      if (!r.dev.some(d => d.k === key.id && !d.x)) continue;
+      put.push({ key: key.id, tag: (await hex(`probe-inbox-msg|${id}|${key.id}`)).slice(0, 40), ring: 1, box: await K.seal(key.pub, mitteilungPaket(P)) }); // die dritte (und letzte) Stelle, die für ein Gerät versiegelt
+    }
+  }
+  if (put.length) await anon('stx_put', { gate: g, items: put });
+  return { sent: put.length, kids: new Set(put.map(p => keys.find(k => k.id === p.key)?.st)).size };
 }
 /** Im Hintergrund alle eigenen Kurse des Schuljahres versorgen (höchstens alle 10 Minuten je Sitzung) – neue Geräte, geleerter Safari-Speicher */
 export async function inboxAll(H) {
