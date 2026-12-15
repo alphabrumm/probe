@@ -32,7 +32,7 @@ export function auswertungPaket({ c, ti, d, rc, bis }) {
   if (!Number.isInteger(c) || c <= 0 || !RC_RE.test(rc || '') || !Number.isInteger(bis) || bis <= 0) throw new Error('Inbox: Auswertung ungültig');
   return { t: 'ausw', c, ti: String(ti || '').slice(0, 80), d: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '', rc, bis };
 }
-const MID_RE = /^[0-9a-f]{16}$/, MSG_TAGE = 30;
+const MID_RE = /^[0-9a-f]{16}$/, MSG_TAGE = 14;
 /** Die dritte erlaubte Art: Textmitteilung – Kürzel der Lehrkraft, Text, Zeitpunkt, Ablauf (keine Schlüssel, keine Prüfungsdaten) */
 export function mitteilungPaket({ c, kz, tx, id, at, bis }) {
   const t = String(tx || '').replace(/\r/g, '').trim().slice(0, 1000);
