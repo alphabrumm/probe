@@ -61,8 +61,12 @@ export async function viewLive(e, helpers) {
   // der Prüfungsschlüssel steht hinter „#“: er geht nie an den Server, die Schüler-Geräte entschlüsseln damit die Aufgaben
   const link = new URL('s.html', location.href).href.replace(/[?#].*$/, '') + '?c=' + e.code + (k ? '#k=' + k : '');
   const progs = new Map(); // Fortschritt je Teilnehmer: nur neu entschlüsseln, wenn sich die Chiffre ändert
-  const decrypt = async p => { if (!ids.has(p.id)) { try { ids.set(p.id, await X.K.open(X.S.priv, p.identity_enc)); } catch (er) { ids.set(p.id, { v: '?', n: '(unlesbar)' }); } }
-    let pr = null; if (p.prog_enc) { const c = progs.get(p.id); if (c?.enc === p.prog_enc) pr = c.pr; else { try { pr = await X.K.open(X.S.priv, p.prog_enc); } catch (er) { } progs.set(p.id, { enc: p.prog_enc, pr }); } }
+  // Identität und Fortschritt baut das Schüler-Gerät – verschlüsselt heißt nicht vertrauenswürdig: Namen nur als Text, Fortschritt nur als Zahlen ≥ 0
+  const zahl = x => { const v = typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN; return Number.isFinite(v) && v >= 0 ? v : 0; };
+  const progOk = pr => pr && typeof pr === 'object' && !Array.isArray(pr) ? { a: zahl(pr.a), n: zahl(pr.n), p: zahl(pr.p), pm: zahl(pr.pm) } : null;
+  const idOk = o => { const q = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; return { ...q, v: String(q.v ?? '?'), n: String(q.n ?? '(unlesbar)') }; };
+  const decrypt = async p => { if (!ids.has(p.id)) { try { ids.set(p.id, idOk(await X.K.open(X.S.priv, p.identity_enc))); } catch (er) { ids.set(p.id, { v: '?', n: '(unlesbar)' }); } }
+    let pr = null; if (p.prog_enc) { const c = progs.get(p.id); if (c?.enc === p.prog_enc) pr = c.pr; else { try { pr = progOk(await X.K.open(X.S.priv, p.prog_enc)); } catch (er) { } progs.set(p.id, { enc: p.prog_enc, pr }); } }
     return { ...p, ...ids.get(p.id), prog: pr }; };
   /** Anteil bearbeitet (nach Punkten, ohne Punkte nach Aufgaben) – null, wenn das Gerät noch keinen Fortschritt geschickt hat (ältere Fassung) */
   const pct = pr => !pr ? null : +pr.pm > 0 ? Math.round(100 * (+pr.p || 0) / +pr.pm) : +pr.n > 0 ? Math.round(100 * (+pr.a || 0) / +pr.n) : null;

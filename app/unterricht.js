@@ -956,13 +956,26 @@ async function loadAssign(H, P) {
   }
 }
 const asgOf = (P, u) => P.asg?.get(u.id)?.a || null;
+/** Der Lernstand kommt vom Schüler-Gerät (für die Lehrkraft verschlüsselt, vom Server nicht prüfbar) – verschlüsselt heißt nicht vertrauenswürdig:
+ *  Die Zusammenfassung `sum` geht an vielen Stellen als Zahl ins HTML, deshalb hier Zahlen erzwingen und Kennungen/Titel auf Text kürzen. */
+const sumZahl = x => typeof x === 'number' && Number.isFinite(x) ? x : 0;
+export function sumOk(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return undefined;
+  const o = {}; if (typeof m.pct === 'number' && Number.isFinite(m.pct)) o.pct = m.pct;
+  for (const k of ['mins', 'total', 'solved', 'files', 'lines']) if (k in m) o[k] = sumZahl(m[k]);
+  if (Array.isArray(m.st)) o.st = m.st.slice(0, 300).filter(y => y && typeof y === 'object').map(y => ({ id: String(y.id ?? '').slice(0, 80), t: String(y.t ?? '').slice(0, 300), n: sumZahl(y.n), of: sumZahl(y.of), tips: sumZahl(y.tips), sols: sumZahl(y.sols), v: !!y.v }));
+  else if ('pct' in o) o.st = [];
+  if ('pct' in o) { o.total = o.total || 0; o.solved = o.solved || 0; o.mins = o.mins || 0; }
+  return o;
+}
+const standOk = d => { const q = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; if ('sum' in q) { const m = sumOk(q.sum); if (m) q.sum = m; else delete q.sum; } return q; };
 async function pull(H, P) {
   await loadAssign(H, P);
   const r = await H.api('ut_status', { id: P.cid, since: P.since }); P.now = r.now; let ch = false;
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired }]));
   P.outs = r.outs || []; P.notes = r.notes || []; { const h = leihHtml(H, P); if (h !== P.leihH) { P.leihH = h; const el = $('#uLeih'); if (el) el.innerHTML = h; } } // auch: wieder angemeldet → Zeile weg
   for (const x of r.progress) {
-    let d = null; try { d = await H.K.open(H.S.priv, x.data_enc); } catch (er) { continue; }
+    let d = null; try { d = standOk(await H.K.open(H.S.priv, x.data_enc)); } catch (er) { continue; }
     const hk = x.unit_id + ':' + x.sid; P.hand = P.hand || new Map(); // Freitext/Handschrift (Fotos) kommen nur, wenn sie neu sind
     if (x.hand_enc) try { P.hand.set(hk, (await H.K.open(H.S.priv, x.hand_enc)).ans || {}); } catch (er) { }
     if (P.hand.has(hk) && d.prog) d.prog = { ...d.prog, ans: P.hand.get(hk) };
@@ -990,8 +1003,9 @@ function usorted(R, tab, val) {
   return [...has, ...none.sort((a, b) => rName(a[0]).localeCompare(rName(b[0]), 'de'))].map(x => x[0]);
 }
 /** antippbare Überschrift mit ▲/▼ */
+const escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // Spaltenschlüssel können Stations-Kennungen vom Schüler-Gerät enthalten
 const sth = (tab, k, label, attrs = '', cls = '') => { const c = USORT[tab], on = c?.k === k;
-  return `<th${attrs} class="u-sort${cls ? ' ' + cls : ''}${on ? ' on' : ''}" data-usort="${tab}|${k}" role="button" tabindex="0" aria-sort="${on ? (c.d > 0 ? 'ascending' : 'descending') : 'none'}"${/title=/.test(attrs) ? '' : ' title="Sortieren"'}>${label}<i class="u-arr" aria-hidden="true">${on ? (c.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
+  return `<th${attrs} class="u-sort${cls ? ' ' + cls : ''}${on ? ' on' : ''}" data-usort="${escA(tab)}|${escA(k)}" role="button" tabindex="0" aria-sort="${on ? (c.d > 0 ? 'ascending' : 'descending') : 'none'}"${/title=/.test(attrs) ? '' : ' title="Sortieren"'}>${label}<i class="u-arr" aria-hidden="true">${on ? (c.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
 /* ---------- Kursansicht: Menü „Mehr“, einklappbare Abschnitte (Stand je Kursansicht in P.sec) ---------- */
 /** Menü wie in der Auswertung: schließt bei Tipp daneben, bei Auswahl und mit Esc */
 export function menuWire(b, m) {
@@ -1169,7 +1183,7 @@ async function sharesDialog(H, P) {
       <td class="help">${new Date(s.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${ST[s.status] || esc(s.status)}</td>
       <td class="nowrap"><button class="btn sm" data-sv="${s.id}">👁</button>${s.kind === 'copy' && s.status === 'offen' ? `<button class="btn sm pri" data-sok="${s.id}">Übernehmen</button><button class="btn sm" data-sno="${s.id}">Ablehnen</button>` : ''}<button class="btn sm" data-scm="${s.id}" title="Kommentar schreiben">💬</button></td></tr>`).join('')}</table></div>`
       : '<p class="help">Gerade keine Anfragen.</p>'}`, { wide: true });
-  const data = new Map(), get = async s => { if (!data.has(s.id)) data.set(s.id, await K.open(S.priv, s.data_enc)); const x = data.get(s.id); if (!s.title && x?.title) s.title = String(x.title); return x; }; // Titel steht nur verschlüsselt im Paket
+  const data = new Map(), get = async s => { if (!data.has(s.id)) data.set(s.id, standOk(await K.open(S.priv, s.data_enc))); const x = data.get(s.id); if (!s.title && x?.title) s.title = String(x.title); return x; }; // Titel steht nur verschlüsselt im Paket
   for (const s of rows) get(s).then(x => { const t = $(`[data-stt="${s.id}"]`, d.el); if (t && s.title) t.textContent = s.title; const e = $(`[data-sum="${s.id}"]`, d.el); if (e) e.textContent = x.sum?.pct != null ? `Lernpfad ${x.sum.pct} %` : x.files ? `${x.files.length} Datei(en)` : x.summary?.text || x.app?.summary?.text || ''; }).catch(() => { });
   const comment = async (s, t) => { let list = []; try { if (s.reply_enc) list = (await K.openExamDoc(ck, s.reply_enc)).list || []; } catch (er) { } list.push({ t, at: Date.now() }); return K.sealExamDoc(ck, { list }); };
   const decide = async (s, op, t) => { await api('ut_share_decide', { share: s.id, op, ...(t ? { reply_enc: await comment(s, t) } : {}), ...(op === 'uebernehmen' ? { mine_enc: await K.sealExamDoc(ck, { ...(await get(s)), at: Date.now() }) } : {}) }); }; // übernommen: auch Sicherung fürs Gerät

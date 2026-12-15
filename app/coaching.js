@@ -228,7 +228,7 @@ export async function viewCoaching(H, id) {
   const subs = P.filter(x => x.sub), done = P.filter(x => x.note?.done), wieder = P.filter(wv).sort((a, b) => wv(a).localeCompare(wv(b)));
   const row = (x, i) => `<tr class="click${D.shared && !x.mine ? ' c-other' : ''}" data-p="${i}"><td><b>${esc(fullName(x))}</b>${x.unknown ? ' <span class="chip warn" title="Nicht in der Klassenliste">?</span>' : ''}${D.shared ? ` <span class="chip c-coach${x.mine ? ' good' : ''}">${x.mine ? 'coache ich' : esc(D.name(x.coach))}</span>` : ''}${openReq(x.tid) ? ' <span class="chip warn">📨 Anfrage</span>' : ''}</td>
     <td>${x.sub ? `<span class="chip good">✓ ${esc(deDate(new Date(x.sub.at)))}</span>` : '<span class="help">–</span>'}</td>
-    <td>${sq && x.sub?.answers?.[sq.id] != null ? `<b>${x.sub.answers[sq.id]}</b>/${sq.max}` : '<span class="help">–</span>'}</td>
+    <td>${sq && x.sub?.answers?.[sq.id] != null ? `<b>${esc(x.sub.answers[sq.id])}</b>/${esc(sq.max)}` : '<span class="help">–</span>'}</td>
     <td>${!x.mine && D.shared ? (x.coachDone ? `<span class="chip">💬 bei ${esc(D.name(x.coach))}</span>` : x.coachNotes ? '<span class="help">begonnen</span>' : '<span class="help">offen</span>') : x.note?.done ? `<span class="chip good">💬 ${esc(deDate(x.note.datum))}</span>` : x.note ? '<span class="chip warn">begonnen</span>' : '<span class="help">offen</span>'}</td>
     <td>${wv(x) ? esc(deDate(wv(x))) : ''}</td>
     <td>${x.note?.data?.weitergabe ? (x.note.data.weitergabe.startsWith('Ja') ? '<span class="chip good">Ja</span>' : '<span class="chip">Nein</span>') : ''}</td></tr>`;

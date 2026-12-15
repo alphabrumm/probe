@@ -14,7 +14,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const STAT = { eingereicht: ['In Respizienz · neu', 'warn'], gesehen: ['In Respizienz', 'warn'], rueckfrage: ['Rückfrage an Lehrkraft', 'bad'], abgezeichnet: ['✓ respiziert', 'good'] };
 const STAT_LK = { eingereicht: ['In Respizienz', 'warn'], gesehen: ['In Respizienz', 'warn'], rueckfrage: ['Rückfrage der Fachleitung', 'bad'], abgezeichnet: ['✓ respiziert', 'good'] };
-const chip = (s, T = STAT) => `<span class="chip ${T[s]?.[1] || ''}">${T[s]?.[0] || s}</span>`;
+const chip = (s, T = STAT) => `<span class="chip ${T[s]?.[1] || ''}">${T[s]?.[0] || String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</span>`; // unbekannter Status (z. B. aus einer Archiv-Datei) nur als Text
 /** kleines Label für die Kacheln der Lehrkraft */
 export const respChip = s => s ? chip(s, STAT_LK) : '';
 const when = t => t ? new Date(t * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
@@ -101,7 +101,7 @@ export async function viewRespList(H) {
       ${sjs.length > 1 ? `<select id="sj" style="width:auto"><option value="">alle Schuljahre</option>${sjs.map(s => `<option${s === filterSj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}<span class="sp"></span>
       <button class="btn" id="exp"${L.length ? '' : ' disabled'}>📦 Archiv exportieren</button><button class="btn" id="imp">📂 Archiv öffnen</button></div>
     ${stats ? statBox : `<section class="card">${shown.length ? `<div class="scroll-x"><table class="t"><tr><th>Datum</th><th>Klasse</th><th>Fach · Art</th><th>Lehrkraft</th><th>Teilnehmer</th><th>Eingereicht</th><th>Stand</th></tr>
-      ${shown.map(r => `<tr data-r="${r.id}" style="cursor:pointer"${nachR(r) ? ' class="resp-nach"' : ''}><td>${nachR(r) ? `<span class="resp-nl">${LINK}</span> ` : ''}${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b>${nachR(r) ? '<div class="help">Nachholprüfung</div>' : ''}</td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${r.teilnehmer}</td><td>${when(r.updated || r.created)}</td><td>${chip(r.status)}${+r.notes ? ` <span class="chip">💬 ${r.notes}</span>` : ''}</td></tr>`).join('')}</table></div>`
+      ${shown.map(r => `<tr data-r="${r.id}" style="cursor:pointer"${nachR(r) ? ' class="resp-nach"' : ''}><td>${nachR(r) ? `<span class="resp-nl">${LINK}</span> ` : ''}${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b>${nachR(r) ? '<div class="help">Nachholprüfung</div>' : ''}</td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${esc(r.teilnehmer)}</td><td>${when(r.updated || r.created)}</td><td>${chip(r.status)}${+r.notes ? ` <span class="chip">💬 ${+r.notes}</span>` : ''}</td></tr>`).join('')}</table></div>`
       : `<p class="help">${L.length ? 'In dieser Auswahl ist nichts.' : 'Sobald eine Lehrkraft eine korrigierte Prüfung zur Respizienz einreicht, erscheint sie hier.'}</p>`}</section>`}
     <p class="help">Ablauf: Prüfung öffnen → durchsehen, bei Bedarf Notizen ergänzen → <b>Abzeichnen</b> (bei der Lehrkraft erscheint „✓ respiziert“) oder <b>Rückfrage</b> an die Lehrkraft (sie passt an und reicht erneut ein). Am Schuljahresende: <b>Archiv exportieren</b> – bevor der Admin die Prüfungen löscht.</p>`;
   main.onclick = ev => {
@@ -118,7 +118,7 @@ async function loadPfsplit() { return import('../vendor/pathfinder/core/pfsplit.
 function evaluate(P, M) {
   const { exam: E, key } = P, pts = E.skala === 'punkte';
   const g = { drop: [], feedback: {}, manual: {}, override: {}, accept: {}, ...P.g };
-  const gkey = g.gkey || (pts ? M.POINTS_KEY : M.GRADE_KEY); g.gkey = gkey;
+  const gkey = (Array.isArray(g.gkey) ? g.gkey.map(v => Number.isFinite(+v) ? +v : 0) : null) || (pts ? M.POINTS_KEY : M.GRADE_KEY); g.gkey = gkey; // Zahlen erzwingen: das Paket baut der Browser der einreichenden Lehrkraft
   const RS = P.people.map(p => { const R = M.gradeExam(key, p.ans, { manual: g.manual?.[p.id], override: g.override?.[p.id], accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[p.id] }); return { p, R, note: pts ? M.pointsFor(R.pct, gkey) : M.gradeFor(R.pct, gkey) }; })
     .sort((a, b) => a.p.n.localeCompare(b.p.n, 'de') || a.p.v.localeCompare(b.p.v, 'de'));
   applyWert(RS, g, E.skala);
@@ -166,7 +166,7 @@ function render(ctx) {
       <section class="card"><h2>Notenschlüssel</h2><table class="t"><tr><th>${pts ? 'Punkte' : 'Note'}</th><th>ab</th><th></th></tr>${keyRows.map(([n, v]) => `<tr><td><b>${n}</b></td><td>${v} %</td><td class="help">ab ${fmtPts(Math.ceil(max * v / 100 * 2) / 2)} von ${fmtPts(max)} P.</td></tr>`).join('')}</table>
       ${JSON.stringify(gkey) !== JSON.stringify(pts ? M.POINTS_KEY : M.GRADE_KEY) ? '<p class="help">⚠ weicht vom Abiturschlüssel ab</p>' : '<p class="help">Abiturschlüssel</p>'}</section></div>
     <section class="card" style="margin-top:16px"><h2>Ergebnisse</h2><div class="scroll-x"><table class="t"><tr><th>Name</th><th>Punkte</th><th>%</th><th>${pts ? 'Punkte (0–15)' : 'Note'}</th></tr>
-      ${ALL.map(x => `<tr data-p="${x.p.id}" style="cursor:pointer${x.counts ? '' : ';opacity:.7'}"><td><b>${esc(x.p.n)}</b>, ${esc(x.p.v)}${wertChip(x, esc)}${x.p.imported ? ' <span class="chip">Datei</span>' : ''}${x.p.fokus ? ` <span class="chip warn">${x.p.fokus}× Fokus</span>` : ''}</td><td>${fmtPts(x.R.total)} / ${fmtPts(x.R.max)}</td><td>${Math.round(x.R.pct)}</td><td>${noteCell(x)}</td></tr>`).join('')}</table></div>
+      ${ALL.map(x => `<tr data-p="${esc(x.p.id)}" style="cursor:pointer${x.counts ? '' : ';opacity:.7'}"><td><b>${esc(x.p.n)}</b>, ${esc(x.p.v)}${wertChip(x, esc)}${x.p.imported ? ' <span class="chip">Datei</span>' : ''}${+x.p.fokus ? ` <span class="chip warn">${+x.p.fokus}× Fokus</span>` : ''}</td><td>${fmtPts(x.R.total)} / ${fmtPts(x.R.max)}</td><td>${Math.round(x.R.pct)}</td><td>${noteCell(x)}</td></tr>`).join('')}</table></div>
       <p class="help noprint">Zeile antippen: Antworten und Bewertung dieses Schülers.</p></section>
     <section class="card" style="margin-top:16px"><h2>Aufgaben</h2><div class="scroll-x"><table class="t"><tr><th>Aufgabe</th><th>Ø Punkte</th><th></th></tr>
       ${key.tasks.map((t, i) => { const its = RS.map(x => x.R.items[i]), dropped = g.drop.includes(t.id); const a = its.length ? its.reduce((s, x) => s + (x.pts || 0), 0) / its.length : 0;
@@ -304,7 +304,7 @@ export async function viewArchiv(i, H) {
     <p class="sub">${esc(D.fachschaften.join(', ') || 'Fachschaft')} · Schuljahr ${esc(D.schuljahr)} · ${D.items.length} Prüfung${D.items.length === 1 ? '' : 'en'} · erstellt am ${new Date(D.created).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} von ${esc(D.by)}</p>
     <div class="bar"><span class="help">Datei: ${esc(AR.file)} · nur hier im Browser geöffnet – nichts davon liegt auf dem Server.</span><span class="sp"></span><button class="btn" id="close">Archiv schließen</button></div>
     <section class="card"><div class="scroll-x"><table class="t"><tr><th>Datum</th><th>Klasse</th><th>Fach · Art</th><th>Lehrkraft</th><th>Teilnehmer</th><th>Stand</th></tr>
-      ${D.items.map((x, k) => { const r = x.meta; return `<tr data-a="${k}" style="cursor:pointer"><td>${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b></td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${r.teilnehmer}</td><td>${chip(r.status)}${x.notes.length ? ` <span class="chip">💬 ${x.notes.length}</span>` : ''}</td></tr>`; }).join('')}</table></div></section>`;
+      ${D.items.map((x, k) => { const r = x.meta; return `<tr data-a="${k}" style="cursor:pointer"><td>${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b></td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${esc(r.teilnehmer)}</td><td>${chip(r.status)}${x.notes.length ? ` <span class="chip">💬 ${x.notes.length}</span>` : ''}</td></tr>`; }).join('')}</table></div></section>`;
   main.onclick = ev => { const t = ev.target.closest('[data-a]'); if (t) location.hash = '#/archiv/' + t.dataset.a; };
   $('#close').onclick = () => { X.S.archiv = null; location.hash = X.S.user.fachleitung?.length ? '#/resp' : '#/admin'; };
 }

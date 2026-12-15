@@ -87,9 +87,10 @@ export const ntaMin = (min, z) => min > 0 && z > 0 ? Math.ceil(min * z / 100 - 1
 /** Kurzanzeige als Chips (Titel: Notiz) */
 export function ntaChips(esc, nta, min = 0) {
   if (!nta) return ''; const t = esc(['Nachteilsausgleich', nta.notiz].filter(Boolean).join(': '));
-  return (nta.z ? ` <span class="chip nta" title="${t}">NA +${nta.z} %${min ? ` = +${ntaMin(min, nta.z)} min` : ''}</span>` : '')
+  const z = Number.isFinite(+nta.z) && +nta.z > 0 ? +nta.z : 0; // Zahl erzwingen: der Wert kommt aus entschlüsselten Daten
+  return (z ? ` <span class="chip nta" title="${t}">NA +${z} %${min ? ` = +${ntaMin(min, z)} min` : ''}</span>` : '')
     + (nta.seh ? ` <span class="chip nta" title="${t}">Sehbehinderung</span>` : '')
-    + (!nta.z && !nta.seh ? ` <span class="chip nta" title="${t}">NA</span>` : '');
+    + (!z && !nta.seh ? ` <span class="chip nta" title="${t}">NA</span>` : '');
 }
 /** Nachteilsausgleich der Kinder eines Kurses: find({ sid, n, v }) → nta | null */
 export async function ntaOf(H, classId) {
@@ -218,7 +219,7 @@ function massDialog(H, D, G) {
 function personDialog(H, D, i) {
   const { dialog, esc, field, toast, withBusy, fmtDate } = H, r = D.roster[i];
   let G = gradeModel(D), editing = null;
-  const d = dialog(`${r.v} ${r.n}`, '<div id="pd"></div>', { wide: true });
+  const d = dialog(esc(`${r.v} ${r.n}`), '<div id="pd"></div>', { wide: true });
   const draw = () => {
     G = gradeModel(D); const ex = G.cols.filter(e => G.cell[i][e.id]), M = G.man[i].slice().reverse(), e0 = M.find(m => m.id === editing);
     $('#pd', d.el).innerHTML = `
