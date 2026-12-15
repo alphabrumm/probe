@@ -232,10 +232,12 @@ function ufields(array $u): array {
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'admin_notify' => (bool)($u['admin_notify'] ?? 0),
         'adm' => !$u['is_demo'] && ($u['is_admin'] || !empty($u['admin_notify'])) && $u['pub_key'] ? admin_tasks() : null, 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
 }
-const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus']; // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus', 'start_c']; // start_c: im Coaching-Zeitraum registriert (nur Coaching, Start im Coaching) // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); $o['apps_pin'] = apps_aus($p['apps_pin'] ?? []); $o['apps_weg'] = apps_aus($p['apps_weg'] ?? []); return $o; }
+/** Coaching-Start (Admin, Links & Regeln): Wer sich bis einschließlich start_coaching_bis registriert, hat zunächst nur das Modul Coaching */
+function start_prefs(): ?string { $b = setting('start_coaching_bis'); return $b && date('Y-m-d') <= $b ? json_encode(['pruefungen' => false, 'unterricht' => false, 'sol' => false, 'coaching' => true, 'start_c' => true]) : null; }
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
 function apps_aus($v): array { return array_slice(array_values(array_unique(array_filter(is_array($v) ? $v : [], fn($x) => is_string($x) && preg_match('/^[a-z0-9-]{1,40}$/', $x)))), 0, 50); }
 function user_faecher(int $id): array {
@@ -732,8 +734,8 @@ case 'lti_register': { // Lehrkraft legt ihr Konto selbst an – nur mit einem f
     $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
     foreach (['pub_key', 'priv_pw', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
     if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
-    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1)')
-        ->execute([$k, names_enc() ? '' : str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh]);
+    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti, prefs) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1,?)')
+        ->execute([$k, names_enc() ? '' : str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh, start_prefs()]);
     $id = (int)$pdo->lastInsertId(); papp_default($id); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); tname_put($id, $in['name_enc'] ?? null); $pdo->commit();
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
@@ -880,8 +882,8 @@ case 'user_save': {
             $pdo->prepare('UPDATE users SET kuerzel = ?, name = ?, is_admin = ?, is_berater = ?, admin_notify = ? WHERE id = ?')->execute([$k, $name, $isAdmin, $isBer, $notify, $id]);
         } else { // Startpasswort: Salz und Login-Wert rechnet der Browser des Admins aus
             $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true); if (!b64ok($salt) || !hexok($auth)) fail('Ungültiges Startpasswort');
-            $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, is_berater, admin_notify, salt, login_hash, must_setup, created, start_at) VALUES (?,?,?,?,?,?,?,1,?,?)')
-                ->execute([$k, $name, $isAdmin, $isBer, $notify, $salt, password_hash($auth, PASSWORD_DEFAULT), time(), time()]);
+            $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, is_berater, admin_notify, salt, login_hash, must_setup, created, start_at, prefs) VALUES (?,?,?,?,?,?,?,1,?,?,?)')
+                ->execute([$k, $name, $isAdmin, $isBer, $notify, $salt, password_hash($auth, PASSWORD_DEFAULT), time(), time(), $isAdmin ? null : start_prefs()]);
             $id = (int)$pdo->lastInsertId(); papp_default($id);
         }
         $pdo->prepare('DELETE FROM fachleitungen WHERE user_id = ?')->execute([$id]);
@@ -2479,9 +2481,10 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
     admin();
     if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
         set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40)));
+        $sb = trim(str($in, 'start_coaching_bis', 10)); if ($sb !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $sb)) fail('Datum ungültig'); set_setting('start_coaching_bis', $sb === '' ? null : $sb);
         if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
     if (isset($in['bycs_play'])) { $b = trim(str($in, 'bycs_play', 300)); if ($b !== '' && !preg_match('~^https://[A-Za-z0-9.-]+/[^\s"<>]*$~', $b)) fail('Bitte die Adresse der probe-Aktivität mit https:// eintragen.'); set_setting('bycs_play', $b === '' ? null : $b); }
-    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? ''] + pp_rules());
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? '', 'start_coaching_bis' => setting('start_coaching_bis') ?? ''] + pp_rules());
 }
 case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/remove (mehrere Lehrkräfte, nur die genannten Apps) oder set (eine Lehrkraft, genau diese Apps)
     admin(); $pdo = db(); $mode = in_array($in['mode'] ?? '', ['add', 'remove', 'set'], true) ? $in['mode'] : fail('Ungültige Aktion');

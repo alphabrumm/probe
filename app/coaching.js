@@ -98,8 +98,9 @@ export async function viewCoachingList(H) {
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(c => `<a class="tile" href="#/c/${c.id}">
       <span class="k">Klasse ${esc(c.klasse)}</span><span class="t">${esc(c.titel || 'Lerncoaching')}</span><span class="m">${esc(tplOf(c, 'r')?.label || c.vorlage)}</span>
       <span class="s">${c.n_coaches > 1 ? `<span class="chip">👥 ${c.role === 'owner' ? `${c.n_coaches} Coaches` : `mit ${esc(c.owner)}`} · ${c.mine} meine</span>` : ''}${c.req_in ? `<span class="chip warn">📨 ${c.req_in} Anfrage${c.req_in === 1 ? '' : 'n'}</span>` : ''}<span class="chip ${c.n_subs ? 'good' : ''}">📝 ${c.n_subs}/${c.roster_n} Fragebögen</span><span class="chip ${c.n_done ? 'good' : ''}">💬 ${c.n_done}/${c.roster_n} Gespräche</span>${c.open ? '' : '<span class="chip">geschlossen</span>'}${c.reported ? '<span class="chip good">✓ an Schulberatung</span>' : ''}${c.exported ? '<span class="chip">⇩ exportiert</span>' : ''}</span></a>`).join('')}</div>`).join('')
-      : `<div class="empty"><img src="${themeIco()}" alt=""><h2>Noch kein Coaching</h2><p>Lege ein Coaching für deine Klasse an: Klassenliste einfügen, persönliche QR-Codes drucken – die Kinder füllen vor dem Gespräch ihre Selbstreflexion aus.</p></div>`}`;
+      : `<div class="empty"><img src="${themeIco()}" alt=""><h2>${S.user.prefs?.start_c ? 'Willkommen beim Lerncoaching!' : 'Noch kein Coaching'}</h2><p>Lege ein Coaching für deine Klasse an: Klasse wählen, persönliche QR-Codes drucken – die Kinder füllen vor dem Gespräch ihre Selbstreflexion aus. Im Gespräch hast du ihre Antworten und deine Notizen nebeneinander.</p><p><button class="btn pri" data-neu2>＋ Mein erstes Coaching anlegen</button></p></div>`}`;
   $('#neu').onclick = () => coachingForm(H, null);
+  $('[data-neu2]', main) && ($('[data-neu2]', main).onclick = () => coachingForm(H, null));
   $('#open').onclick = () => openFile(H);
   $('#demo').onclick = () => createExample(H);
   $('[data-hint]', main) && ($('[data-hint]', main).onclick = () => yearEndDialog(H, old));
@@ -141,12 +142,19 @@ export async function coachingForm(H, D, preClass = null) {
   const names = D ? D.R.map(r => `${r.n}, ${r.v}`).join('\n') : '';
   let CL = []; try { CL = (await api('cl_list')).classes; } catch (e) { }
   let classId = c?.class_id ?? preClass ?? null;
+  // Stammklassen aus dem Schülerverzeichnis (Admin liest sie ein; Namen nur mit dem Lehrkräfte-Schlüssel lesbar) – neuestes Schuljahr
+  let SK = [], tkOk = true;
+  if (!c) { try { const L = (await api('st_list')).klassen.filter(k => +k.n > 0), sj = L.map(k => k.schuljahr).sort().pop();
+    SK = L.filter(k => k.schuljahr === sj).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+    if (SK.length) tkOk = !!(await (await import('./sol.js')).teacherKey(H, false).catch(() => null)); } catch (e) { } }
+  const WAIT = '🔑 <b>Gleich geht’s los:</b> Dein Konto wird gerade freigeschaltet. Sobald der Admin es bestätigt hat, siehst du hier die Namen der Klasse – schau einfach etwas später wieder vorbei. Du kannst die Namen auch selbst eintragen.';
   CL = CL.sort((a, b) => (b.schuljahr || '').localeCompare(a.schuljahr || '') || a.name.localeCompare(b.name, 'de', { numeric: true }));
   const { namesToolsHtml, namesTools } = await import('./kmodul.js');
   let users = []; try { users = (await api('c_colleagues')).users; } catch (e) { }
   const was = (D?.M || []).filter(m => !m.owner).map(m => m.id); let cos = [...was]; // weitere Coaches (Kolleg:innen)
   const d = dialog(c ? `Coaching ${esc(c.klasse)} bearbeiten` : 'Neues Coaching', `
-    ${CL.length ? field('Aus meinen Klassen', `<select id="ccl"><option value="">– Namen selbst eintragen –</option>${CL.map(x => `<option value="${x.id}"${x.id === classId ? ' selected' : ''}>${esc(x.name)}${x.fach ? ' · ' + esc(x.fach) : ''} (${x.roster_n ? x.roster_n + ' Namen' : 'noch keine Namen'}, ${esc(x.schuljahr)})</option>`).join('')}</select>`, 'Übernimmt Klasse und Namensliste; danach kannst du noch Namen ändern.') : ''}
+    ${SK.length ? field('Stammklasse', `<select id="csk"><option value="">– Klasse wählen –</option>${SK.map(k => `<option value="${k.id}">${esc(k.name)} (${k.n} Kinder)</option>`).join('')}</select>`, 'Aus dem Schülerverzeichnis der Schule – übernimmt Klasse und alle Namen; danach kannst du noch Namen ändern.') + `<p class="c-wait" id="cskw"${tkOk ? ' hidden' : ''}>${WAIT}</p>` : ''}
+    ${CL.length ? field(SK.length ? 'Oder aus meinen Kursen' : 'Aus meinen Kursen', `<select id="ccl"><option value="">– Namen selbst eintragen –</option>${CL.map(x => `<option value="${x.id}"${x.id === classId ? ' selected' : ''}>${esc(x.name)}${x.fach ? ' · ' + esc(x.fach) : ''} (${x.roster_n ? x.roster_n + ' Namen' : 'noch keine Namen'}, ${esc(x.schuljahr)})</option>`).join('')}</select>`, 'Übernimmt Klasse und Namensliste; danach kannst du noch Namen ändern.') : ''}
     <div class="row">${field('Klasse', `<input type="text" id="kl" value="${esc(c?.klasse || '')}" placeholder="z. B. 7c">`)}${field('Titel', `<input type="text" id="ti" value="${esc(c?.titel || `Lerncoaching ${new Date().getMonth() >= 1 && new Date().getMonth() < 7 ? '2' : '1'}. Halbjahr`)}">`)}</div>
     ${users.length ? `<div class="f c-coaches"><span>Coaches <span class="help">– teilen sich die Kinder: alle sehen alle Fragebögen, Gesprächsnotizen bleiben bei ihrer Verfasserin</span></span>
       <div id="cco"></div><button type="button" class="btn sm" id="cadd">＋ Kollegin oder Kollegen hinzufügen</button></div>` : ''}
@@ -155,9 +163,16 @@ export async function coachingForm(H, D, preClass = null) {
     ${namesToolsHtml(H, CL.filter(x => x.roster_n))}
     <div class="err" id="err"></div><button class="btn pri" id="go">${c ? 'Speichern' : 'Anlegen'}</button>`, { wide: true });
   $('#ccl', d.el) && ($('#ccl', d.el).onchange = async ev => {
-    classId = +ev.target.value || null; if (!classId) return;
+    classId = +ev.target.value || null; if (!classId) return; if ($('#csk', d.el)) $('#csk', d.el).value = '';
     try { const { loadClass } = await import('./klassen.js'), K2 = await loadClass(H, classId); $('#kl', d.el).value = K2.c.name; if (K2.roster.length) $('#nl', d.el).value = K2.roster.map(r => `${r.n}, ${r.v}`).join('\n'); }
     catch (er) { toast('⚠ ' + esc(er.message)); }
+  });
+  $('#csk', d.el) && ($('#csk', d.el).onchange = async ev => {
+    const k = SK.find(x => x.id === +ev.target.value); if (!k) return;
+    if ($('#ccl', d.el)) $('#ccl', d.el).value = ''; classId = null;
+    try { const { stKinder } = await import('./stammkurs.js'), L = await stKinder(H, k);
+      $('#kl', d.el).value = k.name; $('#nl', d.el).value = L.map(r => `${r.n}, ${r.v}`).join('\n'); $('#cskw', d.el).hidden = true; toast(`✓ ${L.length} Namen aus ${esc(k.name)} übernommen`); }
+    catch (er) { ev.target.value = ''; if (/Schlüssel/.test(er.message)) $('#cskw', d.el).hidden = false; else toast('⚠ ' + esc(er.message)); }
   });
   if (preClass && !c && $('#ccl', d.el)) $('#ccl', d.el).dispatchEvent(new Event('change'));
   namesTools(H, d.el, { ta: $('#nl', d.el) });
