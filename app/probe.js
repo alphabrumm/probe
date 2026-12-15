@@ -144,12 +144,12 @@ function drawNav() {
   const n = $('#topnav'); if (!n) return;
   if (!S.user || !S.priv) { n.innerHTML = ''; return; }
   const h = location.hash.replace(/^#/, '') || '/';
-  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/admin/.test(h) ? '' : 'p';
+  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/presi/.test(h) ? 'x' : /^\/admin/.test(h) ? '' : 'p';
   const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`, sep = '<span class="nsep" aria-hidden="true"></span>';
   const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
   n.innerHTML = [
     [(P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
-    (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen')].filter(Boolean).join(sep) + `
+    (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi')].filter(Boolean).join(sep) + `
     <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen">Admin${S.user.adm.tasks.length ? ` <span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
   const bell = $('[data-admbell]', n); if (bell) bell.onclick = admNotify;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
@@ -223,7 +223,7 @@ function drawWho() {
       <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'gelb') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
       <fieldset class="prefs mods"><legend>Module</legend>
         <p class="help" style="margin:2px 0 4px">Bereiche im oberen Menü – ein- oder ausschalten (Daten bleiben erhalten).</p>
-        ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['sol', 'SOL', 'Lernpläne der Klassen: Aufträge aller Lehrkräfte für selbst organisiertes Lernen (für Klassleitungen und alle, die in einer Klasse unterrichten)'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges im Kurs starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'],
+        ${[['pruefungen', 'Prüfungen', 'digitale Prüfungen schreiben, auswerten und archivieren; Klassen mit Notenübersicht'], ['sol', 'SOL', 'Lernpläne der Klassen: Aufträge aller Lehrkräfte für selbst organisiertes Lernen (für Klassleitungen und alle, die in einer Klasse unterrichten)'], ['unterricht', 'Unterricht', 'Lernpfade und Challenges im Kurs starten und live sehen, wie weit die Schüler sind (Schüler koppeln ihr iPad einmal per QR-Code)'], ['notizen', 'Notizen', 'eigene verschlüsselte Notizen, z. B. zu Gesprächen'], ['umfragen', 'Umfragen', 'anonyme Umfragen in der Klasse, Ergebnisse an der Tafel'], ['presi', 'Presi', 'HTML-Präsentationen und -Seiten im Vollbild zeigen (bleiben nur in diesem Browser)'],
           ['coaching', 'Coaching', 'verschlüsselte Coaching-Gespräche und Fragebögen zu einzelnen Schülern']]
           .map(([k, t, h]) => `<label class="pref"><input type="checkbox" data-pref="${k}"${S.user.prefs?.[k] ? ' checked' : ''}><span><b>${t}</b><small>${h}</small></span></label>`).join('')}
         ${S.user.fachleitung?.length ? `<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Respizienz</b><small>gehört zur Fachleitung (${S.user.fachleitung.map(f => esc(f.name)).join(', ')}) – immer an</small></span></label>` : ''}
@@ -275,6 +275,7 @@ function route() {
   if (h === '/klassen') { stopLive(); return import('./kmodul.js').then(M => M.viewKlassen(helpers())); }
   if (h === '/notizen' || h === '/gespraeche') { stopLive(); return viewTalks(helpers()); }
   if (h === '/umfragen') { stopLive(); return viewSurveyList(helpers()); }
+  if (h === '/presi') { stopLive(); return import('./presi.js').then(M => M.viewPresi(helpers())); }
   if (h === '/unterricht') { stopLive(); return viewUnterricht(helpers()); }
   if ((m = h.match(/^\/uk\/(\d+)$/))) { stopLive(); return viewUClass(helpers(), +m[1]); }
   if ((m = h.match(/^\/u\/(\d+)$/))) { stopLive(); return viewSurvey(helpers(), +m[1]); }
@@ -284,7 +285,7 @@ function route() {
   if (S.user.fachleitung?.length && (m = h.match(/^\/resp\/(\d+)$/))) { stopLive(); return viewResp(+m[1], helpers()); }
   const P = S.user.prefs || {};
   if (P.pruefungen === false) { // Modul Prüfungen aus: Start ist das erste eingeschaltete Modul
-    const to = [[P.unterricht, '#/unterricht'], [P.coaching !== false, '#/coaching'], [P.notizen, '#/notizen'], [P.umfragen, '#/umfragen'], [S.user.fachleitung?.length, '#/resp'], [S.user.is_berater, '#/berater']].find(x => x[0]);
+    const to = [[P.unterricht, '#/unterricht'], [P.coaching !== false, '#/coaching'], [P.notizen, '#/notizen'], [P.umfragen, '#/umfragen'], [P.presi, '#/presi'], [S.user.fachleitung?.length, '#/resp'], [S.user.is_berater, '#/berater']].find(x => x[0]);
     if (to && h === '/') { location.replace(to[1]); return; }
   }
   return viewDashboard();

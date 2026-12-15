@@ -1,0 +1,80 @@
+// probe · Presi: HTML-Präsentationen (und beliebige HTML-Seiten) laden und im Vollbild abspielen.
+// Die Dateien bleiben nur in diesem Browser (IndexedDB „probe-presi“, je Konto getrennt) – nichts geht an den Server.
+// Gezeigt wird in einem abgeschotteten Rahmen (sandbox ohne allow-same-origin): die Präsentation kommt nicht an
+// probe, die Anmeldung oder andere gespeicherte Daten heran.
+const DB = 'probe-presi', STORE = 'presis', MAX = 5, MAXMB = 40;
+let dbp = null;
+const open = () => dbp || (dbp = new Promise((res, rej) => {
+  const r = indexedDB.open(DB, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+  r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); };
+}));
+async function tx(mode, fn) {
+  const d = await open();
+  return new Promise((res, rej) => { const t = d.transaction(STORE, mode), q = fn(t.objectStore(STORE)); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); });
+}
+const put = v => tx('readwrite', s => s.put(v)), del = id => tx('readwrite', s => s.delete(id)), all = () => tx('readonly', s => s.getAll());
+const $ = (s, r = document) => r.querySelector(s);
+
+/** Titel aus <title> der Seite, sonst Dateiname */
+function titleOf(html, name) {
+  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i), d = document.createElement('textarea');
+  d.innerHTML = (m?.[1] || '').trim(); return d.value.replace(/\s+/g, ' ').slice(0, 120) || name.replace(/\.html?$/i, '');
+}
+const mine = async uid => (await all()).filter(p => p.uid === uid).sort((a, b) => b.last - a.last);
+
+export async function viewPresi(H) {
+  const { S, main, esc, toast } = H, uid = S.user.id;
+  let L = []; try { L = await mine(uid); } catch (e) { }
+  const when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  main.innerHTML = `<h1>Presi</h1><p class="sub">HTML-Präsentationen und HTML-Seiten im Vollbild zeigen. Die Dateien bleiben nur in diesem Browser – nichts geht an den Server.</p>
+    <label class="presi-drop" id="pdrop"><input type="file" id="pfile" accept=".html,.htm,text/html" hidden>
+      <b>🎞 HTML-Datei öffnen</b><span>antippen oder hierher ziehen</span></label>
+    ${L.length ? `<h2 style="margin:22px 0 8px">Zuletzt gezeigt</h2><div class="presi-list">${L.map(p => `<div class="presi-it">
+      <button class="presi-go" data-play="${esc(p.id)}"><span class="ic">▶</span><span><b>${esc(p.title)}</b><small>${esc(p.name)} · ${(p.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB · ${when(p.last)}</small></span></button>
+      <button class="btn" data-del="${esc(p.id)}" title="Aus der Liste entfernen" aria-label="Entfernen">🗑</button></div>`).join('')}</div>
+      <p class="help">Es bleiben die letzten ${MAX} Präsentationen gespeichert.</p>` : '<p class="help" style="margin-top:14px">Noch nichts geöffnet. Die letzten fünf Präsentationen erscheinen hier und lassen sich auch ohne Datei wieder abspielen.</p>'}`;
+  const add = async f => {
+    if (!f) return;
+    if (!/\.html?$/i.test(f.name) && f.type !== 'text/html') return toast('⚠ Bitte eine HTML-Datei wählen (.html)');
+    if (f.size > MAXMB * 1024 * 1024) return toast(`⚠ Datei zu groß (höchstens ${MAXMB} MB)`);
+    const html = await f.text(), old = L.find(p => p.name === f.name && p.size === f.size);
+    const p = { id: old?.id || crypto.randomUUID(), uid, name: f.name, size: f.size, title: titleOf(html, f.name), html, last: Date.now() };
+    try { await put(p); for (const x of (await mine(uid)).slice(MAX)) await del(x.id); }
+    catch (e) { toast('⚠ Konnte nicht gespeichert werden – wird trotzdem gezeigt'); }
+    play(p, () => viewPresi(H));
+  };
+  $('#pfile', main).onchange = e => add(e.target.files[0]);
+  const dz = $('#pdrop', main);
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+  dz.ondragleave = () => dz.classList.remove('over');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); add(e.dataTransfer.files[0]); };
+  main.querySelectorAll('[data-play]').forEach(b => b.onclick = async () => {
+    const p = L.find(x => x.id === b.dataset.play); if (!p) return;
+    p.last = Date.now(); try { await put(p); } catch (e) { }
+    play(p, () => viewPresi(H));
+  });
+  main.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { try { await del(b.dataset.del); } catch (e) { } viewPresi(H); });
+}
+
+/** Spieler: Vollbild-Ebene mit abgeschottetem Rahmen; Leiste blendet sich aus und kommt bei Bewegung am oberen Rand zurück */
+export function play(p, onClose) {
+  const el = document.createElement('div'); el.className = 'presi-play';
+  el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
+    <div class="presi-bar"><span class="t"></span><button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">✕</button></div>
+    <div class="presi-peek" aria-hidden="true"></div>`;
+  $('.t', el).textContent = p.title;
+  const fr = $('iframe', el); fr.srcdoc = p.html;
+  document.body.append(el); document.body.style.overflow = 'hidden';
+  fr.onload = () => { try { fr.focus(); } catch (e) { } };
+  let hide = null; const bar = $('.presi-bar', el);
+  const show = () => { bar.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => bar.classList.remove('on'), 2500); };
+  show(); $('.presi-peek', el).onpointerdown = $('.presi-peek', el).onpointermove = show; bar.onpointermove = show;
+  const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fs = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = el.requestFullscreen || el.webkitRequestFullscreen; r && r.call(el).catch?.(() => { }); } setTimeout(() => fr.focus(), 300); };
+  const close = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); clearTimeout(hide); removeEventListener('keydown', key); el.remove(); document.body.style.overflow = ''; onClose && onClose(); };
+  const key = e => { if (e.key === 'Escape' && !isFs()) close(); };
+  addEventListener('keydown', key);
+  $('[data-fs]', el).onclick = fs; $('[data-x]', el).onclick = close;
+  if (!(el.requestFullscreen || el.webkitRequestFullscreen)) $('[data-fs]', el).hidden = true; // iPhone: kein Vollbild für Elemente
+}

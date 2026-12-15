@@ -1036,3 +1036,21 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .es-t > .tgrp > .tile { border-radius: 0; } .es-t > .tgrp > .tile:first-child { border-radius: var(--r) var(--r) 0 0; } .es-t > .tgrp > .tile:last-child { border-radius: 0 0 var(--r) var(--r); }
 .es-empty { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .es-empty .tile.et-add { min-height: 64px; } .es-empty .help { margin: 0; }
 @media (max-width: 560px) { .es-t > .tile, .es-t > .tgrp { width: 200px; } .es-add .tile.et-add { width: 52px !important; } .es-add .tile.et-add span { display: none; } }
+/* Presi: HTML-Präsentationen */
+.presi-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 16px; border: 2px dashed var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; text-align: center; }
+.presi-drop b { font-size: 19px; } .presi-drop span { color: var(--ink-2); font-size: 14px; }
+.presi-drop:hover, .presi-drop.over { border-color: var(--a1); background: color-mix(in srgb, var(--a1) 8%, var(--surface)); }
+.presi-list { display: grid; gap: 8px; }
+.presi-it { display: flex; gap: 8px; align-items: stretch; }
+.presi-go { flex: 1; min-width: 0; display: flex; gap: 14px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.presi-go:hover { border-color: var(--a1); }
+.presi-go .ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--a1); color: #fff; font-size: 18px; }
+.presi-go b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .presi-go small { color: var(--ink-2); }
+.presi-play { position: fixed; inset: 0; z-index: 90; background: #000; }
+.presi-play iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.presi-peek { position: absolute; left: 0; right: 0; top: 0; height: 18px; z-index: 1; }
+.presi-bar { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 2; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 12px; background: rgba(20, 18, 36, .78); color: #fff; opacity: 0; transform: translateY(-8px); transition: opacity .3s, transform .3s; pointer-events: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.presi-bar.on { opacity: 1; transform: none; pointer-events: auto; }
+.presi-bar .t { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 8px; }
+.presi-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+.presi-bar button:hover { background: rgba(255, 255, 255, .28); }

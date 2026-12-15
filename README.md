@@ -577,3 +577,9 @@ php -S localhost:8800
 | `editor.html` | pathfinder, eingebettet (nur Prüfungen), wird als Vollbild-Rahmen geöffnet |
 | `api.php`, `intern/db.php` | Schnittstelle und Datenbank (SQLite, eine Datei) |
 | `vendor/pathfinder` | pathfinder als Git-Untermodul |
+
+## Presi (HTML-Präsentationen)
+
+Modul „Presi“ (im Konto-Menü einschalten): HTML-Datei öffnen oder hineinziehen, sie läuft im Vollbild in einem abgeschotteten Rahmen
+(sandbox ohne `allow-same-origin` – kein Zugriff auf probe). Die letzten fünf Dateien bleiben je Konto nur im Browser (IndexedDB
+`probe-presi`), nichts geht an den Server. Code: `app/presi.js`.
