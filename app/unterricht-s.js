@@ -396,7 +396,8 @@ const putMine = list => putS({ id: 'mine', list });
 async function styleNow() { // alt (vor „Meine Styles“): style.t + stylebg.img → eigener Style
   const st = await getS('style').catch(() => null); let list = await mineList(); const old = await getS('stylebg').catch(() => null);
   if (st?.t && !st.src) { const m = { id: 'm' + Date.now(), t: st.t, img: old?.img || null }; list = [...list, m].slice(-MINE_MAX); await putMine(list); await putS({ id: 'style', t: st.t, src: m.id }); await delS('stylebg').catch(() => { }); return { t: PS.clean(st.t), src: m.id, img: m.img, list }; }
-  const m = st?.src ? list.find(x => x.id === st.src) : null;
+  const m = st?.src ? list.find(x => x.id === st.src) : null, pi = /^p(\d+)$/.exec(st?.src || ''), pre = pi && PS.PRESETS[+pi[1]];
+  if (pre && PS.PRESETS[+pi[1]].name === st.t?.name) return { t: { ...PS.clean(pre), dim: st.t?.dim || 0 }, src: st.src, img: null, list }; // fertiger Style: immer die aktuelle Fassung (neue Bilder)
   return { t: st?.t ? PS.clean(st.t) : null, src: st?.src || null, img: m?.img || null, list };
 }
 const applyZoom = z => document.documentElement.style.setProperty('--ps-zoom', z || 1);
@@ -418,7 +419,7 @@ async function styleDialog() {
   let { t: cur, src, img, list } = await styleNow();
   const own = () => src && src.startsWith('m') ? list.find(x => x.id === src) : null;
   const box = document.createElement('div'); box.className = 'u-endbox u-solpop u-stylepop';
-  const sw = (t, attr, extra = '') => `<span class="u-prew"><button class="u-pre${attr.includes(src || '§') ? ' on' : ''}" ${attr} style="background:${t.hintergrund};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>${extra}</span>`;
+  const sw = (t, attr, extra = '') => `<span class="u-prew"><button class="u-pre${attr.includes(src || '§') ? ' on' : ''}" ${attr} style="background:${t.hintergrund}${t.bild ? ` url(&quot;data:image/svg+xml;charset=utf-8,${encodeURIComponent(t.bild).replace(/'/g, '%27')}&quot;) center / cover` : ''};color:${t.text}"><span style="background:${t.karte};color:${t.text};border-radius:${t.ecken === 'kantig' ? 0 : t.ecken === 'rund' ? 12 : 6}px"><i style="background:${t.akzent}"></i>${esc(t.name)}</span></button>${extra}</span>`;
   const draw = () => {
     const full = list.length >= MINE_MAX;
     box.innerHTML = `<div class="u-endin"><h2>🎨 Style</h2>

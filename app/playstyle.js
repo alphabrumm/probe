@@ -1,6 +1,8 @@
 // pathfinder – „Style Me“: Kinder gestalten den Player selbst (Startseite, Mein Lernplan, Kacheln, Kopfleiste, Fenster).
 // Lernpfade und Challenges behalten immer das Design der Lehrkraft. Die KI liefert nur einen kleinen Steckbrief (JSON mit festen Feldern),
 // kein CSS: jeder Wert wird geprüft, unbekannte Werte werden ignoriert, zu schwacher Kontrast wird korrigiert. Gespeichert nur auf dem iPad.
+import { BILDER } from './playstyle-bilder.js'; // erzeugt: python3 tools/style-bilder.py app/playstyle-bilder.js
+import { BALLON } from './playstyle-ballon.js';
 const HEX = /^#[0-9a-f]{6}$/i;
 const FONTS = {
   klar: '"Atkinson Hyperlegible", system-ui, sans-serif', rund: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif',
@@ -37,14 +39,15 @@ const GARLANDS = {
 };
 /** fertige Vorschläge – bewusst bunt und ein bisschen verrückt */
 export const PRESETS = [
-  { name: 'Lava-Vulkan', hintergrund: '#1b0b0b', karte: '#2a1210', text: '#ffe9d6', akzent: '#ff5a1f', ecken: 'weich', schrift: 'marker', muster: 'streifen', girlande: GARLANDS.lava },
-  { name: 'Bonbon-Laden', hintergrund: '#ffe4f1', karte: '#ffffff', text: '#5a1748', akzent: '#ff4fa3', ecken: 'rund', schrift: 'handschrift', muster: 'punkte', girlande: GARLANDS.bonbon },
-  { name: 'Weltraum', hintergrund: '#070b24', karte: '#121a44', text: '#e8f0ff', akzent: '#38f2ff', ecken: 'rund', schrift: 'modern', muster: 'sterne', girlande: GARLANDS.weltraum },
-  { name: 'Dschungel', hintergrund: '#0f3d24', karte: '#f4f9e9', text: '#183b22', akzent: '#5aa91f', ecken: 'weich', schrift: 'handschrift', muster: 'wellen', girlande: GARLANDS.dschungel },
-  { name: 'Retro-Konsole', hintergrund: '#000000', karte: '#0b130b', text: '#39ff6a', akzent: '#39ff6a', ecken: 'kantig', schrift: 'pixel', muster: 'karos', girlande: GARLANDS.retro },
-  { name: 'Zitronenbrause', hintergrund: '#fff7a8', karte: '#ffffff', text: '#2e2a00', akzent: '#00a396', ecken: 'rund', schrift: 'rund', muster: 'punkte', girlande: GARLANDS.zitrone },
-  { name: 'Unterwasser', hintergrund: '#0a4f74', karte: '#e6f7ff', text: '#08324a', akzent: '#ffb703', ecken: 'rund', schrift: 'serif', muster: 'wellen', girlande: GARLANDS.unterwasser },
-  { name: 'Comic-Heft', hintergrund: '#ffd60a', karte: '#ffffff', text: '#111111', akzent: '#e63946', ecken: 'kantig', schrift: 'kreide', muster: 'punkte', girlande: GARLANDS.comic },
+  { name: 'Lava-Vulkan', hintergrund: '#1b0b0b', karte: '#2a1210', text: '#ffe9d6', akzent: '#ff5a1f', ecken: 'weich', schrift: 'marker', muster: 'streifen', girlande: GARLANDS.lava, bild: BILDER['Lava-Vulkan'] },
+  { name: 'Bonbon-Laden', hintergrund: '#ffe4f1', karte: '#ffffff', text: '#5a1748', akzent: '#ff4fa3', ecken: 'rund', schrift: 'handschrift', muster: 'punkte', girlande: GARLANDS.bonbon, bild: BILDER['Bonbon-Laden'] },
+  { name: 'Weltraum', hintergrund: '#070b24', karte: '#121a44', text: '#e8f0ff', akzent: '#38f2ff', ecken: 'rund', schrift: 'modern', muster: 'sterne', girlande: GARLANDS.weltraum, bild: BILDER['Weltraum'] },
+  { name: 'Dschungel', hintergrund: '#0f3d24', karte: '#f4f9e9', text: '#183b22', akzent: '#5aa91f', ecken: 'weich', schrift: 'handschrift', muster: 'wellen', girlande: GARLANDS.dschungel, bild: BILDER['Dschungel'] },
+  { name: 'Retro-Konsole', hintergrund: '#000000', karte: '#0b130b', text: '#39ff6a', akzent: '#39ff6a', ecken: 'kantig', schrift: 'pixel', muster: 'karos', girlande: GARLANDS.retro, bild: BILDER['Retro-Konsole'] },
+  { name: 'Zitronenbrause', hintergrund: '#fff7a8', karte: '#ffffff', text: '#2e2a00', akzent: '#00a396', ecken: 'rund', schrift: 'rund', muster: 'punkte', girlande: GARLANDS.zitrone, bild: BILDER['Zitronenbrause'] },
+  { name: 'Unterwasser', hintergrund: '#0a4f74', karte: '#e6f7ff', text: '#08324a', akzent: '#ffb703', ecken: 'rund', schrift: 'serif', muster: 'wellen', girlande: GARLANDS.unterwasser, bild: BILDER['Unterwasser'] },
+  { name: 'Comic-Heft', hintergrund: '#ffd60a', karte: '#ffffff', text: '#111111', akzent: '#e63946', ecken: 'kantig', schrift: 'kreide', muster: 'punkte', girlande: GARLANDS.comic, bild: BILDER['Comic-Heft'] },
+  { name: 'Pixel-Ballon-Abendrot', hintergrund: '#fbe3d0', karte: '#fff6ec', text: '#3d2418', akzent: '#b34a22', ecken: 'kantig', schrift: 'klar', muster: 'wellen', bild: BALLON.bild, girlande: BALLON.girlande },
 ];
 
 /* ---------- Farben ---------- */
