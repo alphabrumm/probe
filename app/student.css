@@ -120,6 +120,9 @@ html.ps-garland .u-sol { position: relative; padding-top: clamp(56px, 9.6vw, 124
 html.ps-garland .u-sol::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; aspect-ratio: 1200 / 140; background: var(--ps-garland) top center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
 .u-prew { position: relative; display: block; }
 .u-pre.on { outline: 3px solid #2b46b5; outline-offset: 2px; }
+.u-pshare { position: absolute; top: -8px; left: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #cfd5e3; background: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; color: #18203a; }
+.u-pshare svg { width: 17px; height: 17px; }
+.u-err.u-ok { color: #1f7a45; }
 .u-pdel { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #cfd5e3; background: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; color: #a1261b; }
 /* pathfinder-Demo aus probe: Band unten, immer sichtbar */
 .u-demoband { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2000; display: flex; align-items: center; gap: 10px;

@@ -405,6 +405,15 @@ styleNow().then(({ t, img }) => PS.apply(t || (img ? PS.BASE : null), img)).catc
 async function zoomStep(d) { const z = (await getS('zoom').catch(() => null))?.z || 1; let i = ZOOMS.findIndex(x => Math.abs(x - z) < .01); if (i < 0) i = 1;
   const nz = d === 0 ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))]; applyZoom(nz); await putS({ id: 'zoom', z: nz }).catch(() => { }); const b = $('[data-zoom="0"]'); if (b) b.textContent = Math.round(nz * 100) + ' %'; }
 const zoomLabel = async () => { const z = (await getS('zoom').catch(() => null))?.z || 1, b = $('[data-zoom="0"]'); if (b) b.textContent = Math.round(z * 100) + ' %'; };
+/** Style als Text zum Teilen: JSON ohne eigenes Foto, gezeichnete Bilder als <svg> dahinter (so liest PS.parse sie wieder ein) */
+function styleShareText(t) {
+  const { bild, girlande, ...rest } = PS.clean(t) || t, idd = (svg, id) => svg.replace(/^<svg\b(?![^>]*\bid=)/i, `<svg id="${id}"`);
+  return [`pathfinder-Style „${rest.name}“ – in pathfinder unter Style einfügen und „Übernehmen“ tippen:`, JSON.stringify({ ...rest, geteilt: true }, null, 1), bild ? idd(bild, 'hintergrund') : '', girlande ? idd(girlande, 'girlande') : ''].filter(Boolean).join('\n');
+}
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) { }
+  const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok;
+}
 async function styleDialog() {
   let { t: cur, src, img, list } = await styleNow();
   const own = () => src && src.startsWith('m') ? list.find(x => x.id === src) : null;
@@ -416,14 +425,14 @@ async function styleDialog() {
     <p>Hier gestaltest du deinen Player selbst – Startseite, Lernplan und Kopfleiste. Die Lernpfade deiner Lehrkräfte bleiben, wie sie sind. Deine Styles bleiben nur auf diesem iPad.</p>
     <h3>Fertige Styles</h3><div class="u-pres">${PS.PRESETS.map((t, i) => sw(t, `data-pre="${i}" data-k="p${i}"`)).join('')}</div>
     <h3>Meine Styles <span class="help">(${list.length}/${MINE_MAX})</span></h3>
-    ${list.length ? `<div class="u-pres">${list.map(m => sw(m.t, `data-mine="${m.id}" data-k="${m.id}"`, `<button class="u-pdel" data-mdel="${m.id}" aria-label="${esc(m.t.name)} löschen">🗑</button>`)).join('')}</div>` : '<p class="help">Noch keiner – erstelle unten deinen eigenen.</p>'}
+    ${list.length ? `<div class="u-pres">${list.map(m => sw(m.t, `data-mine="${m.id}" data-k="${m.id}"`, `<button class="u-pshare" data-mshare="${m.id}" aria-label="${esc(m.t.name)} teilen" title="Teilen: als Text kopieren">${ic('share')}</button><button class="u-pdel" data-mdel="${m.id}" aria-label="${esc(m.t.name)} löschen">🗑</button>`)).join('')}</div>` : '<p class="help">Noch keiner – erstelle unten deinen eigenen.</p>'}<p class="u-err" id="psS" aria-live="polite"></p>
     <h3>Neuer Style mit einer KI</h3>
     ${full ? `<p class="u-err">Du hast schon ${MINE_MAX} eigene Styles. Lösche erst einen (🗑), dann kannst du einen neuen erstellen.</p>` : `
     <ol class="u-steps"><li>Beschreibe unten, welche Farben du magst, ob du es <b>rund</b> oder <b>flach und kantig</b> magst, welche Schrift (z. B. Handschrift oder Pixel), was auf deinem Hintergrundbild sein soll und was oben am Lernplan hängen soll (z. B. Planeten, Lianen, Wimpel …).</li>
-      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Kopiere die ganze Antwort der KI und füge sie ganz unten ein, dann <b>„Übernehmen“</b>. Hat die KI mehrere Teile geschrieben, füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
+      <li>Tippe auf <b>„Prompt kopieren“</b> und füge ihn in deine KI ein.</li><li>Kopiere die ganze Antwort der KI und füge sie ganz unten ein, dann <b>„Übernehmen“</b>. Genauso übernimmst du einen Style, den dir jemand geteilt hat. Hat die KI mehrere Teile geschrieben, füge sie nacheinander ein und tippe jedes Mal auf „Übernehmen“.</li></ol>
     <textarea id="psW" rows="3" placeholder="z. B. dunkles Lila mit Neon-Grün, Pixelschrift, im Hintergrund Planeten, oben hängen kleine Raketen"></textarea>
     <div class="u-endbtns">${kiBtn('Prompt kopieren', { cls: '', attrs: 'data-prompt' })}</div>
-    <textarea id="psA" rows="4" placeholder="Antwort der KI hier einfügen"></textarea>
+    <textarea id="psA" rows="4" placeholder="Antwort der KI oder geteilten Style hier einfügen"></textarea>
     <div class="u-endbtns"><button data-take class="u-go">Übernehmen</button></div>`}<p class="u-err" id="psE"></p>
     <h3>Hintergrundbild</h3><p class="help">${own() ? `Für deinen Style „${esc(own().t.name)}“: ein eigenes Bild, z. B. aus einem KI-Bildgenerator oder aus deinen Fotos. Es wird verkleinert und bleibt nur auf diesem iPad.` : full ? 'Wähle zuerst einen deiner Styles – das Bild gehört dann zu ihm.' : 'Ein eigenes Bild wird zu einem neuen eigenen Style. Es wird verkleinert und bleibt nur auf diesem iPad.'}</p>
     <div class="u-endbtns"><button data-img${!own() && full ? ' disabled' : ''}>Bild wählen …</button>${img || cur?.bild ? '<button data-noimg>Bild entfernen</button>' : ''}<input type="file" id="psF" accept="image/*" hidden></div>
@@ -442,6 +451,10 @@ async function styleDialog() {
     if (ev.target === box || ev.target.closest('[data-e]')) { box.remove(); return; }
     const pr = ev.target.closest('[data-pre]'); if (pr) { cur = PS.clean(PS.PRESETS[+pr.dataset.pre]); src = 'p' + pr.dataset.pre; img = null; await done(); return; }
     const mi = ev.target.closest('[data-mine]'); if (mi) { const m = list.find(x => x.id === mi.dataset.mine); if (m) { cur = PS.clean(m.t); src = m.id; img = m.img || null; await done(); } return; }
+    const ms = ev.target.closest('[data-mshare]'); if (ms) { const m = list.find(x => x.id === ms.dataset.mshare); if (!m) return; // Teilen per Zwischenablage (eigenes Foto bleibt hier)
+      const txt = styleShareText(m.t), E = $('#psS'), ok = await copyText(txt);
+      E.textContent = ok ? `„${m.t.name}“ ist kopiert – schick den Text z. B. per Nachricht. Wer ihn bekommt, fügt ihn unten ein und tippt auf „Übernehmen“.${m.img ? ' Dein eigenes Foto als Hintergrund geht nicht mit.' : ''}` : 'Kopieren hat nicht geklappt.';
+      E.classList.toggle('u-ok', ok); return; }
     const md = ev.target.closest('[data-mdel]'); if (md) { const m = list.find(x => x.id === md.dataset.mdel); if (!m || !confirm(`Deinen Style „${m.t.name}“ löschen?`)) return;
       list = list.filter(x => x.id !== m.id); await putMine(list).catch(() => { }); if (src === m.id) { cur = null; src = null; img = null; PS.apply(null); await delS('style').catch(() => { }); drawHome(); } draw(); return; }
     if (ev.target.closest('[data-img]')) { $('#psF').click(); return; }
@@ -453,6 +466,7 @@ async function styleDialog() {
         if ((bg || gl) && m) { cur = { ...cur, ...(bg ? { bild: bg } : {}), ...(gl ? { girlande: gl } : {}) }; if (bg) img = null; await saveOwn({ ...m, t: cur, img }); await done(); return; }
         if (bg || gl) { if (await addOwn({ ...(cur || PS.BASE), name: 'Mein Bild', ...(bg ? { bild: bg } : {}), ...(gl ? { girlande: gl } : {}) })) await done(); return; }
         $('#psE').textContent = 'Das hat nicht geklappt – kopiere bitte die ganze Antwort der KI (mit den geschweiften Klammern { } bzw. dem <svg …>-Bild).'; return; }
+      if (/"geteilt"\s*:\s*true/.test(v)) { if (await addOwn(t)) await done(); return; } // geteilter Style: immer ein neuer eigener Style
       if (fresh && !t.bild && cur?.bild) t.bild = cur.bild; if (fresh && !t.girlande && cur?.girlande) t.girlande = cur.girlande; // Teile nacheinander: Bilder behalten
       if (fresh && (!m.t.name || m.t.name === t.name)) { cur = t; if (t.bild) img = null; await saveOwn({ ...m, t, img }); await done(); return; }
       if (await addOwn(t)) await done(); return; }
