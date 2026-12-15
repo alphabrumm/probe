@@ -76,8 +76,8 @@
   position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .c-talk > header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: linear-gradient(90deg, var(--ct-a2), var(--ct-a)); color: #fff; }
 .c-talk > header .sp { flex: 1; }
-.c-talk > header .help, .c-talk > header .ck, .c-talk > header .c-wait { margin: -4px 0 12px; padding: 10px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--a1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--a1) 35%, transparent); font-size: 14px; }
-.c-save { color: #ece8ff; }
+.c-talk > header .help, .c-talk > header .ck, .c-talk > header .c-save { color: #ece8ff; }
+.c-wait { margin: -4px 0 12px; padding: 10px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--a1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--a1) 35%, transparent); font-size: 14px; }
 .c-talk > header .c-save .err { color: #fff; background: #b3261e; padding: 2px 8px; border-radius: 6px; }
 .c-talk > header input[type=date] { background: #fff; color: #2b2440; border-color: transparent; }
 .c-talk > header input[type=checkbox] { accent-color: #ffe58a; }
