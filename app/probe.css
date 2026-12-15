@@ -1054,3 +1054,10 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .presi-bar .t { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 8px; }
 .presi-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
 .presi-bar button:hover { background: rgba(255, 255, 255, .28); }
+/* Meine Prüfungen: Sortierung (Als Nächstes / Kurse A→Z / Z→A) */
+.e-sort { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.e-sort button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.e-sort button svg { width: 16px; height: 16px; }
+.e-sort button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px var(--a1) inset; }
+.e-sort button:focus-visible { outline: 2px solid var(--a1); outline-offset: 1px; }
+@media (max-width: 640px) { .e-sort button span { font-size: 13px; } .e-sort button { padding: 4px 8px; } }
