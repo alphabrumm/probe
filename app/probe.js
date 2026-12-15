@@ -623,7 +623,7 @@ async function viewDashboard() {
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
   // Sortierung oben: „Als Nächstes“ (läuft › auswerten › steht an › Rest) oder nach Kursen A→Z / Z→A – gemerkt in diesem Browser
   let SORT = 'dran'; try { SORT = localStorage.getItem('probe-esort') || 'dran'; } catch (e) { } if (!['dran', 'az', 'za'].includes(SORT)) SORT = 'dran';
-  const byName = (a, b) => sortK(a.name, b.name) || sortK(a.fach, b.fach), dir = SORT === 'za' ? -1 : 1;
+  const byName = (a, b) => sortK(a.name || '', b.name || '') || sortK(a.fach || '', b.fach || ''), dir = SORT === 'za' ? -1 : 1;
   const cls = CL.slice().sort((a, b) => SORT === 'dran' ? prio(inC.get(a.id)) - prio(inC.get(b.id)) || byName(a, b) : dir * byName(a, b)).map(c => `<section class="card klasse-card"><div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm ghost" href="#/k/${c.id}">${ic('chart')} Noten</a></div>
     ${strip(inC.get(c.id), c.id)}</section>`).join('');
   const lk = Object.keys(loose).sort((a, b) => SORT === 'dran' ? prio(loose[a]) - prio(loose[b]) || sortK(a, b) : (SORT === 'za' ? -1 : 1) * sortK(a, b));
