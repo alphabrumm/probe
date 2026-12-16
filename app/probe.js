@@ -113,7 +113,7 @@ async function boot() {
   if (dm) { ss('probe.demotab', '1'); history.replaceState(null, '', location.pathname + location.search); document.title = 'probe · Demo'; }
   let st;
   try { st = await api('status'); } catch (e) { main.innerHTML = `<div class="center"><div class="card narrow"><h2>probe ist nicht erreichbar</h2><p class="err">${esc(e.message)}</p></div></div>`; return; }
-  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.solReq = st.sol_req || 0;
+  S.csrf = st.csrf || ''; S.user = st.user; S.keys = st.keys; S.respOpen = st.resp_open || 0; S.cReq = st.c_req || 0; S.cHo = st.c_ho || 0; S.solReq = st.sol_req || 0;
   drawWho();
   if (st.setup) return viewSetup();
   if (dm) return startDemo(dm[1] || 'c');
@@ -151,7 +151,7 @@ function drawNav() {
   n.innerHTML = [
     [(P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi')].filter(Boolean).join(sep) + `
-    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen">Admin${S.user.adm.tasks.length ? ` <span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '')) : ''}`;
+    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen">Admin${S.user.adm.tasks.length ? ` <span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : '')) : ''}`;
   const bell = $('[data-admbell]', n); if (bell) bell.onclick = admNotify;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
 }

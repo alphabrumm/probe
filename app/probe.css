@@ -148,6 +148,10 @@ table.t td.act { text-align: right; white-space: nowrap; }
 .sec-st.no { background: var(--bad); color: #fff; }
 .sec-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .sec-row input { flex: 1 1 240px; font: 700 18px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.c-ho-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.c-ho-row:first-of-type { margin-top: 6px; }
+.c-ho-pend { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+.c-ho-take { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
 .opt-pp { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
 .opt-pp > summary { cursor: pointer; font-weight: 700; }
 .opt-pp[open] > summary { margin-bottom: 6px; }

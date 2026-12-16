@@ -94,6 +94,7 @@ export async function viewCoachingList(H) {
   const bySj = {}; for (const c of L) (bySj[c.schuljahr] = bySj[c.schuljahr] || []).push(c);
   main.innerHTML = `${tabsHtml('c', S)}<h1>Lerncoaching</h1><p class="sub">Selbstreflexion vor dem Gespräch, Gesprächsnotizen und Klassenüberblick – nur du kannst sie lesen.</p>
     ${old.length ? `<div class="c-hint"><b>⏰ Schuljahr vorbei:</b> ${old.length} Coaching${old.length === 1 ? '' : 's'} aus ${[...new Set(old.map(c => c.schuljahr))].join(', ')}. Bitte verschlüsselt exportieren oder löschen – probe löscht nichts von selbst. <button class="btn sm" data-hint>Jetzt erledigen</button></div>` : ''}
+    <div id="hoBox"></div>
     <div class="bar"><button class="btn pri" id="neu">＋ Neues Coaching</button><button class="btn" id="open">📂 Datei öffnen</button><span class="sp"></span><button class="btn sm ghost" id="demo" title="Erfundene Klasse mit Beispielantworten zum Ausprobieren">Demo-Coaching anlegen</button></div>
     ${L.length ? Object.keys(bySj).sort().reverse().map(sj => `<div class="klasse"><h2>${esc(sj)}</h2></div><div class="tiles">${bySj[sj].map(c => `<a class="tile" href="#/c/${c.id}">
       <span class="k">Klasse ${esc(c.klasse)}</span><span class="t">${esc(c.titel || 'Lerncoaching')}</span><span class="m">${esc(tplOf(c, 'r')?.label || c.vorlage)}</span>
@@ -103,6 +104,7 @@ export async function viewCoachingList(H) {
   $('[data-neu2]', main) && ($('[data-neu2]', main).onclick = () => coachingForm(H, null));
   $('#open').onclick = () => openFile(H);
   $('#demo').onclick = () => createExample(H);
+  if (!S.user.is_demo) hoBanner(H);
   $('[data-hint]', main) && ($('[data-hint]', main).onclick = () => yearEndDialog(H, old));
 }
 
@@ -497,26 +499,79 @@ async function exportDialog(H, ids) {
   };
 }
 
-/* ---------- Übergabe an die nächste Klassleitung: nur mit „Ja“, nur weitergebbare Felder ---------- */
+/* ---------- Übergabe an die nächste Klassleitung: nur mit „Ja“, nur weitergebbare Felder ----------
+   Standard: per Klick an eine Kollegin bzw. einen Kollegen mit probe-Konto (verschlüsselt für ihren Schlüssel, liegt bis zur Übernahme auf dem Server).
+   Zweiter Weg: Datei mit Passphrase (z. B. für jemanden ohne probe-Konto). */
 async function handoverDialog(H, D) {
   const { S, api, K, dialog, esc, toast, withBusy } = H, { c, gTpl } = D;
   const ok = people(D).filter(x => x.note?.data?.weitergabe?.startsWith('Ja'));
   const fields = questions(gTpl).filter(q => q.w);
-  let users = []; try { users = (await api('c_colleagues')).users; } catch (e) { }
+  let users = [], pend = []; try { users = (await api('c_colleagues')).users; } catch (e) { }
+  try { pend = (await api('c_ho_list')).out; } catch (e) { }
+  const who = u => `${esc(u.kuerzel)}${u.name ? ' · ' + esc(u.name) : ''}`;
   const d = dialog('↪ Übergabe an die nächste Klassleitung', `<p>Mit Einwilligung (<b>${ok.length}</b> von ${people(D).length} Schüler:innen): nur <b>${fields.map(q => esc(q.q.replace(/:$/, ''))).join(', ')}</b> – keine persönlichen Gesprächsnotizen, kein Fragebogen.</p>
-    ${ok.length ? `${H.field('Für die Kollegin / den Kollegen', `<select id="to"><option value="">– nur mit Passphrase –</option>${users.map(u => `<option value="${u.id}">${esc(u.kuerzel)}${u.name ? ' · ' + esc(u.name) : ''}</option>`).join('')}</select>`, 'Die Datei wird für das probe-Konto dieser Person verschlüsselt – niemand sonst kann sie öffnen.')}
-    ${H.field('Zusätzlich mit Passphrase (optional, mind. 12 Zeichen)', '<input type="password" id="pp" autocomplete="new-password">', 'Falls die neue Klassleitung (noch) kein probe-Konto hat.')}
-    <div class="err" id="err"></div><button class="btn pri" id="go">Übergabe-Datei erstellen</button>` : '<p class="help">Noch niemand hat der Weitergabe zugestimmt (Gesprächsbogen → Einwilligung „Ja“).</p>'}`);
+    ${pend.length ? `<div class="c-ho-pend"><b>Noch nicht übernommen:</b>${pend.map(p => `<div class="c-ho-row"><span>an ${esc(p.an)} · ${esc(deDate(new Date(p.created * 1000)))}</span><button class="btn sm ghost" data-howd="${p.id}">Zurückziehen</button></div>`).join('')}</div>` : ''}
+    ${ok.length ? `${H.field('Für die Kollegin / den Kollegen', `<select id="to"><option value="">– bitte wählen –</option>${users.map(u => `<option value="${u.id}">${who(u)}</option>`).join('')}</select>`, 'Verschlüsselt für das probe-Konto dieser Person – nur sie kann die Übergabe öffnen. Sie sieht sie im Coaching, bis sie sie übernimmt.')}
+    <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">↪ Per Klick übergeben</button></div>
+    <details class="opt-pp"><summary>Stattdessen als Datei mit Passphrase</summary><p class="help">Für jemanden ohne probe-Konto: Die Datei gibst du selbst weiter (z. B. per AirDrop), die Passphrase getrennt davon.</p>
+      ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp" autocomplete="new-password">')}<button class="btn" id="file">Übergabe-Datei erstellen</button></details>` : '<p class="help">Noch niemand hat der Weitergabe zugestimmt (Gesprächsbogen → Einwilligung „Ja“).</p>'}`);
+  d.el.querySelectorAll('[data-howd]').forEach(b => b.onclick = async () => {
+    if (!confirm('Übergabe zurückziehen? Die Kopie auf dem Server wird gelöscht – die Kollegin bzw. der Kollege sieht sie dann nicht mehr.')) return;
+    try { await api('c_ho_done', { id: +b.dataset.howd }); b.closest('.c-ho-row').remove(); toast('Übergabe zurückgezogen'); } catch (e) { toast('⚠ ' + esc(e.message)); }
+  });
   if (!ok.length) return;
+  const payload = () => ({ probe: 'coaching-uebergabe', v: 1, klasse: c.klasse, schuljahr: c.schuljahr, von: S.user.name || S.user.kuerzel, created: Date.now(),
+    entries: ok.map(x => ({ v: x.v, n: x.n, datum: x.note.datum, felder: fields.filter(q => x.note.data[q.id] !== undefined).map(q => ({ q: q.q, t: q.t, v: x.note.data[q.id] })) })) });
   $('#go', d.el).onclick = async () => {
-    const u = users.find(x => String(x.id) === $('#to', d.el).value), pp = $('#pp', d.el).value;
-    if (!u && pp.length < 12) { $('#err', d.el).textContent = 'Wähle eine Person oder gib eine Passphrase (mind. 12 Zeichen) ein.'; return; }
-    if (pp && pp.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen.'; return; }
-    const entries = ok.map(x => ({ v: x.v, n: x.n, datum: x.note.datum, felder: fields.filter(q => x.note.data[q.id] !== undefined).map(q => ({ q: q.q, t: q.t, v: x.note.data[q.id] })) }));
-    const A = await withBusy('verschlüsselt …', () => K.archiveSeal({ probe: 'coaching-uebergabe', v: 1, klasse: c.klasse, schuljahr: c.schuljahr, von: S.user.name || S.user.kuerzel, created: Date.now(), entries },
-      { users: u ? [{ role: 'klassleitung', kuerzel: u.kuerzel, name: u.name, pub_key: u.pub_key }] : [], passphrase: pp, info: { art: 'coaching-uebergabe', klasse: c.klasse } }));
-    download(`Uebergabe_Coaching_${safe(c.klasse)}_${safe(c.schuljahr)}.probe-coaching.json`, JSON.stringify(A)); d.close(); toast('↪ Übergabe-Datei erstellt – gib sie der neuen Klassleitung (z. B. per AirDrop).', 6000);
+    const u = users.find(x => String(x.id) === $('#to', d.el).value);
+    if (!u) { $('#err', d.el).textContent = 'Wähle die Kollegin bzw. den Kollegen aus.'; return; }
+    try {
+      await withBusy('verschlüsselt …', async () => {
+        const A = await K.archiveSeal(payload(), { users: [{ role: 'klassleitung', kuerzel: u.kuerzel, name: u.name, pub_key: u.pub_key }], info: { art: 'coaching-uebergabe' } });
+        await api('c_ho_send', { to: u.id, data_enc: JSON.stringify(A) });
+      });
+      d.close(); toast(`↪ Übergabe an ${esc(u.kuerzel)} geschickt – sie bzw. er sieht sie im Coaching.`, 6000);
+    } catch (e) { $('#err', d.el).textContent = e.message; }
   };
+  $('#file', d.el).onclick = async () => {
+    const pp = $('#pp', d.el).value;
+    if (pp.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen.'; return; }
+    const A = await withBusy('verschlüsselt …', () => K.archiveSeal(payload(), { passphrase: pp, info: { art: 'coaching-uebergabe', klasse: c.klasse } }));
+    download(`Uebergabe_Coaching_${safe(c.klasse)}_${safe(c.schuljahr)}.probe-coaching.json`, JSON.stringify(A)); d.close(); toast('↪ Übergabe-Datei erstellt – gib sie der neuen Klassleitung (z. B. per AirDrop), die Passphrase getrennt davon.', 6000);
+  };
+}
+
+/** Übergaben an mich (per Klick): ansehen und übernehmen – übernehmen = als eigene verschlüsselte Datei sichern, dann löscht probe die Kopie auf dem Server */
+async function hoBanner(H) {
+  const { S, api, K, esc, toast, main } = H;
+  let L; try { L = await api('c_ho_list'); } catch (e) { return; }
+  if (S.cHo !== L.in.length) { S.cHo = L.in.length; H.drawWho?.(); }
+  const box = main.querySelector('#hoBox'); if (!box || !L.in.length) return;
+  box.innerHTML = `<div class="c-hint c-ho"><b>↪ ${L.in.length === 1 ? 'Eine Coaching-Übergabe wartet' : `${L.in.length} Coaching-Übergaben warten`} auf dich</b>${L.in.map(h => `<div class="c-ho-row"><span>von ${esc(h.von || 'einer früheren Lehrkraft')} · ${esc(deDate(new Date(h.created * 1000)))}</span><button class="btn sm pri" data-ho="${h.id}">Ansehen</button></div>`).join('')}</div>`;
+  box.onclick = async e => {
+    const b = e.target.closest('[data-ho]'); if (!b) return;
+    const id = +b.dataset.ho; let data = null;
+    try { const r = await api('c_ho_get', { id }); data = await K.archiveOpen(JSON.parse(r.data_enc), { priv: S.priv, pub: S.keys.pub_key }); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+    if (data?.probe !== 'coaching-uebergabe') { toast('⚠ Die Übergabe lässt sich nicht öffnen.'); return; }
+    showHandover(H, data, async () => {
+      const A = await K.archiveSeal(data, { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), info: { art: 'coaching-uebergabe', klasse: data.klasse } });
+      download(`Uebergabe_Coaching_${safe(data.klasse)}_${safe(data.schuljahr)}.probe-coaching.json`, JSON.stringify(A));
+      await api('c_ho_done', { id }); toast('✓ Übergabe übernommen und als Datei gesichert (öffnen: Coaching → 📂 Datei öffnen).', 6000); hoBanner(H);
+      if (!L.in.some(h => h.id !== id)) box.innerHTML = '';
+    });
+  };
+}
+
+/** Inhalt einer Übergabe anzeigen; mit take: Knopf „Übernehmen“ (Übergabe per Klick) */
+function showHandover(H, data, take = null) {
+  const { dialog, esc } = H;
+  const d = dialog(`↪ Übergabe Klasse ${esc(data.klasse)}`, `<p class="help">von ${esc(data.von)} · Schuljahr ${esc(data.schuljahr)} · nur mit Einwilligung weitergegebene Ziele, Hilfen und Ergebnisse</p>
+        ${data.entries.map(e => `<div class="card" style="margin:0 0 10px"><h3 style="margin:0 0 6px">${esc(fullName(e))}</h3><p class="help">Gespräch vom ${esc(deDate(e.datum))}</p>${e.felder.map(f => `<div class="cv-q"><div class="cv-l">${esc(f.q)}</div>${Array.isArray(f.v) ? f.v.map(v => `<span class="cv-chip">${esc(v)}</span>`).join(' ') : `<div class="cv-text">${esc(f.v)}</div>`}</div>`).join('')}</div>`).join('')}`, { wide: true });
+  if (take) { d.el.querySelector('.body').insertAdjacentHTML('beforeend', `<div class="c-ho-take"><p class="help">Mit „Übernehmen“ sicherst du die Übergabe als verschlüsselte Datei (öffnen mit deinem Konto oder deinem Wiederherstellungscode) – danach löscht probe die Kopie auf dem Server.</p><div class="err" id="hoErr"></div><div class="btns"><button class="btn pri" id="hoTake">↪ Übernehmen und als Datei sichern</button><button class="btn ghost" id="hoLater">Später</button></div></div>`);
+    d.el.querySelector('#hoLater').onclick = () => d.close();
+    d.el.querySelector('#hoTake').onclick = async () => { try { await take(); d.close(); } catch (e) { d.el.querySelector('#hoErr').textContent = e.message; } };
+  }
+  return d;
 }
 
 /* ---------- Datei öffnen (eigener Export oder Übergabe) ---------- */
@@ -531,11 +586,7 @@ function openFile(H) {
       try { data = await withBusy('wird geöffnet …', () => K.archiveOpen(A, { passphrase: pp })); } catch (e) { }
       if (!data) { toast('⚠ Passphrase bzw. Code falsch oder Datei beschädigt', 5000); return; }
     }
-    if (data.probe === 'coaching-uebergabe') {
-      dialog(`↪ Übergabe Klasse ${esc(data.klasse)}`, `<p class="help">von ${esc(data.von)} · Schuljahr ${esc(data.schuljahr)} · nur mit Einwilligung weitergegebene Ziele, Hilfen und Ergebnisse</p>
-        ${data.entries.map(e => `<div class="card" style="margin:0 0 10px"><h3 style="margin:0 0 6px">${esc(fullName(e))}</h3><p class="help">Gespräch vom ${esc(deDate(e.datum))}</p>${e.felder.map(f => `<div class="cv-q"><div class="cv-l">${esc(f.q)}</div>${Array.isArray(f.v) ? f.v.map(v => `<span class="cv-chip">${esc(v)}</span>`).join(' ') : `<div class="cv-text">${esc(f.v)}</div>`}</div>`).join('')}</div>`).join('')}`, { wide: true });
-      return;
-    }
+    if (data.probe === 'coaching-uebergabe') { showHandover(H, data); return; }
     if (data.probe !== 'coaching') { toast('⚠ Das ist keine Coaching-Datei'); return; }
     const d = dialog('📂 Coaching-Export', data.items.map((it, i) => `<h3>Klasse ${esc(it.meta.klasse)} · ${esc(it.meta.titel)} <span class="help">${esc(it.meta.schuljahr)}</span> <button class="btn sm" data-pi="${i}">🖨 Drucken</button></h3>
       <table class="c-table">${it.people.map(p => `<tr><td>${esc(fullName(p))}</td><td>${p.sub ? '📝 Fragebogen' : ''}</td><td>${p.note ? `💬 ${esc(deDate(p.note.datum))}` : ''}</td></tr>`).join('')}</table>`).join(''), { wide: true });

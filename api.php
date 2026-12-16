@@ -699,11 +699,12 @@ case 'status': {
     $u = $uid ? user($uid) : null;
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
     if ($u) auto_backup($u); // Admin öffnet probe: höchstens einmal am Tag sichern
-    $ro = 0; $cr = 0; $sr = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
+    $ro = 0; $cr = 0; $sr = 0; $ho = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
         $q = db()->prepare("SELECT COUNT(*) FROM coaching_requests WHERE to_id = ? AND status = 'offen'"); $q->execute([$u['id']]); $cr = (int)$q->fetchColumn(); // „Mir zuteilen“-Anfragen an mich
+        $q = db()->prepare('SELECT COUNT(*) FROM c_handover WHERE to_id = ?'); $q->execute([$u['id']]); $ho = (int)$q->fetchColumn(); // Coaching-Übergaben an mich
         $q = db()->prepare("SELECT COUNT(*) FROM sol_members m JOIN sol_members k ON k.class_id = m.class_id AND k.user_id = ? AND k.role = 'kl' AND k.status = 'aktiv' WHERE m.seen = 0 AND m.role = 'fl' AND m.status = 'aktiv'"); $q->execute([$u['id']]); $sr = (int)$q->fetchColumn(); // SOL: neu eingetragene Lehrkräfte (für Klassleitungen)
         $sr += sol_over_count((int)$u['id']); } // und eigene Aufträge, die fällig waren und nicht alle erledigt haben
-    out(['resp_open' => $ro, 'c_req' => $cr, 'sol_req' => $sr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
+    out(['resp_open' => $ro, 'c_req' => $cr, 'c_ho' => $ho, 'sol_req' => $sr, 'setup' => $n === 0, 'user' => $u ? ufields($u) : null, 'csrf' => $u ? $_SESSION['csrf'] : null, 'keys' => $u ? keys($u) : null,
         'https' => $GLOBALS['https']]);
 }
 case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigenem Passwort und Schlüsseln
@@ -1491,6 +1492,25 @@ case 'c_exported': { $u = teacher(); foreach ((array)($in['ids'] ?? []) as $i) d
 case 'c_colleagues': { // öffentliche Schlüssel der Kolleg:innen (Übergabe an die nächste Klassleitung)
     $u = teacher(); if ($u['is_demo']) out(['users' => []]);
     out(['users' => db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll()]);
+}
+case 'c_ho_send': { // Coaching-Übergabe per Klick: verschlüsselt für die Empfängerin (ihr öffentlicher Schlüssel); auf dem Server nur Absender, Empfängerin, Zeitpunkt
+    $u = teacher(); if ($u['is_demo']) fail('Im Demo-Modus nicht möglich', 409);
+    $to = (int)($in['to'] ?? 0); $r = db()->prepare('SELECT id FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL'); $r->execute([$to]);
+    if (!$r->fetchColumn() || $to === (int)$u['id']) fail('Diese Lehrkraft gibt es nicht (oder sie hat ihr Konto noch nicht eingerichtet).');
+    $enc = str($in, 'data_enc', 3_000_000, true); if (!json_decode($enc)) fail('Ungültige Daten');
+    db()->prepare('INSERT INTO c_handover (from_id, to_id, data_enc, created) VALUES (?,?,?,?)')->execute([$u['id'], $to, $enc, time()]);
+    out(['id' => (int)db()->lastInsertId()]);
+}
+case 'c_ho_list': { // Übergaben an mich (wartend) und von mir (noch nicht übernommen)
+    $u = teacher();
+    $a = db()->prepare('SELECT h.id, h.created, f.kuerzel AS von FROM c_handover h LEFT JOIN users f ON f.id = h.from_id WHERE h.to_id = ? ORDER BY h.created'); $a->execute([$u['id']]);
+    $b = db()->prepare('SELECT h.id, h.created, t.kuerzel AS an, t.id AS an_id FROM c_handover h JOIN users t ON t.id = h.to_id WHERE h.from_id = ? ORDER BY h.created'); $b->execute([$u['id']]);
+    out(['in' => $a->fetchAll(), 'out' => $b->fetchAll()]);
+}
+case 'c_ho_get': { $u = teacher(); $r = db()->prepare('SELECT data_enc FROM c_handover WHERE id = ? AND to_id = ?'); $r->execute([(int)($in['id'] ?? 0), $u['id']]); $d = $r->fetchColumn(); if (!$d) fail('Diese Übergabe gibt es nicht mehr.', 404); out(['data_enc' => $d]); }
+case 'c_ho_done': { // Empfängerin hat übernommen bzw. Absender zieht zurück: Kopie auf dem Server löschen
+    $u = teacher(); $st = db()->prepare('DELETE FROM c_handover WHERE id = ? AND (to_id = ? OR from_id = ?)'); $st->execute([(int)($in['id'] ?? 0), $u['id'], $u['id']]);
+    out(['deleted' => $st->rowCount()]);
 }
 case 'c_berater': { // Schulberatung: Empfänger der anonymisierten Auswertung
     $u = teacher();

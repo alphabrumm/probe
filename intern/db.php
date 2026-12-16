@@ -894,6 +894,11 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE users ADD COLUMN sec_due INTEGER;
         ALTER TABLE users ADD COLUMN sec_n INTEGER NOT NULL DEFAULT 0;
         UPDATE users SET rec_at = created, sec_due = CAST(strftime('%s','now') AS INTEGER) + 7 * 86400 WHERE pub_key IS NOT NULL AND must_setup = 0;
+        CREATE TABLE IF NOT EXISTS c_handover (                    -- Coaching-Übergabe per Klick: nur für den öffentlichen Schlüssel der Empfängerin verschlüsselt,
+            id INTEGER PRIMARY KEY,                                -- weg, sobald sie übernimmt oder der Absender zurückzieht (nie automatisch nach Zeit)
+            from_id INTEGER REFERENCES users(id) ON DELETE SET NULL, to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            data_enc TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS c_handover_to ON c_handover(to_id);
         PRAGMA user_version = 67;
         SQL);
     }
