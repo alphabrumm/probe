@@ -106,3 +106,45 @@ export async function recGate(H, what) {
   const u = H.S.user; if (!u || u.is_demo || u.rec_ok) return true;
   return renewCode(H, { must: what });
 }
+
+/** Sicherheits-Check (1 Woche nach dem Anlegen, 2 Wochen später, dann alle 2 Monate): Code prüfen bzw. erneuern,
+ *  nicht archivierte Prüfungen, Coaching-Notizen seit dem letzten Export. „Später“ fragt beim nächsten Anmelden wieder. */
+export async function secCheck(H, { force = false } = {}) {
+  const { S, api, dialog, toast, esc } = H, u = S.user;
+  if (!u || u.is_demo || !S.priv || !S.keys?.priv_rec) return;
+  if (!force && (!u.sec_due || Date.now() / 1000 < u.sec_due)) return;
+  const sk = 'probe-sec-later-' + u.id; try { if (!force && sessionStorage.getItem(sk)) return; } catch (e) { }
+  let I = { exams_open: 0, coach_open: 0 }; try { I = await api('sec_info'); } catch (e) { }
+  const next = (u.sec_n || 0) === 0 ? 'in 2 Wochen' : 'in 2 Monaten';
+  let codeOk = false;
+  const d = dialog(`${ic('shield')} Sicherheits-Check`, `<div class="sec-chk">
+      <p class="help">Damit deine Daten sicher bleiben, schauen wir ab und zu gemeinsam nach. Dauert eine Minute.</p>
+      <section class="sec-it" id="secCode"><h3><span class="sec-st" id="secCodeSt">1</span> Wiederherstellungscode</h3>
+        ${u.rec_ok ? `<p>Hast du deinen Code noch? Tippe ihn ab – probe prüft hier im Browser, ob er passt.</p>
+        <div class="sec-row"><input type="text" id="secIn" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Wiederherstellungscode"><button type="button" class="btn" id="secTry">Prüfen</button></div>
+        <div class="err" id="secErr"></div>
+        <p class="help"><button type="button" class="linkbtn" id="secNew">Ich finde ihn nicht – neuen Code erzeugen</button></p>`
+        : `<p class="rc-warn">${ic('warn')}<span>Dein Code ist noch <b>nicht gesichert</b>. <button type="button" class="btn sm pri" id="secNew">Jetzt sichern</button></span></p>`}</section>
+      <section class="sec-it"><h3><span class="sec-st ${I.exams_open ? 'no' : 'ok'}">${I.exams_open ? '2' : '✓'}</span> Prüfungen archiviert</h3>
+        <p>${I.exams_open ? `<b>${I.exams_open}</b> beendete Prüfung${I.exams_open === 1 ? ' ist' : 'en sind'} noch nicht archiviert (oder seit dem Archivieren geändert). Ein Archiv sichert Aufgaben, Antworten und Noten als Datei. <a href="#/" data-secgo>Zu den Prüfungen</a> – dort zeigt ein roter Punkt, was fehlt.` : 'Alle beendeten Prüfungen sind archiviert.'}</p></section>
+      <section class="sec-it"><h3><span class="sec-st ${I.coach_open ? 'no' : 'ok'}">${I.coach_open ? '3' : '✓'}</span> Coaching exportiert</h3>
+        <p>${I.coach_open ? `In <b>${I.coach_open}</b> Coaching${I.coach_open === 1 ? '' : 's'} gibt es Gesprächsnotizen seit dem letzten Export. <a href="#/coaching" data-secgo>Zum Coaching</a> – dort „Exportieren“.` : 'Keine neuen Gesprächsnotizen seit dem letzten Export.'}</p></section>
+      <div class="btns"><button type="button" class="btn pri" id="secDone">Erledigt – nächster Check ${next}</button><button type="button" class="btn ghost" id="secLater">Später</button></div>
+      <p class="help" id="secHint"></p></div>`, { wide: true });
+  const $ = s => d.el.querySelector(s);
+  const okCode = () => { codeOk = true; $('#secCodeSt').textContent = '✓'; $('#secCodeSt').className = 'sec-st ok'; const r = $('#secCode .sec-row'); if (r) r.outerHTML = '<p class="good">✓ Der Code passt. Bewahre ihn weiter sicher auf.</p>'; $('#secErr') && ($('#secErr').textContent = ''); $('#secHint').textContent = ''; };
+  $('#secTry')?.addEventListener('click', async () => {
+    const b = $('#secTry'); b.disabled = true; $('#secErr').textContent = '';
+    try { await K.unwrapPriv(S.keys.priv_rec, await K.fromRecovery($('#secIn').value, S.keys.rec_salt)); okCode(); }
+    catch (e) { $('#secErr').textContent = 'Der Code passt nicht. Schau noch einmal nach – oder erzeuge einen neuen.'; }
+    b.disabled = false;
+  });
+  $('#secIn')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('#secTry').click(); });
+  $('#secNew').onclick = async () => { d.el.style.visibility = 'hidden'; const ok = await renewCode(H); d.el.style.visibility = ''; if (ok) okCode(); };
+  d.el.querySelectorAll('[data-secgo]').forEach(a => a.addEventListener('click', () => { try { sessionStorage.setItem(sk, '1'); } catch (e) { } d.close(); }));
+  $('#secLater').onclick = () => { try { sessionStorage.setItem(sk, '1'); } catch (e) { } d.close(); };
+  $('#secDone').onclick = async () => {
+    if (!codeOk) { $('#secHint').innerHTML = '<span class="err">Prüf zuerst deinen Code (Punkt 1) – oder erzeuge einen neuen.</span>'; return; }
+    try { S.user = (await api('sec_done')).user; d.close(); H.drawWho?.(); toast(`✓ Sicherheits-Check erledigt – der nächste kommt ${next}`); } catch (e) { toast('⚠ ' + esc(e.message)); }
+  };
+}

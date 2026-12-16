@@ -3,7 +3,7 @@
 import { ic } from './icons.js';
 import { tip, ensureTokens, keepTokens, qrSheetPdf } from './pqr.js';
 import * as K from './crypto.js';
-import { mountCode, renewCode, recGate } from './wcode.js';
+import { mountCode, renewCode, recGate, secCheck } from './wcode.js';
 import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { viewLive, viewEval, stopLive } from './run.js';
 import { viewRespList, viewResp, viewArchiv, importArchive, respChip } from './resp.js';
@@ -233,7 +233,7 @@ function drawWho() {
       </fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
-      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo || !S.user.rec_ok ? '' : '<button class="btn" data-rc title="Neuen Wiederherstellungscode erzeugen – dein Schlüsselpaar und alle Daten bleiben">Neuer Wiederherstellungscode</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
+      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo || !S.user.rec_ok ? '' : '<button class="btn" data-rc title="Neuen Wiederherstellungscode erzeugen – dein Schlüsselpaar und alle Daten bleiben">Neuer Wiederherstellungscode</button>'}${S.user.is_demo ? '' : '<button class="btn" data-sec title="Code prüfen, Archive und Coaching-Exporte nachsehen">Sicherheits-Check</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'gelb'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
@@ -245,6 +245,7 @@ function drawWho() {
     d.el.onclick = async e => {
       if (e.target.closest('[data-out]')) { await api('logout').catch(() => { }); S.user = null; S.priv = null; S.csrf = ''; d.close(); location.hash = '#/'; boot(); }
       if (e.target.closest('[data-pw]')) { d.close(); changePassword(); }
+      if (e.target.closest('[data-sec]')) { d.close(); secCheck(helpers(), { force: true }); return; }
       if (e.target.closest('[data-rc]')) { d.close(); renewCode(helpers()).then(ok => { if (ok) drawWho(); }); return; }
       if (e.target.closest('[data-tour]')) { d.close(); tourAsk(true); return; }
       if (e.target.closest('[data-tourgo]')) { d.close(); import('./tour.js').then(M => M.startTour(ss('probe.demomods') || 'cpu')); return; }
@@ -256,7 +257,14 @@ function drawWho() {
 addEventListener('hashchange', () => { if (S.user && S.priv) { drawNav(); route(); } });
 // Inbox: beim Arbeiten in probe im Hintergrund die Geräte verbundener Kinder versorgen (neues Gerät, geleerter Safari-Speicher) – höchstens alle 10 Minuten
 setInterval(() => { if (S.user && S.priv && document.visibilityState === 'visible') import('./inbox.js').then(M => M.inboxAll(helpers())).catch(() => { }); }, 45000);
+/** Sicherheits-Check, wenn fällig – einmal je Sitzung, nicht über einen anderen Dialog */
+function secMaybe() {
+  const u = S.user; if (!u || u.is_demo || !S.priv || S.secFor === u.id || !u.sec_due || Date.now() / 1000 < u.sec_due) return;
+  S.secFor = u.id; const go = () => { if (S.user?.id !== u.id) return; if (document.querySelector('.dlg-bd')) return void setTimeout(go, 1500); secCheck(helpers()).catch(() => { }); };
+  setTimeout(go, 2500);
+}
 function route() {
+  secMaybe();
   if (S.user && S.priv && !S.user.is_demo && S.namesFor !== S.user.id) { // nach dem Anmelden: verschlüsselte Namen der Kolleg:innen einmal öffnen, dann anzeigen
     S.namesFor = S.user.id; S.names = null;
     import('./lknamen.js').then(M => Promise.race([M.load(helpers()), new Promise(r => setTimeout(r, 5000))])).catch(e => console.warn('Namen', e)).finally(() => route());

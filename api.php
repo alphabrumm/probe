@@ -851,6 +851,12 @@ case 'rec_confirm': { // Code beim Einrichten gesichert (Block abgetippt)
     db()->prepare('UPDATE users SET rec_at = ? WHERE id = ?')->execute([time(), $u['id']]);
     out(['user' => ufields(user((int)$u['id']))]);
 }
+case 'sec_info': { // Sicherheits-Check: was noch nicht gesichert ist – beendete Prüfungen ohne (aktuelles) Archiv, Coachings mit Notizen seit dem letzten Export
+    $u = teacher(); $ex = db()->prepare("SELECT archived, archived_hash, grading_hash FROM exams WHERE owner_id = ? AND status IN ('beendet', 'veroeffentlicht')"); $ex->execute([$u['id']]);
+    $na = 0; foreach ($ex->fetchAll() as $e) if (!archived_ok($e)) $na++;
+    $co = db()->prepare('SELECT COUNT(DISTINCT n.coaching_id) FROM coaching_notes n JOIN coachings c ON c.id = n.coaching_id WHERE n.author_id = ? AND n.updated > COALESCE(c.exported, 0)'); $co->execute([$u['id']]);
+    out(['exams_open' => $na, 'coach_open' => (int)$co->fetchColumn()]);
+}
 case 'sec_done': { // Sicherheits-Check erledigt: nächster nach 2 Wochen (nach dem ersten), danach alle 2 Monate
     $u = me(); csrf(); $n = (int)($u['sec_n'] ?? 0) + 1;
     db()->prepare('UPDATE users SET sec_n = ?, sec_due = ? WHERE id = ?')->execute([$n, time() + ($n === 1 ? 14 : 61) * 86400, $u['id']]);

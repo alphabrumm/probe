@@ -139,6 +139,15 @@ table.t td.act { text-align: right; white-space: nowrap; }
 #rcIn { font: 700 22px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .2em; text-align: center; max-width: 180px; text-transform: uppercase; }
 .rc-later { margin: 0; }
 .rc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 0 2px var(--surface); }
+.sec-chk { display: flex; flex-direction: column; gap: 12px; }
+.sec-it { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.sec-it h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.sec-it p { margin: 4px 0; }
+.sec-st { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--a1); color: var(--surface); font-size: 13px; font-weight: 700; flex: none; }
+.sec-st.ok { background: var(--good); color: #fff; }
+.sec-st.no { background: var(--bad); color: #fff; }
+.sec-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sec-row input { flex: 1 1 240px; font: 700 18px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .rc-dlg { display: flex; flex-direction: column; gap: 10px; }
 .rc-dlg h2 { display: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; background: #18203a; color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); max-width: min(560px, calc(100vw - 32px)); }
