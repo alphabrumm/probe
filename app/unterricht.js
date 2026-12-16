@@ -12,7 +12,7 @@ import * as FR from './fremd.js';
 import { speaksProbe } from './fremdrt.js';
 import { ic } from './icons.js';
 import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
-import { inboxSync, inboxMark, inboxMitteilung, darfMitteilen } from './inbox.js';
+import { inboxSync, inboxMark, inboxMarkAllOk, inboxMitteilung, darfMitteilen } from './inbox.js';
 import * as PL from './plenum.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1499,7 +1499,7 @@ async function onClick(H, P, ev) {
   if (b.dataset.fold) { P.fold = P.fold || {}; P.fold[b.dataset.fold] = !b.parentElement.open; return; } // Auf-/Zuklappen merken (übersteht das Neuzeichnen)
   if (b.dataset.lseenall) { const S2 = LEIH_SEEN(P.cid); (P.outs || []).forEach(o => S2.add(o.sid + ':' + o.out_at)); try { sessionStorage.setItem('probe-leihseen-' + P.cid, JSON.stringify([...S2])); } catch (er) { } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); return; }
   if (b.dataset.lnoteall) { b.disabled = true; let n = 0; for (const x of [...(P.notes || [])]) { try { await api('ut_note', { id: P.cid, coupling: +x.id, op: 'ok' }); P.notes = P.notes.filter(y => +y.id !== +x.id); n++; } catch (er) { toast('⚠ ' + esc(er.message)); break; } } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); if (n) toast(`✓ ${n} gesehen`); return; }
-  if (b.dataset.iball) { b.disabled = true; let n = 0; for (const x of [...(P.inbox?.neu || [])]) { try { await inboxMark(H, P.cid, P.D, x.sid, +x.k, 'ok'); n++; } catch (er) { toast('⚠ ' + esc(er.message)); break; } } P.inboxSig = ''; await inboxRefresh(H, P); if (n) toast(`✓ ${n} ${n === 1 ? 'Gerät' : 'Geräte'} in Ordnung`); return; }
+  if (b.dataset.iball) { b.disabled = true; let n = 0; try { n = await inboxMarkAllOk(H, P.cid, P.D, (P.inbox?.neu || []).map(x => ({ sid: x.sid, k: +x.k }))); } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; return; } P.inboxSig = ''; await inboxRefresh(H, P); if (n) toast(`✓ ${n} ${n === 1 ? 'Gerät' : 'Geräte'} in Ordnung`); return; }
   if (b.dataset.lseen) { const S2 = LEIH_SEEN(P.cid); S2.add(b.dataset.lseen); try { sessionStorage.setItem('probe-leihseen-' + P.cid, JSON.stringify([...S2])); } catch (er) { } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); return; }
   if (b.dataset.ltafel) { $('#uTafel')?.click(); return; }
   if (b.dataset.lnote) { b.disabled = true; try { await api('ut_note', { id: P.cid, coupling: +b.dataset.k, op: b.dataset.lnote }); P.notes = (P.notes || []).filter(x => +x.id !== +b.dataset.k); $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); toast(b.dataset.lnote === 'off' ? 'Zugang in Safari abgemeldet' : '✓ gesehen'); } catch (er) { b.disabled = false; toast('⚠ ' + esc(er.message)); } return; }

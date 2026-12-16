@@ -87,6 +87,11 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at }))) };
 }
 /** „In Ordnung“ (ok), „Freigeben“ trotz Bremse (frei), „Ablehnen“ (ablehnen) oder „Gerät sperren“ (sperren: Schlüssel ungültig, alle Geräte des Kindes im Kurs abgemeldet) */
+/** mehrere neue Geräte auf einmal „in Ordnung“: alle markieren, die Namensliste nur einmal speichern */
+export async function inboxMarkAllOk(H, cid, D, list) {
+  let n = 0; for (const { sid, k } of list) { const r = (D.roster || []).find(x => x.sid === sid); if (!r) continue; for (const d of r.dev || []) if (d.k === k) { d.ok = 1; n++; } }
+  if (n) await saveRoster(H, cid, D.roster); return n;
+}
 export async function inboxMark(H, cid, D, sid, k, was) {
   const r = (D.roster || []).find(x => x.sid === sid); if (!r) return;
   if (was === 'ok') { for (const d of r.dev || []) if (d.k === k) d.ok = 1; }
