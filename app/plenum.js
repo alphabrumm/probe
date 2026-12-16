@@ -63,6 +63,26 @@ export async function vorherOf(H, cid, notTitle = '') {
   } catch (e) { return ''; }
 }
 
+/** KI-Dialog: Vorstunde für den Rückblick (Fahrplan, Presi) aus den eigenen Lernpaketen. Vorauswahl: das Lernpaket, das zuletzt in einem Kurs
+    mit gleichem Fach und gleicher Jahrgangsstufe lief (Titel der letzten Einheit = Titel des Lernpakets); an die KI gehen nur Titel, Stationen, Merksätze. */
+export async function vorstundeHost(H, { notId = 0 } = {}) {
+  const meta = x => typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {};
+  let L = [], C = [];
+  try { L = (await H.api('lp_list')).items.map(x => ({ ...x, meta: meta(x) })).filter(x => ['lernpfad', 'challenge'].includes(x.form) && x.id !== notId && !x.meta.ki && !x.meta.leer && !x.meta.arch && !x.meta.kiNeu); } catch (e) { }
+  try { C = (await H.api('ut_classes', { schuljahr: H.S.sj })).items || []; } catch (e) { }
+  const pakete = L.map(x => ({ id: x.id, title: plain(x.title), fach: x.meta.fach || '', jg: +x.meta.jg || 0, upd: +x.updated || 0 }));
+  const low = v => String(v || '').trim().toLowerCase(), jgOf = c => +(String(c.name || '').match(/\d{1,2}/) || [0])[0];
+  return {
+    pakete,
+    zuletzt: async ({ fach, jg }) => { // letzte Einheit in passenden Kursen → Lernpaket mit gleichem Titel
+      const K = C.filter(c => (!fach || low(c.fach) === low(fach)) && (!jg || jgOf(c) === +jg)); let best = null;
+      for (const c of K.slice(0, 6)) { try { const R = await H.api('ut_class', { id: c.id });
+        for (const u of (R.units || []).filter(u => ['lernpfad', 'challenge'].includes(u.form) && !u.after_id && !u.with_id)) { const p = pakete.find(x => low(x.title) === low(plain(u.title))); if (p && (!best || u.started > best.t)) best = { id: p.id, t: u.started }; } } catch (e) { } }
+      return best?.id || null; },
+    vorherLp: async id => { try { const { item } = await H.api('lp_get', { id }); return (await PF()).recapOf(await H.K.open(H.S.priv, item.doc_enc)); } catch (e) { return ''; } }
+  };
+}
+
 /** Entwurf ohne KI: Tafel mit Ablauf aus den Stationen – Wiederholung und Ausblick ergänzt die Lehrkraft */
 export function draftVorlage(doc, { min = 45, challenge = '' } = {}) {
   const st = (doc?.stations || []).map(s => plain(s.title)).filter(Boolean), ch = doc?.form === 'challenge';
@@ -85,7 +105,9 @@ export async function applyKiExtras(H, lpId, x, saveLp) {
     let chTitle = '';
     if (x.challenge) { const chId = await saveLp(H, null, x.challenge); await linkChallenge(H, lpId, chId); chTitle = plain(x.challenge.title); }
     if (x.plenum) await savePlenum(H, lpId, { v: 1, vorlage: x.plenum, state: null, min: +x.min || 45, ...(x.bilder?.length ? { bilder: x.bilder } : {}) });
-    H.toast(`✓ ${x.plenum ? 'Plenumstafel' : ''}${x.plenum && chTitle ? ' und ' : ''}${chTitle ? `Challenge für Schnellere „${H.esc(chTitle)}“` : ''} angelegt`, 5000);
+    if (x.presi) await (await import('./lppresi.js')).savePresi(H, lpId, { html: x.presi, name: 'Presi (KI).html' }); // Presi für Eröffnung und Abschluss der Lernzeit
+    const was = [x.presi ? 'Presi' : '', x.plenum ? 'Fahrplan' : '', chTitle ? `Challenge für Schnellere „${H.esc(chTitle)}“` : ''].filter(Boolean);
+    H.toast(`✓ ${was.length > 1 ? was.slice(0, -1).join(', ') + ' und ' + was.at(-1) : was[0] || ''} angelegt`, 5000);
   } catch (er) { H.toast('⚠ Plenum: ' + H.esc(er.message), 6000); }
 }
 

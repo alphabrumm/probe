@@ -67,6 +67,12 @@ html.probe-look .ed-form legend { color: var(--pl-ink2); }
 html.probe-look .ed-form :is(.list button, .add) { border-color: var(--pl-line); background: var(--pl-surf); border-radius: 10px; }
 html.probe-look .ed-form .add { color: var(--pl-a1); font-weight: 700; }
 html.probe-look .ed-form input[type=range] { accent-color: var(--pl-a1); }
+/* Auswahlkärtchen im KI-Dialog (Aufgabenstile, „Presi, Fahrplan und Challenge“) im dunklen Modus: dunkle Fläche statt hellem Lila (16.12.2026) */
+@media (prefers-color-scheme: dark) {
+  html.probe-look .ed-form label.ex-ty { background: var(--pl-surf2); border-color: var(--pl-line); color: var(--pl-ink); }
+  html.probe-look .ed-form label.ex-ty:has(input:checked) { background: var(--pl-a1s); border-color: var(--pl-a1); }
+  html.probe-look .ed-form .ex-ty b { color: var(--pl-ink); } html.probe-look .ed-form .ex-ty small { color: var(--pl-ink2); }
+}
 
 /* ---------- Menüs (KI, Mehr, Einfügen) und Dialoge ---------- */
 html.probe-look .ed-pop, html.probe-look body:not(.pf-player) .ed-pop { background: var(--pl-surf); color: var(--pl-ink); border: 1px solid var(--pl-line); border-radius: 14px; box-shadow: var(--pl-shadow); font-family: var(--pl-font); }

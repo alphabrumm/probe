@@ -41,7 +41,7 @@ export function presiDialog(H, x, { onChange } = {}) {
         <span class="lpp-ab"><label>ab Folie <input type="number" id="lppN" min="1" max="${pr.n || 999}" value="1" inputmode="numeric"></label><button type="button" class="btn" id="lppGo">${ic('play')}</button></span></div>
       ${pr.n ? '' : '<p class="help">probe hat keine Folien mit <code>&lt;section class="folie"&gt;</code> gefunden – die Präsentation läuft trotzdem, nur „ab Folie …“ und „Abschluss“ gehen dann nicht.</p>'}`
     : '<p>Zu diesem Lernpaket gehört noch keine Präsentation. Eine Presi eröffnet die Stunde und schließt sie gemeinsam ab.</p>'}
-    <div class="btns lpp-src"><button type="button" class="btn" id="lppFile">${ic('upload')} ${pr ? 'Andere HTML-Datei …' : 'HTML-Datei wählen …'}</button><button type="button" class="btn" id="lppLocal">${ic('folder')} Aus dem Modul Presi …</button>${pr ? `<span class="sp"></span><button type="button" class="btn ghost danger" id="lppDel">${ic('trash')} Entfernen</button>` : ''}</div>
+    <div class="btns lpp-src"><button type="button" class="btn${pr ? '' : ' pri'}" id="lppKi" title="Die KI schreibt eine Presi passend zu diesem Lernpaket: Einstieg, Rückblick auf die Vorstunde, „Heute“, Sicherung – Folien bauen sich per Tippen auf">${ic('bolt')} ${pr ? 'Neu mit KI …' : 'Mit KI erstellen …'}</button><button type="button" class="btn" id="lppFile">${ic('upload')} ${pr ? 'Andere HTML-Datei …' : 'HTML-Datei wählen …'}</button><button type="button" class="btn" id="lppLocal">${ic('folder')} Aus dem Modul Presi …</button>${pr ? `<span class="sp"></span><button type="button" class="btn ghost danger" id="lppDel">${ic('trash')} Entfernen</button>` : ''}</div>
     <p class="help">Die Präsentation liegt verschlüsselt am Lernpaket – du hast sie auf jedem Gerät, die Kinder bekommen sie nie. Folien: <code>&lt;section class="folie"&gt;</code>, die erste Folie des Abschlusses mit <code>data-teil="abschluss"</code>. Höchstens ${MAXMB} MB.</p>
     <div class="err" id="lppErr"></div></div>`, { wide: true });
   const $ = s => d.el.querySelector(s), err = m => { $('#lppErr').textContent = m; };
@@ -52,6 +52,7 @@ export function presiDialog(H, x, { onChange } = {}) {
   };
   d.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { d.close(); playLp(H, x, +b.dataset.st); });
   $('#lppGo') && ($('#lppGo').onclick = () => { const n = Math.max(1, Math.min(+$('#lppN').value || 1, pr?.n || 999)); d.close(); playLp(H, x, n); });
+  $('#lppKi').onclick = () => { if (pr && !confirm('Die bisherige Presi wird durch die neue ersetzt, sobald du die Antwort der KI übernimmst. Weiter?')) return; d.close(); kiPresi(H, x, { onChange }); };
   $('#lppFile').onclick = () => H.pickFile('.html,.htm,text/html', async f => { if (!/\.html?$/i.test(f.name) && f.type !== 'text/html') return err('Bitte eine HTML-Datei wählen (.html).'); done(await f.text(), f.name); });
   $('#lppLocal').onclick = async () => {
     let L = []; try { L = await (await import('./presi.js')).localList(H.S.user.id); } catch (e) { }
@@ -64,6 +65,34 @@ export function presiDialog(H, x, { onChange } = {}) {
     if (!confirm('Präsentation von diesem Lernpaket entfernen? Im Modul Presi bleibt sie, falls sie dort liegt.')) return;
     try { await api('lp_presi', { id: x.id, op: 'del' }); delete x.meta.pr; d.close(); toast('Presi entfernt'); onChange?.(); } catch (e) { err(e.message); }
   });
+}
+
+/** Presi mit KI zu einem BESTEHENDEN Lernpaket: Vorstunde wählen (vorausgewählt nach Fach, Jahrgangsstufe und zuletzt gelaufener Einheit),
+    Prompt kopieren, Antwort einfügen. An die KI gehen der Lernpfad als Text und von der Vorstunde nur Titel, Stationen und Merksätze. */
+export async function kiPresi(H, x, { onChange } = {}) {
+  const { esc, dialog, toast, api, K, S, withBusy } = H;
+  const [{ kiBtn, kiSteps, kiCopy }, T, PL] = await Promise.all([import('../vendor/pathfinder/core/pfki.js'), import('../vendor/pathfinder/core/pftext.js'), import('./plenum.js')]);
+  let doc, V; try { const { item } = await api('lp_get', { id: x.id }); doc = await K.open(S.priv, item.doc_enc); V = await PL.vorstundeHost(H, { notId: x.id }); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  const fach = doc.meta?.fach || x.meta?.fach || '', jg = +(doc.meta?.jg || x.meta?.jg) || 0, low = v => String(v || '').trim().toLowerCase();
+  const rank = p => (low(p.fach) === low(fach) ? 0 : 2) + (p.jg === jg ? 0 : 1), L = [...V.pakete].sort((a, b) => rank(a) - rank(b) || b.upd - a.upd);
+  const d = dialog(`${ic('bolt')} Presi mit KI · ${esc(x.title || 'ohne Titel')}`, `<p class="help">Die KI schreibt zu „${esc(x.title || '')}“ eine Presi für Eröffnung und Abschluss der Lernzeit: Einstieg, Rückblick auf die Vorstunde, „Heute“, Arbeitsauftrag – und zum Schluss Sicherung und Fragen. Folien bauen sich per Tippen auf. Das Lernpaket selbst bleibt, wie es ist.</p>
+    <label class="f">Vorstunde<select id="kpV"><option value="">– keins: neues Thema –</option>${L.map(p => `<option value="${p.id}">${esc(p.title || 'ohne Titel')}${p.fach || p.jg ? ` · ${esc([p.fach, p.jg ? p.jg + '. Jgst.' : ''].filter(Boolean).join(', '))}` : ''}</option>`).join('')}</select><span class="help" id="kpVh">Vorauswahl wird gesucht …</span></label>
+    ${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'id="kpCopy"' }) })}
+    <textarea id="kpIn" rows="7" spellcheck="false" aria-label="Antwort der KI" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;de&quot;> …"></textarea>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="kpGo" disabled>Übernehmen</button></div>`, { wide: true });
+  const $ = s => d.el.querySelector(s); let vorher = '', vp = null;
+  const recap = id => { vorher = ''; $('#kpVh').textContent = id ? 'Vorstunde wird gelesen …' : 'Ohne Vorstunde: Der Rückblick greift das Vorwissen zum Thema auf.'; if (!id) return;
+    vp = V.vorherLp(+id).then(v => { if ($('#kpV').value === String(id)) { vorher = v || ''; $('#kpVh').textContent = v ? `Rückblick auf: ${v.split('\n')[0].slice(0, 140)}` : 'Die Vorstunde ließ sich nicht lesen.'; } }).finally(() => { vp = null; }); };
+  V.zuletzt({ fach, jg }).catch(() => null).then(id => { const pick = id || L.find(p => low(p.fach) === low(fach) && p.jg === jg)?.id || ''; if (!$('#kpV').dataset.hand) { $('#kpV').value = pick ? String(pick) : ''; recap($('#kpV').value); } });
+  $('#kpV').onchange = e => { e.target.dataset.hand = '1'; recap(e.target.value); };
+  $('#kpIn').oninput = () => { $('#kpGo').disabled = !T.presiOf($('#kpIn').value); };
+  $('#kpCopy').onclick = async () => { if (vp) await vp;
+    const p = T.presiPrompt({ text: T.docToText(doc.design ? doc : { ...doc, design: { pal: 0, font: 'Standard' } }, { palettes: [], plugins: [], figures: {} }), art: doc.form, vorher, challenge: !!x.meta?.ch, fach, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '', min: +doc.meta?.min || 45 });
+    await kiCopy($('#kpCopy'), p, { wait: 'mit der Presi fertig ist', answer: $('#kpIn') }); };
+  $('#kpGo').onclick = async () => { const html = T.presiOf($('#kpIn').value); if (!html) return; $('#kpGo').disabled = true;
+    try { const pr2 = await withBusy('Presi wird verschlüsselt gespeichert …', () => savePresi(H, x.id, { html, name: 'Presi (KI).html' })); x.meta = { ...(x.meta || {}), pr: pr2 }; d.close();
+      toast(`✓ Presi gespeichert${pr2.n ? ` – ${pr2.n} Folien${pr2.ab ? `, Abschluss ab Folie ${pr2.ab}` : ''}` : ''}`, 5000); onChange?.(); playLp(H, x, 1); }
+    catch (er) { $('#err').textContent = er.message; $('#kpGo').disabled = false; } };
 }
 
 /** aus dem Modul Presi: eine Präsentation an ein Lernpaket hängen */

@@ -32,16 +32,27 @@ export function analyze(html, name = '') {
   return { t: titleOf(html, name || 'Präsentation'), n, ab };
 }
 /* Brücke in die Präsentation: springt zu Folie n (eigene Funktion probeFolie(n) der Präsentation, sonst zur n-ten section.folie)
-   und meldet die sichtbare Folie (probeAktuell() der Präsentation, sonst „aktiv“-Klasse bzw. Bildschirmmitte). Läuft im abgeschotteten Rahmen. */
-const BRIDGE = start => `<script>(function(){var S=${Math.max(1, +start || 1)},last=0;
+   und meldet die sichtbare Folie (probeAktuell() der Präsentation, sonst „aktiv“-Klasse bzw. Bildschirmmitte). Läuft im abgeschotteten Rahmen.
+   Präsentationen mit <meta name="probe-presi"> (KI-Presi, Etappe 4) blättert probe selbst: immer genau eine Folie (Klasse probe-an),
+   Elemente mit class="schritt" erscheinen nacheinander (Klasse sichtbar) – weiter mit Leiste, Pfeiltasten, Leertaste oder Tippen auf die Folie. */
+const BRIDGE = start => `<style>.folie.probe-aus{display:none!important}:where(html[data-probe-paged]) .schritt{opacity:0;transform:translateY(.6em);transition:opacity .45s ease,transform .45s ease}:where(html[data-probe-paged]) .schritt.sichtbar{opacity:1;transform:none}@media (prefers-reduced-motion:reduce){:where(html[data-probe-paged]) .schritt{transition:none;transform:none}}</style><script>(function(){var S=${Math.max(1, +start || 1)},last=0,lastK='',C=1;
 function F(){var a=[].slice.call(document.querySelectorAll('section.folie,.folie'));return a.filter(function(x){return!a.some(function(y){return y!==x&&y.contains(x)})})}
-function go(n){if(typeof window.probeFolie==='function'){try{window.probeFolie(n);return}catch(e){}}var f=F()[n-1];if(f)f.scrollIntoView({block:'start'})}
-function cur(){if(typeof window.probeAktuell==='function'){try{return+window.probeAktuell()||0}catch(e){}}var L=F(),h=innerHeight;for(var i=0;i<L.length;i++){var c=L[i].className||'';if(/(^|\\s)(aktiv|active|current|present)(\\s|$)/.test(c)||L[i].getAttribute('aria-current'))return i+1}
+function paged(){return!!document.querySelector('meta[name="probe-presi"]')&&typeof window.probeFolie!=='function'}
+function steps(f){return f?[].slice.call(f.querySelectorAll('.schritt')):[]}
+function show(n,all){var L=F();if(!L.length)return;n=Math.max(1,Math.min(L.length,n));C=n;L.forEach(function(f,i){var on=i===n-1;f.classList.toggle('probe-an',on);f.classList.toggle('probe-aus',!on)});steps(L[n-1]).forEach(function(s){s.classList.toggle('sichtbar',!!all)});try{scrollTo(0,0)}catch(e){}tell()}
+function go(n){if(typeof window.probeFolie==='function'){try{window.probeFolie(n);return}catch(e){}}if(paged()){show(n);return}var f=F()[n-1];if(f)f.scrollIntoView({block:'start'})}
+function next(){if(!paged()){go((cur()||1)+1);return}var h=steps(F()[C-1]).filter(function(s){return!s.classList.contains('sichtbar')});if(h.length){h[0].classList.add('sichtbar');tell();return}if(C<F().length)show(C+1)}
+function prev(){if(!paged()){go(Math.max(1,(cur()||1)-1));return}var v=steps(F()[C-1]).filter(function(s){return s.classList.contains('sichtbar')});if(v.length){v[v.length-1].classList.remove('sichtbar');tell();return}if(C>1)show(C-1,true)}
+function cur(){if(typeof window.probeAktuell==='function'){try{return+window.probeAktuell()||0}catch(e){}}if(paged())return C;var L=F(),h=innerHeight;for(var i=0;i<L.length;i++){var c=L[i].className||'';if(/(^|\\s)(aktiv|active|current|present)(\\s|$)/.test(c)||L[i].getAttribute('aria-current'))return i+1}
 for(i=0;i<L.length;i++){var r=L[i].getBoundingClientRect(),st=getComputedStyle(L[i]);if(st.display==='none'||st.visibility==='hidden'||!r.height)continue;if(r.top<=h/2&&r.bottom>=h/2)return i+1}return 0}
-addEventListener('message',function(e){var d=e.data;if(d&&d.probePresi==='goto')go(+d.n)});
-addEventListener('keydown',function(e){if(e.key==='Escape'){try{parent.postMessage({probePresi:'esc'},'*')}catch(x){}}},true);
-addEventListener('load',function(){if(S>1)setTimeout(function(){go(S)},60)});
-setInterval(function(){var n=cur();if(n&&n!==last){last=n;try{parent.postMessage({probePresi:'at',n:n,of:F().length},'*')}catch(e){}}},600)})();<\/script>`;
+function tell(){var n=cur(),f=F()[n-1],st=steps(f),k=n+':'+st.filter(function(s){return s.classList.contains('sichtbar')}).length;if(!n||k===lastK)return;lastK=k;last=n;try{parent.postMessage({probePresi:'at',n:n,of:F().length,paged:paged(),st:st.length,sv:st.filter(function(s){return s.classList.contains('sichtbar')}).length},'*')}catch(e){}}
+addEventListener('message',function(e){var d=e.data;if(!d)return;if(d.probePresi==='goto')go(+d.n);if(d.probePresi==='next')next();if(d.probePresi==='prev')prev()});
+addEventListener('keydown',function(e){if(e.key==='Escape'){try{parent.postMessage({probePresi:'esc'},'*')}catch(x){}return}if(!paged())return;
+if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();next()}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();prev()}},true);
+addEventListener('click',function(e){if(!paged()||e.target.closest('a,button,input,textarea,select,label,summary,[data-kein-weiter]'))return;next()});
+addEventListener('DOMContentLoaded',function(){if(paged()){document.documentElement.setAttribute('data-probe-paged','');show(S)}});
+addEventListener('load',function(){if(!paged()&&S>1)setTimeout(function(){go(S)},60)});
+setInterval(tell,600)})();<\/script>`;
 const withBridge = (html, start) => /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + BRIDGE(start)) : BRIDGE(start) + html;
 const mine = async uid => (await all()).filter(p => p.uid === uid).sort((a, b) => b.last - a.last);
 export const localList = uid => mine(uid); // für „Presi am Lernpaket“ (app/lppresi.js)
@@ -85,13 +96,14 @@ export async function viewPresi(H) {
 export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null } = {}) {
   const el = document.createElement('div'); el.className = 'presi-play';
   el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
-    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
+    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span><button type="button" data-nav="prev" title="Zurück (Pfeil links)" aria-label="Zurück">${ic('back')}</button><button type="button" data-nav="next" title="Weiter: nächster Schritt bzw. nächste Folie (Pfeil rechts, Leertaste)" aria-label="Weiter">${ic('fwd')}</button>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
     <div class="presi-peek" aria-hidden="true"></div><button type="button" class="presi-hdl" data-hdl title="Leiste zeigen (Schließen, Vollbild …)" aria-label="Leiste zeigen">${ic('dots')}</button>`;
   $('.t', el).textContent = p.title;
   const fr = $('iframe', el); fr.srcdoc = withBridge(p.html, start);
   let atN = 0; const at = $('.presi-at', el);
-  const onMsg = e => { if (e.source !== fr.contentWindow) return; if (e.data?.probePresi === 'esc') { if (!isFs()) close(); return; } if (e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}`; onAt?.(atN); };
+  const onMsg = e => { if (e.source !== fr.contentWindow) return; if (e.data?.probePresi === 'esc') { if (!isFs()) close(); return; } if (e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}${e.data.st ? ` · Schritt ${+e.data.sv || 0}/${+e.data.st}` : ''}`; onAt?.(atN); };
   addEventListener('message', onMsg);
+  el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { fr.contentWindow?.postMessage({ probePresi: b.dataset.nav }, '*'); setTimeout(() => fr.focus(), 50); });
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const k = b.dataset.go === 'ab' ? ab : +b.dataset.go; fr.contentWindow?.postMessage({ probePresi: 'goto', n: k }, '*'); setTimeout(() => fr.focus(), 50); });
   document.body.append(el); document.body.style.overflow = 'hidden';
   fr.onload = () => { try { fr.focus(); } catch (e) { } };

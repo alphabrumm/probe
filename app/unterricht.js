@@ -673,6 +673,7 @@ async function editLp(H, id, doc, start = {}) {
   let blankD = null; // leerer neuer Lernpfad („Leerer Lernpfad“ bzw. Startdialog): bei „Fertig“ trotzdem als Kachel „In Bearbeitung“ anlegen
   let extras = null; // KI-Dialog: Challenge für Schnellere und Präsentation fürs Plenum – werden angelegt, sobald der Lernpfad gespeichert ist
   let kurse = []; try { kurse = ((await H.api('ut_classes', { schuljahr: H.S.sj })).items || []).map(c => ({ id: c.id, name: c.name + (c.fach ? ' ' + c.fach : '') })); } catch (e) { }
+  let VST = {}; try { VST = await PL.vorstundeHost(H, { notId: id || 0 }); } catch (e) { }
   const leerMark = d => { const { leer, ...m } = d.meta || {}; return { ...d, meta: blankDoc(d) ? { ...m, leer: 1 } : m }; };
   const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d);
     if (extras && !isDraft && d.form === 'lernpfad') { const x = extras; extras = null; await PL.applyKiExtras(H, id, x, saveLp); } }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
@@ -694,7 +695,7 @@ async function editLp(H, id, doc, start = {}) {
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
       kiApps: KIAPPS,
       // Präsentation fürs Plenum und Challenge für Schnellere (KI-Dialog, nur Lernpfade); Wiederholung aus der letzten Einheit eines Kurses
-      plenum: { kurse, vorher: cid => PL.vorherOf(H, cid) },
+      plenum: { kurse, vorher: cid => PL.vorherOf(H, cid), presi: true, ...VST }, // Presi (Etappe 4) und Vorstunde aus den Lernpaketen
       // ⚙ „App dauerhaft einblenden“: denselben Lernpfad (gleiche Kachel) als Lernpfad mit fester App weiterbauen
       appFix: { on: async (appId, d) => { pending = null; clearTimeout(timer); kiStop(); await saving; const mat = await fixApp(H, appId, d); if (!mat) return;
         removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
