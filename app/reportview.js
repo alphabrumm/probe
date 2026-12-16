@@ -1,6 +1,7 @@
 // probe – Inhalt einer Ergebnisseite (Bericht R): gemeinsam für die Ergebnisseite der Kinder (result.js) und die Ergebnisblätter der Lehrkraft (run.js)
 import { codeAnswerHtml } from './hl.js';
-import { annViewHtml, solText, mathTx, renderMath } from './handview.js';
+import { annViewHtml, solText, mathTx, renderMath, ansTx } from './handview.js';
+import { tex2mml } from '../vendor/pathfinder/core/pftex.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = x => String(Math.round((+x || 0) * 100) / 100).replace('.', ',');
@@ -26,11 +27,13 @@ const partHtml = p => `<div class="pr ${p.ok ? 'ok' : 'no'}"><span class="pr-i" 
 /** Lückentext: Text mit deinen Einträgen in den Lücken (richtig grün, falsch durchgestrichen mit Lösung) */
 function gapHtml(t) {
   const P = t.parts || [];
-  const body = String(t.gtext).split(/\u0001(\d+)\u0002/).map((x, k) => {
-    if (k % 2 === 0) return esc(x).replace(/\n/g, '<br>');
-    const p = P[+x]; if (!p) return '<span class="gp">…</span>';
-    return p.ok ? `<span class="gp ok" title="richtig">${esc(p.given)}</span>` : `<span class="gp no"><s title="deine Antwort">${p.given ? esc(p.given) : '___'}</s> <b title="richtig">${esc(p.expected)}</b></span>`;
-  }).join('');
+  const gp = x => { const p = P[+x]; if (!p) return '<span class="gp">…</span>';
+    return p.ok ? `<span class="gp ok" title="richtig">${ansTx(p.given)}</span>` : `<span class="gp no"><s title="deine Antwort">${p.given ? ansTx(p.given) : '___'}</s> <b title="richtig">${ansTx(p.expected)}</b></span>`; };
+  const txt = s => s.split(/\u0001(\d+)\u0002/).map((x, k) => k % 2 ? gp(x) : renderMath(x)).join('');
+  // Formeln mit Lücken ($\frac{⟦0⟧}{v}$): als Formel zeichnen, die Lücken darin mit deinen Einträgen
+  const body = String(t.gtext).split(/(\$[^$\n]*\u0001\d+\u0002[^$\n]*\$)/).map((x, k) => k % 2
+    ? `<span class="pf-tex">${tex2mml(x.slice(1, -1).replace(/\u0001(\d+)\u0002/g, '[[G$1G]]')).replace(/<mtext class="pf-tgap">\[\[\$G(\d+)G\$\]\]<\/mtext>/g, (m, n) => `<mtext>${gp(n)}</mtext>`)}</span>`
+    : txt(x)).join('');
   return `<div class="t-blk"><div class="t-lab">Dein Lückentext</div><div class="gap-t">${body}</div><p class="help gap-l"><span class="gp ok">richtig</span> <span class="gp no"><s>falsch</s> <b>Lösung</b></span></p></div>`;
 }
 const blk = (lab, html, cls = '') => `<div class="t-blk${cls ? ' ' + cls : ''}"><div class="t-lab">${lab}</div>${html}</div>`;

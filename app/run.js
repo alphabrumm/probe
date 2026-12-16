@@ -16,7 +16,7 @@ import { indivDialog, startOnPublish } from './indch.js';
 import { kiBtn, kiFile, kiSteps, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { codeAnswerHtml, highlight, langOf } from './hl.js';
 import { openKorrektur } from './handkorr.js';
-import { annViewHtml, annForReport, solutionHtml, solText, renderMath, mathTx, ensureCss as hkCss } from './handview.js';
+import { annViewHtml, annForReport, solutionHtml, solText, renderMath, mathTx, ansTx, ensureCss as hkCss } from './handview.js';
 
 let X; // Hilfen aus probe.js: S, api, K, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, viewExam
 const $ = (s, r = document) => r.querySelector(s);
@@ -629,7 +629,7 @@ function personDialog(pid, rolled = null) {
   const d = X.dialog(`${esc(x.p.v)} ${esc(x.p.n)} · ${fmtPts(x.R.total)} / ${fmtPts(x.R.max)} P. · ${S2.e.skala === 'punkte' ? '' : 'Note '}${x.w?.s === 'nicht' ? `(${x.note}, fiktiv)` : x.note}${x.w ? '' : noteTrend(x)}`, top + kiBar + nameBox(x.p) + wertBox + shown.map(({ t, i }) => {
     const it = x.R.items[i], free = !it.auto;
     return `<div class="pt"><div class="bar" style="margin:0"><b>${i + 1}. ${esc(t.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `<input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" data-pp="${t.id}" value="${it.pts ?? ''}" placeholder="?" style="width:5.5em"> / ${fmtPts(t.pts)} P.`}</div>
-      ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}${p.w != null ? ` <span class="help">· ${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.</span>` : ''}</div>`).join('')}${it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${String(+(it.abzug).toFixed(2)).replace('.', ',')} P.</div>` : ''}
+      ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${ansTx(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${ansTx(p.expected)}</span>`}${p.w != null ? ` <span class="help">· ${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.</span>` : ''}</div>`).join('')}${it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${String(+(it.abzug).toFixed(2)).replace('.', ',')} P.</div>` : ''}
       ${free || it.text != null ? `${ansHtml(it, pid)}${t.rubric?.length ? `<div class="help">Erwartung: ${t.rubric.map(r => `${mathTx(r.t)} (${fmtPts(r.p)})`).join(' · ')}</div>` : ''}${t.solution ? solHtml(t) : ''}` : ''}${appBtn(t, it, pid)}${paperBar(t, it, pid)}
       ${it.overridden ? '<div class="help">Punkte von dir geändert (automatisch wären es anders).</div>' : ''}${only ? '' : kiBox(x.p, t, it)}
       <textarea data-fb="${t.id}" rows="2" placeholder="Rückmeldung zu dieser Aufgabe (sieht der Schüler)">${esc(fbk[t.id] || '')}</textarea></div>`;
@@ -972,8 +972,10 @@ function kiWizard(start = 1) {
 /** Bericht eines Kindes, genau wie auf seiner Ergebnisseite (ohne Grund bei „nicht gewertet“, ohne Fokus, ohne Notizen) – für Veröffentlichen und Ergebnisblätter */
 /** Lückentext für die Ergebnisseite: nur Text (ohne HTML), Lücken als Marken \u0001n\u0002 – die Einträge stehen in den Teilen „Lücke n“ */
 function gapText(html) {
-  let i = 0; const h = String(html || '').replace(/\[\[(.+?)\]\]/g, () => `\u0001${i++}\u0002`);
-  const d = new DOMParser().parseFromString(`<div>${h}</div>`, 'text/html');
+  const d = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+  d.querySelectorAll('.pf-tex[data-tex]').forEach(n => n.replaceWith(`$${n.getAttribute('data-tex')}$`)); // Formel (auch mit Lücken ⟦…⟧) als $…$ – die Ergebnisseite zeichnet sie
+  let i = 0;
+  const w = d.createTreeWalker(d.body, 4); for (let n; (n = w.nextNode());) n.textContent = n.textContent.replace(/\[\[(.+?)\]\]|\u27e6[^\u27e7]*\u27e7/g, () => `\u0001${i++}\u0002`);
   d.querySelectorAll('br').forEach(n => n.replaceWith('\n')); d.querySelectorAll('p, div, li, h1, h2, h3, h4, tr').forEach(n => n.append('\n'));
   return d.body.textContent.replace(/\n{3,}/g, '\n\n').trim().slice(0, 8000);
 }

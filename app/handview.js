@@ -107,7 +107,7 @@ export function annForReport(ann, mode) {
 export function solText(sol) {
   const t = String(sol || ''); if (!/<[a-z][^>]*>/i.test(t)) return t;
   const d = new DOMParser().parseFromString(`<div>${t}</div>`, 'text/html');
-  d.querySelectorAll('[data-tex]').forEach(n => n.replaceWith(`$${n.getAttribute('data-tex')}$`));
+  d.querySelectorAll('[data-tex]').forEach(n => n.replaceWith(`$${n.getAttribute('data-tex').replace(/\u27e6/g, '[[').replace(/\u27e7/g, ']]')}$`));
   d.querySelectorAll('br').forEach(n => n.replaceWith('\n')); d.querySelectorAll('p, div, li').forEach(n => n.append('\n'));
   return d.body.textContent.replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -117,6 +117,8 @@ export function mathTx(t) {
   const wrap = x => x.replace(/\\(?:sqrt|frac)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?|[A-Za-zΔ\u0370-\u03ff]+(?:[_^](?:\{[^{}]+\}|[A-Za-z0-9]))+/g, m => `$${m}$`);
   return renderMath(parts.map((x, i) => i % 2 ? x : wrap(x)).join(''));
 }
+/** Antwort/Lösung einer Lücke: Formel-Begriffe ($\\Delta s$) als Formel, sonst Text */
+export const ansTx = s => { s = String(s ?? ''); return s.includes('$') ? renderMath(s) : s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); };
 export const solutionHtml = sol => sol ? `<div class="hk-solbox"><b>Musterlösung</b><div>${renderMath(solText(sol))}</div></div>` : '';
 let css = false;
 export function ensureCss() {
