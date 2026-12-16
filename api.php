@@ -230,8 +230,10 @@ function ufields(array $u): array {
     $fl->execute([$u['id']]);
     return ['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => $u['name'], 'is_admin' => (bool)$u['is_admin'], 'must_setup' => (bool)$u['must_setup'],
         'has_keys' => (bool)$u['pub_key'], 'demo' => (bool)$u['demo'], 'is_demo' => (bool)$u['is_demo'], 'is_berater' => (bool)($u['is_berater'] ?? 0), 'admin_notify' => (bool)($u['admin_notify'] ?? 0),
-        'adm' => !$u['is_demo'] && ($u['is_admin'] || !empty($u['admin_notify'])) && $u['pub_key'] ? admin_tasks() : null, 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u)];
+        'adm' => !$u['is_demo'] && ($u['is_admin'] || !empty($u['admin_notify'])) && $u['pub_key'] ? admin_tasks() : null, 'links' => links_public(), 'fachleitung' => $fl->fetchAll(), 'faecher' => user_faecher((int)$u['id']), 'prefs' => prefs_of($u),
+        'rec_ok' => !empty($u['rec_at']), 'sec_due' => (int)($u['sec_due'] ?? 0), 'sec_n' => (int)($u['sec_n'] ?? 0)];
 }
+const SEC_FIRST = 7 * 86400; // erster Sicherheits-Check eine Woche nach dem Anlegen der Schlüssel
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus', 'start_c', 'presi']; // start_c: im Coaching-Zeitraum registriert (nur Coaching, Start im Coaching) // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
@@ -711,8 +713,8 @@ case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigen
     $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
     foreach (['pub_key', 'priv_pw', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
     if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
-    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login) VALUES (?,?,1,?,?,?,?,?,?,0,?,?)')
-        ->execute([$k, str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time()]);
+    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, sec_due) VALUES (?,?,1,?,?,?,?,?,?,0,?,?,?)')
+        ->execute([$k, str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), time() + SEC_FIRST]);
     $id = (int)$pdo->lastInsertId(); $pdo->commit();
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
@@ -734,8 +736,8 @@ case 'lti_register': { // Lehrkraft legt ihr Konto selbst an – nur mit einem f
     $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
     foreach (['pub_key', 'priv_pw', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
     if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
-    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti, prefs) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1,?)')
-        ->execute([$k, names_enc() ? '' : str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh, start_prefs()]);
+    $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, lti_uid, via_lti, prefs, sec_due) VALUES (?,?,0,?,?,?,?,?,?,0,?,?,?,1,?,?)')
+        ->execute([$k, names_enc() ? '' : str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), $uh, start_prefs(), time() + SEC_FIRST]);
     $id = (int)$pdo->lastInsertId(); papp_default($id); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); tname_put($id, $in['name_enc'] ?? null); $pdo->commit();
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
@@ -755,8 +757,8 @@ case 'lti_reset': {
     } else { // ohne Code neu beginnen – wie beim Startpasswort: alte verschlüsselte Daten sind unlesbar
         foreach (['pub_key', 'rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
         if ($u['pub_key']) { $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); $pdo->prepare('DELETE FROM exams WHERE owner_id = ?')->execute([$u['id']]); $pdo->prepare('UPDATE users SET demo = 0 WHERE id = ?')->execute([$u['id']]); }
-        $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL, salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0, pw_lti = ? WHERE id = ?')
-            ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), $u['id']]);
+        $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL, salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0, pw_lti = ?, rec_at = NULL, sec_due = ?, sec_n = 0 WHERE id = ?')
+            ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time() + SEC_FIRST, $u['id']]);
     }
     $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$u['lti_uid']]); $pdo->commit();
     session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
@@ -831,11 +833,28 @@ case 'setup_keys': { // erstes Anmelden mit Startpasswort: eigenes Passwort und 
         $pdo = db(); $pdo->beginTransaction();
         if ($u['pub_key']) $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); // Lehrkräfte-Schlüssel war für die alten Schlüssel verschlüsselt – bekommt sie neu
         if ($u['pub_key']) { $pdo->prepare('DELETE FROM exams WHERE owner_id = ?')->execute([$u['id']]); $pdo->prepare('UPDATE users SET demo = 0 WHERE id = ?')->execute([$u['id']]); } // alte Daten sind ohne Schlüssel unlesbar; Beispiele neu anlegen
-        $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL, salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0 WHERE id = ?')
-            ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], $u['id']]);
+        $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL, salt = ?, login_hash = ?, pub_key = ?, priv_pw = ?, rec_salt = ?, priv_rec = ?, must_setup = 0, rec_at = NULL, sec_due = ?, sec_n = 0 WHERE id = ?')
+            ->execute([$salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time() + SEC_FIRST, $u['id']]);
         $pdo->commit();
     }
     $u = user((int)$u['id']); out(['user' => ufields($u), 'keys' => keys($u)]);
+}
+case 'rec_renew': { // neuer Wiederherstellungscode (eingeloggt): dasselbe Schlüsselpaar, nur neu mit dem Code verschlossen – gilt erst, wenn die Lehrkraft
+                    // den neuen Code gesichert hat (Block abgetippt). Kurse, Prüfungen und Archive bleiben unberührt.
+    $u = me(); csrf(); if ($u['is_demo'] || !$u['pub_key'] || $u['must_setup']) fail('Für dieses Konto nicht möglich', 409);
+    foreach (['rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
+    db()->prepare('UPDATE users SET rec_salt = ?, priv_rec = ?, rec_at = ? WHERE id = ?')->execute([$in['rec_salt'], $in['priv_rec'], time(), $u['id']]);
+    $u = user((int)$u['id']); out(['user' => ufields($u), 'keys' => keys($u)]);
+}
+case 'rec_confirm': { // Code beim Einrichten gesichert (Block abgetippt)
+    $u = me(); csrf(); if (!$u['pub_key']) fail('Keine Schlüssel vorhanden', 409);
+    db()->prepare('UPDATE users SET rec_at = ? WHERE id = ?')->execute([time(), $u['id']]);
+    out(['user' => ufields(user((int)$u['id']))]);
+}
+case 'sec_done': { // Sicherheits-Check erledigt: nächster nach 2 Wochen (nach dem ersten), danach alle 2 Monate
+    $u = me(); csrf(); $n = (int)($u['sec_n'] ?? 0) + 1;
+    db()->prepare('UPDATE users SET sec_n = ?, sec_due = ? WHERE id = ?')->execute([$n, time() + ($n === 1 ? 14 : 61) * 86400, $u['id']]);
+    out(['user' => ufields(user((int)$u['id']))]);
 }
 case 'change_password': {
     $u = teacher();

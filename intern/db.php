@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 66;
+const DB_VERSION = 67;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -884,6 +884,17 @@ function migrate_steps(PDO $pdo, int $v): void {
             key_id INTEGER PRIMARY KEY REFERENCES st_keys(id) ON DELETE CASCADE, ep TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
             created INTEGER NOT NULL, last_push INTEGER, fails INTEGER NOT NULL DEFAULT 0);
         PRAGMA user_version = 66;
+        SQL);
+    }
+    if ($v < 67) { // Wiederherstellungscode: rec_at = wann die Lehrkraft den Code nachweislich gesichert hat (Block abgetippt; NULL = noch offen,
+                   // „Später sichern“); sec_due/sec_n = nächster Sicherheits-Check (1 Woche nach dem Anlegen, 2 Wochen später, dann alle 2 Monate).
+                   // Bestehende Konten haben den Code beim Einrichten ausgedruckt (Häkchen) – gelten als gesichert, erster Check in einer Woche.
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN rec_at INTEGER;
+        ALTER TABLE users ADD COLUMN sec_due INTEGER;
+        ALTER TABLE users ADD COLUMN sec_n INTEGER NOT NULL DEFAULT 0;
+        UPDATE users SET rec_at = created, sec_due = CAST(strftime('%s','now') AS INTEGER) + 7 * 86400 WHERE pub_key IS NOT NULL AND must_setup = 0;
+        PRAGMA user_version = 67;
         SQL);
     }
 }

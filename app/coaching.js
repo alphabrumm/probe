@@ -388,7 +388,7 @@ function studentDialog(H, D, x) {
       } catch (er) { go.disabled = false; go.textContent = x.coachNotes ? `📨 Anfrage an ${D.name(x.coach)} schicken` : 'Mir zuteilen'; er0.textContent = '⚠ ' + er.message; }
       return;
     }
-    if (e.target.closest('[data-talk]')) { d.close(); talk(H, D, x); }
+    if (e.target.closest('[data-talk]')) { d.close(); if (!x.note && H.recGate && !await H.recGate('deinem ersten Coaching-Gespräch')) return; talk(H, D, x); }
     if (e.target.closest('[data-print]')) printPeople(H, D, [x]);
     if (e.target.closest('[data-qr]')) dialog(`QR-Code für ${esc(fullName(x))}`, `<div style="text-align:center"><div class="qrbox" style="width:min(340px,80vw);margin:0 auto">${qrSvg(personalLink(c.code, x), { title: 'Persönlicher QR-Code' })}</div><p><b>${esc(fullName(x))}</b> · Klasse ${esc(c.klasse)}</p><p class="help">Nur diesem Kind zeigen – der Code öffnet seinen persönlichen Fragebogen.</p></div>`);
     if (e.target.closest('[data-qrpdf]')) showPdf(qrPdf(c, [x], H.S.user.name || H.S.user.kuerzel), `QR-Code_${safe(fullName(x))}.pdf`);

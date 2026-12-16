@@ -3,6 +3,7 @@
 import { ic } from './icons.js';
 import { tip, ensureTokens, keepTokens, qrSheetPdf } from './pqr.js';
 import * as K from './crypto.js';
+import { mountCode, renewCode, recGate } from './wcode.js';
 import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { viewLive, viewEval, stopLive } from './run.js';
 import { viewRespList, viewResp, viewArchiv, importArchive, respChip } from './resp.js';
@@ -216,10 +217,11 @@ function drawWho() {
   drawNav();
   playPill();
   if (!S.user || !S.priv) { w.innerHTML = ''; return; }
-  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾</button></span>`;
+  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾${S.user.rec_ok || S.user.is_demo ? '' : '<i class="rc-dot" title="Wiederherstellungscode noch nicht gesichert"></i>'}</button></span>`;
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);
   $('#bMe').onclick = () => {
     const d = dialog(esc(S.user.name || S.user.kuerzel), `<div class="help">Angemeldet als <b>${esc(S.user.kuerzel)}</b>${S.user.is_admin ? ' · Admin' : ''}${S.user.fachleitung.length ? ' · Fachleitung ' + S.user.fachleitung.map(f => esc(f.name)).join(', ') : ''}</div>
+      ${S.user.rec_ok || S.user.is_demo ? '' : `<p class="rc-warn">${ic('warn')}<span>Dein <b>Wiederherstellungscode</b> ist noch nicht gesichert. Ohne ihn sind deine Daten verloren, wenn du dein Passwort vergisst. <button type="button" class="btn sm pri" data-rc>Jetzt sichern</button></span></p>`}
       <fieldset class="prefs"><legend>Farbe</legend><div class="themes">${THEMES.map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${(S.user.prefs?.theme || 'gelb') === k}" title="${t}" aria-label="Farbschema ${t}"><img src="${themeIcon(k)}" alt=""></button>`).join('')}</div></fieldset>
       <fieldset class="prefs mods"><legend>Module</legend>
         <p class="help" style="margin:2px 0 4px">Bereiche im oberen Menü – ein- oder ausschalten (Daten bleiben erhalten).</p>
@@ -231,7 +233,7 @@ function drawWho() {
       </fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
-      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
+      <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo || !S.user.rec_ok ? '' : '<button class="btn" data-rc title="Neuen Wiederherstellungscode erzeugen – dein Schlüsselpaar und alle Daten bleiben">Neuer Wiederherstellungscode</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
     d.el.querySelectorAll('[data-theme]').forEach(b => b.onclick = async () => {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'gelb'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
@@ -243,6 +245,7 @@ function drawWho() {
     d.el.onclick = async e => {
       if (e.target.closest('[data-out]')) { await api('logout').catch(() => { }); S.user = null; S.priv = null; S.csrf = ''; d.close(); location.hash = '#/'; boot(); }
       if (e.target.closest('[data-pw]')) { d.close(); changePassword(); }
+      if (e.target.closest('[data-rc]')) { d.close(); renewCode(helpers()).then(ok => { if (ok) drawWho(); }); return; }
       if (e.target.closest('[data-tour]')) { d.close(); tourAsk(true); return; }
       if (e.target.closest('[data-tourgo]')) { d.close(); import('./tour.js').then(M => M.startTour(ss('probe.demomods') || 'cpu')); return; }
       if (e.target.closest('[data-bspapps]')) { try { S.user.prefs = (await api('set_prefs', { prefs: { apps_aus: [] } })).prefs; (await import('./papps.js')).dropCache(); d.close(); toast('✓ Alle Beispiel-Apps sind wieder da (Modul Unterricht → probe-Apps).'); if (/^#\/unterricht/.test(location.hash)) route(); } catch (er) { toast('⚠ ' + esc(er.message)); } }
@@ -291,7 +294,7 @@ function route() {
   return viewDashboard();
 }
 /** Hilfen für die Ansichten in run.js und resp.js */
-function helpers() { return { S, api, K, examKey, drawWho, cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
+function helpers() { return { S, api, K, examKey, drawWho, recGate: w => recGate(helpers(), w), cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
 
 /* ---------- Einrichtung, Anmeldung, Schlüssel ---------- */
 function viewSetup() {
@@ -513,17 +516,11 @@ function viewKeySetup() {
     } catch (er) { $('#err').textContent = er.message; }
   };
 }
-function showRecovery(code, next) {
-  main.innerHTML = `<div class="center"><div class="card narrow stack printme"><h2>Dein Wiederherstellungscode</h2>
-    <p>Falls du dein Passwort vergisst, öffnet nur dieser Code deine Prüfungen wieder. Niemand sonst kann ihn dir neu geben – auch nicht der Admin.</p>
-    <div class="codebox">${esc(code)}</div>
-    <p class="help">probe · Konto <b>${esc(S.user.kuerzel)}</b> · erstellt am ${new Date().toLocaleDateString('de-DE')}. Ausdrucken und sicher aufbewahren, nicht auf dem iPad speichern.</p>
-    <div class="btns"><button class="btn" id="pr">🖨 Drucken</button></div>
-    <label class="ck"><input type="checkbox" id="ok">Ich habe den Code ausgedruckt oder sicher notiert.</label>
-    <button class="btn pri" id="go" disabled>Weiter zu probe</button></div></div>`;
-  $('#pr').onclick = () => print();
-  $('#ok').onchange = () => { $('#go').disabled = !$('#ok').checked; };
-  $('#go').onclick = next;
+function showRecovery(code, next) { // beim Einrichten: Code sichern (zwei Wege, ein Block abtippen) – oder „Später sichern“
+  main.innerHTML = '<div class="center"><div class="card narrow stack printme rc-card" id="rcCard"></div></div>';
+  mountCode($('#rcCard'), { code, kuerzel: S.user.kuerzel, later: true, toast, okLabel: 'Weiter', okLabel2: 'Gesichert – weiter zu probe',
+    onOk: async () => { try { S.user = (await api('rec_confirm')).user; } catch (e) { } next(); },
+    onLater: () => { toast('Denk daran: Vor deiner ersten Prüfung bzw. deinem ersten Coaching-Gespräch sicherst du deinen Code (roter Punkt an deinem Kürzel).', 7000); next(); } });
 }
 /** Konto ohne Fächer (selbst über ByCS registriert): direkt nach dem Anlegen fragen; wer überspringt, sieht die Frage bei der nächsten Anmeldung noch einmal */
 function fachFrage(neu = false) {
@@ -878,6 +875,7 @@ async function viewExam(id) {
   $('#sview').onclick = () => import('./sview.js').then(m => m.studentView(helpers(), e));
   $('#start').onclick = async () => {
     if (!confirm(`Prüfung ${e.klasse} · ${e.fach} jetzt starten? Schüler können sich dann per QR-Code anmelden.`)) return;
+    if (!await recGate(helpers(), 'deiner ersten Prüfung')) return;
     try { await api('exam_state', { id: e.id, to: 'offen' }); viewExam(e.id); } catch (er) { toast('⚠ ' + esc(er.message), 5000); }
   };
   $('#meta').onclick = () => examForm(e);
