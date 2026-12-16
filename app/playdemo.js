@@ -13,7 +13,7 @@ const rid = () => Math.random().toString(36).slice(2, 10);
 const ANNA = { v: 'Anna', n: 'Alm' };
 const LP_LINK = 'https://lernplattform.mebis.bycs.de/course/view.php?id=4711';
 
-const PHYSIK_LP = `# Magnetismus entdecken
+export const PHYSIK_LP = `# Magnetismus entdecken
 Untertitel: Pole, Kräfte und Feldlinien
 Art: Lernpfad
 Kopfzeile: Physik · 7d
@@ -193,6 +193,7 @@ export async function seed(H) { // auch für die Demo-Tour (Bereich Unterricht)
       { id: rid(), t: 'Starke Sortierung in Station 1! Schau dir bei den Feldlinien noch einmal an, in welche Richtung sie außerhalb des Magneten laufen.', at: Date.now() - 3600e3 }] }) }); } catch (e) { }
   }
   try { await solTask(H, sj, keys.get('Physik')?.id); } catch (e) { console.warn('SOL-Auftrag mit Challenge:', e); }
+  try { await (await import('./lzdemo.js')).seedLzPakete(H); } catch (e) { console.warn('Demo-Lernzeit (Lernpakete):', e); } // Folgestunde „Der Elektromagnet“ mit Presi
   return true;
 }
 
@@ -235,6 +236,7 @@ export async function openPlayDemo(H, win) {
       let C = (await api('cl_list', { schuljahr: sj })).classes.filter(c => c.name.toLowerCase() === '7d');
       const ready = ['englisch', 'deutsch', 'mathematik'].every(f => C.some(c => (c.fach || '').toLowerCase() === f));
       if (!ready) { await seed(H); C = (await api('cl_list', { schuljahr: sj })).classes.filter(c => c.name.toLowerCase() === '7d'); }
+      try { await (await import('./lzdemo.js')).ensureLzDemo(H); } catch (e) { console.warn('Demo-Lernzeit:', e); } // laufende Lernzeit „Der Elektromagnet“ – Anna sieht sie in pathfinder
       const ids = C.map(c => c.id);
       try { const P = (await api('sol_list', { schuljahr: sj })).items.find(p => p.name.toLowerCase() === '7d'); if (P) ids.push(P.id); } catch (e) { }
       const out = []; for (const id of ids) { try { const x = await couple(H, id); if (x) out.push(x); } catch (e) { } }

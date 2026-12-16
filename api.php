@@ -2669,6 +2669,9 @@ case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschl�
     $id = (int)$pdo->lastInsertId();
     // Lernzeit (Lernpfad/Challenge, nicht geplant): beginnt gleich oder beim Starten der vorbereiteten Einheit
     if (!$after && !$with && !$later && is_array($in['lz'] ?? null) && in_array($form, ['lernpfad', 'challenge'], true)) $lz = lz_new((int)$c['id'], $id, $in['lz'], empty($in['prepare']));
+    if (!empty($lz) && !empty($u['is_demo']) && empty($in['prepare']) && ($ago = max(0, min(3600, (int)($in['lz']['ago'] ?? 0))))) { // nur Demo-Konten: vorbereitete Demo-Stunde „läuft schon seit …“
+        $t0 = time() - $ago; $w = max(0, min($ago, (int)($in['lz']['work'] ?? 0)));
+        $pdo->prepare('UPDATE lzeit SET started = ?, work_at = ? WHERE id = ?')->execute([$t0, $t0 + $w, $lz]); $pdo->prepare('UPDATE units SET started = ? WHERE id = ?')->execute([$t0, $id]); }
     out(['id' => $id, 'lz' => $lz ?? null]);
 }
 case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden Einheit, work = Eigenarbeit beginnt (Presi geschlossen), ab = Abschluss starten, end = beenden, cfg = Dauer/Eigenarbeit ändern

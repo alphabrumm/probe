@@ -850,6 +850,10 @@ export async function viewUClass(H, cid, keep = false) {
   clearInterval(POLL); const gen = ++GEN; main.innerHTML = '<p class="help">entschlüsselt …</p>';
   let D, R;
   try { [D, R] = await Promise.all([loadClass(H, cid), api('ut_class', { id: cid })]); } catch (er) { main.innerHTML = `<a class="back" href="#/unterricht">‹ Unterricht</a><p class="err">${esc(er.message)}</p>`; return; }
+  // Demo: Kurs Physik 7d zum ersten Mal geöffnet → vorbereitete Lernzeit „Der Elektromagnet“ starten (mitten in der Eigenarbeit, app/lzdemo.js)
+  if (S.user?.is_demo && /^7d$/i.test(R.class?.name || '') && /^physik$/i.test(R.class?.fach || '') && !(R.units || []).some(u => u.title === 'Der Elektromagnet'))
+    try { if (await H.withBusy('Demo-Stunde wird vorbereitet …', async () => (await import('./lzdemo.js')).ensureLzDemo(H, cid))) R = await api('ut_class', { id: cid }); } catch (er) { console.warn('Demo-Lernzeit:', er); }
+  if (gen !== GEN) return;
   const SOLP = await solPlans(H, R.sol_plans || []);
   const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, lz: R.lz || null, lzHelp: R.lz_help || [], lzOff: R.now - Date.now() / 1000, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
