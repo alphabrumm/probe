@@ -475,19 +475,20 @@ function qrPdf(c, R, coach) {
 /* ---------- Export (eigenes Archiv, Jahresende) ---------- */
 async function exportDialog(H, ids) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
-  const d = dialog('⇩ Coaching verschlüsselt exportieren', `<p>Die Datei enthält Klassenliste, Fragebögen und Gesprächsnotizen – verschlüsselt (AES-256-GCM). Öffnen kann sie nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem probe-Konto (📂 Datei öffnen).</p>
-    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe. Ohne sie lässt sich die Datei nach dem Löschen deines Kontos nicht mehr öffnen.')}
+  const d = dialog('⇩ Coaching verschlüsselt exportieren', `<p>Die Datei enthält Klassenliste, Fragebögen und Gesprächsnotizen – verschlüsselt (AES-256-GCM). Öffnen kannst <b>du</b> sie in probe mit deinem Konto und – auch ohne Konto – mit deinem <b>Wiederherstellungscode</b>. Der Schulschlüssel öffnet Coaching-Dateien nicht.</p>
+    <details class="opt-pp"><summary>Zusätzlich mit Passphrase (optional)</summary><p class="help">Nur nötig, wenn jemand anderes die Datei öffnen soll. Für eine Übergabe an die nächste Klassleitung gibt es „↪ Übergabe“.</p>
+    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}</details>
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
     const p1 = $('#pp1', d.el).value, p2 = $('#pp2', d.el).value;
-    if (p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen.'; return; }
+    if (p1 && p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen – oder lass sie leer.'; return; }
     if (p1 !== p2) { $('#err', d.el).textContent = 'Die beiden Eingaben sind verschieden.'; return; }
     try {
       const file = await withBusy('verschlüsselt …', async () => {
         const items = [];
         for (const id of ids) { const D = await load(H, id); items.push({ meta: D.c, people: people(D).map(x => ({ v: x.v, n: x.n, sub: x.sub || null, note: x.note || null })) }); }
         const A = await K.archiveSeal({ probe: 'coaching', v: 1, exported: Date.now(), von: S.user.name || S.user.kuerzel, items },
-          { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], passphrase: p1, info: { art: 'coaching', klassen: items.map(i => i.meta.klasse) } });
+          { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), passphrase: p1, info: { art: 'coaching', klassen: items.map(i => i.meta.klasse) } });
         return { A, items };
       });
       const name = `Coaching_${safe(file.items.map(i => i.meta.klasse).join('-'))}_${safe(file.items[0]?.meta.schuljahr || '')}.probe-coaching.json`;
@@ -520,15 +521,15 @@ async function handoverDialog(H, D) {
 
 /* ---------- Datei öffnen (eigener Export oder Übergabe) ---------- */
 function openFile(H) {
-  const { S, K, dialog, esc, pickFile, toast } = H;
+  const { S, K, dialog, esc, pickFile, toast, withBusy } = H;
   pickFile('.json,application/json', async f => {
     let A; try { A = JSON.parse(await f.text()); } catch (e) { toast('⚠ Keine gültige Datei'); return; }
     let data = null;
     try { data = await K.archiveOpen(A, { priv: S.priv, pub: S.keys.pub_key }); } catch (e) { toast('⚠ ' + esc(e.message)); return; }
     if (!data) {
-      const pp = prompt('Diese Datei ist nicht für dein Konto verschlüsselt. Passphrase:'); if (!pp) return;
-      try { data = await K.archiveOpen(A, { passphrase: pp }); } catch (e) { }
-      if (!data) { toast('⚠ Passphrase falsch oder Datei beschädigt', 5000); return; }
+      const pp = prompt('Diese Datei ist nicht für dein Konto verschlüsselt. Passphrase oder Wiederherstellungscode:'); if (!pp) return;
+      try { data = await withBusy('wird geöffnet …', () => K.archiveOpen(A, { passphrase: pp })); } catch (e) { }
+      if (!data) { toast('⚠ Passphrase bzw. Code falsch oder Datei beschädigt', 5000); return; }
     }
     if (data.probe === 'coaching-uebergabe') {
       dialog(`↪ Übergabe Klasse ${esc(data.klasse)}`, `<p class="help">von ${esc(data.von)} · Schuljahr ${esc(data.schuljahr)} · nur mit Einwilligung weitergegebene Ziele, Hilfen und Ergebnisse</p>

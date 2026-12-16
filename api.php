@@ -1175,10 +1175,6 @@ case 'sk_create': { // neuer Schulschlüssel – der bisherige wird inaktiv (äl
     backup_log('Schul-Wiederherstellungsschlüssel ' . $kid . ' angelegt von ' . $u['kuerzel']);
     out([]);
 }
-case 'archive_recipients': { // öffentliche Schlüssel der Admins: Archive lassen sich auch mit dem Admin-Schlüssel öffnen
-    teacher();
-    out(['admins' => db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_admin = 1 AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL ORDER BY kuerzel')->fetchAll()]);
-}
 case 'exam_get': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
     out(['exam' => exam_meta($e) + ['draft_enc' => $e['draft_enc'], 'roster_enc' => $e['roster_enc'], 'ki_enc' => $e['ki_enc'] ?? null]]);

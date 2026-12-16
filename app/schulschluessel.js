@@ -45,7 +45,7 @@ export async function schoolKeyTab(box, H) {
       <b>ausgedruckt in den Tresor der Schulleitung</b>. probe speichert sie nicht – auch der Admin kann damit allein nichts entschlüsseln.
       Coaching, Gesprächsnotizen und Fragebögen sind davon nie betroffen.</p>
     ${act ? `<p><span class="chip good">aktiv</span> Kennung <b>${esc(act.kid)}</b> · erstellt am ${esc(when(act.created))}${act.von ? ` von ${esc(act.von)}` : ''}</p>`
-      : '<p><span class="chip warn">noch keiner</span> Archive lassen sich bisher nur mit dem Schlüssel der Lehrkraft (und der Fachleitung bzw. der Admins bei Respizienz-Archiven) öffnen.</p>'}
+      : '<p><span class="chip warn">noch keiner</span> Archive lassen sich bisher nur mit dem Schlüssel bzw. Wiederherstellungscode der Lehrkraft (bei Respizienz-Archiven der Fachleitung) öffnen – es gibt keinen Notfallweg.</p>'}
     <div class="btns"><button class="btn ${act ? '' : 'pri'}" id="skNew">${act ? 'Neuen Schulschlüssel erzeugen' : 'Schulschlüssel erzeugen'}</button>${act ? '<button class="btn" id="skTest">Passphrase vom Blatt prüfen</button>' : ''}</div>
     ${L.length > 1 ? `<h3>Frühere Schulschlüssel</h3><p class="help">Archive, die damit erstellt wurden, brauchen weiterhin das jeweilige Blatt.</p>
       <table class="t"><tr><th>Kennung</th><th>erstellt</th><th>von</th></tr>${L.filter(k => !+k.active).map(k => `<tr><td>${esc(k.kid)}</td><td>${esc(when(k.created))}</td><td>${esc(k.von || '')}</td></tr>`).join('')}</table>` : ''}`;

@@ -50,7 +50,7 @@ async function record(id) {
 async function archiveOne(id, school) {
   const { K, S, api } = X, { e, g, rec } = await record(id);
   const A = await K.archiveSeal({ probe: 'pruefungen', v: 1, exams: [rec] }, {
-    users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name || '', pub_key: S.keys.pub_key }], school,
+    users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name || '', pub_key: S.keys.pub_key }], school, code: K.myCode(S),
     info: { typ: 'pruefung', klasse: e.klasse, fach: e.fach, art: e.art, datum: e.datum, schuljahr: e.schuljahr, von: S.user.kuerzel },
   });
   const json = JSON.stringify(A), r = await api('exam_archive_put', { id, archive: json, ghash: await K.gradingHash(g) });
@@ -155,8 +155,8 @@ export function importExams(H, onDone) {
 }
 function askPass() {
   return new Promise(resolve => {
-    const d = X.dialog('Archiv-Passphrase', `<p>Dieses Archiv ist nicht für deinen Schlüssel verschlüsselt. Mit der <b>Schul-Passphrase</b> aus dem Tresor der Schulleitung lässt es sich öffnen.</p>
-      <label class="f">Passphrase<input type="password" id="pp" autocomplete="off"></label><div class="btns"><button class="btn pri" id="go">Öffnen</button></div>`);
+    const d = X.dialog('Archiv öffnen', `<p>Dieses Archiv ist nicht für deinen Schlüssel verschlüsselt. Öffnen lässt es sich mit dem <b>Wiederherstellungscode</b> der Lehrkraft, die es erstellt hat, oder mit der <b>Schul-Passphrase</b> aus dem Tresor der Schulleitung.</p>
+      <label class="f">Wiederherstellungscode oder Schul-Passphrase<input type="password" id="pp" autocomplete="off"></label><div class="btns"><button class="btn pri" id="go">Öffnen</button></div>`);
     let v = null; onGone(d, () => resolve(v));
     $('#go', d.el).onclick = () => { v = $('#pp', d.el).value; d.close(); };
   });

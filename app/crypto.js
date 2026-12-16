@@ -114,13 +114,18 @@ export function startPassword() {
 
 /* ---------- Archive (Respizienz) ----------
    Inhalt mit einem zufälligen Archivschlüssel (AES-256-GCM) verschlüsselt. Den Archivschlüssel gibt es mehrfach:
-   für die Fachleitung (ihr Schlüsselpaar), für jeden Admin (Rückfallweg) und optional mit einer Passphrase (z. B. für die Nachfolge). */
-export async function archiveSeal(data, { users = [], passphrase = '', info = {}, school = null } = {}) {
+   für die Lehrkraft bzw. Fachleitung (ihr Schlüsselpaar), mit ihrem Wiederherstellungscode (öffnet die Datei auch ohne probe-Konto),
+   bei Prüfungen für den Schul-Wiederherstellungsschlüssel und optional mit einer Passphrase (z. B. für die Nachfolge). Eine Admin-Kopie gibt es nicht mehr. */
+/** eigener Wiederherstellungscode als Archiv-Empfänger: der private Schlüssel, so wie er mit dem Code verschlossen auf dem Server liegt */
+export const myCode = S => S?.keys?.priv_rec && S.keys.rec_salt && S.keys.pub_key ? { kuerzel: S.user?.kuerzel || '', pub: S.keys.pub_key, salt: S.keys.rec_salt, priv: S.keys.priv_rec } : null;
+export async function archiveSeal(data, { users = [], passphrase = '', info = {}, school = null, code = null } = {}) {
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const body = await aesSeal(await aesKey(raw), te.encode(JSON.stringify(data)));
   const rec = [];
   for (const u of users) rec.push({ t: 'key', role: u.role, kuerzel: u.kuerzel, name: u.name || '', pub: u.pub_key, k: await seal(u.pub_key, { k: b64(raw) }) });
   // Schul-Wiederherstellungsschlüssel: der private Teil liegt (mit der Schul-Passphrase verschlüsselt) im Archiv selbst – öffnen geht dann auch ohne Server
+  // Wiederherstellungscode: privater Schlüssel (mit dem Code verschlossen) liegt im Archiv – öffnen mit dem Code auch ohne Server und ohne Passwort
+  if (code?.pub && code.priv) rec.push({ t: 'code', kuerzel: code.kuerzel, pub: code.pub, salt: code.salt, rounds: REC_ROUNDS, priv: code.priv, k: await seal(code.pub, { k: b64(raw) }) });
   if (school?.pub) rec.push({ t: 'school', kid: school.kid, pub: school.pub, salt: school.salt, rounds: school.rounds, priv: school.priv_enc, k: await seal(school.pub, { k: b64(raw) }) });
   if (passphrase) { const salt = randomSalt(); rec.push({ t: 'pass', salt, rounds: PBKDF2_ROUNDS, k: await aesSeal(await aesKey(await pbkdf2(passphrase, salt, PBKDF2_ROUNDS, 256)), raw) }); }
   return { probe: 'archiv', v: 1, created: Date.now(), info, rec, body };
@@ -147,6 +152,7 @@ export async function archiveOpen(A, { priv, pub, passphrase } = {}) {
   let raw = null;
   if (priv && pub) for (const r of A.rec.filter(r => r.t === 'key' && r.pub === pub)) { try { raw = unb64((await open(priv, r.k)).k); break; } catch (e) { } }
   if (!raw && passphrase) for (const r of A.rec.filter(r => r.t === 'pass')) { try { raw = await aesOpen(await aesKey(await pbkdf2(passphrase, r.salt, r.rounds, 256)), r.k); break; } catch (e) { } }
+  if (!raw && passphrase) for (const r of A.rec.filter(r => r.t === 'code')) { try { raw = unb64((await open(await unwrapPriv(r.priv, await fromRecovery(passphrase, r.salt)), r.k)).k); break; } catch (e) { } }
   if (!raw && passphrase) for (const r of A.rec.filter(r => r.t === 'school')) { try { raw = unb64((await open(await openSchoolKey(r, passphrase), r.k)).k); break; } catch (e) { } }
   if (!raw) return null;
   return JSON.parse(td.decode(await aesOpen(await aesKey(raw), A.body)));

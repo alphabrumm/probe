@@ -170,16 +170,17 @@ function printTalks(H, list) {
 function exportDialog(H, list) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
   if (!list.length) { toast('Nichts zu exportieren.'); return; }
-  const d = dialog('⇩ Notizen verschlüsselt exportieren', `<p>${list.length} Gesprächsnotiz${list.length === 1 ? '' : 'en'} (der aktuelle Filter) – verschlüsselt (AES-256-GCM). Öffnen kann die Datei nur, wer die <b>Passphrase</b> kennt, oder du selbst mit deinem probe-Konto (📂 Datei öffnen).</p>
-    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}
+  const d = dialog('⇩ Notizen verschlüsselt exportieren', `<p>${list.length} Gesprächsnotiz${list.length === 1 ? '' : 'en'} (der aktuelle Filter) – verschlüsselt (AES-256-GCM). Öffnen kannst <b>du</b> die Datei in probe mit deinem Konto und – auch ohne Konto – mit deinem <b>Wiederherstellungscode</b>.</p>
+    <details class="opt-pp"><summary>Zusätzlich mit Passphrase (optional)</summary><p class="help">Nur nötig, wenn jemand anderes die Datei öffnen soll.</p>
+    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}</details>
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
     const p1 = $('#pp1', d.el).value, p2 = $('#pp2', d.el).value;
-    if (p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen.'; return; }
+    if (p1 && p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen – oder lass sie leer.'; return; }
     if (p1 !== p2) { $('#err', d.el).textContent = 'Die beiden Eingaben sind verschieden.'; return; }
     try {
       const A = await withBusy('verschlüsselt …', () => K.archiveSeal({ probe: 'gespraeche', v: 1, exported: Date.now(), von: S.user.name || S.user.kuerzel, items: list.map(t => t.n) },
-        { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], passphrase: p1, info: { art: 'gespraeche', n: list.length } }));
+        { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), passphrase: p1, info: { art: 'gespraeche', n: list.length } }));
       const name = `Notizen_${new Date().toISOString().slice(0, 10)}.probe-gespraeche.json`;
       download(name, JSON.stringify(A)); await api('t_exported', { ids: list.map(t => t.id) }); d.close(); toast(`⇩ ${esc(name)} gespeichert`, 5000); viewTalks(H);
     } catch (e) { $('#err', d.el).textContent = e.message; }
@@ -190,7 +191,7 @@ function openFile(H) {
   pickFile('.json,application/json', async f => {
     let A; try { A = JSON.parse(await f.text()); } catch (e) { toast('⚠ Keine gültige Datei'); return; }
     let data = null; try { data = await K.archiveOpen(A, { priv: S.priv, pub: S.keys.pub_key }); } catch (e) { toast('⚠ ' + esc(e.message)); return; }
-    if (!data) { const pp = prompt('Diese Datei ist nicht für dein Konto verschlüsselt. Passphrase:'); if (!pp) return; try { data = await K.archiveOpen(A, { passphrase: pp }); } catch (e) { } if (!data) { toast('⚠ Passphrase falsch oder Datei beschädigt', 5000); return; } }
+    if (!data) { const pp = prompt('Diese Datei ist nicht für dein Konto verschlüsselt. Passphrase oder Wiederherstellungscode:'); if (!pp) return; try { data = await K.archiveOpen(A, { passphrase: pp }); } catch (e) { } if (!data) { toast('⚠ Passphrase bzw. Code falsch oder Datei beschädigt', 5000); return; } }
     if (data.probe !== 'gespraeche') { toast('⚠ Das ist keine Datei mit Gesprächsnotizen (Coaching-Dateien öffnest du im Reiter Coaching).', 5000); return; }
     const L = data.items.map(n => ({ n })).sort((a, b) => a.n.datum.localeCompare(b.n.datum));
     const d = dialog(`📂 Gesprächsnotizen von ${esc(data.von)}`, `<p class="help">exportiert am ${esc(deDate(new Date(data.exported)))} · ${L.length} Notizen <button class="btn sm" id="pa">🖨 Alle drucken</button></p>

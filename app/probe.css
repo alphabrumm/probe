@@ -148,6 +148,9 @@ table.t td.act { text-align: right; white-space: nowrap; }
 .sec-st.no { background: var(--bad); color: #fff; }
 .sec-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .sec-row input { flex: 1 1 240px; font: 700 18px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.opt-pp { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+.opt-pp > summary { cursor: pointer; font-weight: 700; }
+.opt-pp[open] > summary { margin-bottom: 6px; }
 .rc-dlg { display: flex; flex-direction: column; gap: 10px; }
 .rc-dlg h2 { display: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; background: #18203a; color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); max-width: min(560px, calc(100vw - 32px)); }

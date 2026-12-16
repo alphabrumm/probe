@@ -547,6 +547,7 @@ function drawEval() {
     const rows = [['Nachname', 'Vorname', 'Punkte', 'Max', 'Prozent', pts ? 'Notenpunkte' : 'Note', 'Wertung'], ...results().map(x => [x.p.n, x.p.v, fmtPts(x.R.total), fmtPts(x.R.max), Math.round(x.R.pct), x.note, x.w ? wertText(x, e.skala) : 'gewertet'])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv' }));
     a.download = `Noten_${e.klasse}_${e.fach}_${e.datum}.csv`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'); a.click();
+    X.toast('⚠ Die CSV-Datei ist <b>nicht verschlüsselt</b> (Namen und Noten). Nur dort ablegen, wo es die Schule erlaubt, und danach aus „Downloads“ löschen. Verschlüsselt sichert „Archivieren“.', 8000);
   };
   main.onclick = async ev => {
     if (ev.target.closest('[data-pickon]')) { S2.pick = new Set(results().filter(x => x.w?.s === 'nicht').map(x => x.p.id)); S2.pickGrund = GRUENDE[0]; drawTables(); return; } // Auswahlmodus „nicht werten“
