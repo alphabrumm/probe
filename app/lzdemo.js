@@ -121,8 +121,8 @@ titel: Der Elektromagnet
 ## Schneller fertig?
 - ${CH_TITEL}`;
 
-/* Presi (16:9): Eröffnung mit Einstieg (Kran), Rückblick auf „Magnetismus entdecken“, Heute, Arbeitsauftrag; Abschluss mit Sicherung,
-   Fragen und Ausblick. Folien bauen sich mit class="schritt" per Tippen auf; Animationen nur beim Einblenden, aus bei „Bewegung reduzieren“. */
+/* Presi (16:9): Eröffnung mit Themengebiet und Rückblick in Schlagworten, einem Bild ohne Text (Kran hebt ein Auto) und dem Arbeitsauftrag –
+   nichts vom Inhalt wird vorweggenommen; Abschluss mit Sicherung, Fragen und Ausblick. Folien bauen sich mit class="schritt" per Tippen auf; Animationen nur beim Einblenden, aus bei „Bewegung reduzieren“. */
 const PRESI = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="probe-presi" content="16:9"><title>Der Elektromagnet</title>
@@ -142,49 +142,34 @@ li{padding-left:5vh;position:relative}li::before{content:"";position:absolute;le
 .antwort{border-left:1.2vh solid var(--gruen);padding-left:3vh}
 svg{width:100%;height:auto;display:block}
 /* Kran: der Magnet senkt sich, das Auto hebt sich, sobald die Antwort erscheint */
-.seil{transform-origin:50% 0;transform:scaleY(.55)}.folie.probe-an .seil{animation:ab 1.6s ease-out .3s forwards}
-.auto{transition:transform 1.2s ease}.folie .schritt.sichtbar ~ .bild .auto,.folie.hebt .auto{transform:translateY(-38px)}
-@keyframes ab{to{transform:scaleY(1)}}
-/* Kompassnadel dreht sich, wenn der Strom „an“ ist */
-.nadel{transform-origin:150px 110px;transition:transform 1s cubic-bezier(.3,1.6,.5,1)}.an .nadel{transform:rotate(68deg)}
-.strom{stroke-dasharray:10 12;opacity:.25}.an .strom{opacity:1;animation:fluss .8s linear infinite}
-@keyframes fluss{to{stroke-dashoffset:-44}}
+.tags{display:flex;flex-wrap:wrap;gap:2vh 2vw;margin-top:1vh}.tags span{font-size:4.2vh;font-weight:700;padding:1.4vh 3vh;border-radius:99px;background:rgba(255,210,63,.14);border:.35vh solid var(--gelb);color:var(--gelb)}
+/* Bildfolie ohne Text: der Magnet senkt sich, dann hebt er das Auto an (nur beim Einblenden) */
+.bildfolie{padding:0}.kranbild{width:100%;height:100%}
+.seil{transform:translateY(-60px)}.folie.probe-an .seil{animation:ab 1.4s ease-out .3s forwards,mithoch 1.6s ease-in-out 2.4s forwards}
+.folie.probe-an .auto{animation:hoch 1.6s ease-in-out 2.4s forwards}
+@keyframes ab{from{transform:translateY(-60px)}to{transform:translateY(24px)}}@keyframes mithoch{from{transform:translateY(24px)}to{transform:translateY(-46px)}}@keyframes hoch{from{transform:translateY(0)}to{transform:translateY(-70px)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.folie.probe-an .seil{transform:none}}
 </style></head><body>
 
 <section class="folie">
-  <div class="zwei">
-    <div><div class="kicker">Physik · 7d</div><h1>Wie hebt ein Kran ein ganzes Auto – und lässt es auf Knopfdruck fallen?</h1>
-      <p class="schritt antwort gross" style="margin-top:4vh">Mit einem Magneten, den man ausschalten kann!</p></div>
-    <div class="bild"><svg viewBox="0 0 300 260" aria-label="Kran mit Magnet über einem Auto">
-      <rect x="20" y="10" width="14" height="240" fill="#ffd23f"/><rect x="20" y="10" width="250" height="14" fill="#ffd23f"/>
-      <g class="seil"><line x1="210" y1="24" x2="210" y2="120" stroke="#cfd6f5" stroke-width="3"/><rect x="180" y="120" width="60" height="18" rx="4" fill="#ff5a5f"/></g>
-      <g class="auto"><rect x="160" y="200" width="100" height="30" rx="8" fill="#4ea8ff"/><rect x="180" y="182" width="58" height="24" rx="6" fill="#4ea8ff"/>
-        <circle cx="182" cy="232" r="11" fill="#1b2650"/><circle cx="240" cy="232" r="11" fill="#1b2650"/></g>
-      <line x1="10" y1="246" x2="290" y2="246" stroke="#3b4a86" stroke-width="3"/></svg></div>
-  </div>
+  <div class="kicker">Physik · 7d</div>
+  <h1>Elektrizität und Magnetismus</h1>
+  <h2 class="mut" style="font-size:4.6vh;margin-top:2vh">Wo sind wir stehen geblieben?</h2>
+  <div class="tags"><span class="schritt">Nordpol &amp; Südpol</span><span class="schritt">anziehen &amp; abstoßen</span><span class="schritt">Feldlinien</span><span class="schritt">Kompass</span></div>
 </section>
 
-<section class="folie">
-  <div class="kicker">Letzte Stunde · Magnetismus entdecken</div>
-  <h2>Was wissen wir schon?</h2>
-  <ul><li class="schritt">Gleiche Pole stoßen sich ab, verschiedene ziehen sich an.</li>
-    <li class="schritt">Feldlinien laufen außen vom Nordpol zum Südpol.</li>
-    <li class="schritt">Die Kompassnadel ist ein kleiner Magnet.</li></ul>
-  <p class="schritt box">Aber: Einen Dauermagneten kann man <b>nicht ausschalten</b>. Geht das auch anders?</p>
-</section>
-
-<section class="folie">
-  <div class="zwei">
-    <div><div class="kicker">Heute</div><h2>Du findest heraus …</h2>
-      <ul style="margin-top:3vh"><li class="schritt">… wie ein Strom Magnetismus erzeugt,</li><li class="schritt">… wie man einen Elektromagneten stärker macht,</li><li class="schritt">… wo Elektromagnete im Alltag arbeiten.</li></ul></div>
-    <div class="box" id="oersted"><svg viewBox="0 0 300 220" aria-label="Kompassnadel unter einem Draht">
-      <line class="strom" x1="10" y1="40" x2="290" y2="40" stroke="#ffd23f" stroke-width="6"/>
-      <circle cx="150" cy="110" r="70" fill="none" stroke="#a9b6e8" stroke-width="4"/>
-      <g class="nadel"><polygon points="150,48 160,110 140,110" fill="#ff5a5f"/><polygon points="150,172 160,110 140,110" fill="#f4f6ff"/></g>
-      <text x="150" y="212" text-anchor="middle" fill="#a9b6e8" font-size="18">Draht über einer Kompassnadel</text></svg>
-      <p class="schritt mut" style="font-size:3vh;margin-top:1vh">Strom an – die Nadel dreht sich!</p></div>
-  </div>
+<section class="folie bildfolie" aria-label="Bild: Ein Kran mit einem großen Magneten hebt ein Auto">
+  <svg viewBox="0 0 640 360" class="kranbild">
+    <defs><linearGradient id="him" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2f6e"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient></defs>
+    <rect width="640" height="360" fill="url(#him)"/>
+    <rect x="0" y="318" width="640" height="42" fill="#18244f"/>
+    <g fill="#ffd23f"><rect x="70" y="40" width="22" height="280"/><rect x="70" y="40" width="470" height="20"/><polygon points="92,60 150,60 92,118"/></g>
+    <rect x="40" y="300" width="84" height="20" fill="#e0b52e"/>
+    <g class="seil"><line x1="430" y1="60" x2="430" y2="190" stroke="#cfd6f5" stroke-width="4"/><rect x="380" y="190" width="100" height="26" rx="6" fill="#ff5a5f"/><rect x="380" y="210" width="100" height="6" fill="#c9444a"/></g>
+    <g class="auto"><rect x="360" y="268" width="140" height="40" rx="12" fill="#4ea8ff"/><path d="M388 268 l18 -28 h58 l18 28z" fill="#4ea8ff"/><rect x="410" y="246" width="22" height="18" rx="3" fill="#bfe0ff"/><rect x="438" y="246" width="22" height="18" rx="3" fill="#bfe0ff"/>
+      <circle cx="392" cy="310" r="15" fill="#101a3d"/><circle cx="468" cy="310" r="15" fill="#101a3d"/></g>
+    <g fill="#3b4a86"><rect x="560" y="280" width="50" height="40" rx="4"/><rect x="548" y="300" width="30" height="20" rx="3"/></g>
+  </svg>
 </section>
 
 <section class="folie">
@@ -218,12 +203,6 @@ svg{width:100%;height:auto;display:block}
   <p class="schritt mut">Elektromagnet trifft Dauermagnet – und plötzlich hörst du Musik.</p>
 </section>
 
-<script>
-// Kompass: mit dem letzten Schritt auf Folie 3 („Strom an“) dreht sich die Nadel (Klasse an)
-new MutationObserver(function(){var o=document.getElementById('oersted');if(o)o.classList.toggle('an',!!o.querySelector('.schritt.sichtbar'))}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
-// Kran: mit der Antwort hebt sich das Auto
-new MutationObserver(function(){var f=document.querySelector('.folie');if(f)f.classList.toggle('hebt',!!f.querySelector('.schritt.sichtbar'))}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
-</script>
 </body></html>`;
 
 const parse = async text => { const r = await demoDoc({ lernpfadText: text }); if (!r.doc) throw new Error('Demo-Lernpfad: ' + r.errors.join('; ')); return r.doc; };
