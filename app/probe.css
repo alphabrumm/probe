@@ -1096,6 +1096,12 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .presi-bar .t { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 8px; }
 .presi-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
 .presi-bar button:hover { background: rgba(255, 255, 255, .28); }
+.presi-bar button svg { width: 16px; height: 16px; vertical-align: -3px; }
+/* immer sichtbarer Griff: auf dem iPad schluckt der Rahmen jede Berührung, ohne ihn käme man nicht mehr an „Schließen“ (16.12.2026) */
+.presi-hdl { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(20, 18, 36, .62); color: #fff; opacity: .75; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); cursor: pointer; transition: opacity .3s; }
+.presi-hdl:hover, .presi-hdl:focus-visible { opacity: 1; }
+.presi-hdl.off { opacity: 0; pointer-events: none; }
+.presi-hdl svg { width: 20px; height: 20px; }
 .presi-at { font-size: 13px; padding: 0 8px; white-space: nowrap; opacity: .9; }
 /* Presi am Lernpaket */
 .lpp { display: flex; flex-direction: column; gap: 12px; }

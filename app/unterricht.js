@@ -68,11 +68,13 @@ function lpMenu(H, x) {
 }
 const lpMoreBtn = (H, x, cls = 'btn sm ghost') => `<div class="ev-more lp-more"><button type="button" class="${cls}" data-lmore="${x.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${H.esc(x.title || 'ohne Titel')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${lpMenu(H, x)}</div></div>`;
 /** Kärtchen für „In Arbeit“: Entwürfe wie bisher, sonst kompakt mit „Bearbeiten“ und „⋯“ */
+/** Tooltip des Presi-Chips: „Präsentation: Titel · 12 Folien“ */
+const presiTip = (esc, x) => `Präsentation: ${esc(x.meta?.pr?.t || '')}${x.meta?.pr?.n ? ` · ${x.meta.pr.n} Folien` : ''}`;
 function lpWorkTile(H, x) {
   const { esc, fmtDate } = H;
   if (x.meta?.ki) return kiDraftTile(H, x); if (x.meta?.leer) return leerTile(H, x); if (x.form === 'html') return FR.tile(H, x, { pulse: PULSE.has(x.id) });
   return `<div class="tile lp-t lp-w${PULSE.has(x.id) ? ' lp-puls' : ''}" data-lp="${x.id}"><span class="k">${esc(LPART[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''}</span><span class="t">${esc(x.title || 'ohne Titel')}</span>
-    <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">${ic('edit')} Bearbeiten</button>${lpMoreBtn(H, x, 'btn sm')}</span></div>`;
+    <span class="m">geändert ${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</span><span class="s"><button class="btn sm" data-ed="${x.id}">${ic('edit')} Bearbeiten</button>${x.meta?.pr ? `<button type="button" class="btn sm lp-presi" data-presi="${x.id}" title="${presiTip(esc, x)}">${ic('play')} Presi</button>` : ''}${lpMoreBtn(H, x, 'btn sm')}</span></div>`;
 }
 function lpBody(H, L) {
   const { esc, fmtDate } = H, on = lpFilterOn();
@@ -84,7 +86,7 @@ function lpBody(H, L) {
   for (const x of list) { const f = x.meta?.fach || '', j = +x.meta?.jg || 0; if (!by.has(f)) by.set(f, new Map()); const J = by.get(f); if (!J.has(j)) J.set(j, []); J.get(j).push(x); }
   const fs = [...by.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'de'));
   const row = x => `<tr data-lp="${x.id}"${PULSE.has(x.id) ? ' class="lp-puls"' : ''}><td><button type="button" class="linkbtn lp-tt" ${x.form === 'html' ? `data-frview="${x.id}"` : `data-ed="${x.id}"`} title="${x.form === 'html' ? 'Ansehen' : 'Bearbeiten'}">${esc(x.title || 'ohne Titel')}</button></td>
-    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.pr ? ` <button type="button" class="chip lp-presi" data-presi="${x.id}" title="Präsentation: ${esc(x.meta.pr.t || '')}${x.meta.pr.n ? ` · ${x.meta.pr.n} Folien` : ''}">${ic('play')} Presi</button>` : ''}${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
+    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.pr ? ` <button type="button" class="chip lp-presi" data-presi="${x.id}" title="${presiTip(esc, x)}">${ic('play')} Presi</button>` : ''}${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
     <td class="help nowrap">${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</td><td class="lp-act">${lpMoreBtn(H, x)}</td></tr>`;
   const grp = (k, def, cls, head, body) => { const o = on || (LPOPEN.has(k) ? LPOPEN.get(k) : def); return `<details class="lp-g ${cls}" data-lpg="${esc(k)}"${o ? ' open' : ''}><summary>${head}</summary>${body}</details>`; };
   const n = list.length;

@@ -2,6 +2,7 @@
 // Die Dateien bleiben nur in diesem Browser (IndexedDB „probe-presi“, je Konto getrennt) – nichts geht an den Server.
 // Gezeigt wird in einem abgeschotteten Rahmen (sandbox ohne allow-same-origin): die Präsentation kommt nicht an
 // probe, die Anmeldung oder andere gespeicherte Daten heran.
+import { ic } from './icons.js';
 const DB = 'probe-presi', STORE = 'presis', MAX = 5, MAXMB = 40;
 let dbp = null;
 const open = () => dbp || (dbp = new Promise((res, rej) => {
@@ -38,6 +39,7 @@ function go(n){if(typeof window.probeFolie==='function'){try{window.probeFolie(n
 function cur(){if(typeof window.probeAktuell==='function'){try{return+window.probeAktuell()||0}catch(e){}}var L=F(),h=innerHeight;for(var i=0;i<L.length;i++){var c=L[i].className||'';if(/(^|\\s)(aktiv|active|current|present)(\\s|$)/.test(c)||L[i].getAttribute('aria-current'))return i+1}
 for(i=0;i<L.length;i++){var r=L[i].getBoundingClientRect(),st=getComputedStyle(L[i]);if(st.display==='none'||st.visibility==='hidden'||!r.height)continue;if(r.top<=h/2&&r.bottom>=h/2)return i+1}return 0}
 addEventListener('message',function(e){var d=e.data;if(d&&d.probePresi==='goto')go(+d.n)});
+addEventListener('keydown',function(e){if(e.key==='Escape'){try{parent.postMessage({probePresi:'esc'},'*')}catch(x){}}},true);
 addEventListener('load',function(){if(S>1)setTimeout(function(){go(S)},60)});
 setInterval(function(){var n=cur();if(n&&n!==last){last=n;try{parent.postMessage({probePresi:'at',n:n,of:F().length},'*')}catch(e){}}},600)})();<\/script>`;
 const withBridge = (html, start) => /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + BRIDGE(start)) : BRIDGE(start) + html;
@@ -83,19 +85,20 @@ export async function viewPresi(H) {
 export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null } = {}) {
   const el = document.createElement('div'); el.className = 'presi-play';
   el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
-    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">✕</button></div>
-    <div class="presi-peek" aria-hidden="true"></div>`;
+    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
+    <div class="presi-peek" aria-hidden="true"></div><button type="button" class="presi-hdl" data-hdl title="Leiste zeigen (Schließen, Vollbild …)" aria-label="Leiste zeigen">${ic('dots')}</button>`;
   $('.t', el).textContent = p.title;
   const fr = $('iframe', el); fr.srcdoc = withBridge(p.html, start);
   let atN = 0; const at = $('.presi-at', el);
-  const onMsg = e => { if (e.source !== fr.contentWindow || e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}`; onAt?.(atN); };
+  const onMsg = e => { if (e.source !== fr.contentWindow) return; if (e.data?.probePresi === 'esc') { if (!isFs()) close(); return; } if (e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}`; onAt?.(atN); };
   addEventListener('message', onMsg);
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const k = b.dataset.go === 'ab' ? ab : +b.dataset.go; fr.contentWindow?.postMessage({ probePresi: 'goto', n: k }, '*'); setTimeout(() => fr.focus(), 50); });
   document.body.append(el); document.body.style.overflow = 'hidden';
   fr.onload = () => { try { fr.focus(); } catch (e) { } };
   let hide = null; const bar = $('.presi-bar', el);
-  const show = () => { bar.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => bar.classList.remove('on'), 2500); };
-  show(); $('.presi-peek', el).onpointerdown = $('.presi-peek', el).onpointermove = show; bar.onpointermove = show;
+  const hdl = $('.presi-hdl', el);
+  const show = () => { bar.classList.add('on'); hdl.classList.add('off'); clearTimeout(hide); hide = setTimeout(() => { bar.classList.remove('on'); hdl.classList.remove('off'); }, 4000); };
+  show(); $('.presi-peek', el).onpointerdown = $('.presi-peek', el).onpointermove = show; bar.onpointermove = bar.onpointerdown = show; hdl.onclick = show;
   const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
   const fs = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = el.requestFullscreen || el.webkitRequestFullscreen; r && r.call(el).catch?.(() => { }); } setTimeout(() => fr.focus(), 300); };
   const close = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); clearTimeout(hide); removeEventListener('keydown', key); removeEventListener('message', onMsg); el.remove(); document.body.style.overflow = ''; onClose && onClose(); };
