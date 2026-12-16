@@ -2432,7 +2432,7 @@ case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); lz_sweep((int)$c['id']);
     if ((int)$c['leih']) leih_sweep((int)$c['id']);
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc, out_reason, out_at, note FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
-    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, start_at, end_at, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
+    $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, with_id, start_at, end_at, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
     $sn = $pdo->prepare('SELECT n.id, n.title, n.form, n.targets, n.status, n.started, n.ended, n.doc_v, n.start_at, n.end_at, n.prev_doc_enc IS NOT NULL AS has_prev, n.class_id, t.id AS task_id, t.due, t.late_ok FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ? ORDER BY n.started DESC');
     $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
     $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
@@ -2662,11 +2662,13 @@ case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschl�
     $form = in_array($in['form'] ?? '', ['lernpfad', 'challenge', 'jpad', 'papp', 'app', 'html', 'board'], true) ? $in['form'] : 'lernpfad';
     $after = (int)($in['after_id'] ?? 0); // Challenge für Schnellere: erst nach Abgabe dieser Einheit sichtbar
     if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
+    $with = (int)($in['with_id'] ?? 0); // Lernzeit: Challenge „Pflicht für alle“ gehört zu dieser Einheit
+    if ($with) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$with, $c['id']]); if (!$q->fetchColumn()) $with = 0; }
     [$sa, $ea] = sched_in($in); $later = $sa !== null && $sa > time(); // geplant: startet später von selbst (status „bereit“ bis start_at)
-    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id, start_at, end_at) VALUES (?,?,?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) && !$later ? 'laeuft' : 'bereit', $later ? $sa : time(), $after ?: null, $later ? $sa : null, $ea]);
+    $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id, start_at, end_at, with_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) && !$later ? 'laeuft' : 'bereit', $later ? $sa : time(), $after ?: null, $later ? $sa : null, $ea, $with ?: null]);
     $id = (int)$pdo->lastInsertId();
     // Lernzeit (Lernpfad/Challenge, nicht geplant): beginnt gleich oder beim Starten der vorbereiteten Einheit
-    if (!$after && !$later && is_array($in['lz'] ?? null) && in_array($form, ['lernpfad', 'challenge'], true)) $lz = lz_new((int)$c['id'], $id, $in['lz'], empty($in['prepare']));
+    if (!$after && !$with && !$later && is_array($in['lz'] ?? null) && in_array($form, ['lernpfad', 'challenge'], true)) $lz = lz_new((int)$c['id'], $id, $in['lz'], empty($in['prepare']));
     out(['id' => $id, 'lz' => $lz ?? null]);
 }
 case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden Einheit, work = Eigenarbeit beginnt (Presi geschlossen), ab = Abschluss starten, end = beenden, cfg = Dauer/Eigenarbeit ändern
@@ -2674,7 +2676,7 @@ case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden 
     if ($op === 'new') {
         $q = $pdo->prepare("SELECT id FROM units WHERE id = ? AND class_id = ? AND author_id IS NULL AND status IN ('laeuft', 'pausiert') AND form IN ('lernpfad', 'challenge') AND after_id IS NULL"); $q->execute([(int)($in['unit'] ?? 0), $c['id']]);
         $uid = (int)($q->fetchColumn() ?: fail('Eine Lernzeit gibt es nur zu einem laufenden Lernpfad oder einer laufenden Challenge.'));
-        $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE (id = ? OR after_id = ?) AND status = 'pausiert'")->execute([$uid, $uid]); // pausiert bis zur nächsten Stunde → geht weiter
+        $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE (id = ? OR after_id = ? OR with_id = ?) AND status = 'pausiert'")->execute([$uid, $uid, $uid]); // pausiert bis zur nächsten Stunde → geht weiter
         lz_new((int)$c['id'], $uid, is_array($in['lz'] ?? null) ? $in['lz'] : [], true);
         out(['lz' => lz_out(lz_active((int)$c['id']))]);
     }
@@ -2684,7 +2686,7 @@ case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden 
     elseif ($op === 'cfg') { $d = max(10, min(240, (int)($in['dauer'] ?? $z['dauer']))); $s = max(0, min($d, (int)($in['still'] ?? $z['still'])));
         $pdo->prepare('UPDATE lzeit SET dauer = ?, still = ? WHERE id = ?')->execute([$d, $s, $z['id']]); $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(['d' => $d, 's' => $s]), $c['id']]); }
     elseif ($op === 'end') { $pdo->prepare('UPDATE lzeit SET ended = ? WHERE id = ?')->execute([$t, $z['id']]); $pdo->prepare('DELETE FROM lz_help WHERE lz_id = ?')->execute([$z['id']]);
-        if (!empty($in['pause'])) $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE (id = ? OR after_id = ?) AND status = 'laeuft'")->execute([$z['unit_id'], $z['unit_id']]); // bis zur nächsten Lernzeit
+        if (!empty($in['pause'])) $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE (id = ? OR after_id = ? OR with_id = ?) AND status = 'laeuft'")->execute([$z['unit_id'], $z['unit_id'], $z['unit_id']]); // bis zur nächsten Lernzeit
         out(['lz' => null]); }
     else fail('Unbekannt');
     out(['lz' => lz_out(lz_active((int)$c['id']))]);
@@ -2693,7 +2695,7 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
     $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
     $n = $st->fetch() ?: fail('Einheit nicht gefunden', 404); $op = (string)($in['op'] ?? '');
     // Zustände: bereit (vorbereitet, Geräte sehen nichts) → laeuft ⇄ pausiert (Geräte: nur ansehen) → beendet; die Challenge für Schnellere (after_id) startet, pausiert und läuft weiter mit ihrem Lernpfad
-    $kids = function ($from, $to, $extra = '') use ($pdo, $n) { $pdo->prepare("UPDATE units SET status = ?$extra WHERE after_id = ? AND status = ?")->execute([$to, $n['id'], $from]); };
+    $kids = function ($from, $to, $extra = '') use ($pdo, $n) { $pdo->prepare("UPDATE units SET status = ?$extra WHERE (after_id = ? OR with_id = ?) AND status = ?")->execute([$to, $n['id'], $n['id'], $from]); }; // auch die in der Lernzeit ergänzte Pflicht-Challenge
     if ($op === 'start') { if ($n['status'] !== 'bereit') fail('Die Einheit ist schon gestartet.'); $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE id = ?")->execute([time(), $n['id']]);
         $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE after_id = ? AND status = 'bereit'")->execute([time(), $n['id']]);
         $q = $pdo->prepare('SELECT 1 FROM lzeit WHERE unit_id = ? AND started IS NULL AND ended IS NULL'); $q->execute([$n['id']]);

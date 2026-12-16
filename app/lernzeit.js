@@ -41,38 +41,88 @@ export function lzRead(el, x) {
   return { dauer: d, still: s, lp: x?.id || null, presi: x?.meta?.pr ? 1 : 0 };
 }
 
-/* ---------- Karte „Lernzeit“ im Kurs ---------- */
+/* ---------- Karte „Lernzeit“ im Kurs ----------
+   Kopf (Titel, Datum, Zeit, Phase) mit schmalem Zeitstrahl; darunter die Schritte Eröffnung → Lernpfad (Pflicht) mit eingerückter
+   Challenge (Bonus) → „+ Challenge ergänzen“ → Abschluss. Antippen eines Teils klappt seine Tabelle auf (wie bisher die Karte der Einheit),
+   Antippen des Kopfs zeigt alle Teile mit einer Zeile je Kind. Die Einheiten der Lernzeit stehen nicht noch einmal darunter. */
 const who = (P, sid) => { const r = [...(P.roster || []), ...(P.selfs || [])].find(x => x.sid === sid); return r ? `${r.v} ${r.n}`.trim() : 'jemand'; };
-export function lzHtml(H, P) {
-  const z = P.lz; if (!z || !z.started) return '';
-  const { esc } = H, u = P.units.find(x => x.id === z.unit), now = nowS(P), T = z.dauer * 60, rel = Math.max(0, now - z.started);
+const dauerT = d => d === 45 ? 'Einzelstunde' : d === 90 ? 'Doppelstunde' : `${d} Min.`;
+/** Einheiten der laufenden Lernzeit: Pflicht (Lernpfad + in der Stunde ergänzte Pflicht-Challenges), Bonus (Challenge für Schnellere) */
+export function lzUnits(P) {
+  const z = P.lz; if (!z?.started) return null; const live = u => u.status === 'laeuft' || u.status === 'pausiert';
+  const main = P.units.find(u => u.id === z.unit); if (!main) return null;
+  return { main, pflicht: [main, ...P.units.filter(u => +u.with_id === main.id && live(u))], bonus: P.units.filter(u => +u.after_id === main.id && live(u)) };
+}
+function phase(P) {
+  const z = P.lz, now = nowS(P), T = z.dauer * 60, left = Math.round((z.started + T - now) / 60), still = z.work_at && z.still ? Math.ceil((z.work_at + z.still * 60 - now) / 60) : 0;
+  if (z.ab_at) return ['ab', 'Abschluss'];
+  if (!z.work_at) return ['op', 'Eröffnung'];
+  if (still > 0) return ['st', `Eigenarbeit · noch ${still} Min.`];
+  return [left <= 10 ? 'due' : 'wk', left > 0 ? `Arbeitsphase · noch ${left} Min.` : `${-left} Min. über der Zeit`];
+}
+function slimBar(H, P) {
+  const z = P.lz, now = nowS(P), T = z.dauer * 60, rel = Math.max(0, now - z.started);
   const ws = z.work_at ? z.work_at - z.started : null, we = ws !== null ? ws + z.still * 60 : null, ab = z.ab_at ? z.ab_at - z.started : null;
   const S = Math.max(T, rel + 30, ab !== null ? ab + 60 : 0), pc = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(2);
-  const seg = (a, b, cls, label, title) => b > a ? `<span class="lz-seg ${cls}" style="left:${pc(a)}%;width:${(pc(b) - pc(a)).toFixed(2)}%" title="${esc(title)}">${(b - a) / S > .1 ? `<i>${label}</i>` : ''}</span>` : '';
+  const seg = (a, b, cls, title) => b > a ? `<span class="lz-seg ${cls}" style="left:${pc(a)}%;width:${(pc(b) - pc(a)).toFixed(2)}%" title="${H.esc(title)}"></span>` : '';
   const abA = ab !== null ? ab : Math.max(T - 600, ws !== null ? we : 0), abB = ab !== null ? Math.max(T, rel) : T;
-  const bar = seg(0, ws ?? rel, 'lz-op', 'Eröffnung', 'Eröffnung')
-    + (ws !== null && z.still ? seg(ws, Math.min(we, abA), 'lz-st', 'Eigenarbeit', `Eigenarbeit ohne Rückfragen · ${z.still} min`) : '')
-    + (ws !== null ? seg(Math.max(we, ws), abA, 'lz-wk', 'Arbeitsphase', 'Arbeitsphase – Fragen an dich erlaubt') : '')
-    + seg(abA, abB, 'lz-ab' + (ab === null ? ' lz-plan' : ''), 'Abschluss', ab === null ? 'Abschluss (geplant: die letzten 10 Minuten)' : 'Abschluss');
-  const left = Math.round((z.started + T - now) / 60), stillLeft = we !== null ? Math.ceil((z.started + we - now) / 60) : 0;
-  const state = !z.work_at ? `Eröffnung${z.presi ? ' – schließt du die Presi, beginnt die Eigenarbeit' : ''}`
-    : z.ab_at ? `Abschluss seit ${hm(z.ab_at)} Uhr – die Kinder sehen: „Deine Lernzeit endet so langsam …“`
-    : stillLeft > 0 ? `<b>Eigenarbeit ohne Rückfragen</b> – noch ${stillLeft} min für Einzelgespräche und Notizen`
-    : `Arbeitsphase – die Kinder dürfen dich fragen${left > 0 ? ` · noch ${left} min` : ` · ${-left} min über der Zeit`}`;
-  const due = !z.ab_at && now >= z.started + T - 600;
-  const H2 = P.lzHelp || [];
+  return `<div class="lz-bar" role="img" aria-label="Zeitstrahl: ${H.esc(phase(P)[1])}">${seg(0, ws ?? rel, 'lz-op', 'Eröffnung')}${ws !== null && z.still ? seg(ws, Math.min(we, abA), 'lz-st', `Eigenarbeit ohne Rückfragen · ${z.still} Min.`) : ''}${ws !== null ? seg(Math.max(we, ws), abA, 'lz-wk', 'Arbeitsphase') : ''}${seg(abA, abB, 'lz-ab' + (ab === null ? ' lz-plan' : ''), ab === null ? 'Abschluss (geplant)' : 'Abschluss')}<span class="lz-now" style="left:${pc(rel)}%"></span></div>
+    <div class="lz-ticks"><span>${hm(z.started)}</span>${ws !== null && z.still ? `<span style="left:${pc(we)}%">${hm(z.started + we)}</span>` : ''}<span class="r">${hm(z.started + T)}</span></div>`;
+}
+/** ein Teil der Lernzeit: Zeile (antippen = Tabelle auf/zu), Balken, aufgeklappt Knöpfe und Tabelle der Einheit */
+function partRow(H, P, u, kind) {
+  const { esc } = H, pt = X.unitParts(H, P, u), s = X.uStat(P, u), bonus = kind === 'bonus';
+  const icon = u.form === 'challenge' ? 'bolt' : 'flow', lab = u.form === 'challenge' ? (bonus ? 'Challenge für Schnellere' : 'Challenge') : 'Lernpfad';
+  const pct = s.n ? Math.round((bonus ? s.on : s.sub) / s.n * 100) : 0;
+  const txt = bonus ? `${s.on} dabei${s.sub ? ` · ${s.sub} fertig` : ''}` : `${s.sub} von ${s.n} fertig`;
+  return `<div class="lz-part${bonus ? ' lz-bonus' : ''}${pt.open ? ' open' : ''}">
+    <div class="lz-pr" data-utog="${u.id}" role="button" tabindex="0" aria-expanded="${pt.open}" title="${pt.open ? 'Tabelle zuklappen' : 'Antippen: jede Station, jedes Kind'}">
+      <span class="lz-pi">${ic(icon)}</span><b class="lz-pt">${esc(lab)}${u.form === 'challenge' && bonus ? '' : ': ' + esc(u.title || '')}</b>${bonus ? `<span class="help lz-pn">${esc(u.title || '')}</span>` : ''}
+      <span class="lz-sp"></span>${u.status === 'pausiert' ? '<span class="lz-badge lz-pause">pausiert</span>' : ''}<span class="lz-badge ${bonus ? 'lz-bo' : 'lz-pf'}">${bonus ? 'Bonus' : 'Pflicht'}</span><span class="lz-chev" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span></div>
+    <div class="lz-prog"><span class="lz-track"><i style="width:${pct}%"></i></span><span class="help">${txt}</span></div>
+    ${pt.open ? `<div class="lz-ubtns u-btns">${pt.btns}</div>${pt.body}` : ''}</div>`;
+}
+/** Variante B: alle Teile, eine Zeile je Kind */
+function overview(H, P, U) {
+  const { esc } = H, parts = [...U.pflicht.map(u => [u, 'pf']), ...U.bonus.map(u => [u, 'bo'])], z = P.lz, left = (z.started + z.dauer * 60 - nowS(P)) / 60;
+  const R = X.rosterOf(P, U.main).filter(r => X.forSid(U.main, r.sid) || (P.prog.get(U.main.id) || new Map()).has(r.sid));
+  const cell = (u, sid) => { const x = (P.prog.get(u.id) || new Map()).get(sid), s = x?.sum;
+    return x?.submitted ? '<td><i class="lz-sq ok"></i> fertig</td>' : s ? `<td><i class="lz-sq half"></i> ${s.total ? `${s.solved} von ${s.total}` : s.pct + ' %'}</td>` : '<td><i class="lz-sq"></i> –</td>'; };
+  const rows = R.map(r => { const xs = U.pflicht.map(u => (P.prog.get(u.id) || new Map()).get(r.sid)), done = xs.every(x => x?.submitted), pct = xs.reduce((a, x) => a + (x?.submitted ? 100 : x?.sum?.pct || 0), 0) / xs.length;
+    const st = done ? '<td class="lz-ok">Pflicht ✓</td>' : left <= 15 && pct < 60 ? '<td class="lz-bad">knapp</td>' : xs.some(x => x) ? '<td>dran</td>' : '<td class="help">noch nicht dabei</td>';
+    const on = done && U.bonus[0] ? U.bonus[0] : U.pflicht.find((u, i) => !xs[i]?.submitted) || U.main;
+    return { k: done ? 2 : left <= 15 && pct < 60 ? 0 : 1, html: `<tr><td><button type="button" class="linkbtn" data-pwatch="${on.id}|${esc(r.sid)}" title="Live ansehen">${esc(r.v)} ${esc(String(r.n || '').slice(0, 1))}.</button></td>${parts.map(([u]) => cell(u, r.sid)).join('')}${st}</tr>` }; });
+  rows.sort((a, b) => a.k - b.k);
+  return `<div class="scroll-x lz-ov"><table class="t"><tr><th>Name</th>${parts.map(([u, k]) => `<th>${esc(u.form === 'challenge' ? 'Challenge' : 'Lernpfad')}<small>${k === 'bo' ? 'Bonus' : 'Pflicht'}</small></th>`).join('')}<th>Stand</th></tr>${rows.map(x => x.html).join('')}</table></div>
+    <p class="help">Überblick für den Abschluss: Wer ist mit der Pflicht durch? Antippen eines Namens zeigt sein iPad live.</p>`;
+}
+export function lzHtml(H, P) {
+  const U = lzUnits(P); if (!U) return '';
+  const { esc } = H, z = P.lz, now = nowS(P), T = z.dauer * 60, [pc, pt] = phase(P), pr = P.lzPr?.lp === z.lp ? P.lzPr : null;
+  if (z.presi && z.lp && P.lzPr?.lp !== z.lp && !P.lzPrBusy) { P.lzPrBusy = true; H.api('lp_list').then(r => { const x = r.items.find(y => y.id === z.lp), m = typeof x?.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x?.meta || {}; P.lzPr = { lp: z.lp, ...(m.pr || {}) }; }).catch(() => { P.lzPr = { lp: z.lp }; }).finally(() => { P.lzPrBusy = false; X.redraw?.(H, P); }); }
+  const opDone = !!z.work_at, opMin = opDone ? Math.max(1, Math.round((z.work_at - z.started) / 60)) : 0;
+  const H2 = P.lzHelp || [], mo = !!P.lzMore;
+  const menu = `<div class="ev-more lz-more"><button type="button" class="btn sm ghost" data-lzmore="1" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen der Lernzeit">${ic('dots')}</button>${mo ? `<div class="ev-menu" role="menu">
+    <button type="button" role="menuitem" data-lzcfg="1">${ic('sliders')} Dauer und Eigenarbeit</button><button type="button" role="menuitem" data-lzend="1">${ic('stop')} Lernzeit beenden</button></div>` : ''}</div>`;
   return `<section class="card lz-card" aria-label="Lernzeit">
-    <div class="lz-head"><span class="lz-ic">${ic('timer')}</span><div class="lz-tt"><b>Lernzeit</b> <span class="help">${esc(u?.title || '')} · ${z.dauer} min · ${hm(z.started)}–${hm(z.started + T)} Uhr</span></div><span class="sp"></span>
-      ${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')} Presi</button>` : ''}
-      <button type="button" class="btn sm ghost" data-lzcfg="1" title="Dauer und Eigenarbeit dieser Lernzeit ändern">${ic('sliders')}<span class="sr">Dauer ändern</span></button></div>
-    <div class="lz-bar" role="img" aria-label="Zeitstrahl der Lernzeit">${bar}<span class="lz-now" style="left:${pc(rel)}%" title="jetzt ${hm(now)} Uhr"></span></div>
-    <div class="lz-ticks"><span>${hm(z.started)}</span>${ws !== null && z.still ? `<span style="left:${pc(we)}%">${hm(z.started + we)}</span>` : ''}<span class="r">${hm(z.started + T)}</span></div>
-    <p class="lz-state">${state}</p>
-    ${H2.length ? `<p class="lz-help">${ic('hand')} <b>Helfer:innen</b> ${H2.map(s => esc(who(P, s))).join(', ')}</p>` : ''}
-    <div class="btns lz-btns">${!z.work_at ? `<button type="button" class="btn sm" data-lzwork="1" title="Eröffnung vorbei: die Eigenarbeit ohne Rückfragen beginnt jetzt">${ic('play')} Eigenarbeit starten</button>` : ''}
-      ${!z.ab_at ? `<button type="button" class="btn sm${due ? ' pri lz-due' : ''}" data-lzab="1" title="Die Kinder sehen: „Deine Lernzeit endet so langsam. Lass uns gemeinsam besprechen, was wir gelernt haben!“${z.presi ? ' – die Presi öffnet sich ab der ersten Abschlussfolie' : ''}">${ic('flag')} Abschluss starten</button>` : ''}
-      <button type="button" class="btn sm" data-lzch="1" title="Challenge ergänzen – nur für die, die fertig sind, oder Pflicht für alle">${ic('plus')} Challenge ergänzen</button>
-      <span class="sp"></span><button type="button" class="btn sm${z.ab_at ? ' pri' : ''}" data-lzend="1" title="Lernzeit beenden – der Lernpfad bleibt offen, du kannst ihn pausieren">${ic('stop')} Lernzeit beenden</button></div></section>`;
+    <div class="lz-head"><div class="lz-tt" data-lzall="1" role="button" tabindex="0" aria-expanded="${!!P.lzAll}" title="${P.lzAll ? 'Überblick zuklappen' : 'Antippen: alle Teile, eine Zeile je Kind'}"><b>${esc(U.main.title || 'Lernzeit')}</b><span class="help">${esc(new Date(z.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }))} · ${hm(z.started)}–${hm(z.started + T)} · ${dauerT(z.dauer)}</span></div>
+      <span class="lz-phase lz-ph-${pc}">${esc(pt)}</span>${menu}</div>
+    ${slimBar(H, P)}
+    ${P.lzAll ? overview(H, P, U) : ''}
+    <ol class="lz-steps">
+      <li class="lz-s${opDone ? ' done' : ' now'}"><span class="lz-dot">${ic(opDone ? 'check' : 'play')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Eröffnung</b><span class="lz-sp"></span>
+        <span class="help">${pr?.ab > 1 ? `Folie 1–${pr.ab - 1}` : z.presi ? 'Presi' : 'ohne Presi'}${opDone ? ` · ${opMin} Min.` : ''}</span>${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')}<span class="sr">Presi</span></button>` : ''}</div>
+        ${!opDone ? `<div class="lz-row"><span class="help">${z.presi ? 'Schließt du die Presi, beginnt die Eigenarbeit.' : ''}</span><span class="lz-sp"></span><button type="button" class="btn sm" data-lzwork="1" title="Die Eigenarbeit ohne Rückfragen beginnt jetzt">${ic('play')} Eigenarbeit starten</button></div>` : ''}</div></li>
+      <li class="lz-s${opDone && !z.ab_at ? ' now' : z.ab_at ? ' done' : ''}"><span class="lz-dot">${ic(z.ab_at ? 'check' : 'play')}</span><div class="lz-sb">
+        ${U.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
+        ${U.bonus.length ? `<div class="lz-kids">${U.bonus.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : ''}
+        ${z.work_at && z.still && !z.ab_at && now < z.work_at + z.still * 60 ? `<p class="help lz-still">${ic('hand')} Eigenarbeit ohne Rückfragen bis ${hm(z.work_at + z.still * 60)} Uhr – Zeit für Einzelgespräche und Notizen.</p>` : ''}
+        ${H2.length ? `<p class="lz-help">${ic('hand')} <b>Helfer:innen</b> ${H2.map(s => esc(who(P, s))).join(', ')}</p>` : ''}
+        <button type="button" class="lz-add" data-lzch="1">${ic('plus')} Challenge ergänzen</button></div></li>
+      <li class="lz-s${z.ab_at ? ' now' : ''}"><span class="lz-dot">${ic('flag')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Abschluss</b><span class="lz-sp"></span>
+        ${z.ab_at ? `<button type="button" class="btn sm pri" data-lzend="1" title="Lernzeit beenden – der Lernpfad bleibt offen, du kannst ihn pausieren">${ic('stop')} Lernzeit beenden</button>` : `<button type="button" class="btn sm${!z.ab_at && now >= z.started + T - 600 ? ' pri lz-due' : ''}" data-lzab="1" title="Die Kinder sehen: „Deine Lernzeit endet so langsam. Lass uns gemeinsam besprechen, was wir gelernt haben!“">Abschluss starten</button>`}</div>
+        <p class="help lz-sub">${z.ab_at ? `seit ${hm(z.ab_at)} Uhr · die iPads haben das Ende angekündigt${z.presi ? ' · Presi über ▶ bei der Eröffnung' : ''}` : `${pr?.ab ? `Ab Folie ${pr.ab} · ` : ''}kündigt das Ende auf den iPads an`}</p></div></li>
+    </ol></section>`;
 }
 /** nach jedem Abgleich: Erinnerung 10 Minuten vor Schluss, Hinweis zum Ende der Eigenarbeit (nur auf diesem Gerät, je Lernzeit einmal) */
 export function lzTick(H, P) {
@@ -94,7 +144,11 @@ export async function lzOpenPresi(H, P, start = 1) {
 
 /** Klicks auf der Karte und am „⋯“ einer Einheit („Neue Lernzeit“) – true, wenn erledigt */
 export async function lzClick(H, P, ev) {
-  const b = ev.target.closest('[data-lzpresi],[data-lzcfg],[data-lzwork],[data-lzab],[data-lzch],[data-lzend],[data-ulz]'); if (!b) return false;
+  if (P.lzMore && !ev.target.closest('.lz-more')) { P.lzMore = false; X.redraw?.(H, P); }
+  const b = ev.target.closest('[data-lzpresi],[data-lzcfg],[data-lzwork],[data-lzab],[data-lzch],[data-lzend],[data-ulz],[data-lzall],[data-lzmore]'); if (!b) return false;
+  if (b.dataset.lzall) { P.lzAll = !P.lzAll; X.redraw?.(H, P); return true; }
+  if (b.dataset.lzmore) { P.lzMore = !P.lzMore; X.redraw?.(H, P); return true; }
+  if (P.lzMore) { P.lzMore = false; X.redraw?.(H, P); }
   const { api, esc, toast } = H, z = P.lz, op = async (o, extra = {}) => { b.disabled = true; try { const r = await api('ut_lz', { id: P.cid, op: o, ...extra }); P.lz = r.lz; return true; } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; return false; } };
   if (b.dataset.ulz) { newDialog(H, P, +b.dataset.ulz); return true; }
   if (!z) return true;
@@ -134,7 +188,7 @@ async function challengeDialog(H, P) {
   if (!L.length) return;
   $('#lzChGo', d.el).onclick = async () => {
     const after = $('[name=lzm]:checked', d.el).value === 'after', sel = u?.targets ? JSON.parse(u.targets) || null : null; $('#lzChGo', d.el).disabled = true;
-    try { await withBusy('Challenge wird gestartet …', () => X.startLp(H, P, +$('#lzChS', d.el).value, { sel, after: after ? z.unit : 0 })); d.close();
+    try { await withBusy('Challenge wird gestartet …', () => X.startLp(H, P, +$('#lzChS', d.el).value, { sel, after: after ? z.unit : 0, with: after ? 0 : z.unit })); d.close();
       toast(after ? 'Ergänzt – die Challenge erscheint bei jedem Kind nach der Abgabe' : '▶ Ergänzt – die Challenge erscheint jetzt auf allen iPads', 5000); await X.reload(H, P); }
     catch (er) { $('#err', d.el).textContent = er.message; $('#lzChGo', d.el).disabled = false; }
   };

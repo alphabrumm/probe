@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 69;
+const DB_VERSION = 70;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -924,6 +924,12 @@ function migrate_steps(PDO $pdo, int $v): void {
             PRIMARY KEY (lz_id, sid));
         ALTER TABLE classes ADD COLUMN lz_cfg TEXT;
         PRAGMA user_version = 69;
+        SQL);
+    }
+    if ($v < 70) { // Lernzeit: in der Stunde ergänzte Challenge „Pflicht für alle“ gehört zur Einheit with_id (steht in der Karte „Lernzeit“ bei ihr) – nur eine Verknüpfung
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN with_id INTEGER;
+        PRAGMA user_version = 70;
         SQL);
     }
 }
