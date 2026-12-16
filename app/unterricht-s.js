@@ -48,7 +48,7 @@ async function lockLink(L) { // persönlicher Prüfungslink (mit dem Klassenschl
   } catch (e) { return ''; }
 }
 async function playLocked(L) {
-  const first = !LOCKED; LOCKED = L; putS({ id: 'playlock', L }).catch(() => { });
+  const first = !LOCKED; LOCKED = L; window.pfNative?.call('web.close', { clear: true }).catch(() => { }); // iPad-App: offene Website zu putS({ id: 'playlock', L }).catch(() => { });
   if (!first) return; try { clearInterval(homeT); } catch (e) { }
   const was = (() => { try { return Object.keys(localStorage).some(x => x === 'probe.s.' + L.code); } catch (e) { return false; } })(); // auf diesem Gerät schon angefangen
   const link = await lockLink(L), go = link || (was ? new URL('s.html?c=' + encodeURIComponent(L.code), location.href).href : '');
@@ -385,7 +385,7 @@ function leihFirst(v, n) {
 const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone || !!window.pfNative; // iPad-App: eigener Speicher wie beim Symbol auf dem Home-Bildschirm
 const LEGEND = '<p class="u-legend"><i class="u-dot d-on"></i> läuft – deine Lehrkraft sieht deinen Stand · <i class="u-dot d-pause"></i> pausiert – nur ansehen, weiter geht es später · <i class="u-dot d-end"></i> beendet – nur ansehen · <i class="u-dot d-copy"></i> private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
 /* ---------- Style Me: eigenes Aussehen des Players (nur auf diesem iPad) ---------- */
@@ -1225,10 +1225,23 @@ $('#sbSub').onclick = askSubmit;
 $('#sbBack').onclick = () => { if (dirty) send(false); setTimeout(backHome, dirty ? 800 : 0); };
 addEventListener('pagehide', () => { if (dirty && cur) send(false); });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && cur) send(false); });
+/* iPad-App pathfinder (Brücke pfNative, Repo probeapps): Sie meldet das Verlassen selbst – erst nach 3 Sekunden im Hintergrund, und zuverlässig,
+   weil iPadOS die Webseite dort sofort anhält. Die App bekommt dafür nur den fertigen Aufruf. NFOK: Die App hat übernommen, die Seite meldet nicht doppelt.
+   Ohne laufende Einheit (beendet, pausiert, Prüfungssperre): keine Meldung und keine offene Website mehr. */
+let NFOK = false, NFU = '';
+async function nfSync() {
+  const N = window.pfNative; if (!N?.call) return; const c = cur || J, on = !!(c?.k?.token && c?.u?.id) && !DEMO && !LOCKED, key = on ? c.k.token + ':' + c.u.id : '';
+  if (key === NFU) return; const was = NFU; NFU = key;
+  if (!on) { NFOK = false; N.call('focus.clear').catch(() => { }); if (was || LOCKED) N.call('web.close', { clear: true }).catch(() => { }); return; }
+  try { const dev = await devId(); if (NFU !== key) return; await N.call('focus.watch', { url: 'api.php', body: { a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) } }); NFOK = NFU === key; } catch (e) { NFOK = false; } // ältere App: die Seite meldet wie im Browser
+}
+if (window.pfNative) setInterval(nfSync, 1000);
+/** Website aus dem Lernpfad in einem neuen Tab geöffnet (Safari): gewollt, zählt nicht als Verlassen */
+const webOpen = () => { const t = +document.documentElement.getAttribute('data-pf-web') || 0; return t && Date.now() - t < 2000; };
 /* Lernpfad verlassen (Seite verborgen): die Lehrkraft sieht es im Dashboard – Kamera für handschriftliche Aufgaben zählt nicht */
 const camOpen = () => { const t = +document.documentElement.getAttribute('data-pf-camera') || 0; return t && Date.now() - t < 5 * 60e3; };
 addEventListener('visibilitychange', async () => {
-  const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || DEMO || LOCKED) return;
+  const c = cur || J; if (document.visibilityState !== 'hidden' || !c?.k?.token || !c?.u?.id || camOpen() || webOpen() || NFOK || DEMO || LOCKED) return;
   try { const dev = await devId(); fetch('api.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'ut_fokus', token: c.k.token, unit: c.u.id, ...(dev ? { dev } : {}) }) }).catch(() => { }); } catch (e) { }
 });
 

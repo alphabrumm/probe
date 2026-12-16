@@ -187,7 +187,7 @@
   // Als Symbol vom Home-Bildschirm gestartet und großes iPad (13″: 1024×1366 bzw. 1032×1376 Punkte; 10–11″: höchstens 1210) → Abstand
   // Fenster statt Vollbild: Seite kleiner als der Bildschirm (iOS meldet screen.* immer im Hochformat)
   (function () {
-    var sa = !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone), H = document.documentElement;
+    var sa = !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone || window.pfNative), H = document.documentElement;
     H.classList.toggle('pf-win', sa && Math.max(screen.width, screen.height) >= 1300);
     H.classList.toggle('pf-sa', sa);
     var f = function () {
