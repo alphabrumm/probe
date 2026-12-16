@@ -41,7 +41,9 @@ async function playSperre(e, k) {
     let CR = []; try { CR = (await (await import('./klassen.js')).loadClass(X, e.class_id)).roster || []; } catch (er) { }
     const nk = r => `${r.n}|${r.v}`.toLowerCase().trim(), bySid = new Map(CR.map(r => [nk(r), r.sid]));
     let ch = false; for (const r of R) if (!r.sid && bySid.has(nk(r))) { r.sid = bySid.get(nk(r)); ch = true; }
-    const nur = !R.length; if (nur) R = CR.map(r => ({ n: r.n, v: r.v, sid: r.sid })); // ohne Namensliste schreibt der ganze Kurs
+    const nur = !R.length;
+    if (nur && e.nach_of) return say('pathfinder-Sperre: Diese Nachholprüfung hat keine Namensliste – pathfinder wird nicht gesperrt (sonst wäre der ganze Kurs gesperrt). Trag bei der Prüfung unter „Klassenliste“ ein, wer nachschreibt.');
+    if (nur) R = CR.map(r => ({ n: r.n, v: r.v, sid: r.sid })); // ohne Namensliste schreibt der ganze Kurs
     if (!R.some(r => r.sid)) return say('pathfinder-Sperre: Keiner der Namen steht in der Namensliste des Kurses – pathfinder wird nicht gesperrt.');
     if (!nur && k && e.code) ch = ensureTokens(R) || ch;
     if (!nur && ch) { await X.api('exam_roster', { id: e.id, roster_enc: await X.K.seal(X.S.keys.pub_key, R), roster_n: R.length }); e.roster = R; }
