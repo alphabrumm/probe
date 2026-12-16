@@ -23,13 +23,15 @@ function titleOf(html, name) {
   d.innerHTML = (m?.[1] || '').trim(); return d.value.replace(/\s+/g, ' ').slice(0, 120) || name.replace(/\.html?$/i, '');
 }
 /** Folien einer Präsentation (Absprache: <section class="folie">, erste Abschlussfolie mit data-teil="abschluss"); ohne Skripte geparst */
+/** Format einer KI-Presi aus <meta name="probe-presi" content="4:3|16:9"> – sonst '' (frei) */
+export const fmtOf = html => { const m = String(html || '').match(/<meta[^>]+name=["']probe-presi["'][^>]*content=["']\s*(4:3|16:9)/i) || String(html || '').match(/<meta[^>]+content=["']\s*(4:3|16:9)\s*["'][^>]*name=["']probe-presi["']/i); return m ? m[1] : ''; };
 export function analyze(html, name = '') {
   let n = 0, ab = 0;
   try {
     const d = new DOMParser().parseFromString(html, 'text/html'), F = [...d.querySelectorAll('section.folie, .folie')].filter((x, i, a) => !a.some(y => y !== x && y.contains(x)));
     n = F.length; const i = F.findIndex(f => f.matches('[data-teil="abschluss"]') || f.querySelector('[data-teil="abschluss"]')); ab = i >= 0 ? i + 1 : 0;
   } catch (e) { }
-  return { t: titleOf(html, name || 'Präsentation'), n, ab };
+  const f = fmtOf(html); return { t: titleOf(html, name || 'Präsentation'), n, ab, ...(f ? { f } : {}) };
 }
 /* Brücke in die Präsentation: springt zu Folie n (eigene Funktion probeFolie(n) der Präsentation, sonst zur n-ten section.folie)
    und meldet die sichtbare Folie (probeAktuell() der Präsentation, sonst „aktiv“-Klasse bzw. Bildschirmmitte). Läuft im abgeschotteten Rahmen.
@@ -94,7 +96,7 @@ export async function viewPresi(H) {
 
 /** Spieler: Vollbild-Ebene mit abgeschottetem Rahmen; Leiste blendet sich aus und kommt bei Bewegung am oberen Rand zurück */
 export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null } = {}) {
-  const el = document.createElement('div'); el.className = 'presi-play';
+  const el = document.createElement('div'), F = fmtOf(p.html); el.className = 'presi-play' + (F === '4:3' ? ' fmt-43' : F === '16:9' ? ' fmt-169' : '');
   el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
     <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span><button type="button" data-nav="prev" title="Zurück (Pfeil links)" aria-label="Zurück">${ic('back')}</button><button type="button" data-nav="next" title="Weiter: nächster Schritt bzw. nächste Folie (Pfeil rechts, Leertaste)" aria-label="Weiter">${ic('fwd')}</button>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
     <div class="presi-peek" aria-hidden="true"></div><button type="button" class="presi-hdl" data-hdl title="Leiste zeigen (Schließen, Vollbild …)" aria-label="Leiste zeigen">${ic('dots')}</button>`;

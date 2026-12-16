@@ -67,6 +67,8 @@ export function presiDialog(H, x, { onChange } = {}) {
   });
 }
 
+/** zuletzt gewähltes Format der KI-Presi (16:9 oder 4:3), gemerkt in diesem Browser */
+export function presiFmt(v) { try { if (v) localStorage.setItem('probe-presi-fmt', v); return localStorage.getItem('probe-presi-fmt') === '4:3' ? '4:3' : '16:9'; } catch (e) { return v || '16:9'; } }
 /** Presi mit KI zu einem BESTEHENDEN Lernpaket: Vorstunde wählen (vorausgewählt nach Fach, Jahrgangsstufe und zuletzt gelaufener Einheit),
     Prompt kopieren, Antwort einfügen. An die KI gehen der Lernpfad als Text und von der Vorstunde nur Titel, Stationen und Merksätze. */
 export async function kiPresi(H, x, { onChange } = {}) {
@@ -76,18 +78,20 @@ export async function kiPresi(H, x, { onChange } = {}) {
   const fach = doc.meta?.fach || x.meta?.fach || '', jg = +(doc.meta?.jg || x.meta?.jg) || 0, low = v => String(v || '').trim().toLowerCase();
   const rank = p => (low(p.fach) === low(fach) ? 0 : 2) + (p.jg === jg ? 0 : 1), L = [...V.pakete].sort((a, b) => rank(a) - rank(b) || b.upd - a.upd);
   const d = dialog(`${ic('bolt')} Presi mit KI · ${esc(x.title || 'ohne Titel')}`, `<p class="help">Die KI schreibt zu „${esc(x.title || '')}“ eine Presi für Eröffnung und Abschluss der Lernzeit: Einstieg, Rückblick auf die Vorstunde, „Heute“, Arbeitsauftrag – und zum Schluss Sicherung und Fragen. Folien bauen sich per Tippen auf. Das Lernpaket selbst bleibt, wie es ist.</p>
+    <label class="f">Format<select id="kpF"><option value="16:9">16:9 – Breitbild</option><option value="4:3">4:3 – Beamer im alten Format</option></select></label>
     <label class="f">Vorstunde<select id="kpV"><option value="">– keins: neues Thema –</option>${L.map(p => `<option value="${p.id}">${esc(p.title || 'ohne Titel')}${p.fach || p.jg ? ` · ${esc([p.fach, p.jg ? p.jg + '. Jgst.' : ''].filter(Boolean).join(', '))}` : ''}</option>`).join('')}</select><span class="help" id="kpVh">Vorauswahl wird gesucht …</span></label>
     ${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'id="kpCopy"' }) })}
     <textarea id="kpIn" rows="7" spellcheck="false" aria-label="Antwort der KI" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;de&quot;> …"></textarea>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="kpGo" disabled>Übernehmen</button></div>`, { wide: true });
   const $ = s => d.el.querySelector(s); let vorher = '', vp = null;
+  $('#kpF').value = presiFmt(); $('#kpF').onchange = e => presiFmt(e.target.value);
   const recap = id => { vorher = ''; $('#kpVh').textContent = id ? 'Vorstunde wird gelesen …' : 'Ohne Vorstunde: Der Rückblick greift das Vorwissen zum Thema auf.'; if (!id) return;
     vp = V.vorherLp(+id).then(v => { if ($('#kpV').value === String(id)) { vorher = v || ''; $('#kpVh').textContent = v ? `Rückblick auf: ${v.split('\n')[0].slice(0, 140)}` : 'Die Vorstunde ließ sich nicht lesen.'; } }).finally(() => { vp = null; }); };
   V.zuletzt({ fach, jg }).catch(() => null).then(id => { const pick = id || L.find(p => low(p.fach) === low(fach) && p.jg === jg)?.id || ''; if (!$('#kpV').dataset.hand) { $('#kpV').value = pick ? String(pick) : ''; recap($('#kpV').value); } });
   $('#kpV').onchange = e => { e.target.dataset.hand = '1'; recap(e.target.value); };
   $('#kpIn').oninput = () => { $('#kpGo').disabled = !T.presiOf($('#kpIn').value); };
   $('#kpCopy').onclick = async () => { if (vp) await vp;
-    const p = T.presiPrompt({ text: T.docToText(doc.design ? doc : { ...doc, design: { pal: 0, font: 'Standard' } }, { palettes: [], plugins: [], figures: {} }), art: doc.form, vorher, challenge: !!x.meta?.ch, fach, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '', min: +doc.meta?.min || 45 });
+    const p = T.presiPrompt({ fmt: $('#kpF').value, text: T.docToText(doc.design ? doc : { ...doc, design: { pal: 0, font: 'Standard' } }, { palettes: [], plugins: [], figures: {} }), art: doc.form, vorher, challenge: !!x.meta?.ch, fach, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '', min: +doc.meta?.min || 45 });
     await kiCopy($('#kpCopy'), p, { wait: 'mit der Presi fertig ist', answer: $('#kpIn') }); };
   $('#kpGo').onclick = async () => { const html = T.presiOf($('#kpIn').value); if (!html) return; $('#kpGo').disabled = true;
     try { const pr2 = await withBusy('Presi wird verschlüsselt gespeichert …', () => savePresi(H, x.id, { html, name: 'Presi (KI).html' })); x.meta = { ...(x.meta || {}), pr: pr2 }; d.close();
