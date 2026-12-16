@@ -756,13 +756,16 @@ async function fixUnit(H, P, uid) {
   edit(JSON.parse(JSON.stringify(old)));
 }
 /** pathfinder wie gewohnt, aber ohne laufendes Speichern: erst „Fertig“ zeigt, was sich ändert */
-function editUnitDoc(H, doc, onDone) {
+async function editUnitDoc(H, doc, onDone) {
+  // App-Aufgaben auch beim Korrigieren: ohne die App-Liste lädt der Editor die App-Erweiterung nicht („Braucht own4“, App-Aufgaben aus KI-Antworten abgelehnt)
+  let kiApps = []; try { kiApps = await PA.kiApps(H); } catch (e) { }
+  window.probeAppHtml = appHtmlFor(H); // Vorschau: App-Aufgaben öffnen ihre App
   const w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad für die Klasse korrigieren"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w), keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); let last = doc;
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
-    fr.contentWindow.probeEdit({ doc, startDialog: false, forms: [doc.form === 'challenge' ? 'challenge' : 'lernpfad'],
+    fr.contentWindow.probeEdit({ doc, startDialog: false, forms: [doc.form === 'challenge' ? 'challenge' : 'lernpfad'], kiApps,
       host: { saved: d => { last = d; }, done: d => { last = d || last; clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; onDone(last); },
         doneLabel: 'Fertig – Änderungen prüfen', doneTitle: 'Zeigt, was sich für die Klasse ändert – erst danach bekommen die Kinder die neue Fassung' } });
   };

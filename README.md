@@ -229,7 +229,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
   nächsten Abgleich von selbst auf (anders als Kommentare), jede nur einmal; mit dem Klassenschlüssel verschlüsselt (`uannounce`,
   `uannounce_seen`, DB v36). Unter der Einheit: Uhrzeit, Empfänger, „gesehen x/y“.
 * **Für die Klasse korrigieren** (laufende Einheit, nur Lernpfad/Challenge – nie Prüfungen): „✎ Für die Klasse korrigieren“ öffnet die Kopie der
-  Einheit in pathfinder (ohne laufendes Speichern); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
+  Einheit in pathfinder (ohne laufendes Speichern, mit den Apps der Lehrkraft für App-Aufgaben); „Fertig“ zeigt, was sich ändert (geändert/neu/gelöscht, wer Gelöschtes schon gelöst hatte), dann
   „Für die Klasse übernehmen“ (auf Wunsch auch unter „Lernpakete“, Herkunft `doc.srcLp`). Die Geräte holen die neue Fassung beim nächsten
   Abgleich (`units.doc_v`, `ut_poll` mit `have_v`), der Stand bleibt (Kennungen der Bausteine). „↶ Vorige Fassung“ (`prev_doc_enc`) – DB v35.
 * **KI-Entwurf:** Sobald im KI-Dialog der Prompt erstellt ist, legt probe unter „Lernpakete“ eine Kachel „⏳ wartet auf die KI-Antwort“ an
