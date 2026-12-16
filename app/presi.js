@@ -3,6 +3,7 @@
 // Gezeigt wird in einem abgeschotteten Rahmen (sandbox ohne allow-same-origin): die Präsentation kommt nicht an
 // probe, die Anmeldung oder andere gespeicherte Daten heran.
 import { ic } from './icons.js';
+import { PRESI_THEMES, thOk, themeable, withTheme } from './presithemes.js';
 const DB = 'probe-presi', STORE = 'presis', MAX = 5, MAXMB = 40;
 let dbp = null;
 const open = () => dbp || (dbp = new Promise((res, rej) => {
@@ -31,7 +32,7 @@ export function analyze(html, name = '') {
     const d = new DOMParser().parseFromString(html, 'text/html'), F = [...d.querySelectorAll('section.folie, .folie')].filter((x, i, a) => !a.some(y => y !== x && y.contains(x)));
     n = F.length; const i = F.findIndex(f => f.matches('[data-teil="abschluss"]') || f.querySelector('[data-teil="abschluss"]')); ab = i >= 0 ? i + 1 : 0;
   } catch (e) { }
-  const f = fmtOf(html); return { t: titleOf(html, name || 'Präsentation'), n, ab, ...(f ? { f } : {}) };
+  const f = fmtOf(html); return { t: titleOf(html, name || 'Präsentation'), n, ab, ...(f ? { f } : {}), ...(themeable(html) ? { k: 1 } : {}) };
 }
 /* Brücke in die Präsentation: springt zu Folie n (eigene Funktion probeFolie(n) der Präsentation, sonst zur n-ten section.folie)
    und meldet die sichtbare Folie (probeAktuell() der Präsentation, sonst „aktiv“-Klasse bzw. Bildschirmmitte). Läuft im abgeschotteten Rahmen.
@@ -95,23 +96,30 @@ export async function viewPresi(H) {
 }
 
 /** Spieler: Vollbild-Ebene mit abgeschottetem Rahmen; Leiste blendet sich aus und kommt bei Bewegung am oberen Rand zurück */
-export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null } = {}) {
+/** th: Theme einer Baukasten-Presi (Stickeralbum …), onTheme(k): Wahl der Lehrkraft speichern */
+export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null, th = '', onTheme = null } = {}) {
   const el = document.createElement('div'), F = fmtOf(p.html); el.className = 'presi-play' + (F === '4:3' ? ' fmt-43' : F === '16:9' ? ' fmt-169' : '');
   el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
-    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span><button type="button" data-nav="prev" title="Zurück (Pfeil links)" aria-label="Zurück">${ic('back')}</button><button type="button" data-nav="next" title="Weiter: nächster Schritt bzw. nächste Folie (Pfeil rechts, Leertaste)" aria-label="Weiter">${ic('fwd')}</button>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
+    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span><button type="button" data-nav="prev" title="Zurück (Pfeil links)" aria-label="Zurück">${ic('back')}</button><button type="button" data-nav="next" title="Weiter: nächster Schritt bzw. nächste Folie (Pfeil rechts, Leertaste)" aria-label="Weiter">${ic('fwd')}</button>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}${themeable(p.html) ? `<span class="presi-thw"><button type="button" data-thm title="Aussehen der Presi wechseln" aria-haspopup="true">${ic('palette')} Stil</button><span class="presi-thm" hidden>${PRESI_THEMES.map(([k, nm]) => `<button type="button" data-th="${k}">${nm}</button>`).join('')}</span></span>` : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">${ic('x')} Schließen</button></div>
     <div class="presi-peek" aria-hidden="true"></div><button type="button" class="presi-hdl" data-hdl title="Leiste zeigen (Schließen, Vollbild …)" aria-label="Leiste zeigen">${ic('dots')}</button>`;
   $('.t', el).textContent = p.title;
-  const fr = $('iframe', el); fr.srcdoc = withBridge(p.html, start);
+  const fr = $('iframe', el); let TH = thOk(th);
+  const render = async st => { fr.srcdoc = withBridge(await withTheme(p.html, TH), st); };
+  const thMark = () => el.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === TH)));
+  render(start); thMark();
   let atN = 0; const at = $('.presi-at', el);
   const onMsg = e => { if (e.source !== fr.contentWindow) return; if (e.data?.probePresi === 'esc') { if (!isFs()) close(); return; } if (e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}${e.data.st ? ` · Schritt ${+e.data.sv || 0}/${+e.data.st}` : ''}`; onAt?.(atN); };
   addEventListener('message', onMsg);
   el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { fr.contentWindow?.postMessage({ probePresi: b.dataset.nav }, '*'); setTimeout(() => fr.focus(), 50); });
+  const thm = $('.presi-thm', el);
+  $('[data-thm]', el) && ($('[data-thm]', el).onclick = () => { thm.hidden = !thm.hidden; show(); });
+  el.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { thm.hidden = true; if (b.dataset.th === TH) return; TH = b.dataset.th; thMark(); render(atN || start); onTheme?.(TH); setTimeout(() => fr.focus(), 300); });
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const k = b.dataset.go === 'ab' ? ab : +b.dataset.go; fr.contentWindow?.postMessage({ probePresi: 'goto', n: k }, '*'); setTimeout(() => fr.focus(), 50); });
   document.body.append(el); document.body.style.overflow = 'hidden';
   fr.onload = () => { try { fr.focus(); } catch (e) { } };
   let hide = null; const bar = $('.presi-bar', el);
   const hdl = $('.presi-hdl', el);
-  const show = () => { bar.classList.add('on'); hdl.classList.add('off'); clearTimeout(hide); hide = setTimeout(() => { bar.classList.remove('on'); hdl.classList.remove('off'); }, 4000); };
+  const show = () => { bar.classList.add('on'); hdl.classList.add('off'); clearTimeout(hide); hide = setTimeout(() => { if (thm && !thm.hidden) return show(); bar.classList.remove('on'); hdl.classList.remove('off'); }, 4000); };
   show(); $('.presi-peek', el).onpointerdown = $('.presi-peek', el).onpointermove = show; bar.onpointermove = bar.onpointerdown = show; hdl.onclick = show;
   const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
   const fs = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = el.requestFullscreen || el.webkitRequestFullscreen; r && r.call(el).catch?.(() => { }); } setTimeout(() => fr.focus(), 300); };

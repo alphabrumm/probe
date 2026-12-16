@@ -125,55 +125,46 @@ titel: Der Elektromagnet
    nichts vom Inhalt wird vorweggenommen; Abschluss mit Sicherung, Fragen und Ausblick. Folien bauen sich mit class="schritt" per Tippen auf; Animationen nur beim Einblenden, aus bei „Bewegung reduzieren“. */
 const PRESI = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="probe-presi" content="16:9"><title>Der Elektromagnet</title>
+<meta name="probe-presi" content="16:9"><meta name="probe-themes" content="1"><title>Der Elektromagnet</title>
 <style>
-:root{--bg:#0f1b3d;--ink:#f4f6ff;--mut:#a9b6e8;--gelb:#ffd23f;--rot:#ff5a5f;--blau:#4ea8ff;--gruen:#3ddc97}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
-.folie{width:100vw;height:100vh;padding:7vh 7vw;display:flex;flex-direction:column;justify-content:center;gap:3.5vh;position:relative;overflow:hidden;
-  background:radial-gradient(120vh 80vh at 85% 10%,#21357a 0,transparent 60%),var(--bg)}
-.kicker{font-size:2.6vh;letter-spacing:.18em;text-transform:uppercase;color:var(--gelb);font-weight:700}
-h1{font-size:8vh;line-height:1.05;margin:0}h2{font-size:6.5vh;line-height:1.1;margin:0}
-p,li{font-size:4vh;line-height:1.3;margin:0}ul{margin:0;padding:0;list-style:none;display:grid;gap:2.2vh}
-li{padding-left:5vh;position:relative}li::before{content:"";position:absolute;left:0;top:1.2vh;width:2.4vh;height:2.4vh;border-radius:50%;background:var(--gelb)}
-.zwei{display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center}
-.box{background:rgba(255,255,255,.07);border:.3vh solid rgba(255,255,255,.18);border-radius:3vh;padding:3.5vh 4vh}
-.gross{font-size:5.4vh;font-weight:800;color:var(--gelb)}.mut{color:var(--mut)}
-.schritt{opacity:0;transform:translateY(2vh);transition:opacity .5s ease,transform .5s ease}.schritt.sichtbar{opacity:1;transform:none}
-.antwort{border-left:1.2vh solid var(--gruen);padding-left:3vh}
-svg{width:100%;height:auto;display:block}
-/* Kran: der Magnet senkt sich, das Auto hebt sich, sobald die Antwort erscheint */
-.tags{display:flex;flex-wrap:wrap;gap:2vh 2vw;margin-top:1vh}.tags span{font-size:4.2vh;font-weight:700;padding:1.4vh 3vh;border-radius:99px;background:rgba(255,210,63,.14);border:.35vh solid var(--gelb);color:var(--gelb)}
-/* Bildfolie ohne Text: der Magnet senkt sich, dann hebt er das Auto an (nur beim Einblenden) */
-.bildfolie{padding:0}.kranbild{width:100%;height:100%}
+/* nur das Bild: Farben aus dem Theme, der Magnet senkt sich und hebt das Auto an (beim Einblenden) */
+.kran .mast{fill:var(--p-a3);stroke:var(--p-tinte);stroke-width:3}
+.kran .boden{fill:color-mix(in srgb,var(--p-tinte) 12%,var(--p-papier))}
+.kran .himmel{fill:color-mix(in srgb,var(--p-a2) 14%,var(--p-papier))}
+.kran .seilstr{stroke:var(--p-tinte);stroke-width:4}
+.kran .magnet{fill:var(--p-a4);stroke:var(--p-tinte);stroke-width:3}
+.kran .wagen{fill:var(--p-a2);stroke:var(--p-tinte);stroke-width:3}
+.kran .glas{fill:var(--p-flaeche);stroke:var(--p-tinte);stroke-width:2}
+.kran .rad{fill:var(--p-tinte)}
+.kran .kiste{fill:color-mix(in srgb,var(--p-a1) 55%,var(--p-papier));stroke:var(--p-tinte);stroke-width:3}
 .seil{transform:translateY(-60px)}.folie.probe-an .seil{animation:ab 1.4s ease-out .3s forwards,mithoch 1.6s ease-in-out 2.4s forwards}
 .folie.probe-an .auto{animation:hoch 1.6s ease-in-out 2.4s forwards}
 @keyframes ab{from{transform:translateY(-60px)}to{transform:translateY(24px)}}@keyframes mithoch{from{transform:translateY(24px)}to{transform:translateY(-46px)}}@keyframes hoch{from{transform:translateY(0)}to{transform:translateY(-70px)}}
-@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.folie.probe-an .seil{transform:none}}
+@media (prefers-reduced-motion:reduce){.seil,.auto{animation:none!important}.seil{transform:none}}
 </style></head><body>
 
-<section class="folie">
-  <div class="kicker">Physik · 7d</div>
+<section class="folie titel">
+  <p class="kicker">Physik · 7d</p>
   <h1>Elektrizität und Magnetismus</h1>
-  <h2 class="mut" style="font-size:4.6vh;margin-top:2vh">Wo sind wir stehen geblieben?</h2>
+  <h2>Wo sind wir stehen geblieben?</h2>
   <div class="tags"><span class="schritt">Nordpol &amp; Südpol</span><span class="schritt">anziehen &amp; abstoßen</span><span class="schritt">Feldlinien</span><span class="schritt">Kompass</span></div>
 </section>
 
-<section class="folie bildfolie" aria-label="Bild: Ein Kran mit einem großen Magneten hebt ein Auto">
-  <svg viewBox="0 0 640 360" class="kranbild">
-    <defs><linearGradient id="him" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2f6e"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient></defs>
-    <rect width="640" height="360" fill="url(#him)"/>
-    <rect x="0" y="318" width="640" height="42" fill="#18244f"/>
-    <g fill="#ffd23f"><rect x="70" y="40" width="22" height="280"/><rect x="70" y="40" width="470" height="20"/><polygon points="92,60 150,60 92,118"/></g>
-    <rect x="40" y="300" width="84" height="20" fill="#e0b52e"/>
-    <g class="seil"><line x1="430" y1="60" x2="430" y2="190" stroke="#cfd6f5" stroke-width="4"/><rect x="380" y="190" width="100" height="26" rx="6" fill="#ff5a5f"/><rect x="380" y="210" width="100" height="6" fill="#c9444a"/></g>
-    <g class="auto"><rect x="360" y="268" width="140" height="40" rx="12" fill="#4ea8ff"/><path d="M388 268 l18 -28 h58 l18 28z" fill="#4ea8ff"/><rect x="410" y="246" width="22" height="18" rx="3" fill="#bfe0ff"/><rect x="438" y="246" width="22" height="18" rx="3" fill="#bfe0ff"/>
-      <circle cx="392" cy="310" r="15" fill="#101a3d"/><circle cx="468" cy="310" r="15" fill="#101a3d"/></g>
-    <g fill="#3b4a86"><rect x="560" y="280" width="50" height="40" rx="4"/><rect x="548" y="300" width="30" height="20" rx="3"/></g>
-  </svg>
+<section class="folie bild" aria-label="Bild: Ein Kran mit einem großen Magneten hebt ein Auto">
+  <div class="bild"><svg viewBox="0 0 640 360" class="kran" preserveAspectRatio="xMidYMid meet">
+    <rect class="himmel" width="640" height="360" rx="18"/>
+    <rect class="boden" x="0" y="318" width="640" height="42"/>
+    <g class="mast"><rect x="70" y="40" width="22" height="280"/><rect x="70" y="40" width="470" height="20"/><polygon points="92,60 150,60 92,118"/><rect x="40" y="300" width="84" height="20"/></g>
+    <g class="seil"><line class="seilstr" x1="430" y1="60" x2="430" y2="190"/><rect class="magnet" x="380" y="190" width="100" height="26" rx="6"/></g>
+    <g class="auto"><path class="wagen" d="M388 268 l18 -28 h58 l18 28 h18 a12 12 0 0 1 12 12 v16 a12 12 0 0 1 -12 12 h-116 a12 12 0 0 1 -12 -12 v-16 a12 12 0 0 1 12 -12z"/>
+      <rect class="glas" x="410" y="246" width="22" height="18" rx="3"/><rect class="glas" x="438" y="246" width="22" height="18" rx="3"/>
+      <circle class="rad" cx="392" cy="310" r="15"/><circle class="rad" cx="468" cy="310" r="15"/></g>
+    <g class="kiste"><rect x="560" y="280" width="50" height="38" rx="4"/><rect x="540" y="298" width="24" height="20" rx="3"/></g>
+  </svg></div>
 </section>
 
 <section class="folie">
-  <div class="kicker">Arbeitsauftrag</div>
+  <p class="kicker">Arbeitsauftrag</p>
   <h2>Lernpfad „Der Elektromagnet“ am iPad</h2>
   <ul><li class="schritt">Zuerst <b>Eigenarbeit</b>: Bei Fragen hilft dir erst einmal dein Nachbar.</li>
     <li class="schritt">Danach ist deine Lehrkraft für Fragen da.</li>
@@ -181,26 +172,25 @@ svg{width:100%;height:auto;display:block}
 </section>
 
 <section class="folie" data-teil="abschluss">
-  <div class="kicker">Sicherung</div>
+  <p class="kicker">Sicherung</p>
   <h2>Das nehmen wir mit</h2>
-  <ul><li class="schritt">Ein elektrischer Strom erzeugt ein Magnetfeld.</li>
-    <li class="schritt">Eine Spule mit Strom wirkt wie ein Stabmagnet.</li>
-    <li class="schritt">Stärker wird er mit mehr Windungen, größerer Stromstärke und Eisenkern.</li>
-    <li class="schritt">Elektromagnete lassen sich ein- und ausschalten.</li></ul>
+  <div class="karte merk schritt">Ein elektrischer Strom erzeugt ein Magnetfeld.</div>
+  <div class="karte merk schritt">Eine Spule mit Strom wirkt wie ein Stabmagnet.</div>
+  <div class="karte merk schritt">Stärker wird er mit mehr Windungen, größerer Stromstärke und Eisenkern – und er lässt sich ein- und ausschalten.</div>
 </section>
 
 <section class="folie">
-  <div class="kicker">Gemeinsam besprechen</div>
-  <div class="box"><p><b>Warum schaltet der Kranführer den Strom aus, um das Auto abzusetzen?</b></p>
-    <p class="schritt antwort" style="margin-top:2vh">Ohne Strom kein Magnetfeld – der Magnet lässt das Auto los.</p></div>
-  <div class="box"><p><b>Dein Elektromagnet ist zu schwach. Nenne zwei Möglichkeiten.</b></p>
-    <p class="schritt antwort" style="margin-top:2vh">Mehr Windungen, größere Stromstärke – oder einen Eisenkern einsetzen.</p></div>
+  <p class="kicker">Gemeinsam besprechen</p>
+  <p class="frage">Warum schaltet der Kranführer den Strom aus, um das Auto abzusetzen?</p>
+  <p class="antwort schritt">Ohne Strom kein Magnetfeld – der Magnet lässt das Auto los.</p>
+  <p class="frage">Dein Elektromagnet ist zu schwach. Nenne zwei Möglichkeiten.</p>
+  <p class="antwort schritt">Mehr Windungen, größere Stromstärke – oder einen Eisenkern einsetzen.</p>
 </section>
 
 <section class="folie">
-  <div class="kicker">Ausblick</div>
+  <p class="kicker">Ausblick</p>
   <h1>Nächste Stunde: Wir bauen einen Lautsprecher.</h1>
-  <p class="schritt mut">Elektromagnet trifft Dauermagnet – und plötzlich hörst du Musik.</p>
+  <p class="schritt">Elektromagnet trifft Dauermagnet – und plötzlich hörst du Musik.</p>
 </section>
 
 </body></html>`;

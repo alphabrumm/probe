@@ -237,6 +237,7 @@ const SEC_FIRST = 7 * 86400; // erster Sicherheits-Check eine Woche nach dem Anl
 const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus', 'start_c', 'presi']; // start_c: im Coaching-Zeitraum registriert (nur Coaching, Start im Coaching) // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
+const PRESI_THEMES = ['album', 'notiz', 'karte', 'hack', 'zeitung', 'modern']; // Stile der Baukasten-Presi (app/presithemes.js)
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); $o['apps_pin'] = apps_aus($p['apps_pin'] ?? []); $o['apps_weg'] = apps_aus($p['apps_weg'] ?? []); return $o; }
 /** Coaching-Start (Admin, Links & Regeln): Wer sich bis einschließlich start_coaching_bis registriert, hat zunächst nur das Modul Coaching */
 function start_prefs(): ?string { $b = setting('start_coaching_bis'); return $b && date('Y-m-d') <= $b ? json_encode(['pruefungen' => false, 'unterricht' => false, 'sol' => false, 'coaching' => true, 'start_c' => true]) : null; }
@@ -2120,9 +2121,15 @@ case 'lp_presi': { // Presi im Lernpaket: HTML-Präsentation, verschlüsselt mit
     if ($op === 'get') { $g = $pdo->prepare('SELECT presi_enc FROM lpaths WHERE id = ?'); $g->execute([$x['id']]); out(['presi_enc' => $g->fetchColumn() ?: null, 'pr' => $m['pr'] ?? null]); }
     if ($op === 'save') {
         $p = (array)($in['pr'] ?? []); $n = (int)($p['n'] ?? 0); $ab = (int)($p['ab'] ?? 0);
-        $m['pr'] = array_filter(['t' => str($p, 't', 160), 'n' => $n > 0 && $n < 1000 ? $n : null, 'ab' => $ab > 0 && $ab <= $n ? $ab : null, 'at' => time()], fn($v) => $v !== null && $v !== '');
+        $th = (string)($p['th'] ?? ''); $k = !empty($p['k']); // Baukasten-Presi: Theme legt probe beim Zeigen um sie
+        $m['pr'] = array_filter(['t' => str($p, 't', 160), 'n' => $n > 0 && $n < 1000 ? $n : null, 'ab' => $ab > 0 && $ab <= $n ? $ab : null, 'f' => in_array($p['f'] ?? '', ['16:9', '4:3'], true) ? $p['f'] : null,
+            'k' => $k ? 1 : null, 'th' => $k && in_array($th, PRESI_THEMES, true) ? $th : null, 'at' => time()], fn($v) => $v !== null && $v !== '');
         $pdo->prepare('UPDATE lpaths SET presi_enc = ?, meta = ? WHERE id = ?')->execute([str($in, 'presi_enc', 40_000_000, true), json_encode($m, JSON_UNESCAPED_UNICODE), $x['id']]);
         out(['pr' => $m['pr']]);
+    }
+    if ($op === 'th') { // nur das Theme wechseln (Presi bleibt unverändert)
+        $th = (string)($in['th'] ?? ''); if (empty($m['pr']['k']) || !in_array($th, PRESI_THEMES, true)) fail('Diese Presi hat keinen wählbaren Stil.');
+        $m['pr']['th'] = $th; $pdo->prepare('UPDATE lpaths SET meta = ? WHERE id = ?')->execute([json_encode($m, JSON_UNESCAPED_UNICODE), $x['id']]); out(['pr' => $m['pr']]);
     }
     if ($op === 'del') { unset($m['pr']); $pdo->prepare('UPDATE lpaths SET presi_enc = NULL, meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]); }
     fail('Unbekannt');

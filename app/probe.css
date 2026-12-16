@@ -1101,6 +1101,11 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .presi-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
 .presi-bar button:hover { background: rgba(255, 255, 255, .28); }
 .presi-bar button svg { width: 16px; height: 16px; vertical-align: -3px; }
+.presi-thw { position: relative; display: inline-flex; }
+.presi-thm { position: absolute; top: calc(100% + 8px); right: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 170px; border-radius: 12px; background: rgba(20, 18, 36, .92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.presi-thm[hidden] { display: none; }
+.presi-thm button { text-align: left; }
+.presi-thm button[aria-pressed="true"] { background: rgba(255, 255, 255, .34); font-weight: 700; }
 /* immer sichtbarer Griff: auf dem iPad schluckt der Rahmen jede Berührung, ohne ihn käme man nicht mehr an „Schließen“ (16.12.2026) */
 .presi-hdl { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(20, 18, 36, .62); color: #fff; opacity: .75; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); cursor: pointer; transition: opacity .3s; }
 .presi-hdl:hover, .presi-hdl:focus-visible { opacity: 1; }

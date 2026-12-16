@@ -4,14 +4,15 @@
 // optional stellt die Präsentation probeFolie(n) und probeAktuell() bereit (sonst springt probe zur n-ten section.folie).
 import { ic } from './icons.js';
 import { analyze, play } from './presi.js';
+import { PRESI_THEMES, PRESI_TH0, thOk } from './presithemes.js';
 
 const MAXMB = 25;
 const atKey = id => 'probe-presi-at-' + id;
 const lastAt = id => { try { return +localStorage.getItem(atKey(id)) || 0; } catch (e) { return 0; } };
 
 /** Präsentation (HTML) verschlüsselt am Lernpaket speichern; gibt meta.pr zurück */
-export async function savePresi(H, lpId, { html, name }) {
-  const { api, K, S } = H, pr = analyze(html, name);
+export async function savePresi(H, lpId, { html, name, th }) {
+  const { api, K, S } = H, pr = analyze(html, name); if (pr.k) pr.th = thOk(th || PRESI_TH0);
   const presi_enc = await K.seal(S.keys.pub_key, { v: 1, name: name || '', html });
   return (await api('lp_presi', { id: lpId, op: 'save', presi_enc, pr })).pr;
 }
@@ -28,7 +29,12 @@ export async function playLp(H, x, start = 1, { onClose = null } = {}) {
   let p; try { p = await H.withBusy('Präsentation wird geöffnet …', () => loadPresi(H, x.id)); } catch (e) { H.toast('⚠ ' + H.esc(e.message)); return; }
   if (!p) { H.toast('Zu diesem Lernpaket gibt es noch keine Präsentation.'); return; }
   if (start === 'ab') start = p.pr?.ab || 1;
-  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, onClose, { start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } } });
+  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, onClose, { start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, th: p.pr?.th, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } },
+    onTheme: k => setTheme(H, x, k).catch(e => H.toast('⚠ ' + H.esc(e.message))) });
+}
+/** Theme einer Baukasten-Presi ändern (nur meta.pr.th, die Presi selbst bleibt) */
+export async function setTheme(H, x, k) {
+  const r = await H.api('lp_presi', { id: x.id, op: 'th', th: thOk(k) }); x.meta = { ...(x.meta || {}), pr: r.pr }; return r.pr;
 }
 
 /** Dialog „Presi“ am Lernpaket: zeigen (Eröffnung, Abschluss, ab Folie …), hinzufügen, ersetzen, entfernen */
@@ -39,6 +45,7 @@ export function presiDialog(H, x, { onChange } = {}) {
       <div class="btns lpp-play"><button type="button" class="btn pri" data-st="1">${ic('play')} Eröffnung zeigen</button>${pr.ab ? `<button type="button" class="btn" data-st="${pr.ab}">${ic('play')} Abschluss zeigen</button>` : ''}
         ${lastAt(x.id) > 1 ? `<button type="button" class="btn" data-st="${lastAt(x.id)}">Weiter ab Folie ${lastAt(x.id)}</button>` : ''}
         <span class="lpp-ab"><label>ab Folie <input type="number" id="lppN" min="1" max="${pr.n || 999}" value="1" inputmode="numeric"></label><button type="button" class="btn" id="lppGo">${ic('play')}</button></span></div>
+      ${pr.k ? `<label class="f lpp-th">Stil<select id="lppTh">${PRESI_THEMES.map(([k, n]) => `<option value="${k}"${thOk(pr.th) === k ? ' selected' : ''}>${n}</option>`).join('')}</select><span class="help">Das Aussehen legt probe um die Presi – jederzeit wechselbar, auch beim Zeigen über „Stil“.</span></label>` : ''}
       ${pr.n ? '' : '<p class="help">probe hat keine Folien mit <code>&lt;section class="folie"&gt;</code> gefunden – die Präsentation läuft trotzdem, nur „ab Folie …“ und „Abschluss“ gehen dann nicht.</p>'}`
     : '<p>Zu diesem Lernpaket gehört noch keine Präsentation. Eine Presi eröffnet die Stunde und schließt sie gemeinsam ab.</p>'}
     <div class="btns lpp-src"><button type="button" class="btn${pr ? '' : ' pri'}" id="lppKi" title="Die KI schreibt eine Presi passend zu diesem Lernpaket: Themengebiet mit Rückblick, ein Bild ohne Text zum Thema, Arbeitsauftrag, Sicherung – Folien bauen sich per Tippen auf">${ic('bolt')} ${pr ? 'Neu mit KI …' : 'Mit KI erstellen …'}</button><button type="button" class="btn" id="lppFile">${ic('upload')} ${pr ? 'Andere HTML-Datei …' : 'HTML-Datei wählen …'}</button><button type="button" class="btn" id="lppLocal">${ic('folder')} Aus dem Modul Presi …</button>${pr ? `<span class="sp"></span><button type="button" class="btn ghost danger" id="lppDel">${ic('trash')} Entfernen</button>` : ''}</div>
@@ -51,6 +58,7 @@ export function presiDialog(H, x, { onChange } = {}) {
     catch (e) { err(e.message); }
   };
   d.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { d.close(); playLp(H, x, +b.dataset.st); });
+  $('#lppTh') && ($('#lppTh').onchange = async e => { try { await setTheme(H, x, e.target.value); toast(`✓ Stil: ${esc(e.target.selectedOptions[0].textContent)}`); onChange?.(); } catch (er) { err(er.message); } });
   $('#lppGo') && ($('#lppGo').onclick = () => { const n = Math.max(1, Math.min(+$('#lppN').value || 1, pr?.n || 999)); d.close(); playLp(H, x, n); });
   $('#lppKi').onclick = () => { if (pr && !confirm('Die bisherige Presi wird durch die neue ersetzt, sobald du die Antwort der KI übernimmst. Weiter?')) return; d.close(); kiPresi(H, x, { onChange }); };
   $('#lppFile').onclick = () => H.pickFile('.html,.htm,text/html', async f => { if (!/\.html?$/i.test(f.name) && f.type !== 'text/html') return err('Bitte eine HTML-Datei wählen (.html).'); done(await f.text(), f.name); });
@@ -79,6 +87,7 @@ export async function kiPresi(H, x, { onChange } = {}) {
   const rank = p => (low(p.fach) === low(fach) ? 0 : 2) + (p.jg === jg ? 0 : 1), L = [...V.pakete].sort((a, b) => rank(a) - rank(b) || b.upd - a.upd);
   const d = dialog(`${ic('bolt')} Presi mit KI · ${esc(x.title || 'ohne Titel')}`, `<p class="help">Die KI schreibt zu „${esc(x.title || '')}“ eine Presi für Eröffnung und Abschluss der Lernzeit: Themengebiet mit Rückblick auf die Vorstunde in Schlagworten, ein Bild ohne Text zum Thema der Stunde (nichts wird vorweggenommen – du erzählst, so viel du willst), Arbeitsauftrag – und zum Schluss Sicherung und Fragen. Folien bauen sich per Tippen auf. Das Lernpaket selbst bleibt, wie es ist.</p>
     <label class="f">Format<select id="kpF"><option value="16:9">16:9 – Breitbild</option><option value="4:3">4:3 – Beamer im alten Format</option></select></label>
+    <label class="f">Stil<select id="kpT">${PRESI_THEMES.map(([k, n]) => `<option value="${k}"${k === PRESI_TH0 ? ' selected' : ''}>${n}</option>`).join('')}</select><span class="help">Legt probe um die Presi – später jederzeit wechselbar.</span></label>
     <label class="f">Vorstunde<select id="kpV"><option value="">– keins: neues Thema –</option>${L.map(p => `<option value="${p.id}">${esc(p.title || 'ohne Titel')}${p.fach || p.jg ? ` · ${esc([p.fach, p.jg ? p.jg + '. Jgst.' : ''].filter(Boolean).join(', '))}` : ''}</option>`).join('')}</select><span class="help" id="kpVh">Vorauswahl wird gesucht …</span></label>
     ${kiSteps({ copy: kiBtn('Prompt kopieren', { attrs: 'id="kpCopy"' }) })}
     <textarea id="kpIn" rows="7" spellcheck="false" aria-label="Antwort der KI" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;de&quot;> …"></textarea>
@@ -94,7 +103,7 @@ export async function kiPresi(H, x, { onChange } = {}) {
     const p = T.presiPrompt({ fmt: $('#kpF').value, gebiet: String(doc.meta?.lbt || '').replace(/^[\w.]*\d[\w.]*\s+/, ''), text: T.docToText(doc.design ? doc : { ...doc, design: { pal: 0, font: 'Standard' } }, { palettes: [], plugins: [], figures: {} }), art: doc.form, vorher, challenge: !!x.meta?.ch, fach, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '', min: +doc.meta?.min || 45 });
     await kiCopy($('#kpCopy'), p, { wait: 'mit der Presi fertig ist', answer: $('#kpIn') }); };
   $('#kpGo').onclick = async () => { const html = T.presiOf($('#kpIn').value); if (!html) return; $('#kpGo').disabled = true;
-    try { const pr2 = await withBusy('Presi wird verschlüsselt gespeichert …', () => savePresi(H, x.id, { html, name: 'Presi (KI).html' })); x.meta = { ...(x.meta || {}), pr: pr2 }; d.close();
+    try { const pr2 = await withBusy('Presi wird verschlüsselt gespeichert …', () => savePresi(H, x.id, { html, name: 'Presi (KI).html', th: $('#kpT').value })); x.meta = { ...(x.meta || {}), pr: pr2 }; d.close();
       toast(`✓ Presi gespeichert${pr2.n ? ` – ${pr2.n} Folien${pr2.ab ? `, Abschluss ab Folie ${pr2.ab}` : ''}` : ''}`, 5000); onChange?.(); playLp(H, x, 1); }
     catch (er) { $('#err').textContent = er.message; $('#kpGo').disabled = false; } };
 }
