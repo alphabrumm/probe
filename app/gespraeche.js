@@ -171,16 +171,11 @@ function exportDialog(H, list) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
   if (!list.length) { toast('Nichts zu exportieren.'); return; }
   const d = dialog('⇩ Notizen verschlüsselt exportieren', `<p>${list.length} Gesprächsnotiz${list.length === 1 ? '' : 'en'} (der aktuelle Filter) – verschlüsselt (AES-256-GCM). Öffnen kannst <b>du</b> die Datei in probe mit deinem Konto und – auch ohne Konto – mit deinem <b>Wiederherstellungscode</b>.</p>
-    <details class="opt-pp"><summary>Zusätzlich mit Passphrase (optional)</summary><p class="help">Nur nötig, wenn jemand anderes die Datei öffnen soll.</p>
-    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}</details>
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
-    const p1 = $('#pp1', d.el).value, p2 = $('#pp2', d.el).value;
-    if (p1 && p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen – oder lass sie leer.'; return; }
-    if (p1 !== p2) { $('#err', d.el).textContent = 'Die beiden Eingaben sind verschieden.'; return; }
     try {
       const A = await withBusy('verschlüsselt …', () => K.archiveSeal({ probe: 'gespraeche', v: 1, exported: Date.now(), von: S.user.name || S.user.kuerzel, items: list.map(t => t.n) },
-        { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), passphrase: p1, info: { art: 'gespraeche', n: list.length } }));
+        { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), info: { art: 'gespraeche', n: list.length } }));
       const name = `Notizen_${new Date().toISOString().slice(0, 10)}.probe-gespraeche.json`;
       download(name, JSON.stringify(A)); await api('t_exported', { ids: list.map(t => t.id) }); d.close(); toast(`⇩ ${esc(name)} gespeichert`, 5000); viewTalks(H);
     } catch (e) { $('#err', d.el).textContent = e.message; }

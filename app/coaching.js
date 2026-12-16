@@ -478,19 +478,15 @@ function qrPdf(c, R, coach) {
 async function exportDialog(H, ids) {
   const { S, api, K, dialog, esc, toast, withBusy } = H;
   const d = dialog('⇩ Coaching verschlüsselt exportieren', `<p>Die Datei enthält Klassenliste, Fragebögen und Gesprächsnotizen – verschlüsselt (AES-256-GCM). Öffnen kannst <b>du</b> sie in probe mit deinem Konto und – auch ohne Konto – mit deinem <b>Wiederherstellungscode</b>. Der Schulschlüssel öffnet Coaching-Dateien nicht.</p>
-    <details class="opt-pp"><summary>Zusätzlich mit Passphrase (optional)</summary><p class="help">Nur nötig, wenn jemand anderes die Datei öffnen soll. Für eine Übergabe an die nächste Klassleitung gibt es „↪ Übergabe“.</p>
-    ${H.field('Passphrase (mindestens 12 Zeichen)', '<input type="password" id="pp1" autocomplete="new-password">')}${H.field('Passphrase wiederholen', '<input type="password" id="pp2" autocomplete="new-password">', 'Notiere sie getrennt von der Datei, z. B. im Schul-Safe.')}</details>
+    <p class="help">Für die nächste Klassleitung gibt es „↪ Übergabe“ – dort gehen nur die Felder mit Einwilligung weiter.</p>
     <div class="err" id="err"></div><button class="btn pri" id="go">Exportieren</button>`);
   $('#go', d.el).onclick = async () => {
-    const p1 = $('#pp1', d.el).value, p2 = $('#pp2', d.el).value;
-    if (p1 && p1.length < 12) { $('#err', d.el).textContent = 'Die Passphrase braucht mindestens 12 Zeichen – oder lass sie leer.'; return; }
-    if (p1 !== p2) { $('#err', d.el).textContent = 'Die beiden Eingaben sind verschieden.'; return; }
     try {
       const file = await withBusy('verschlüsselt …', async () => {
         const items = [];
         for (const id of ids) { const D = await load(H, id); items.push({ meta: D.c, people: people(D).map(x => ({ v: x.v, n: x.n, sub: x.sub || null, note: x.note || null })) }); }
         const A = await K.archiveSeal({ probe: 'coaching', v: 1, exported: Date.now(), von: S.user.name || S.user.kuerzel, items },
-          { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), passphrase: p1, info: { art: 'coaching', klassen: items.map(i => i.meta.klasse) } });
+          { users: [{ role: 'lehrkraft', kuerzel: S.user.kuerzel, name: S.user.name, pub_key: S.keys.pub_key }], code: K.myCode(S), info: { art: 'coaching', klassen: items.map(i => i.meta.klasse) } });
         return { A, items };
       });
       const name = `Coaching_${safe(file.items.map(i => i.meta.klasse).join('-'))}_${safe(file.items[0]?.meta.schuljahr || '')}.probe-coaching.json`;
