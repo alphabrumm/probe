@@ -23,10 +23,12 @@ export async function loadPresi(H, lpId) {
   return { ...d, pr: r.pr || analyze(d.html, d.name) };
 }
 /** abspielen ab Folie start (merkt sich die letzte Folie auf diesem Gerät) */
-export async function playLp(H, x, start = 1) {
+/** start: Foliennummer oder 'ab' (erste Abschlussfolie); onClose: nach dem Schließen (Lernzeit: Eigenarbeit beginnt) */
+export async function playLp(H, x, start = 1, { onClose = null } = {}) {
   let p; try { p = await H.withBusy('Präsentation wird geöffnet …', () => loadPresi(H, x.id)); } catch (e) { H.toast('⚠ ' + H.esc(e.message)); return; }
   if (!p) { H.toast('Zu diesem Lernpaket gibt es noch keine Präsentation.'); return; }
-  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, null, { start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } } });
+  if (start === 'ab') start = p.pr?.ab || 1;
+  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, onClose, { start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } } });
 }
 
 /** Dialog „Presi“ am Lernpaket: zeigen (Eröffnung, Abschluss, ab Folie …), hinzufügen, ersetzen, entfernen */

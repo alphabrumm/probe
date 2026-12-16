@@ -451,6 +451,42 @@ function pp_put(int $cid, array $in, ?string $sid, ?int $uid): array {
     $pdo->prepare('DELETE FROM pdates_log WHERE class_id = ? AND at < ?')->execute([$cid, $now - 400 * 86400]);
     $pdo->commit(); return ['id' => $id];
 }
+/* ---------- Lernzeit: eine Unterrichtsstunde mit einem Lernpaket (nur Zeiten, kein Personenbezug); je Kurs höchstens eine offene ---------- */
+/** beendet Lernzeiten, deren Einheit beendet ist oder die lange vorbei sind; Helfer:innen beendeter Lernzeiten werden gelöscht */
+function lz_sweep(int $cid): void {
+    $pdo = db(); $t = time();
+    $pdo->prepare("UPDATE lzeit SET ended = ? WHERE class_id = ? AND ended IS NULL AND ((started IS NOT NULL AND started < ? - dauer * 60 - 7200) OR unit_id IN (SELECT id FROM units WHERE class_id = ? AND status = 'beendet'))")->execute([$t, $cid, $t, $cid]);
+    $pdo->prepare('DELETE FROM lz_help WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+}
+/** laufende Lernzeit des Kurses (gestartet, nicht beendet, höchstens 2 Stunden über der geplanten Dauer) */
+function lz_active(int $cid): ?array {
+    $st = db()->prepare('SELECT * FROM lzeit WHERE class_id = ? AND ended IS NULL AND started IS NOT NULL AND started >= ? - dauer * 60 - 7200 ORDER BY id DESC LIMIT 1');
+    $st->execute([$cid, time()]); return $st->fetch() ?: null;
+}
+function lz_out(?array $z): ?array {
+    if (!$z) return null; $i = fn($k) => $z[$k] !== null ? (int)$z[$k] : null;
+    return ['id' => (int)$z['id'], 'unit' => (int)$z['unit_id'], 'lp' => $i('lp_id'), 'presi' => (bool)$z['presi'], 'dauer' => (int)$z['dauer'], 'still' => (int)$z['still'], 'started' => $i('started'), 'work_at' => $i('work_at'), 'ab_at' => $i('ab_at')];
+}
+/** für die Lehrkraft: laufende Lernzeit und wer gerade hilft (Plätze; Namen nur im Browser über die Klassenliste) */
+function lz_teacher(int $cid): array {
+    $z = lz_active($cid); $h = [];
+    if ($z) { $q = db()->prepare('SELECT sid FROM lz_help WHERE lz_id = ? ORDER BY at'); $q->execute([$z['id']]); $h = $q->fetchAll(PDO::FETCH_COLUMN); }
+    return ['lz' => lz_out($z), 'lz_help' => $h];
+}
+/** offene Lernzeiten des Kurses beenden (außer der vorbereiteten zu $keepUnit), ihre Helfer:innen löschen */
+function lz_close_others(int $cid, int $keepUnit): void {
+    $pdo = db(); $pdo->prepare('UPDATE lzeit SET ended = ? WHERE class_id = ? AND ended IS NULL AND started IS NOT NULL AND unit_id != ?')->execute([time(), $cid, $keepUnit]);
+    $pdo->prepare('DELETE FROM lz_help WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+}
+/** neue Lernzeit zu einer Einheit; eine noch offene des Kurses endet (Helfer:innen weg). $start: gleich los (sonst beim Starten der vorbereiteten Einheit) */
+function lz_new(int $cid, int $unit, array $z, bool $start): int {
+    $pdo = db(); $t = time(); $d = max(10, min(240, (int)($z['dauer'] ?? 45))); $s = max(0, min($d, (int)($z['still'] ?? 0))); $pr = !empty($z['presi']) ? 1 : 0;
+    if ($start) lz_close_others($cid, 0); else $pdo->prepare('UPDATE lzeit SET ended = ? WHERE unit_id = ? AND started IS NULL AND ended IS NULL')->execute([$t, $unit]); // vorbereitet: nur eine je Einheit
+    $pdo->prepare('INSERT INTO lzeit (class_id, unit_id, lp_id, presi, dauer, still, started, work_at) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$cid, $unit, ($z['lp'] ?? null) !== null ? (int)$z['lp'] : null, $pr, $d, $s, $start ? $t : null, $start && !$pr ? $t : null]); // ohne Presi beginnt die Eigenarbeit gleich
+    $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(['d' => $d, 's' => $s]), $cid]); // Standard für den nächsten Start in diesem Kurs
+    return (int)$pdo->lastInsertId();
+}
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
 /** passende Klasse zu Klassenname + Fach im Schuljahr: zuerst mit gleichem Fach, sonst eine Klasse ohne Fach */
 function class_for(array $u, string $sj, string $klasse, int $fid): ?array {
@@ -2393,7 +2429,7 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
     $st->execute([$u['id'], $sj]); out(['schuljahr' => $sj, 'items' => $st->fetchAll()]);
 }
 case 'ut_class': {
-    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); lz_sweep((int)$c['id']);
     if ((int)$c['leih']) leih_sweep((int)$c['id']);
     $k = $pdo->prepare('SELECT id, sid, created, paired, last_seen, revoked, (qr_hash IS NOT NULL AND token_hash IS NULL) AS open, name_enc, out_reason, out_at, note FROM ucouplings WHERE class_id = ? ORDER BY id'); $k->execute([$c['id']]);
     $n = $pdo->prepare('SELECT id, title, form, targets, status, started, ended, doc_v, after_id, start_at, end_at, prev_doc_enc IS NOT NULL AS has_prev FROM units WHERE class_id = ? ORDER BY started DESC'); $n->execute([$c['id']]); sol_autoend();
@@ -2401,7 +2437,7 @@ case 'ut_class': {
     $sn->execute([$c['id'], $u['id']]); $SU = array_map(fn($x) => array_diff_key($x, ['task_id' => 1, 'due' => 1, 'late_ok' => 1]) + ['sol' => ['plan' => (int)$x['class_id'], 'task' => (int)$x['task_id'], 'due' => (int)$x['due'], 'late_ok' => (bool)$x['late_ok']]], $sn->fetchAll());
     $SP = []; foreach (array_unique(array_map(fn($x) => $x['sol']['plan'], $SU)) as $pid) { try { $pc = sol_plan($u, $pid); $SP[] = ['id' => $pid, 'name' => $pc['name'], 'sol_key_tk' => $pc['sol_key_tk'], 'sol_roster_tk' => $pc['sol_roster_tk']]; } catch (Throwable $e) { } }
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
-    out(['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: []], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
+    out(lz_teacher((int)$c['id']) + ['class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -2628,7 +2664,30 @@ case 'ut_start': { // Unterrichtseinheit anlegen: Lernpfad, mit dem Klassenschl�
     if ($after) { $q = $pdo->prepare('SELECT 1 FROM units WHERE id = ? AND class_id = ?'); $q->execute([$after, $c['id']]); if (!$q->fetchColumn()) $after = 0; }
     [$sa, $ea] = sched_in($in); $later = $sa !== null && $sa > time(); // geplant: startet später von selbst (status „bereit“ bis start_at)
     $pdo->prepare("INSERT INTO units (class_id, title, form, doc_enc, targets, status, started, after_id, start_at, end_at) VALUES (?,?,?,?,?,?,?,?,?,?)")->execute([$c['id'], str($in, 'title', 200), $form, str($in, 'doc_enc', 40_000_000, true), $t, empty($in['prepare']) && !$later ? 'laeuft' : 'bereit', $later ? $sa : time(), $after ?: null, $later ? $sa : null, $ea]);
-    out(['id' => (int)$pdo->lastInsertId()]);
+    $id = (int)$pdo->lastInsertId();
+    // Lernzeit (Lernpfad/Challenge, nicht geplant): beginnt gleich oder beim Starten der vorbereiteten Einheit
+    if (!$after && !$later && is_array($in['lz'] ?? null) && in_array($form, ['lernpfad', 'challenge'], true)) $lz = lz_new((int)$c['id'], $id, $in['lz'], empty($in['prepare']));
+    out(['id' => $id, 'lz' => $lz ?? null]);
+}
+case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden Einheit, work = Eigenarbeit beginnt (Presi geschlossen), ab = Abschluss starten, end = beenden, cfg = Dauer/Eigenarbeit ändern
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); $op = (string)($in['op'] ?? ''); $t = time(); lz_sweep((int)$c['id']);
+    if ($op === 'new') {
+        $q = $pdo->prepare("SELECT id FROM units WHERE id = ? AND class_id = ? AND author_id IS NULL AND status IN ('laeuft', 'pausiert') AND form IN ('lernpfad', 'challenge') AND after_id IS NULL"); $q->execute([(int)($in['unit'] ?? 0), $c['id']]);
+        $uid = (int)($q->fetchColumn() ?: fail('Eine Lernzeit gibt es nur zu einem laufenden Lernpfad oder einer laufenden Challenge.'));
+        $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE (id = ? OR after_id = ?) AND status = 'pausiert'")->execute([$uid, $uid]); // pausiert bis zur nächsten Stunde → geht weiter
+        lz_new((int)$c['id'], $uid, is_array($in['lz'] ?? null) ? $in['lz'] : [], true);
+        out(['lz' => lz_out(lz_active((int)$c['id']))]);
+    }
+    $z = lz_active((int)$c['id']) ?: fail('Gerade läuft keine Lernzeit.', 404);
+    if ($op === 'work') $pdo->prepare('UPDATE lzeit SET work_at = COALESCE(work_at, ?) WHERE id = ?')->execute([$t, $z['id']]);
+    elseif ($op === 'ab') $pdo->prepare('UPDATE lzeit SET work_at = COALESCE(work_at, ?), ab_at = COALESCE(ab_at, ?) WHERE id = ?')->execute([$t, $t, $z['id']]);
+    elseif ($op === 'cfg') { $d = max(10, min(240, (int)($in['dauer'] ?? $z['dauer']))); $s = max(0, min($d, (int)($in['still'] ?? $z['still'])));
+        $pdo->prepare('UPDATE lzeit SET dauer = ?, still = ? WHERE id = ?')->execute([$d, $s, $z['id']]); $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(['d' => $d, 's' => $s]), $c['id']]); }
+    elseif ($op === 'end') { $pdo->prepare('UPDATE lzeit SET ended = ? WHERE id = ?')->execute([$t, $z['id']]); $pdo->prepare('DELETE FROM lz_help WHERE lz_id = ?')->execute([$z['id']]);
+        if (!empty($in['pause'])) $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE (id = ? OR after_id = ?) AND status = 'laeuft'")->execute([$z['unit_id'], $z['unit_id']]); // bis zur nächsten Lernzeit
+        out(['lz' => null]); }
+    else fail('Unbekannt');
+    out(['lz' => lz_out(lz_active((int)$c['id']))]);
 }
 case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wieder öffnen, Empfänger ändern, löschen
     $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2636,10 +2695,12 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
     // Zustände: bereit (vorbereitet, Geräte sehen nichts) → laeuft ⇄ pausiert (Geräte: nur ansehen) → beendet; die Challenge für Schnellere (after_id) startet, pausiert und läuft weiter mit ihrem Lernpfad
     $kids = function ($from, $to, $extra = '') use ($pdo, $n) { $pdo->prepare("UPDATE units SET status = ?$extra WHERE after_id = ? AND status = ?")->execute([$to, $n['id'], $from]); };
     if ($op === 'start') { if ($n['status'] !== 'bereit') fail('Die Einheit ist schon gestartet.'); $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE id = ?")->execute([time(), $n['id']]);
-        $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE after_id = ? AND status = 'bereit'")->execute([time(), $n['id']]); }
+        $pdo->prepare("UPDATE units SET status = 'laeuft', started = ? WHERE after_id = ? AND status = 'bereit'")->execute([time(), $n['id']]);
+        $q = $pdo->prepare('SELECT 1 FROM lzeit WHERE unit_id = ? AND started IS NULL AND ended IS NULL'); $q->execute([$n['id']]);
+        if ($q->fetchColumn()) { lz_close_others((int)$n['class_id'], (int)$n['id']); $pdo->prepare('UPDATE lzeit SET started = ?, work_at = CASE WHEN presi = 0 THEN ? END WHERE unit_id = ? AND started IS NULL AND ended IS NULL')->execute([time(), time(), $n['id']]); } } // vorbereitete Lernzeit beginnt jetzt
     elseif ($op === 'pause') { if ($n['status'] !== 'laeuft') fail('Nur laufende Einheiten lassen sich pausieren.'); $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE id = ?")->execute([$n['id']]); $kids('laeuft', 'pausiert'); }
     elseif ($op === 'resume') { if ($n['status'] !== 'pausiert') fail('Die Einheit ist nicht pausiert.'); $pdo->prepare("UPDATE units SET status = 'laeuft' WHERE id = ?")->execute([$n['id']]); $kids('pausiert', 'laeuft'); }
-    elseif ($op === 'end') $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]);
+    elseif ($op === 'end') { $pdo->prepare("UPDATE units SET status = 'beendet', ended = ? WHERE id = ?")->execute([time(), $n['id']]); lz_sweep((int)$n['class_id']); }
     elseif ($op === 'reopen') $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL, end_at = CASE WHEN end_at <= ? THEN NULL ELSE end_at END WHERE id = ?")->execute([time(), $n['id']]);
     elseif ($op === 'sched') { // Zeitplan ändern: Start (nur solange vorbereitet) und Ende; ein neues Ende nach „beendet“ öffnet die Einheit wieder (Verlängern)
         if ($n['status'] !== 'bereit' && array_key_exists('start_at', $in)) unset($in['start_at']);
@@ -2691,7 +2752,7 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     // SOL-Einheiten aus diesem Kurs (liegen im Lernplan der Klasse, Stand für mich verschlüsselt): ihre Geräte und Stände kommen dazu
     $sq = $pdo->prepare('SELECT n.id, n.class_id FROM units n JOIN sol_tasks t ON t.unit_id = n.id WHERE t.kurs_id = ? AND n.author_id = ?'); $sq->execute([$c['id'], $u['id']]); $SU = $sq->fetchAll();
     $cls = implode(',', array_unique(array_merge([(int)$c['id']], array_map(fn($x) => (int)$x['class_id'], $SU)))); $uids = implode(',', array_map(fn($x) => (int)$x['id'], $SU) ?: [0]);
-    if ((int)$c['leih']) leih_sweep((int)$c['id']);
+    if ((int)$c['leih']) leih_sweep((int)$c['id']); lz_sweep((int)$c['id']);
     // Leih-iPads: wer zuletzt abgemeldet wurde (die letzten 3 Stunden); zweite Zugänge (Safari über ByCS), die die Lehrkraft noch nicht gesehen hat
     $o = $pdo->prepare("SELECT k.sid, k.out_reason, k.out_at FROM ucouplings k WHERE k.class_id = ? AND k.out_reason IN ('inaktiv', 'zeit') AND k.out_at > ? AND NOT EXISTS (SELECT 1 FROM ucouplings x WHERE x.class_id = k.class_id AND x.sid = k.sid AND x.id > k.id)"); // nur, wenn es die letzte Anmeldung der Person war
     $o->execute([$c['id'], time() - 3 * 3600]); $OUTS = $o->fetchAll();
@@ -2702,7 +2763,7 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     $a->execute([$c['id']]);
     $f = $pdo->prepare("SELECT f.unit_id, f.sid, COUNT(*) AS n, MAX(f.t) AS last, GROUP_CONCAT(CASE WHEN f.t > ? THEN f.t END) AS recent FROM ufokus f JOIN units n ON n.id = f.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) GROUP BY f.unit_id, f.sid");
     $f->execute([time() - 3600, $c['id']]);
-    out(['now' => time(), 'outs' => $OUTS, 'notes' => $NOTES, 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'fokus' => $f->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
+    out(lz_teacher((int)$c['id']) + ['now' => time(), 'outs' => $OUTS, 'notes' => $NOTES, 'devices' => $k->fetchAll(), 'progress' => $p->fetchAll(), 'fokus' => $f->fetchAll(), 'anns' => array_map(fn($x) => ['id' => (int)$x['id'], 'unit_id' => (int)$x['unit_id'], 'text_enc' => $x['text_enc'], 'targets' => $x['targets'] ? json_decode($x['targets'], true) : null, 'created' => (int)$x['created'], 'seen' => $x['seen'] !== null && $x['seen'] !== '' ? explode(chr(31), $x['seen']) : []], $a->fetchAll())]);
 }
 case 'ut_ann': { // Ansage an die Klasse (alle oder einzelne) in einer laufenden Einheit – springt auf den Geräten von selbst auf
     $u = teacher(); $pdo = db(); $st = $pdo->prepare("SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?) AND n.status = 'laeuft'"); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2835,7 +2896,14 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $PP = $k['kind'] === 'sol' ? ['entries' => array_map(fn($e) => ['id' => $e['id'], 'data_enc' => $e['data_enc'], 'updated' => $e['updated']], pp_entries((int)$k['class_id'])),
         'exams' => array_values(array_map(fn($x) => array_diff_key($x, ['sids' => 1]), array_filter(pp_exams((int)$k['class_id']), fn($x) => $x['sids'] === null || in_array((string)$k['sid'], $x['sids'], true)))),
         'rules' => pp_rules(), 'role' => in_array((string)$k['sid'], pp_roles((int)$k['class_id']), true)] : null;
-    out(['me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    // Lernzeit des Kurses (nur, wenn das Kind zu ihrer Einheit gehört): Zeiten und Helfer:innen (Name mit dem Kursschlüssel, ohne Platz)
+    $LZ = null; if ($k['kind'] !== 'sol' && ($z = lz_active((int)$k['class_id']))) {
+        $q = $pdo->prepare('SELECT targets FROM units WHERE id = ?'); $q->execute([$z['unit_id']]); $tg = $q->fetchColumn();
+        if ($tg === null || $tg === false || in_array($k['sid'], json_decode((string)$tg, true) ?: [], true)) {
+            $q = $pdo->prepare('SELECT sid, name_enc FROM lz_help WHERE lz_id = ? ORDER BY at LIMIT 40'); $q->execute([$z['id']]); $HL = $q->fetchAll();
+            $LZ = array_diff_key(lz_out($z), ['lp' => 1, 'presi' => 1]) + ['helfer' => array_map(fn($x) => $x['name_enc'], $HL), 'ich' => in_array($k['sid'], array_column($HL, 'sid'), true)];
+        } }
+    out(['lz' => $LZ, 'me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_bd': { // KollaBoard (Schüler-Gerät): Kärtchen seit „since“ holen; put = eigenes Kärtchen anlegen/ändern, del = eigenes löschen.
                 // Schreiben nur, solange das Board läuft (pausiert = von der Lehrkraft gesperrt); Inhalt kennt der Server nicht (Klassenschlüssel)
@@ -2863,6 +2931,14 @@ case 'ut_bd': { // KollaBoard (Schüler-Gerät): Kärtchen seit „since“ hole
     }
     $it = $pdo->prepare('SELECT iid, seq, sid, data_enc, deleted FROM ub_items WHERE unit_id = ? AND seq > ? ORDER BY seq LIMIT 500'); $it->execute([$n['id'], max(0, (int)($in['since'] ?? 0))]);
     out(['status' => $n['status'], 'items' => array_map(fn($x) => ['iid' => $x['iid'], 'seq' => (int)$x['seq'], 'data_enc' => $x['data_enc'], 'deleted' => (int)$x['deleted'], 'mine' => $x['sid'] === $k['sid'] ? 1 : 0], $it->fetchAll())]); // andere Kärtchen ohne Kennung: der Name steht verschlüsselt im Kärtchen
+}
+case 'ut_help': { // Gerät: nach der Abgabe als Helfer:in melden (on = 1, name_enc = „Vorname N.“ mit dem Kursschlüssel) oder zurückziehen – nur in der laufenden Lernzeit
+    $pdo = db(); $k = ucoupling($in); $z = lz_active((int)$k['class_id']); if (!$z || (int)($in['lz'] ?? 0) !== (int)$z['id']) fail('Die Lernzeit ist schon vorbei.', 409);
+    if (!empty($in['on'])) { $q = $pdo->prepare('SELECT submitted FROM uprogress WHERE unit_id = ? AND sid = ?'); $q->execute([$z['unit_id'], $k['sid']]);
+        if (!$q->fetchColumn()) fail('Helfen kannst du, sobald du abgegeben hast.');
+        $pdo->prepare('INSERT OR REPLACE INTO lz_help (lz_id, sid, name_enc, at) VALUES (?,?,?,?)')->execute([$z['id'], $k['sid'], str($in, 'name_enc', 2000, true), time()]); }
+    else $pdo->prepare('DELETE FROM lz_help WHERE lz_id = ? AND sid = ?')->execute([$z['id'], $k['sid']]);
+    out([]);
 }
 case 'ut_fokus': { // Gerät: Lernpfad verlassen (Seite verborgen) – die Lehrkraft sieht es im Dashboard
     $pdo = db(); $k = ucoupling($in); $uid = (int)($in['unit'] ?? 0);

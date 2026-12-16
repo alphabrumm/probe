@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 68;
+const DB_VERSION = 69;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -907,6 +907,23 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE lpaths ADD COLUMN presi_enc TEXT;
         PRAGMA user_version = 68;
+        SQL);
+    }
+    if ($v < 69) { // Lernzeit: eine Unterrichtsstunde mit einem Lernpaket (Eröffnung – Eigenarbeit ohne Rückfragen – Arbeitsphase – Abschluss).
+                   // Nur Zeiten und Kennungen, kein Personenbezug. Helfer:innen (freiwillig, nach der Abgabe): Platz (sid, pseudonym) und
+                   // Anzeigename „Vorname N.“ mit dem Kursschlüssel verschlüsselt – weg, sobald die Lernzeit endet. lz_cfg = Standard je Kurs (Dauer, Eigenarbeit).
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS lzeit (
+            id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+            unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE, lp_id INTEGER, presi INTEGER NOT NULL DEFAULT 0,
+            dauer INTEGER NOT NULL, still INTEGER NOT NULL DEFAULT 0, started INTEGER, work_at INTEGER, ab_at INTEGER, ended INTEGER);
+        CREATE INDEX IF NOT EXISTS lzeit_class ON lzeit(class_id, ended);
+        CREATE INDEX IF NOT EXISTS lzeit_unit ON lzeit(unit_id);
+        CREATE TABLE IF NOT EXISTS lz_help (
+            lz_id INTEGER NOT NULL REFERENCES lzeit(id) ON DELETE CASCADE, sid TEXT NOT NULL, name_enc TEXT NOT NULL, at INTEGER NOT NULL,
+            PRIMARY KEY (lz_id, sid));
+        ALTER TABLE classes ADD COLUMN lz_cfg TEXT;
+        PRAGMA user_version = 69;
         SQL);
     }
 }

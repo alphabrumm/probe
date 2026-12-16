@@ -791,7 +791,7 @@ function bar(title, mode, extra = '') {
   const m = mode === 'ro' && PAUSED ? 'pause' : mode;
   $('#sbT').textContent = title; $('#sbSt').innerHTML = { live: '<i class="u-dot d-on"></i>', ro: '<i class="u-dot d-end"></i> nur ansehen', pause: '<i class="u-dot d-pause"></i> pausiert', copy: '<i class="u-dot d-copy"></i> private Kopie', own: '' }[m] || '';
   $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', pause: 'pausiert – nur ansehen, weiter geht es, wenn deine Lehrkraft fortsetzt', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[m] || '';
-  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; toolsUpd();
+  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; if ($('#sbHelp')) $('#sbHelp').hidden = true; toolsUpd(); // „Hilfe“ (Lernzeit) zeigt liveCheck wieder
   history.pushState({ u: 1 }, '', here());
 }
 $('#sbX').onclick = ev => { const b = ev.target.closest('[data-x]'); if (b) X[b.dataset.x]?.(); };
@@ -823,7 +823,7 @@ function drawP(el = $('#sbP')) {
 function liveCheck(o) {
   if (o.mode !== 'live') return;
   cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id; demoNote(CM.key); // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat
-  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns);
+  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns); lzUpd(o.k, o.I.lz || null, o.I.now);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
@@ -838,7 +838,7 @@ function liveCheck(o) {
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
         PF?.replaceDoc?.(mineOnly(nd, o.I.me)); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
-      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); STATS = uu.stats || null; drawP();
+      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }
   }, 8000);
 }
@@ -858,6 +858,60 @@ function annNext() {
   box.querySelector('[data-e]').focus();
   box.onclick = ev => { if (!ev.target.closest('[data-e]')) return; box.remove(); ANN.open = false; api('ut_ann_seen', { token: k.token, ann: a.id }).catch(() => { }); annNext(); };
 }
+/* ---------- Lernzeit: kurze Meldungen (nichts wird angehalten) und Helfer:innen ----------
+   Zeiten kommen mit ut_poll (lz). Helfer:innen melden sich freiwillig nach der Abgabe; ihr Name („Vorname N.“) liegt mit dem Kursschlüssel
+   verschlüsselt beim Server, ohne Platz – andere sehen ihn unter „Hilfe“, bis die Lernzeit endet. Gemerkt wird nur in der Sitzung. */
+const LZD = { z: null, k: null, off: 0 };
+const lzOnce = x => { const key = `probe-lz-${LZD.z.id}-${x}`; try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch (e) { } return true; };
+const lzMe = k => [String(k.v || '').trim(), String(k.n || '').trim().slice(0, 1) + (k.n ? '.' : '')].filter(Boolean).join(' ') || 'ohne Namen';
+function lzNote(html, ms, big = false) {
+  document.querySelectorAll('.u-lznote').forEach(n => n.remove()); const n = document.createElement('div'); n.className = 'u-lznote' + (big ? ' big' : ''); n.setAttribute('role', 'status'); n.innerHTML = html;
+  n.onclick = () => n.remove(); document.body.appendChild(n); setTimeout(() => n.remove(), ms); if (navigator.vibrate) try { navigator.vibrate(big ? [80, 60, 80] : 60); } catch (e) { }
+}
+function lzUpd(k, z, now) {
+  LZD.k = k; LZD.z = z || null; if (typeof now === 'number') LZD.off = now - Date.now() / 1000;
+  const b = $('#sbHelp'); if (b) { b.hidden = !z || !cur; if (z) { const n = z.helfer?.length || 0; b.innerHTML = `${ic('hand')}<span class="t"> Hilfe${n ? ` · ${n}` : ''}</span>`; b.title = n ? `${n} aus deinem Kurs ${n === 1 ? 'hilft' : 'helfen'} gerade – antippen` : 'Hilfe holen'; } }
+  if (!z) return; const t = Date.now() / 1000 + LZD.off;
+  if (z.ab_at) { if (t - z.ab_at < 900 && lzOnce('ab')) lzNote('<b>Deine Lernzeit endet so langsam.</b><br>Lass uns gemeinsam besprechen, was wir gelernt haben!', 15000, true); return; }
+  if (z.work_at && z.still) { const e = z.work_at + z.still * 60;
+    if (t < e) { if (lzOnce('still')) lzNote('<b>Eigenarbeit:</b> Bei Fragen hilft dir erst einmal dein Nachbar.', 10000); }
+    else if (t - e < 600 && lzOnce('frei')) lzNote('Deine Lehrkraft ist jetzt für Fragen da.', 9000); }
+}
+/** freiwillig helfen (on) oder austragen */
+async function lzSet(on) {
+  const z = LZD.z, k = LZD.k; if (!z || !k) return false;
+  try { const ne = on ? await K.sealExamDoc(k.k, { n: lzMe(k) }) : null; await api('ut_help', { token: k.token, lz: z.id, on: on ? 1 : 0, ...(ne ? { name_enc: ne } : {}) });
+    if (on && !z.ich) z.helfer = [...(z.helfer || []), ne]; if (!on && z.ich) z.helfer = (z.helfer || []).slice(0, -1); // bis zum nächsten Abgleich (Reihenfolge egal: nur die Anzahl zählt)
+    z.ich = !!on; lzUpd(k, z); return true; }
+  catch (er) { alert(er.message); return false; }
+}
+function lzBox(html, wire) {
+  const box = document.createElement('div'); box.className = 'u-endbox u-lzbox'; box.setAttribute('role', 'dialog'); box.innerHTML = `<div class="u-endin">${html}</div>`;
+  document.body.appendChild(box); const close = () => box.remove(); box.onclick = ev => { if (ev.target === box) close(); }; wire(box, close); box.querySelector('button')?.focus();
+}
+/** nach der Abgabe des Lernpfads der Lernzeit: „Magst du anderen helfen?“ */
+function lzOffer() {
+  const z = LZD.z, k = LZD.k; if (!z || !k || z.ich || z.ab_at || cur?.u?.id !== z.unit) return;
+  lzBox(`<h2>${ic('hand')} Super, du bist fertig!</h2><p>Magst du anderen helfen? Dann sehen die anderen aus deinem Kurs unter „Hilfe“ deinen Namen <b>${esc(lzMe(k))}</b> – bis die Lernzeit endet. Austragen kannst du dich jederzeit.</p>
+    <div class="u-endbtns"><button class="u-go" data-h="1">Ja, ich helfe gern</button><button data-h="0">Nein, danke</button></div>`, (box, close) => {
+    box.querySelector('[data-h="1"]').onclick = async () => { if (await lzSet(true)) { close(); lzNote('Danke! Wer Hilfe braucht, sieht jetzt deinen Namen.', 6000); } };
+    box.querySelector('[data-h="0"]').onclick = close; });
+}
+/** „Hilfe“: wer gerade hilft (nur Namen, geht hin) */
+async function lzHelpDlg() {
+  const z = LZD.z, k = LZD.k; if (!z || !k) return; const names = [];
+  for (const e of z.helfer || []) try { const n = String((await K.openExamDoc(k.k, e))?.n || '').trim().slice(0, 40); if (n) names.push(n); } catch (er) { }
+  const t = Date.now() / 1000 + LZD.off, still = z.work_at && z.still && t < z.work_at + z.still * 60, done = cur?.u?.id === z.unit && !!cur.u.submitted;
+  lzBox(`<h2>${ic('hand')} Hilfe holen</h2>${names.length ? `<p>Diese Mitschüler:innen sind fertig und helfen gern – geh einfach hin:</p><ul class="u-lzh">${names.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`
+      : `<p>Gerade hat sich noch niemand als Helfer:in gemeldet. Frag deinen Nachbarn${still ? '' : ' – oder deine Lehrkraft'}.</p>`}
+    ${still ? '<p class="help">Gerade ist Eigenarbeit: Bei Fragen hilft dir erst einmal dein Nachbar.</p>' : ''}
+    ${z.ich ? '<p class="help">Du bist als Helfer:in eingetragen.</p>' : ''}
+    <div class="u-endbtns">${z.ich ? '<button data-h="0">Nicht mehr helfen</button>' : done ? '<button data-h="1">Ich helfe auch</button>' : ''}<button class="u-go" data-h="x">OK</button></div>`, (box, close) => {
+    box.querySelector('[data-h="x"]').onclick = close;
+    box.querySelector('[data-h="0"]')?.addEventListener('click', async () => { if (await lzSet(false)) close(); });
+    box.querySelector('[data-h="1"]')?.addEventListener('click', async () => { if (await lzSet(true)) close(); }); });
+}
+$('#sbHelp') && ($('#sbHelp').onclick = () => lzHelpDlg());
 /** kurzer Hinweis: der Lernpfad wurde von der Lehrkraft korrigiert */
 function updNote() { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✎ Deine Lehrkraft hat den Lernpfad aktualisiert – dein Stand bleibt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 6000); }
 function setWatch(on) { WATCH = on; $('#sbW').hidden = !on; if (on && dirty) { clearTimeout(sendT); sendT = setTimeout(() => send(false), 300); } }
@@ -1208,7 +1262,7 @@ async function send(submit) {
     if (mine) srvMark(`${cur.k.c}:${cur.u.id}`, r);
     if (hand) cur.handSent = hs;
     if (gen === g) dirty = false; label('✓ gespeichert');
-    if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); }
+    if (sub) { subWanted = false; cur.u.submitted = 1; $('#sbSub').hidden = true; $('#sbSub').classList.remove('pulse'); PF?.refresh?.(); alert('✓ Abgegeben. Du kannst trotzdem weiterarbeiten – deine Lehrkraft sieht dann den neuesten Stand.'); lzOffer(); }
   } catch (er) { label(er.offline ? (sub ? '⚠ offline – Abgabe wird nachgeholt' : '⚠ offline – wird nachgeholt') : '⚠ ' + er.message); if (er.status === 409) { subWanted = false; ended(null, true); } else if (er.status === 423 && cur && !LOCKED && /pausiert/.test(er.message)) { label('⏸ pausiert'); pausedNow(cur.k, cur.u.id); } /* 423 mit Sperre = Prüfung läuft (Sperrbildschirm), nicht pausiert */ else if (er.offline) sendT = setTimeout(() => send(false), 15000); /* holt auch eine gewünschte Abgabe nach */ else if (sub) { subWanted = false; alert('⚠ Abgeben hat nicht geklappt: ' + er.message + '\nBitte nochmal versuchen.'); } }
   finally { sending = false; if (cur && ((subWanted && !sub) || (dirty && gen !== g))) { clearTimeout(sendT); sendT = setTimeout(() => send(false), subWanted ? 0 : 1500); } } // Abgabe kam während dieser Speicherung: gleich hinterher
 }

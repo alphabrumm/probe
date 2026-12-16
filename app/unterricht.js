@@ -14,6 +14,7 @@ import { ic } from './icons.js';
 import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { inboxSync, inboxMark, inboxMarkAllOk, inboxMitteilung, darfMitteilen } from './inbox.js';
 import * as PL from './plenum.js';
+import * as LZ from './lernzeit.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -22,6 +23,7 @@ const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
 /** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
+LZ.lzWire({ startLp, reload, unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
@@ -847,7 +849,7 @@ export async function viewUClass(H, cid, keep = false) {
   let D, R;
   try { [D, R] = await Promise.all([loadClass(H, cid), api('ut_class', { id: cid })]); } catch (er) { main.innerHTML = `<a class="back" href="#/unterricht">‹ Unterricht</a><p class="err">${esc(er.message)}</p>`; return; }
   const SOLP = await solPlans(H, R.sol_plans || []);
-  const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
+  const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, lz: R.lz || null, lzHelp: R.lz_help || [], lzOff: R.now - Date.now() / 1000, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
   await loadSelfs(H, P, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
@@ -987,6 +989,7 @@ const standOk = d => { const q = d && typeof d === 'object' && !Array.isArray(d)
 async function pull(H, P) {
   await loadAssign(H, P);
   const r = await H.api('ut_status', { id: P.cid, since: P.since }); P.now = r.now; let ch = false;
+  P.lz = r.lz || null; P.lzHelp = r.lz_help || []; P.lzOff = r.now - Date.now() / 1000; // Lernzeit: Karte zeichnet drawLive bei jedem Abgleich neu (Abspielkopf)
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired }]));
   P.outs = r.outs || []; P.notes = r.notes || []; { const h = leihHtml(H, P); if (h !== P.leihH) { P.leihH = h; const el = $('#uLeih'); if (el) el.innerHTML = h; } } // auch: wieder angemeldet → Zeile weg
   for (const x of r.progress) {
@@ -1063,7 +1066,7 @@ function draw(H, P) {
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
     ${P.c.leih ? '<style>#uQr, [data-uqr] { display: none !important; }</style><p class="help u-leihinfo">🔄 Leih-iPads: Die Kinder melden sich jede Stunde mit dem <b>Tafel-QR-Code</b>, der PIN und ihrem Namen an – persönliche QR-Codes gibt es hier nicht. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p>' : ''}
     <div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>
-    ${SOL ? '' : `<div id="uRun">${runHtml(H, P)}</div>
+    ${SOL ? '' : `<div id="uLz">${LZ.lzHtml(H, P)}</div><div id="uRun">${runHtml(H, P)}</div>
     ${P.units.length ? `<details class="card u-fold" data-usec="stat"${secOpen(P, 'stat') ? ' open' : ''}><summary><h2>Bearbeitungsstatistik</h2><span class="help" id="uStatSum">${statSum(P)}</span></summary><div id="uStat">${statHtml(H, P)}</div></details>` : ''}`}
     ${SOL ? '' : '<div id="uSolStat"></div>'}
     <details class="card u-fold" id="uCplSec" data-usec="cpl"${secOpen(P, 'cpl') ? ' open' : ''}><summary><h2>${P.c.leih ? 'Anmeldung' : 'Kopplung'}</h2><span class="help" id="uCplSum">${cplSum(P)}</span></summary>
@@ -1123,7 +1126,8 @@ function unitCard(H, P, u) {
     : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">${ic('play')} Fortsetzen</button>${vwB}${annB}${endB}`
     : live ? `${vwB}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}${annB}${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">${ic('pause')} Pausieren</button>`}${endB}`
     : `${vwB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">${ic('play')} Wieder aufnehmen</button>`;
-  const menu = (ready ? schM + vwM + tgM : live ? schM + vwM + tgM + fixM : vwM + schM) + delM, mo = P.umore === u.id;
+  const lzM = ACTIVE(u) && !u.after_id && !u.sol && (u.form === 'lernpfad' || u.form === 'challenge') && P.lz?.unit !== u.id ? mi(`data-ulz="${u.id}"`, 'timer', 'Neue Lernzeit', 'Lernzeit für diese Stunde starten: Eröffnung mit der Presi, Eigenarbeit ohne Rückfragen, Abschluss – der Lernpfad läuft weiter') : '';
+  const menu = (ready ? schM + vwM + tgM : live ? lzM + schM + vwM + tgM + fixM : vwM + schM) + delM, mo = P.umore === u.id;
   const btns = vis + (menu ? `<div class="ev-more u-umore"><button type="button" class="btn sm" data-umore="${u.id}" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen für „${esc(u.title || 'Einheit')}“" title="Weitere Aktionen">${ic('dots')}</button>${mo ? `<div class="ev-menu u-umenu" role="menu">${menu}</div>` : ''}</div>` : '');
   return `<section class="card u-unit u-st-${st}${live ? ' u-live' : ready ? '' : ' u-done'}${open ? '' : ' u-closed'}${child ? ' u-child' : ''}"><div class="bar u-uhead" data-utog="${u.id}">
     <button type="button" class="u-chev" data-utog="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">▾</button>
@@ -1450,7 +1454,7 @@ function liveTable(H, P, u, frozen = false) {
     ${RX.length ? (() => { const np = RX.filter(r => !P.dev.get(r.sid)?.paired).length, rest = RX.length - np, nm = RX.slice(0, 6).map(r => esc(`${r.v || ''} ${(r.n || '').slice(0, 1)}.`.trim())).join(', ') + (RX.length > 6 ? ' …' : '');
       return `<p class="u-rest">${frozen ? `${RX.length} ohne Bearbeitung` : np ? `<a href="#" data-gocpl="1">${np} noch nicht ${P.c.leih ? 'angemeldet' : 'gekoppelt'}${rest ? `, ${rest} noch nicht begonnen` : ''} – zur ${P.c.leih ? 'Anmeldung' : 'Kopplung'} ›</a>` : `${rest} noch nicht begonnen`} <span class="help">${nm}</span></p>`; })() : ''}`;
 }
-function drawLive(H, P) { const el = $('#uRun'); if (el) el.innerHTML = runHtml(H, P); const s = $('#uStat'); if (s) s.innerHTML = statHtml(H, P); const c = $('#uCpl'); if (c) c.innerHTML = couplingHtml(H, P);
+function drawLive(H, P) { const z = $('#uLz'); if (z) { z.innerHTML = LZ.lzHtml(H, P); LZ.lzTick(H, P); } const el = $('#uRun'); if (el) el.innerHTML = runHtml(H, P); const s = $('#uStat'); if (s) s.innerHTML = statHtml(H, P); const c = $('#uCpl'); if (c) c.innerHTML = couplingHtml(H, P);
   const ss = $('#uStatSum'); if (ss) ss.textContent = statSum(P); const cs = $('#uCplSum'); if (cs) cs.textContent = cplSum(P); }
 function drawSeen(H, P) { drawLive(H, P); }
 /** beendete Einheit: wieder aufnehmen (falls versehentlich beendet) oder löschen (verschwindet auch aus der Statistik) */
@@ -1496,6 +1500,7 @@ async function onClick(H, P, ev) {
   if (um) { P.umore = P.umore === +um.dataset.umore ? 0 : +um.dataset.umore; drawLive(H, P); if (P.umore) $('.u-umenu [role=menuitem]')?.focus(); return; }
   if (P.umore && !ev.target.closest('.u-umenu')) { P.umore = 0; drawLive(H, P); if (!ev.target.closest('button,a,summary')) return; }
   if (ev.target.closest('.u-umenu [role=menuitem]')) { P.umore = 0; drawLive(H, P); }
+  if (await LZ.lzClick(H, P, ev)) return; // Lernzeit: Karte und „Neue Lernzeit“
   const fi = ev.target.closest('[data-frinfo]'); if (fi) { const u = P.units.find(x => x.id === +fi.dataset.frinfo); if (u) FR.aboutDialog(H, htmlBridged(H, P, u)); return; }
   const fk = ev.target.closest('[data-fack]'); if (fk) { P.fack = P.fack || new Map(); P.fack.set(fk.dataset.fack, P.now || Math.floor(Date.now() / 1000)); drawLive(H, P); return; }
   const upl = ev.target.closest('[data-uplenum]'); if (upl) return unitPlenum(H, P, +upl.dataset.uplenum);
@@ -1522,7 +1527,8 @@ async function onClick(H, P, ev) {
     b.disabled = true;
     try { await api('ut_unit', { unit: id, op });
       toast(op === 'start' ? '▶ Gestartet – erscheint jetzt auf den iPads' : op === 'pause' ? '⏸ Pausiert' : '▶ Geht weiter', 4000); await reload(H, P);
-      if (op === 'start' && u?.form === 'lernpfad' && !u.after_id) unitPlenum(H, P, id, { quiet: true }); // Fahrplan gleich zeigen, wenn es einen gibt – Uhrzeiten ab jetzt
+      if (op === 'start' && !u?.after_id && P.lz?.unit === id && await LZ.lzOpenPresi(H, P)) { } // Lernzeit mit Presi: Eröffnung zeigen
+      else if (op === 'start' && u?.form === 'lernpfad' && !u.after_id) unitPlenum(H, P, id, { quiet: true }); // Fahrplan gleich zeigen, wenn es einen gibt – Uhrzeiten ab jetzt
     } catch (er) { b.disabled = false; toast('⚠ ' + esc(er.message)); }
     return; }
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
@@ -1544,7 +1550,7 @@ async function onClick(H, P, ev) {
   if (b.dataset.uqr) return qrDialog(H, P, [b.dataset.uqr]);
   if (b.dataset.urev && confirm('Alle Geräte dieser Person abmelden? Sie braucht danach einen neuen QR-Code.')) { await api('ut_revoke', { id: P.cid, sid: b.dataset.urev }); return reload(H, P); }
 }
-async function reload(H, P) { const R = await H.api('ut_class', { id: P.cid }); Object.assign(P, { couplings: R.couplings, units: R.units, now: R.now, c: R.class }, await solPlans(H, R.sol_plans || [])); if (!R.class.tafel_until) TAFEL.delete(P.cid); await loadSelfs(H, P, R); await pull(H, P); draw(H, P); }
+async function reload(H, P) { const R = await H.api('ut_class', { id: P.cid }); Object.assign(P, { couplings: R.couplings, units: R.units, now: R.now, c: R.class, lz: R.lz || null, lzHelp: R.lz_help || [], lzOff: R.now - Date.now() / 1000 }, await solPlans(H, R.sol_plans || [])); if (!R.class.tafel_until) TAFEL.delete(P.cid); await loadSelfs(H, P, R); await pull(H, P); draw(H, P); }
 
 /* ---------- Tafel-QR-Code: gemeinsamer Code mit PIN (15 Minuten) für Schüler ohne persönlichen QR-Code ---------- */
 function tafelOn(P) {
@@ -1761,7 +1767,7 @@ async function startDialog(H, P) {
     <fieldset class="prefs"><legend>Für wen?</legend><label class="pref"><input type="radio" name="tg" value="all" checked><span><b>ganze Klasse</b></span></label>
       <label class="pref"><input type="radio" name="tg" value="sel"><span><b>nur ausgewählte Schüler</b><small>z. B. zum Nachholen oder als Zusatzaufgabe</small></span></label>
       <div id="tgl" hidden class="u-sel">${P.roster.map(r => `<label><input type="checkbox" value="${esc(r.sid)}"> ${esc(r.n)}, ${esc(r.v)}</label>`).join('')}</div></fieldset>
-    <div id="plOpt"></div>${schedFields(H)}
+    <div id="plOpt"></div><div id="lzOpt"></div>${schedFields(H)}
     <p class="help">„Vorbereiten“ legt das Lernpaket startklar in die Klasse – die Kinder sehen noch nichts. In der Stunde tippst du an der Karte auf „▶ Starten“: dann erscheint es auf den gekoppelten iPads und bleibt offen, bis du es beendest – pausieren bis zur nächsten Stunde geht auch.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn" id="goNow" title="Ohne Vorbereiten: sofort an die Klasse schicken">▶ Gleich starten</button><button class="btn pri" id="go">Vorbereiten</button></div>`);
   // Plenum: Challenge für Schnellere mitstarten (erscheint nach der Abgabe); die Plenumstafel öffnest du danach an der laufenden Einheit
@@ -1769,19 +1775,22 @@ async function startDialog(H, P) {
   const plOpt = () => { const x = L.find(y => y.id === +$('#lp', d.el).value), box = $('#plOpt', d.el); if (!x || x.form !== 'lernpfad') { box.innerHTML = ''; return; }
     box.innerHTML = `<fieldset class="prefs"><legend>Plenum</legend><p class="help" style="margin:0 0 6px">${x.meta?.pl ? 'Der Fahrplan öffnet sich beim Starten von selbst (später an der laufenden Einheit mit „Fahrplan“).' : 'Dieser Lernpfad hat noch keine Plenumstafel (Unterricht › Lernpakete › Fahrplan).'}</p>
       <label class="f">Challenge für Schnellere<select id="plCh"><option value="">– keine –</option>${CH.map(c => `<option value="${c.id}"${c.id === x.meta?.ch ? ' selected' : ''}>${esc(c.title || 'ohne Titel')}</option>`).join('')}</select><span class="help">Erscheint bei jedem Kind, sobald es den Lernpfad abgegeben hat.</span></label></fieldset>`; };
-  plOpt(); $('#lp', d.el).addEventListener('change', plOpt);
+  // Lernzeit (Lernpfad/Challenge): Dauer und Eigenarbeit, Standard des Kurses; geplante Einheiten ohne Lernzeit
+  const lzOpt = () => { const x = L.find(y => y.id === +$('#lp', d.el).value), box = $('#lzOpt', d.el); box.innerHTML = x && (x.form === 'lernpfad' || x.form === 'challenge') ? LZ.lzFields(H, P, x) : ''; LZ.lzFieldsWire(d.el); planLbl?.(); };
+  plOpt(); lzOpt(); $('#lp', d.el).addEventListener('change', plOpt); $('#lp', d.el).addEventListener('change', lzOpt);
   d.el.onchange = () => { $('#tgl', d.el).hidden = $('[name=tg]:checked', d.el).value !== 'sel'; };
-  schedWire(d.el); const planLbl = () => { const pl = !!fromLocal($('#scS', d.el).value); $('#goNow', d.el).hidden = pl; $('#go', d.el).textContent = pl ? 'Planen' : 'Vorbereiten'; };
+  schedWire(d.el); var planLbl = () => { const pl = !!fromLocal($('#scS', d.el).value); $('#goNow', d.el).hidden = pl; $('#go', d.el).textContent = pl ? 'Planen' : 'Vorbereiten';
+    const on = $('#lzOn', d.el); if (on) { on.disabled = pl; $('.lz-fs', d.el).hidden = pl || !on.checked; $('#lzOn', d.el).closest('.pref').title = pl ? 'Geplante Einheiten starten ohne Lernzeit – starte sie in der Stunde an der Karte mit „Neue Lernzeit“' : ''; } };
   d.el.addEventListener('input', planLbl); d.el.addEventListener('change', planLbl);
   const run = async now => {
     let sch; try { sch = schedRead(d.el); } catch (er) { $('#err', d.el).textContent = er.message; return; }
     const sel = $('[name=tg]:checked', d.el).value === 'sel' ? $$('#tgl input:checked', d.el).map(x => x.value) : null;
     if (sel && !sel.length) { $('#err', d.el).textContent = 'Bitte mindestens eine Person auswählen.'; return; }
-    const lpId = +$('#lp', d.el).value, chId = +($('#plCh', d.el)?.value || 0);
+    const lpId = +$('#lp', d.el).value, chId = +($('#plCh', d.el)?.value || 0), lz = sch.start_at ? null : LZ.lzRead(d.el, L.find(y => y.id === lpId));
     let uid = 0; const prepare = !now;
-    const go = async () => { await withBusy(prepare ? 'Lernpaket wird vorbereitet …' : 'Lernpfad wird gestartet …', async () => { uid = await startLp(H, P, lpId, { sel, prepare, sch }); if (chId) await startLp(H, P, chId, { sel, after: uid, prepare: prepare || !!sch.start_at, sch: { end_at: sch.end_at } }); });
-      toast(sch.start_at ? `Geplant – startet ${schedT(sch.start_at)} von selbst` : prepare ? 'Startklar – in der Stunde mit „▶ Starten“ an der Karte losschicken' : chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); await reload(H, P);
-      if (!prepare && !sch.start_at && P.units.find(x => x.id === uid)?.form === 'lernpfad') unitPlenum(H, P, uid, { quiet: true }); };
+    const go = async () => { await withBusy(prepare ? 'Lernpaket wird vorbereitet …' : 'Lernpfad wird gestartet …', async () => { uid = await startLp(H, P, lpId, { sel, prepare, sch, lz }); if (chId) await startLp(H, P, chId, { sel, after: uid, prepare: prepare || !!sch.start_at, sch: { end_at: sch.end_at } }); });
+      toast(sch.start_at ? `Geplant – startet ${schedT(sch.start_at)} von selbst` : prepare ? `Startklar – in der Stunde mit „▶ Starten“ an der Karte losschicken${lz ? ' (die Lernzeit beginnt dann)' : ''}` : lz ? '▶ Lernzeit gestartet' : chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); await reload(H, P);
+      if (!prepare && !sch.start_at && !(lz && await LZ.lzOpenPresi(H, P)) && P.units.find(x => x.id === uid)?.form === 'lernpfad') unitPlenum(H, P, uid, { quiet: true }); }; // mit Lernzeit und Presi: Eröffnung statt Fahrplan
     $('#go', d.el).disabled = $('#goNow', d.el).disabled = true;
     try { await go(); d.close(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = $('#goNow', d.el).disabled = false; }
   };
@@ -1844,14 +1853,14 @@ async function boardView(H, P, uid) {
     try { await api('ut_unit', { unit: uid, op }); toast(op === 'pause' ? '🔒 Gesperrt – die Kinder sehen das Board, können aber nichts ändern' : '🔓 Die Kinder können wieder anheften', 4000); await sync(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
 }
 /** Lernpfad bzw. Challenge der Lehrkraft im Kurs starten (after: Einheit, nach deren Abgabe sie erscheint) → Kennung der Einheit */
-async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch = null } = {}) {
+async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch = null, lz = null } = {}) {
   const { api, esc, toast, S, K } = H;
   const { item } = await api('lp_get', { id: lpId }), doc = await K.open(S.priv, item.doc_enc);
   doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
   doc.srcLp = item.id; // Herkunft unter „Lernpakete“ (Korrektur für die Klasse auch dort übernehmen)
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
   if (doc.form !== 'papp' && doc.form !== 'jpad' && doc.form !== 'html') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
-  return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}) })).id;
+  return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}), ...(lz ? { lz } : {}) })).id;
 }
 
 /* ---------- Persönliche QR-Codes zum Koppeln (je Person ein Einmal-Code; Inhalt nur im Teil hinter „#“) ---------- */

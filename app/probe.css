@@ -1129,3 +1129,28 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .u-inbd > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
 .u-inbd[open] > summary::before { transform: rotate(45deg); }
 .u-inbd[open] > summary { margin-bottom: 2px; }
+/* Lernzeit (Modul Unterricht, Kurs): Zeitstrahl Eröffnung – Eigenarbeit – Arbeitsphase – Abschluss, Abspielkopf (16.12.2026) */
+.lz-f .lz-fs, .lz-fs { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.lz-fs .f { flex: 1 1 200px; margin: 0; }
+.lz-min { display: flex; align-items: center; gap: 8px; } .lz-min input { width: 90px; }
+.lz-card { padding: 14px 16px; margin: 0 0 14px; }
+.lz-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lz-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--a1s); color: var(--ink); } .lz-ic svg { width: 18px; height: 18px; }
+.lz-tt .help { margin-left: 4px; }
+.lz-bar { position: relative; height: 30px; margin: 14px 0 4px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.lz-seg { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; border-right: 1px solid var(--line); }
+.lz-seg i { font-style: normal; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.lz-op { background: color-mix(in srgb, var(--a2) 22%, transparent); }
+.lz-st { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--a1) 42%, transparent) 0 8px, color-mix(in srgb, var(--a1) 28%, transparent) 8px 16px); }
+.lz-wk { background: color-mix(in srgb, var(--good) 20%, transparent); }
+.lz-ab { background: color-mix(in srgb, var(--a2) 34%, transparent); }
+.lz-ab.lz-plan { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--a2) 22%, transparent) 6px 12px); color: var(--ink-2); }
+.lz-now { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--bad); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface); }
+.lz-ticks { position: relative; height: 16px; font-size: 12px; color: var(--ink-2); }
+.lz-ticks span { position: absolute; transform: translateX(-50%); } .lz-ticks span:first-child { left: 0; transform: none; } .lz-ticks span.r { right: 0; transform: none; }
+.lz-state { margin: 8px 0 0; }
+.lz-help { margin: 6px 0 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .lz-help svg { width: 16px; height: 16px; }
+.lz-btns { margin-top: 10px; flex-wrap: wrap; gap: 8px; display: flex; align-items: center; }
+.lz-due { animation: lzpulse 1.6s ease-in-out infinite; }
+@keyframes lzpulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--a1) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .lz-due { animation: none; } }
