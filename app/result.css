@@ -75,3 +75,12 @@
 @media print { .gk:not([open]) .gk-t { display: grid; } .pr, .gk-c, .gap-t, .sol-b, .t-p, .gp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 @media print { .pr, .t-blk, .gk, .t-h { break-inside: avoid; } .t-h { break-after: avoid; } }
 @media print { :root { --r-good: var(--good); --r-bad: var(--bad); } .gk-c.me, .pr-i { color: #fff; } } /* Druck immer hell, auch wenn das Gerät dunkel eingestellt ist */
+/* Bild beschriften: Bild mit den Einträgen in den Feldern */
+.r-lab { position: relative; max-width: 680px; margin: 4px 0; }
+.r-lab img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+.r-lab svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.r-lab svg line { stroke: #1d1a2e; stroke-width: 2; filter: drop-shadow(0 0 1.5px #fff); }
+.r-lab-pt { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #1d1a2e; border: 2px solid #fff; box-sizing: border-box; }
+.r-lab-z { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.r-lab-z > b { font: 700 10px/1 system-ui, sans-serif; min-width: 15px; height: 15px; display: grid; place-items: center; border-radius: 8px; background: #1d1a2e; color: #fff; box-shadow: 0 0 0 1.5px #fff; padding: 0 3px; }
+.r-lab-z .gp { box-shadow: 0 1px 4px rgba(0,0,0,.25); }

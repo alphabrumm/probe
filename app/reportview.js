@@ -36,6 +36,14 @@ function gapHtml(t) {
     : txt(x)).join('');
   return `<div class="t-blk"><div class="t-lab">Dein Lückentext</div><div class="gap-t">${body}</div><p class="help gap-l"><span class="gp ok">richtig</span> <span class="gp no"><s>falsch</s> <b>Lösung</b></span></p></div>`;
 }
+/** Bild beschriften: das Bild mit deinen Einträgen in den Feldern (richtig grün, falsch durchgestrichen mit Lösung) */
+function labHtml(t) {
+  const P = t.parts || [], Z = t.lab?.z || [], src = String(t.lab?.img || '');
+  if (!/^data:image\/|^https:\/\//.test(src) || src.includes('"')) return '';
+  const gp = i => { const p = P[i]; if (!p) return '<span class="gp">…</span>'; return p.ok ? `<span class="gp ok">${ansTx(p.given)}</span>` : `<span class="gp no"><s>${p.given ? ansTx(p.given) : '___'}</s> <b>${ansTx(p.expected)}</b></span>`; };
+  const ln = Z.map(z => z.px != null ? `<line x1="${+z.x}" y1="${+z.y}" x2="${+z.px}" y2="${+z.py}" vector-effect="non-scaling-stroke"/>` : '').join('');
+  return `<div class="t-blk"><div class="t-lab">Dein Bild</div><div class="r-lab"><img src="${src}" alt=""><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${Z.map((z, i) => `${z.px != null ? `<i class="r-lab-pt" style="left:${+z.px}%;top:${+z.py}%"></i>` : ''}<div class="r-lab-z" style="left:${+z.x}%;top:${+z.y}%"><b>${i + 1}</b>${gp(i)}</div>`).join('')}</div><p class="help gap-l"><span class="gp ok">richtig</span> <span class="gp no"><s>falsch</s> <b>Lösung</b></span></p></div>`;
+}
 const blk = (lab, html, cls = '') => `<div class="t-blk${cls ? ' ' + cls : ''}"><div class="t-lab">${lab}</div>${html}</div>`;
 
 function taskHtml(t, i, comments) {
@@ -46,7 +54,7 @@ function taskHtml(t, i, comments) {
   return `<section class="task">
     <header class="t-h"><span class="t-nr">${i + 1}</span><h3>${esc(t.title)}</h3><span class="t-p ${lvl}">${t.dropped ? 'nicht gewertet' : `${fmt(t.pts)} / ${fmt(t.max)} P.`}</span></header>
     ${pc != null ? `<div class="t-bar ${lvl}" aria-hidden="true"><i style="width:${Math.round(pc * 100)}%"></i></div>` : ''}
-    ${t.gtext ? gapHtml(t) : t.parts?.length ? `<div class="t-parts">${t.parts.map(partHtml).join('')}</div>` : ''}
+    ${t.lab ? labHtml(t) || `<div class="t-parts">${(t.parts || []).map(partHtml).join('')}</div>` : t.gtext ? gapHtml(t) : t.parts?.length ? `<div class="t-parts">${t.parts.map(partHtml).join('')}</div>` : ''}
     ${t.answer ? blk('Deine Reihenfolge', `<div class="ans">${esc(t.answer)}</div>`) : ''}
     ${own ? blk(t.hand ? 'Deine Lösung' : 'Deine Antwort', own) : ''}
     ${sol ? blk('Musterlösung', sol, 'sol') : ''}
