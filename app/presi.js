@@ -21,7 +21,28 @@ function titleOf(html, name) {
   const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i), d = document.createElement('textarea');
   d.innerHTML = (m?.[1] || '').trim(); return d.value.replace(/\s+/g, ' ').slice(0, 120) || name.replace(/\.html?$/i, '');
 }
+/** Folien einer Präsentation (Absprache: <section class="folie">, erste Abschlussfolie mit data-teil="abschluss"); ohne Skripte geparst */
+export function analyze(html, name = '') {
+  let n = 0, ab = 0;
+  try {
+    const d = new DOMParser().parseFromString(html, 'text/html'), F = [...d.querySelectorAll('section.folie, .folie')].filter((x, i, a) => !a.some(y => y !== x && y.contains(x)));
+    n = F.length; const i = F.findIndex(f => f.matches('[data-teil="abschluss"]') || f.querySelector('[data-teil="abschluss"]')); ab = i >= 0 ? i + 1 : 0;
+  } catch (e) { }
+  return { t: titleOf(html, name || 'Präsentation'), n, ab };
+}
+/* Brücke in die Präsentation: springt zu Folie n (eigene Funktion probeFolie(n) der Präsentation, sonst zur n-ten section.folie)
+   und meldet die sichtbare Folie (probeAktuell() der Präsentation, sonst „aktiv“-Klasse bzw. Bildschirmmitte). Läuft im abgeschotteten Rahmen. */
+const BRIDGE = start => `<script>(function(){var S=${Math.max(1, +start || 1)},last=0;
+function F(){var a=[].slice.call(document.querySelectorAll('section.folie,.folie'));return a.filter(function(x){return!a.some(function(y){return y!==x&&y.contains(x)})})}
+function go(n){if(typeof window.probeFolie==='function'){try{window.probeFolie(n);return}catch(e){}}var f=F()[n-1];if(f)f.scrollIntoView({block:'start'})}
+function cur(){if(typeof window.probeAktuell==='function'){try{return+window.probeAktuell()||0}catch(e){}}var L=F(),h=innerHeight;for(var i=0;i<L.length;i++){var c=L[i].className||'';if(/(^|\\s)(aktiv|active|current|present)(\\s|$)/.test(c)||L[i].getAttribute('aria-current'))return i+1}
+for(i=0;i<L.length;i++){var r=L[i].getBoundingClientRect(),st=getComputedStyle(L[i]);if(st.display==='none'||st.visibility==='hidden'||!r.height)continue;if(r.top<=h/2&&r.bottom>=h/2)return i+1}return 0}
+addEventListener('message',function(e){var d=e.data;if(d&&d.probePresi==='goto')go(+d.n)});
+addEventListener('load',function(){if(S>1)setTimeout(function(){go(S)},60)});
+setInterval(function(){var n=cur();if(n&&n!==last){last=n;try{parent.postMessage({probePresi:'at',n:n,of:F().length},'*')}catch(e){}}},600)})();<\/script>`;
+const withBridge = (html, start) => /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + BRIDGE(start)) : BRIDGE(start) + html;
 const mine = async uid => (await all()).filter(p => p.uid === uid).sort((a, b) => b.last - a.last);
+export const localList = uid => mine(uid); // für „Presi am Lernpaket“ (app/lppresi.js)
 
 export async function viewPresi(H) {
   const { S, main, esc, toast } = H, uid = S.user.id;
@@ -32,7 +53,7 @@ export async function viewPresi(H) {
       <b>🎞 HTML-Datei öffnen</b><span>antippen oder hierher ziehen</span></label>
     ${L.length ? `<h2 style="margin:22px 0 8px">Zuletzt gezeigt</h2><div class="presi-list">${L.map(p => `<div class="presi-it">
       <button class="presi-go" data-play="${esc(p.id)}"><span class="ic">▶</span><span><b>${esc(p.title)}</b><small>${esc(p.name)} · ${(p.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB · ${when(p.last)}</small></span></button>
-      <button class="btn" data-del="${esc(p.id)}" title="Aus der Liste entfernen" aria-label="Entfernen">🗑</button></div>`).join('')}</div>
+      ${H.S.user.prefs?.unterricht !== false && !H.S.user.is_demo ? `<button class="btn" data-tolp="${esc(p.id)}" title="An ein Lernpaket hängen – dann liegt die Präsentation verschlüsselt bei probe und ist auf jedem Gerät da">An Lernpaket</button>` : ''}<button class="btn" data-del="${esc(p.id)}" title="Aus der Liste entfernen" aria-label="Entfernen">🗑</button></div>`).join('')}</div>
       <p class="help">Es bleiben die letzten ${MAX} Präsentationen gespeichert.</p>` : '<p class="help" style="margin-top:14px">Noch nichts geöffnet. Die letzten fünf Präsentationen erscheinen hier und lassen sich auch ohne Datei wieder abspielen.</p>'}`;
   const add = async f => {
     if (!f) return;
@@ -54,17 +75,22 @@ export async function viewPresi(H) {
     p.last = Date.now(); try { await put(p); } catch (e) { }
     play(p, () => viewPresi(H));
   });
+  main.querySelectorAll('[data-tolp]').forEach(b => b.onclick = async () => { const p = L.find(x => x.id === b.dataset.tolp); if (p) (await import('./lppresi.js')).toLernpaket(H, p); });
   main.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { try { await del(b.dataset.del); } catch (e) { } viewPresi(H); });
 }
 
 /** Spieler: Vollbild-Ebene mit abgeschottetem Rahmen; Leiste blendet sich aus und kommt bei Bewegung am oberen Rand zurück */
-export function play(p, onClose) {
+export function play(p, onClose, { start = 1, ab = 0, n = 0, onAt = null } = {}) {
   const el = document.createElement('div'); el.className = 'presi-play';
   el.innerHTML = `<iframe title="${p.title.replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay"></iframe>
-    <div class="presi-bar"><span class="t"></span><button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">✕</button></div>
+    <div class="presi-bar"><span class="t"></span><span class="presi-at" hidden></span>${ab > 1 ? '<button type="button" data-go="1" title="Zur ersten Folie (Eröffnung)">Eröffnung</button><button type="button" data-go="ab" title="Zur ersten Folie des Abschlusses">Abschluss</button>' : ''}<button type="button" data-fs title="Vollbild">⛶ Vollbild</button><button type="button" data-x title="Schließen">✕</button></div>
     <div class="presi-peek" aria-hidden="true"></div>`;
   $('.t', el).textContent = p.title;
-  const fr = $('iframe', el); fr.srcdoc = p.html;
+  const fr = $('iframe', el); fr.srcdoc = withBridge(p.html, start);
+  let atN = 0; const at = $('.presi-at', el);
+  const onMsg = e => { if (e.source !== fr.contentWindow || e.data?.probePresi !== 'at') return; atN = +e.data.n || 0; const of = +e.data.of || n; at.hidden = !atN; at.textContent = `Folie ${atN}${of ? ' / ' + of : ''}${ab && atN >= ab ? ' · Abschluss' : ''}`; onAt?.(atN); };
+  addEventListener('message', onMsg);
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const k = b.dataset.go === 'ab' ? ab : +b.dataset.go; fr.contentWindow?.postMessage({ probePresi: 'goto', n: k }, '*'); setTimeout(() => fr.focus(), 50); });
   document.body.append(el); document.body.style.overflow = 'hidden';
   fr.onload = () => { try { fr.focus(); } catch (e) { } };
   let hide = null; const bar = $('.presi-bar', el);
@@ -72,7 +98,7 @@ export function play(p, onClose) {
   show(); $('.presi-peek', el).onpointerdown = $('.presi-peek', el).onpointermove = show; bar.onpointermove = show;
   const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
   const fs = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = el.requestFullscreen || el.webkitRequestFullscreen; r && r.call(el).catch?.(() => { }); } setTimeout(() => fr.focus(), 300); };
-  const close = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); clearTimeout(hide); removeEventListener('keydown', key); el.remove(); document.body.style.overflow = ''; onClose && onClose(); };
+  const close = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); clearTimeout(hide); removeEventListener('keydown', key); removeEventListener('message', onMsg); el.remove(); document.body.style.overflow = ''; onClose && onClose(); };
   const key = e => { if (e.key === 'Escape' && !isFs()) close(); };
   addEventListener('keydown', key);
   $('[data-fs]', el).onclick = fs; $('[data-x]', el).onclick = close;

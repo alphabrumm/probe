@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 67;
+const DB_VERSION = 68;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -900,6 +900,13 @@ function migrate_steps(PDO $pdo, int $v): void {
             data_enc TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS c_handover_to ON c_handover(to_id);
         PRAGMA user_version = 67;
+        SQL);
+    }
+    if ($v < 68) { // Presi im Lernpaket: HTML-Präsentation (Eröffnung/Abschluss) zum Lernpfad, mit dem Schlüssel der Lehrkraft verschlüsselt –
+                   // eigene Spalte, damit sie nie mit dem Lernpfad an die Kinder geht und lp_get schlank bleibt; Titel/Folienzahl in meta.pr
+        $pdo->exec(<<<SQL
+        ALTER TABLE lpaths ADD COLUMN presi_enc TEXT;
+        PRAGMA user_version = 68;
         SQL);
     }
 }

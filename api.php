@@ -1924,7 +1924,7 @@ case 'exam_grading': {
 /* ---------- Modul Unterricht (Lehrkraft) ---------- */
 case 'lp_list': { $u = teacher(); $st = db()->prepare('SELECT id, title, form, meta, created, updated FROM lpaths WHERE owner_id = ? ORDER BY updated DESC'); $st->execute([$u['id']]);
     out(['items' => array_map(fn($x) => ['meta' => json_decode((string)$x['meta'], true) ?: null] + $x, $st->fetchAll()), 'apps' => uapps(), 'apps_lokal' => local_apps()]); }
-case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT * FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('Lernpfad nicht gefunden', 404)]); }
+case 'lp_get': { $u = teacher(); $st = db()->prepare('SELECT id, owner_id, title, form, meta, doc_enc, plenum_enc, created, updated FROM lpaths WHERE id = ? AND owner_id = ?'); /* ohne presi_enc (groß, eigener Abruf) */ $st->execute([(int)($in['id'] ?? 0), $u['id']]); out(['item' => $st->fetch() ?: fail('Lernpfad nicht gefunden', 404)]); }
 case 'lp_arch': { // Lernpaket ins Archiv legen bzw. zurückholen (Merker in meta; die Liste blendet archivierte aus)
     $u = teacher(); $id = (int)($in['id'] ?? 0); $pdo = db();
     $st = $pdo->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); $m = $st->fetchColumn();
@@ -1951,7 +1951,8 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     if (array_key_exists('apps', $m)) $meta['apps'] = apps_aus($m['apps']); // Kennungen der Apps im Lernpaket (für Leiste und Filter; kein Personenbezug) – auch leer, damit probe nicht nachträgt
     if ($id) { // Plenum (Präsentation vorhanden, verknüpfte Challenge für Schnellere) bleibt beim Speichern des Lernpfads erhalten
         $om = db()->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $om->execute([$id, $u['id']]); $om = json_decode((string)$om->fetchColumn(), true) ?: [];
-        foreach (['pl', 'ch', 'arch'] as $k) if (isset($om[$k])) $meta[$k] = (int)$om[$k]; // arch: im Archiv (nur Ordnung, kein Personenbezug)
+        foreach (['pl', 'ch', 'arch'] as $k) if (isset($om[$k])) $meta[$k] = (int)$om[$k];
+        if (isset($om['pr'])) $meta['pr'] = $om['pr']; // Presi im Lernpaket (Titel, Folien, Abschluss ab) bleibt // arch: im Archiv (nur Ordnung, kein Personenbezug)
     }
     $meta = $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null;
     if ($id) { $st = $pdo->prepare('UPDATE lpaths SET title = ?, form = ?, meta = ?, doc_enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$title, $form, $meta, $doc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Lernpfad nicht gefunden', 404); }
@@ -2075,6 +2076,19 @@ case 'lp_plenum': { // Präsentation fürs Plenum zum Lernpfad (Stand der App �
         if ($c) { $q = $pdo->prepare("SELECT 1 FROM lpaths WHERE id = ? AND owner_id = ? AND form = 'challenge'"); $q->execute([$c, $u['id']]); if (!$q->fetchColumn()) fail('Challenge nicht gefunden', 404); $m['ch'] = $c; } else unset($m['ch']);
         $pdo->prepare('UPDATE lpaths SET meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]);
     }
+    fail('Unbekannt');
+}
+case 'lp_presi': { // Presi im Lernpaket: HTML-Präsentation, verschlüsselt mit dem Schlüssel der Lehrkraft; meta.pr = Titel, Folienzahl, erste Abschlussfolie (kein Personenbezug)
+    $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT id, meta FROM lpaths WHERE id = ? AND owner_id = ?'); $st->execute([(int)($in['id'] ?? 0), $u['id']]);
+    $x = $st->fetch() ?: fail('Lernpaket nicht gefunden', 404); $m = json_decode((string)$x['meta'], true) ?: []; $op = (string)($in['op'] ?? 'get');
+    if ($op === 'get') { $g = $pdo->prepare('SELECT presi_enc FROM lpaths WHERE id = ?'); $g->execute([$x['id']]); out(['presi_enc' => $g->fetchColumn() ?: null, 'pr' => $m['pr'] ?? null]); }
+    if ($op === 'save') {
+        $p = (array)($in['pr'] ?? []); $n = (int)($p['n'] ?? 0); $ab = (int)($p['ab'] ?? 0);
+        $m['pr'] = array_filter(['t' => str($p, 't', 160), 'n' => $n > 0 && $n < 1000 ? $n : null, 'ab' => $ab > 0 && $ab <= $n ? $ab : null, 'at' => time()], fn($v) => $v !== null && $v !== '');
+        $pdo->prepare('UPDATE lpaths SET presi_enc = ?, meta = ? WHERE id = ?')->execute([str($in, 'presi_enc', 40_000_000, true), json_encode($m, JSON_UNESCAPED_UNICODE), $x['id']]);
+        out(['pr' => $m['pr']]);
+    }
+    if ($op === 'del') { unset($m['pr']); $pdo->prepare('UPDATE lpaths SET presi_enc = NULL, meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]); }
     fail('Unbekannt');
 }
 case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }

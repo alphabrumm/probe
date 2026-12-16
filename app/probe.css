@@ -1096,6 +1096,20 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .presi-bar .t { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 8px; }
 .presi-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
 .presi-bar button:hover { background: rgba(255, 255, 255, .28); }
+.presi-at { font-size: 13px; padding: 0 8px; white-space: nowrap; opacity: .9; }
+/* Presi am Lernpaket */
+.lpp { display: flex; flex-direction: column; gap: 12px; }
+.lpp-now { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.lpp-play, .lpp-src { flex-wrap: wrap; align-items: center; }
+.lpp-play .btn, .lpp-src .btn { display: inline-flex; align-items: center; gap: 6px; }
+.lpp-play svg, .lpp-src svg { width: 18px; height: 18px; }
+.lpp-ab { display: inline-flex; align-items: center; gap: 6px; }
+.lpp-ab input { width: 70px; }
+.lpp-loc, .lpp-pick { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.lpp-loc .btn, .lpp-pick .btn { justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: 4px 8px; }
+.lpp-src .sp { flex: 1; }
+button.chip.lp-presi { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; border: 0; font: inherit; font-size: 12px; background: var(--a1s); color: var(--ink); }
+button.chip.lp-presi svg { width: 13px; height: 13px; }
 /* Meine Prüfungen: Sortierung (Als Nächstes / Kurse A→Z / Z→A) */
 .e-sort { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: color-mix(in srgb, currentColor 7%, transparent); }
 .e-sort button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }

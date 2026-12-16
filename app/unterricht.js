@@ -63,7 +63,7 @@ function lpMenu(H, x) {
   const arch = mi(`data-arch="${x.id}"`, 'box', x.meta?.arch ? 'Aus dem Archiv holen' : 'Archivieren', x.meta?.arch ? 'Wieder unter den Lernpaketen anzeigen' : 'Aus der Liste nehmen – bleibt unter „Archiv anzeigen“ erhalten'), del = mi(`data-del="${x.id}"`, 'trash', 'Löschen', 'Löschen – schon gestartete Einheiten bleiben erhalten', 'danger');
   if (x.meta?.ki || x.meta?.leer) return mi(`data-ed="${x.id}"`, 'edit', 'Weiter bearbeiten') + `<hr>${del}`;
   if (x.form === 'html') return mi(`data-frview="${x.id}"`, 'eye', 'Ansehen', 'Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)') + mi(`data-frconv="${x.id}"`, 'swap', x.meta?.conv ? 'Antwort der KI einsetzen' : 'Konvertieren', 'Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt') + mi(`data-ed="${x.id}"`, 'info', 'Infos, Titel, Einordnung') + mi(`data-share="${x.id}"`, 'share', 'Teilen') + `<hr>${arch}${del}`;
-  return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') : '')
+  return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') + mi(`data-presi="${x.id}"`, 'play', `Presi${x.meta?.pr ? ' ✓' : ''}`, x.meta?.pr ? 'Präsentation zeigen (Eröffnung, Abschluss, ab Folie …) oder ersetzen' : 'HTML-Präsentation für Eröffnung und Abschluss der Stunde anhängen') : '')
     + mi(`data-share="${x.id}"`, 'share', 'Teilen', 'Mit einer Lehrkraft, der Fachschaft oder allen teilen') + mi(`data-dl="${x.id}"`, 'download', 'Als Datei sichern', 'Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar') + `<hr>${arch}${del}`;
 }
 const lpMoreBtn = (H, x, cls = 'btn sm ghost') => `<div class="ev-more lp-more"><button type="button" class="${cls}" data-lmore="${x.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${H.esc(x.title || 'ohne Titel')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${lpMenu(H, x)}</div></div>`;
@@ -84,7 +84,7 @@ function lpBody(H, L) {
   for (const x of list) { const f = x.meta?.fach || '', j = +x.meta?.jg || 0; if (!by.has(f)) by.set(f, new Map()); const J = by.get(f); if (!J.has(j)) J.set(j, []); J.get(j).push(x); }
   const fs = [...by.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'de'));
   const row = x => `<tr data-lp="${x.id}"${PULSE.has(x.id) ? ' class="lp-puls"' : ''}><td><button type="button" class="linkbtn lp-tt" ${x.form === 'html' ? `data-frview="${x.id}"` : `data-ed="${x.id}"`} title="${x.form === 'html' ? 'Ansehen' : 'Bearbeiten'}">${esc(x.title || 'ohne Titel')}</button></td>
-    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
+    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.pr ? ` <button type="button" class="chip lp-presi" data-presi="${x.id}" title="Präsentation: ${esc(x.meta.pr.t || '')}${x.meta.pr.n ? ` · ${x.meta.pr.n} Folien` : ''}">${ic('play')} Presi</button>` : ''}${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
     <td class="help nowrap">${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</td><td class="lp-act">${lpMoreBtn(H, x)}</td></tr>`;
   const grp = (k, def, cls, head, body) => { const o = on || (LPOPEN.has(k) ? LPOPEN.get(k) : def); return `<details class="lp-g ${cls}" data-lpg="${esc(k)}"${o ? ' open' : ''}><summary>${head}</summary>${body}</details>`; };
   const n = list.length;
@@ -135,7 +135,7 @@ export async function viewUnterricht(H) {
   $('#lpImp').onclick = () => H.pickFile('.json,.html,.htm,.zip,application/json,text/html,application/zip', async f => {
     if (/\.html?$/i.test(f.name) || f.type === 'text/html') { const t = await f.text(); if (FR.isForeign(t)) return htmlUpload(H, f.name, t); }
     try { const r = await readLp(f), all = Array.isArray(r) ? r : [r], warn = [];
-      for (const d of all) { if (d._drop?.length) warn.push(...d._drop); delete d._drop; await saveLp(H, null, d); }
+      for (const d of all) { if (d._drop?.length) warn.push(...d._drop); delete d._drop; const pz = d._presi; const nid = await saveLp(H, null, d); if (pz && nid) { try { await (await import('./lppresi.js')).savePresi(H, nid, pz); } catch (e) { warn.push('Presi'); } } }
       H.toast(all.length === 1 ? `✓ „${esc(plain(all[0].title) || (all[0].form === 'jpad' ? 'JPad-Projekt' : 'Lernpfad'))}“ eingelesen` : `✓ ${all.length} Einheiten eingelesen`, 4000);
       if (warn.length) H.toast(`⚠ Nicht übernommen (besteht den probe-Check nicht): App ${esc([...new Set(warn)].join(', '))}`, 7000);
       viewUnterricht(H); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); }
@@ -160,6 +160,7 @@ export async function viewUnterricht(H) {
     if (fc) return htmlConvert(H, +fc.dataset.frconv);
     if (fv) { try { const { item } = await api('lp_get', { id: +fv.dataset.frview }); FR.preview(H, await H.K.open(S.priv, item.doc_enc)); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return; }
     if (ed) { try { const { item } = await api('lp_get', { id: +ed.dataset.ed }), d = await H.K.open(S.priv, item.doc_enc); if (d?.form === 'jpad') { if (d.jcode || !d.project) jpadDialog(H, item.id, d); else authorJPad(H, item.id, d); } else if (d?.form === 'papp') authorApp(H, item.id, d); else if (d?.form === 'html') FR.infoDialog(H, item.id, d, { save: (i, x) => saveLp(H, i, x), onDone: () => viewUnterricht(H) }); else editLp(H, item.id, d); } catch (er) { H.toast('⚠ ' + esc(er.message)); } }
+    const pz = ev.target.closest('[data-presi]'); if (pz) { const x = L.items.find(y => y.id === +pz.dataset.presi); if (x) (await import('./lppresi.js')).presiDialog(H, x, { onChange: () => viewUnterricht(H) }); return; }
     const pl = ev.target.closest('[data-plenum]'); if (pl) { const x = L.items.find(y => y.id === +pl.dataset.plenum); if (x) PL.tileMenu(H, x, { onChange: () => viewUnterricht(H) }); return; }
     const pa = ev.target.closest('[data-pa]'); if (pa) return appAction(H, pa.dataset.pa, pa.dataset.app);
     const pat = ev.target.closest('[data-pat]'); if (pat) { PA_OPEN = PA_OPEN === pat.dataset.pat ? null : pat.dataset.pat; return drawAppList(H, { focus: pat.dataset.pat }); }
@@ -299,8 +300,9 @@ async function lpFile(H, x) {
   const { item } = await H.api('lp_get', { id: x.id }), d = await H.K.open(H.S.priv, item.doc_enc);
   if (!d || typeof d !== 'object') throw new Error('„' + (x.title || 'Einheit') + '“ ließ sich nicht entschlüsseln.');
   if (!d.draft && !['papp', 'jpad', 'html'].includes(d.form)) await PA.bundleApps(H, d).catch(() => { }); // Apps der App-Aufgaben mitnehmen
-  const meta = x.meta || d.meta || {};
-  return { name: fileSafe(x.title || plain(d.title)) + '.probe.json', data: JSON.stringify({ probe: 'unterricht', v: 1, saved: new Date().toISOString(), title: x.title || plain(d.title) || '', form: x.form || d.form || 'lernpfad', meta, doc: { ...d, meta } }) };
+  const { pr, ...meta } = x.meta || d.meta || {};
+  let presi = null; if (pr) { try { const p = await (await import('./lppresi.js')).loadPresi(H, x.id); if (p) presi = { name: p.name || '', html: p.html }; } catch (e) { } } // Presi des Lernpakets mitnehmen (wie der Lernpfad unverschlüsselt in der Datei)
+  return { name: fileSafe(x.title || plain(d.title)) + '.probe.json', data: JSON.stringify({ probe: 'unterricht', v: 1, saved: new Date().toISOString(), title: x.title || plain(d.title) || '', form: x.form || d.form || 'lernpfad', meta, doc: { ...d, meta }, ...(presi ? { presi } : {}) }) };
 }
 async function saveAllLp(H, items, btn) {
   btn.disabled = true; const t0 = btn.textContent, files = [], names = new Set(), bad = [];
@@ -310,9 +312,12 @@ async function saveAllLp(H, items, btn) {
   dlFile(zipBlob(files), name); H.toast(`⤓ ${files.length} Einheit${files.length === 1 ? '' : 'en'} in ${H.esc(name)}${bad.length ? ` – ⚠ nicht gesichert: ${H.esc(bad.join(', '))}` : ''}`, 6000);
 }
 /** gesicherte Einheit → Dokument zum Speichern (Apps werden wie eigene geprüft) */
-async function fromUnitFile(u) {
+async function fromUnitFile(u) { // mit Presi: nach dem Speichern ans neue Lernpaket hängen (_presi, nicht aufzählbar – kommt nicht in den Lernpfad)
+  const r = await fromUnitFile0(u); if (u?.presi?.html && typeof u.presi.html === 'string') Object.defineProperty(r, '_presi', { value: { name: String(u.presi.name || ''), html: u.presi.html }, enumerable: false }); return r;
+}
+async function fromUnitFile0(u) {
   const d = u?.doc; if (!d || typeof d !== 'object') throw new Error('In der Datei steckt keine Einheit.');
-  const meta = u.meta && typeof u.meta === 'object' ? u.meta : d.meta || {};
+  const { pr, ...meta } = u.meta && typeof u.meta === 'object' ? u.meta : d.meta || {};
   if (d.form === 'papp') return { ...(await PA.importMaterial(d)), meta };
   if (d.form === 'jpad') { if (!d.jcode && !Array.isArray(d.project?.modules)) throw new Error('JPad-Einheit ohne Projekt.'); return { ...d, meta, title: d.title || u.title }; }
   if (d.form === 'html') return { ...d, meta, title: d.title || u.title }; // fremde HTML-Seite: wie gespeichert
