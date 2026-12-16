@@ -14,8 +14,9 @@ on:
     tags: ['live-*']
 permissions:
   contents: read
+# je Ziel nur ein Lauf gleichzeitig (Zweig „live“, Tag „live-…“ und Start von Hand mit Ziel live teilen sich die Gruppe)
 concurrency:
-  group: webspace-${{ github.ref_name }}
+  group: webspace-${{ github.event.inputs.ziel || (github.ref_name == 'test' && 'test' || 'live') }}
   cancel-in-progress: false
 jobs:
   webspace:
@@ -80,22 +81,29 @@ jobs:
           D: ${{ steps.ziel.outputs.dir }}
           PROTO: ${{ vars.FTP_PROTOCOL || 'ftps' }}
           VOLL: ${{ github.event.inputs.voll }}
-        # Nur neue und geänderte Dateien (Fingerabdrücke in .deploy-stand.json auf dem Webspace, per .htaccess gesperrt).
-        # Gelöscht wird nie etwas; Dateien, die nicht mehr zum Paket gehören, stehen in der Zusammenfassung.
+        # Nur neue und geänderte Dateien (Fingerabdrücke in .deploy-stand.json auf dem Webspace, per .htaccess gesperrt; tools/ftpsync.py).
+        # Vor dem Upload kommt ein Zwischenstand auf den Webspace, der die betroffenen Dateien als unbekannt markiert – nach einem
+        # Abbruch lädt der nächste Deploy sie sicher neu hoch. Gelöscht wird nie etwas; Dateien, die nicht mehr zum Paket gehören,
+        # stehen bei jedem Deploy in der Zusammenfassung, bis sie von Hand entfernt sind.
         # Bei Verbindungsfehlern ein zweiter Versuch nach einer Minute. „voll“ (Run workflow) lädt alles neu hoch.
         run: |
           HOST="${S#ftp://}"; HOST="${HOST#ftps://}"; HOST="${HOST%/}"
           if [ "$PROTO" = "ftp" ]; then SSL="set ftp:ssl-allow false;"; else SSL="set ftp:ssl-force true; set ftp:ssl-protect-data true;"; fi
-          lf() { lftp -u "$U","$P" "$HOST" -e "set cmd:fail-exit true; set net:timeout 30; set net:max-retries 3; set net:reconnect-interval-base 5; set ftp:passive-mode true; $SSL $1; bye"; }
+          OPT="set net:timeout 30; set net:max-retries 3; set net:reconnect-interval-base 5; set ftp:passive-mode true; $SSL"
+          lf() { lftp -u "$U","$P" "$HOST" -e "set cmd:fail-exit true; $OPT $1; bye"; }
           zweimal() { lf "$1" && return 0; echo "::warning::Übertragung fehlgeschlagen – zweiter Versuch in 60 s"; sleep 60; lf "$1"; }
-          ALT=-; if [ "$VOLL" != "true" ]; then lf "cd \"$D\"; get .deploy-stand.json -o stand-alt.json" > /dev/null 2>&1 && ALT=stand-alt.json; fi
-          python3 tools/ftpsync.py out "$ALT" stand-neu.json befehle.lftp > plan.txt
+          ALT=-; lf "cd \"$D\"; get .deploy-stand.json -o stand-alt.json" > /dev/null 2>&1 && ALT=stand-alt.json
+          V=; if [ "$VOLL" = "true" ]; then V=--voll; fi
+          python3 tools/ftpsync.py out "$ALT" stand-neu.json befehle.lftp stand-zwischen.json pruefen.lftp $V > plan.txt
           sed 1d plan.txt >> "$GITHUB_STEP_SUMMARY"; sed 1d plan.txt | head -20
-          if head -1 plan.txt | grep -q voll; then
-            zweimal "mirror --reverse --no-perms --parallel=3 --verbose=1 --exclude-glob data/ --exclude-glob config.local.php ./out/ \"$D\""
-          elif [ -s befehle.lftp ]; then
+          if [ -s befehle.lftp ]; then
+            zweimal "cd \"$D\"; put stand-zwischen.json -o .deploy-stand.json"
             zweimal "cd \"$D\"; source befehle.lftp"
           else echo "Nichts zu übertragen."; fi
+          if [ -s pruefen.lftp ]; then
+            lftp -u "$U","$P" "$HOST" -e "$OPT cd \"$D\"; source pruefen.lftp; bye" > vorhanden.txt 2> /dev/null || true
+            python3 tools/ftpsync.py --uebrig stand-neu.json vorhanden.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           zweimal "cd \"$D\"; put stand-neu.json -o .deploy-stand.json"
           echo "Übertragung abgeschlossen." >> "$GITHUB_STEP_SUMMARY"
       - name: FlowPad-Kopie prüfen (CORS)
