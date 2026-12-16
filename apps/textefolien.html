@@ -404,6 +404,76 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   /* ================= Grundlagen ================= */
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /* Formeln ($…$, $$…$$, \(…\), \[…\]): Kopie von pathfinder core/pfmath.js (tex, MATH_CSS) – die App muss ohne Nachladen laufen. Bei Änderungen dort hier mitziehen. */
+  const PFM = (() => {
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const SYM = {
+      cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', approx: '≈', neq: '≠', ne: '≠', leq: '≤', le: '≤', geq: '≥', ge: '≥', equiv: '≡', sim: '∼', propto: '∼',
+      to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', iff: '⇔', implies: '⇒', uparrow: '↑', downarrow: '↓',
+      infty: '∞', degree: '°', circ: '°', partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫', cdots: '⋯', ldots: '…', dots: '…', perp: '⊥', parallel: '∥', angle: '∠',
+      alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ',
+      nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+      Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+      '%': '%', '{': '{', '}': '}', '$': '$', '&': '&amp;', '#': '#', ',': ' ', ';': ' ', ':': ' ', '!': '', quad: ' ', qquad: '  ', ' ': ' ',
+      left: '', right: '', big: '', Big: '', displaystyle: '', lim: 'lim', sin: 'sin', cos: 'cos', tan: 'tan', ln: 'ln', log: 'log', exp: 'exp', max: 'max', min: 'min',
+    };
+    /** eine Formel (ohne $) → HTML */
+    function tex(src) {
+      let i = 0; const s = String(src);
+      const group = () => { // {…} oder ein einzelnes Zeichen/Kommando
+        while (s[i] === ' ') i++;
+        if (s[i] === '{') { let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } const g = s.slice(i + 1, j); i = j + 1; return tex(g); }
+        if (s[i] === '\\') { const m = s.slice(i).match(/^\\([A-Za-z]+|.)/); i += m[0].length; return cmd(m[1]); }
+        return atom(s[i++] ?? '');
+      };
+      const raw = () => { while (s[i] === ' ') i++; if (s[i] !== '{') return s[i++] ?? ''; let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } const g = s.slice(i + 1, j); i = j + 1; return g; };
+      const atom = c => /[A-Za-z]/.test(c) ? `<i>${c}</i>` : c === '-' ? '−' : c === '*' ? '·' : /[=<>+]/.test(c) ? ` ${esc(c)} ` : esc(c);
+      const cmd = n => {
+        if (n === 'frac' || n === 'dfrac' || n === 'tfrac') { const a = group(), b = group(); return `<span class="pfm-frac"><span>${a}</span><span>${b}</span></span>`; }
+        if (n === 'sqrt') { const a = group(); return `√<span class="pfm-sqrt">${a}</span>`; }
+        if (n === 'text' || n === 'mathrm' || n === 'textrm' || n === 'operatorname') return `<span class="pfm-up">${esc(raw())}</span>`;
+        if (n === 'mathbf' || n === 'textbf') return `<b>${group()}</b>`;
+        if (n === 'vec') return `<span class="pfm-vec">${group()}</span>`;
+        if (n === 'overline' || n === 'bar') return `<span class="pfm-bar">${group()}</span>`;
+        if (n === 'unit' || n === 'si') return ` <span class="pfm-up">${esc(raw())}</span>`;
+        return n in SYM ? SYM[n] : esc('\\' + n);
+      };
+      let out = '';
+      while (i < s.length) {
+        const c = s[i];
+        if (c === '^' || c === '_') { i++; out += `<${c === '^' ? 'sup' : 'sub'}>${group()}</${c === '^' ? 'sup' : 'sub'}>`; }
+        else if (c === '{' || c === '\\') out += group();
+        else if (c === '}' || c === ' ' || c === '\n') i++; // Leerzeichen zählen in Formeln nicht (wie in LaTeX)
+        else if (/\d/.test(c)) { const m = s.slice(i).match(/^\d+(?:[.,]\d+)?/)[0]; out += m; i += m.length; }
+        else { out += atom(c); i++; }
+      }
+      return out;
+    }
+    /** Text mit Formeln → HTML (Zeilenumbrüche bleiben, alles andere wird maskiert) */
+    function renderMath(text) {
+      const t = String(text || ''); let out = '', last = 0;
+      const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
+      for (const m of t.matchAll(re)) {
+        out += esc(t.slice(last, m.index)).replace(/\n/g, '<br>');
+        const disp = m[1] != null || m[2] != null;
+        out += `<span class="pfm${disp ? ' pfm-d' : ''}">${tex(m[1] ?? m[2] ?? m[3] ?? m[4])}</span>`;
+        last = m.index + m[0].length;
+      }
+      return out + esc(t.slice(last)).replace(/\n/g, '<br>');
+    }
+    /** CSS für die Formeln (einmal einbinden) */
+    const MATH_CSS = `.pfm{font-family:'Cambria Math','STIX Two Math','Times New Roman',serif;font-size:1.08em;white-space:nowrap}
+    .pfm-d{display:block;text-align:center;margin:.4em 0}
+    .pfm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+    .pfm-frac>span{padding:0 .2em;line-height:1.15}.pfm-frac>span+span{border-top:1px solid currentColor}
+    .pfm-sqrt{border-top:1px solid currentColor;padding:0 .1em}.pfm-sqrt:has(.pfm-frac){display:inline-block;vertical-align:middle;padding-top:.12em;margin:.25em 0 .1em}.pfm-up{font-style:normal}.pfm i{font-style:italic}
+    .pfm-vec{display:inline-block;position:relative}.pfm-vec::before{content:'→';position:absolute;left:0;right:0;top:-.85em;font-size:.7em;text-align:center}
+    .pfm-bar{text-decoration:overline}.pfm sup,.pfm sub{font-size:.72em}`;
+    return { tex, MATH_CSS };
+  })();
+  const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
+  const withMath = (s, f) => { s = String(s == null ? '' : s); let o = '', l = 0; for (const m of s.matchAll(MATH_RE)) { o += f(s.slice(l, m.index)); o += `<span class="pfm${m[1] != null || m[2] != null ? ' pfm-d' : ''}">${PFM.tex(m[1] ?? m[2] ?? m[3] ?? m[4])}</span>`; l = m.index + m[0].length; } return o + f(s.slice(l)); };
+  document.head.insertAdjacentHTML('beforeend', `<style id="pfm-css">${PFM.MATH_CSS}</style>`);
   const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
   const post = m => { m.type = 'probe-app'; try { parent.postMessage(m, '*'); } catch (e) { } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -727,7 +797,8 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
   }
   const round5 = t => { const d = new Date(t); d.setSeconds(0, 0); const m = d.getMinutes(); d.setMinutes(Math.round(m / 5) * 5); return d.getTime(); };
   const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  const tfInl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sub>$1</sub>').replace(/\^\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sup>$1</sup>');
+  const tfInl0 = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sub>$1</sub>').replace(/\^\{?([^\s{}]+?)\}?(?=\s|$|[,.;)])/g, '<sup>$1</sup>');
+  const tfInl = x => withMath(x, tfInl0); // Formeln wie in pathfinder setzen
   let TF_FONTS = false;
   function tafelFonts() {
     if (TF_FONTS || !T || !T.tafel || !T.tafel.fonts) return; TF_FONTS = true;
@@ -1491,7 +1562,8 @@ const SYMMAP = {"∀": 34, "∃": 36, "∋": 39, "∗": 42, "−": 45, "≅": 64
     return doc.build(d.name);
   }
   /* ================= Vorlagen ================= */
-  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>').replace(/==(.+?)==/g, '<span style="background-color:#fff59d">$1</span>');
+  const inl0 = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>').replace(/==(.+?)==/g, '<span style="background-color:#fff59d">$1</span>');
+  const inl = s => withMath(s, inl0);
   function mdToHtml(lines) {
     let h = '', i = 0;
     while (i < lines.length) {

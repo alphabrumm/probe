@@ -3,6 +3,7 @@
    Fahrplan und Notizen schreibt diese Datei selbst; Rechenwege und Nachweise kommen als fertige PDFs von pathfinder und werden angehängt
    (beide Schreiber erzeugen einfache, unkomprimierte PDFs mit /Length an jedem Datenstrom – nur solche fügt mergePdfs zusammen). */
 import { pageJpeg, hasNotes } from './pnotiz.js';
+import { mathText } from '../vendor/pathfinder/core/pfmath.js';
 
 const A4W = 595.28, A4H = 841.89;
 const latin = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return s; };
@@ -123,7 +124,8 @@ const ACC = { notiz: ['#c2185b', '#ffd43b'], zeitung: ['#111111', '#e9e4d8'], ch
   aquarell: ['#2f6f96', '#f8e3e6'], winter: ['#a61d2c', '#e6f0e9'], standard: ['#6d5bd0', '#f3efff'] };
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function boardPage(D, B) {
-  const tf = B.tf || {}, [acc, soft] = ACC[B.design] || ACC.album, M = 48, W = A4W - 2 * M; D.page(); let y = M;
+  const T0 = B.tf || {}, mt = x => mathText(x), [acc, soft] = ACC[B.design] || ACC.album, M = 48, W = A4W - 2 * M; D.page(); let y = M;
+  const tf = { ...T0, titel: mt(T0.titel), war: (T0.war || []).map(mt), heute: (T0.heute || []).map(mt), ablauf: (T0.ablauf || []).map(a => ({ ...a, t: mt(a.t) })), ch: T0.ch ? mt(T0.ch) : T0.ch }; // Formeln als Text (das PDF kennt keinen Formelsatz)
   D.rect(0, 0, A4W, 8, acc);
   const meta = [B.kurs, B.fach, B.t0 ? new Date(B.t0).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
   D.text('FAHRPLAN DER STUNDE', M, y + 18, 9.5, { bold: true, col: acc }); D.text(meta, M + W - D.width(meta, 9.5), y + 18, 9.5, { col: '#6b7280' }); y += 30;
