@@ -71,16 +71,56 @@ function slimBar(H, P) {
 }
 /** ein Teil der Lernzeit: Zeile (antippen = Tabelle auf/zu), Balken, aufgeklappt Knöpfe und Tabelle der Einheit */
 function partRow(H, P, u, kind) {
-  const { esc } = H, pt = X.unitParts(H, P, u), s = X.uStat(P, u), bonus = kind === 'bonus';
-  const icon = u.form === 'challenge' ? 'bolt' : 'flow', lab = u.form === 'challenge' ? (bonus ? 'Challenge für Schnellere' : 'Challenge') : 'Lernpfad';
-  const pct = s.n ? Math.round((bonus ? s.on : s.sub) / s.n * 100) : 0;
-  const txt = bonus ? `${s.on} dabei${s.sub ? ` · ${s.sub} fertig` : ''}` : `${s.sub} von ${s.n} fertig`;
+  const { esc } = H, pt = X.unitParts(H, P, u), bonus = kind === 'bonus', lpc = u.form === 'lernpfad' || u.form === 'challenge', s = lpc ? X.uStat(P, u) : null;
+  const [icon, lab0] = FORMS[u.form] || ['flow', 'Einheit'], lab = u.form === 'challenge' && bonus ? 'Challenge für Schnellere' : lab0;
+  const pct = s?.n ? Math.round((bonus ? s.on : s.sub) / s.n * 100) : 0;
+  const txt = !s ? '' : bonus ? `${s.on} dabei${s.sub ? ` · ${s.sub} fertig` : ''}` : `${s.sub} von ${s.n} fertig`, ready = u.status === 'bereit';
   return `<div class="lz-part${bonus ? ' lz-bonus' : ''}${pt.open ? ' open' : ''}">
     <div class="lz-pr" data-utog="${u.id}" role="button" tabindex="0" aria-expanded="${pt.open}" title="${pt.open ? 'Tabelle zuklappen' : 'Antippen: jede Station, jedes Kind'}">
       <span class="lz-pi">${ic(icon)}</span><b class="lz-pt">${esc(lab)}${u.form === 'challenge' && bonus ? '' : ': ' + esc(u.title || '')}</b>${bonus ? `<span class="help lz-pn">${esc(u.title || '')}</span>` : ''}
-      <span class="lz-sp"></span>${u.status === 'pausiert' ? '<span class="lz-badge lz-pause">pausiert</span>' : ''}<span class="lz-badge ${bonus ? 'lz-bo' : 'lz-pf'}">${bonus ? 'Bonus' : 'Pflicht'}</span><span class="lz-chev" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span></div>
-    <div class="lz-prog"><span class="lz-track"><i style="width:${pct}%"></i></span><span class="help">${txt}</span></div>
+      <span class="lz-sp"></span>${u.status === 'pausiert' ? '<span class="lz-badge lz-pause">pausiert</span>' : ''}${lpc ? `<span class="lz-badge ${bonus ? 'lz-bo' : 'lz-pf'}">${bonus ? 'Bonus' : 'Pflicht'}</span>` : ''}<span class="lz-chev" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span></div>
+    ${ready ? '' : s ? `<div class="lz-prog"><span class="lz-track"><i style="width:${pct}%"></i></span><span class="help">${txt}</span></div>` : pt.info ? `<div class="lz-prog"><span class="help">${pt.info}</span></div>` : ''}
     ${pt.open ? `<div class="lz-ubtns u-btns">${pt.btns}</div>${pt.body}` : ''}</div>`;
+}
+const FORMS = { lernpfad: ['flow', 'Lernpfad'], challenge: ['bolt', 'Challenge'], jpad: ['jpad', 'JPad'], board: ['pin', 'Board'], html: ['file', 'Seite'], papp: ['apps', 'App'] };
+const dayK = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const dayT = t => new Date(t * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+/** Einheiten außerhalb der laufenden Lernzeit zu Karten bündeln (nur Anzeige, die Einheiten bleiben einzeln):
+    eine Challenge „danach“ bzw. eine in der Stunde ergänzte Pflicht-Challenge hängt an ihrem Lernpfad; die übrigen Einheiten eines Tages
+    (Tag = Start des Lernpfads bzw. geplanter Start) kommen auf eine Karte, sortiert nach Startzeit. */
+export function lzGroups(L, when) {
+  const ids = new Set(L.map(u => u.id)), up = x => +x.after_id || +x.with_id || 0, isRoot = u => !(up(u) && ids.has(up(u)));
+  const top = u => { let x = u, n = 0; while (up(x) && ids.has(up(x)) && n++ < 9) x = L.find(y => y.id === up(x)); return x; };
+  const G = new Map();
+  for (const r of L.filter(isRoot).sort((a, b) => when(a) - when(b) || a.id - b.id)) { const k = dayK(when(r)); if (!G.has(k)) G.set(k, { t: when(r), roots: [] }); G.get(k).roots.push(r); }
+  return [...G.values()].map(g => {
+    const mine = u => g.roots.includes(top(u)), pflicht = [], bonus = [];
+    for (const r of g.roots) { pflicht.push(r); pflicht.push(...L.filter(x => +x.with_id === r.id).sort((a, b) => a.started - b.started)); }
+    bonus.push(...L.filter(x => +x.after_id && ids.has(+x.after_id) && mine(x)).sort((a, b) => a.started - b.started));
+    const units = [...pflicht, ...bonus];
+    return { t: g.t, pflicht, bonus, units, last: Math.max(...units.map(u => +u.ended || +u.started || 0)) };
+  });
+}
+/** Karte im Lernzeit-Look für vorbereitete, laufende (ohne Lernzeit) und beendete Einheiten */
+export function lzGroupHtml(H, P, g, mode) {
+  const { esc } = H, main = g.pflicht.find(u => u.form === 'lernpfad') || g.pflicht[0] || g.units[0];
+  const LP = g.pflicht.filter(u => !+u.with_id), title = [...new Set(LP.map(u => u.title || 'ohne Titel'))].join(' · ') || main.title || 'Lernzeit';
+  const planned = mode === 'ready' && g.units.find(u => u.start_at), paused = mode === 'run' && !g.units.some(u => u.status === 'laeuft');
+  const [pc, pt] = mode === 'ready' ? ['rd', planned ? 'Geplant' : 'Startklar'] : mode === 'run' ? [paused ? 'ps' : 'run', paused ? 'Pausiert' : 'Läuft'] : ['end', 'Beendet'];
+  const t0 = Math.min(...g.units.map(u => +u.started || Infinity)), endD = mode === 'done' && g.last && dayK(g.last) !== dayK(t0) ? ` · beendet ${new Date(g.last * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : '';
+  const when = mode === 'ready' ? (planned ? `geplant ab ${X.schedT(planned.start_at)}` : `vorbereitet ${dayT(t0)}`) : `${dayT(g.t)} · ${hm(g.t)} Uhr${endD}`;
+  const pr = (P.lzPresi || []).find(x => g.units.some(u => u.id === x.unit));
+  // was in der Stunde gebraucht wird, steht im Kopf: Starten (vorbereitet) bzw. Fortsetzen (pausiert) – der Rest beim aufgeklappten Teil
+  const st0 = g.pflicht.find(u => u.status === 'bereit'), ps0 = g.pflicht.find(u => u.status === 'pausiert');
+  const act = mode === 'ready' && st0 ? `<button class="btn sm pri" data-ustart="${st0.id}" title="Jetzt starten: erscheint auf den iPads${g.bonus.length ? ' – die Challenge für Schnellere nach der Abgabe' : ''}">${ic('play')} ${planned ? 'Jetzt' : 'Starten'}</button>`
+    : mode === 'run' && paused && ps0 ? `<button class="btn sm pri" data-uresume="${ps0.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter">${ic('play')} Fortsetzen</button>` : '';
+  return `<section class="card lz-card lz-g lz-g-${mode}" aria-label="Lernzeit ${esc(main.title || '')}">
+    <div class="lz-head"><div class="lz-tt"><b>${esc(title)}</b><span class="help">${esc(when)}</span></div><span class="lz-phase lz-ph-${pc}">${esc(pt)}</span>${act}</div>
+    <div class="lz-gparts">
+      ${pr ? `<div class="lz-row lz-gpr"><span class="lz-pi">${ic('board')}</span><b>Presi</b><span class="lz-sp"></span><button type="button" class="btn sm" data-lzpp="${pr.lp}|${esc(main.title || '')}" title="Präsentation dieser Lernzeit zeigen">${ic('play')}<span class="sr">Presi</span></button></div>` : ''}
+      ${g.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
+      ${g.bonus.length ? `<div class="lz-kids">${g.bonus.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : ''}
+    </div></section>`;
 }
 /** Variante B: alle Teile, eine Zeile je Kind */
 function overview(H, P, U) {
@@ -145,6 +185,10 @@ export async function lzOpenPresi(H, P, start = 1) {
 /** Klicks auf der Karte und am „⋯“ einer Einheit („Neue Lernzeit“) – true, wenn erledigt */
 export async function lzClick(H, P, ev) {
   if (P.lzMore && !ev.target.closest('.lz-more')) { P.lzMore = false; X.redraw?.(H, P); }
+  const pp = ev.target.closest('[data-lzpp]');
+  if (pp) { const [lp, ...t] = pp.dataset.lzpp.split('|'); const { presiDialog } = await import('./lppresi.js'); const r = await H.api('lp_list').catch(() => ({ items: [] })), x = r.items.find(y => y.id === +lp);
+    if (!x) { H.toast('Das Lernpaket mit der Presi gibt es nicht mehr.'); return true; }
+    presiDialog(H, { ...x, title: x.title || t.join('|'), meta: typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {} }); return true; }
   const b = ev.target.closest('[data-lzpresi],[data-lzcfg],[data-lzwork],[data-lzab],[data-lzch],[data-lzend],[data-ulz],[data-lzall],[data-lzmore]'); if (!b) return false;
   if (b.dataset.lzall) { P.lzAll = !P.lzAll; X.redraw?.(H, P); return true; }
   if (b.dataset.lzmore) { P.lzMore = !P.lzMore; X.redraw?.(H, P); return true; }
