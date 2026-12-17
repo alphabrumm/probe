@@ -231,7 +231,7 @@ function drawWho() {
         ${S.user.fachleitung?.length ? `<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Respizienz</b><small>gehört zur Fachleitung (${S.user.fachleitung.map(f => esc(f.name)).join(', ')}) – immer an</small></span></label>` : ''}
         ${S.user.is_berater ? '<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Schulberatung</b><small>gehört zur Rolle Beratung – immer an</small></span></label>' : ''}
       </fieldset>
-      <fieldset class="prefs"><legend>Zeitleiste der Prüfungen</legend><div class="e-sort zl-pick" role="radiogroup" aria-label="Zeitleiste der Prüfungen">
+      <fieldset class="prefs"><legend>Zeitleiste (Prüfungen und Unterricht)</legend><div class="e-sort zl-pick" role="radiogroup" aria-label="Zeitleiste in Prüfungen und Unterricht">
         <button type="button" role="radio" data-zl="1" aria-checked="${!S.user.prefs?.zeit_links}" title="Wie ein Zeitstrahl: links die Vergangenheit, rechts heute, das Kommende und ＋">Neueste rechts</button>
         <button type="button" role="radio" data-zl="0" aria-checked="${!!S.user.prefs?.zeit_links}" title="Links die neueste Prüfung und ＋, nach rechts in die Vergangenheit">Neueste links</button></div></fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
@@ -243,7 +243,7 @@ function drawWho() {
     });
     d.el.querySelectorAll('[data-zl]').forEach(b => b.onclick = async () => { // Zeitleiste: neueste rechts wie ein Zeitstrahl (Standard) oder links
       const links = b.dataset.zl === '0'; d.el.querySelectorAll('[data-zl]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-      try { S.user.prefs = (await api('set_prefs', { prefs: { zeit_links: links } })).prefs; if ($('.e-head')) viewDashboard(); /* „Meine Prüfungen“ ist offen: gleich neu zeichnen */ } catch (er) { toast('⚠ ' + esc(er.message)); }
+      try { S.user.prefs = (await api('set_prefs', { prefs: { zeit_links: links } })).prefs; if ($('.e-head')) viewDashboard(); else if ($('.ov-head')) route(); /* Prüfungen bzw. Unterricht ist offen: gleich neu zeichnen */ } catch (er) { toast('⚠ ' + esc(er.message)); }
     });
     d.el.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => {
       try { S.user.prefs = (await api('set_prefs', { prefs: { [c.dataset.pref]: c.checked } })).prefs; drawNav(); if (c.dataset.pref === 'planpad' && /^#\/k\//.test(location.hash)) route(); }

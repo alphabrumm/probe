@@ -79,6 +79,21 @@ function stripHtml(H, x) {
   const add = `<button type="button" class="tile et et-add" data-ovadd="${x.c.id}" title="Neues Lernpaket mit KI – knüpft an die letzten Lernzeiten dieses Kurses an und liegt danach startklar hier">${ic('plus')}<span> Lernzeit</span></button>`;
   const fut = [...g.ready].sort((a, b) => (b.plan || 0) - (a.plan || 0) || b.t - a.t), past = [...(g.lz ? [g.lz] : []), ...g.past].sort((a, b) => b.t - a.t);
   if (!fut.length && !past.length) return `<div class="es-empty">${add}<p class="help">Noch keine Lernzeit in diesem Kurs.</p></div>`;
+  // Standard wie ein Zeitstrahl: links die Vergangenheit, rechts heute, Vorbereitetes und ＋ (Konto-Menü „Neueste links“, prefs.zeit_links: umgekehrt)
+  if (!H.S?.user?.prefs?.zeit_links) {
+    const today = dk(nowS()); let mon = null, first = true, tod = false;
+    for (const y of past.slice().reverse()) {
+      const d = dk(y.t), mm = d.slice(0, 7);
+      if (mm !== mon) { const [yy, mo] = mm.split('-'); col('', `<span class="es-ml">${MON[+mo - 1]}${mo === '01' || first ? ' ' + yy.slice(2) : ''}</span>`, 'es-mon'); mon = mm; first = false; }
+      if (d === today) tod = true;
+      const st = y.mode === 'lz' || y.mode === 'run' ? 'run' : 'done';
+      col(tileHtml(H, x, y), `<i class="es-dot ut-${st}" aria-hidden="true"></i><span class="es-d${d === today ? ' es-nowl' : ''}">${d === today ? 'heute' : dm(y.t)}</span>`);
+    }
+    if (!tod) col('<i class="es-now" aria-hidden="true"></i>', '<span class="es-nowl">heute</span>', 'es-today');
+    for (const y of fut.slice().reverse()) col(tileHtml(H, x, y), `<i class="es-dot ut-${y.plan ? 'plan' : 'ready'}" aria-hidden="true"></i><span class="es-d">${y.plan ? dm(y.plan) : 'startklar'}</span>`);
+    col(add, '', 'es-add');
+    return `<div class="es-wrap es-r" data-ovrow="${x.c.id}"><div class="es" aria-label="Lernzeiten, älteste zuerst – rechts heute und Vorbereitetes">${C.join('')}</div></div>`;
+  }
   col(add, '', 'es-add');
   for (const y of fut) col(tileHtml(H, x, y), `<i class="es-dot ut-${y.plan ? 'plan' : 'ready'}" aria-hidden="true"></i><span class="es-d">${y.plan ? dm(y.plan) : 'startklar'}</span>`);
   const today = dk(nowS()); let mon = null, first = true, tod = false;
@@ -160,6 +175,7 @@ function draw(H, anchor = null) {
   const hid = OV.data.hidden || [];
   el.innerHTML = `<div class="bar ov-head"><h2>Kurse</h2><span class="sp"></span>${sortBar}</div>${top}${L.map(x => courseHtml(H, x)).join('')}${hid.length ? `<p class="help e-hid">${ic('eyeoff')} ausgeblendet: ${hid.map(c => H.esc(c.name + (c.fach ? ' ' + c.fach : ''))).join(', ')} · <a href="#/klassen">in „Kurse“ einblenden</a></p>` : ''}`;
   for (const [k, v] of keep) { const r = el.querySelector(`[data-ovrow="${k}"]`); if (r) r.scrollLeft = v; }
+  for (const w of el.querySelectorAll('.es-wrap.es-r')) if (!keep.has(w.dataset.ovrow)) w.scrollLeft = w.scrollWidth; // Zeitstrahl: anfangs ganz rechts (heute, Vorbereitetes, ＋)
   for (const on of el.querySelectorAll('.ov-on')) { const w = on.closest('.es-wrap'); if (w && !keep.has(w.dataset.ovrow)) { const a = on.getBoundingClientRect(), r = w.getBoundingClientRect(); if (a.left < r.left || a.right > r.right) w.scrollLeft += a.left - r.left - (r.width - a.width) / 2; } }
   if (anchor && y0 != null) { const y1 = $(anchor)?.getBoundingClientRect().top; if (y1 != null && Math.abs(y1 - y0) > 1) scrollBy(0, y1 - y0); } // angetippte Kachel bleibt unter dem Finger
   notch();
