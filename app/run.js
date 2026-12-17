@@ -10,6 +10,7 @@ import { showPdf } from './pdf.js';
 import { matchRoster } from './names.js';
 import { applyWert, counted, byWert, wertChip, wertText, noteCell, GRUENDE } from './wertung.js';
 import { tokenFixed, ensureTokens, personalLink, resultCardsPdf } from './pqr.js';
+import { keyMitAnpassung, docMitAnpassung, tpParts } from './anpassung.js';
 import { reportHtml } from './reportview.js';
 import { buildExport, parseImport, applyImport } from './ki.js';
 import { indivDialog, startOnPublish } from './indch.js';
@@ -275,7 +276,7 @@ async function loadEval(e) {
   }
   const comments = [];
   for (const c of r.comments) { try { comments.push({ ...c, ...(await K.open(S.priv, c.comment_enc)) }); } catch (er) { } }
-  return { S2: { e: { ...e, ...r.exam }, key, raw: people, people: [], removed, g, comments, M, resp: null }, notes: !!r.notes_enc };
+  return { S2: { e: { ...e, ...r.exam }, key: keyMitAnpassung(key, g), key0: key, raw: people, people: [], removed, g, comments, M, resp: null }, notes: !!r.notes_enc }; // key = mit nachträglicher Anpassung der Wertung (anpassung.js), key0 = wie geschrieben
 }
 /** Prüfung und ihre Nachholprüfung(en): gehen gemeinsam zur Respizienz (nur ausgewertete, also beendete) */
 async function paketOf(e) {
@@ -309,9 +310,9 @@ export async function absentOf(e, helpers) {
   let r; try { r = await api('exam_results', { id: e.id }); } catch (er) { return roster.slice(); }
   if (!r.participants?.length) return roster.slice();
   const people = [];
-  for (const p of r.participants) { let who = { v: '?', n: '?' }; try { who = await K.open(S.priv, p.identity_enc); } catch (er) { } people.push({ id: p.id, v: who.v, n: who.n, t: who.t || null, ans: {}, fokus: 0, imported: 0, rid: '' }); }
+  for (const p of r.participants) { if (+p.removed) continue; let who = { v: '?', n: '?' }; try { who = await K.open(S.priv, p.identity_enc); } catch (er) { } people.push({ id: p.id, v: who.v, n: who.n, t: who.t || null, ans: {}, fokus: 0, imported: 0, rid: '' }); }
   let g = {}; try { if (r.grading_enc) g = await K.open(S.priv, r.grading_enc); } catch (er) { }
-  const prev = S2; try { S2 = { e: { ...e, roster }, key: { tasks: [] }, raw: people, people: [], g: { ...g }, comments: [] }; buildPeople(); return S2.missing.slice(); } finally { S2 = prev; }
+  const prev = S2; try { S2 = { e: { ...e, roster }, key: { tasks: [] }, raw: people, people: [], g: { ...g }, comments: [] }; buildPeople(); const out = S2.missing.slice(); out.adj = g.adj || null; return out; } finally { S2 = prev; } // adj: angepasste Wertung – eine danach erstellte Nachholprüfung übernimmt sie
 }
 /* ---------- App-Aufgaben (probe-Apps) bewerten: die App wertet die Prüfung am Stand jedes Schülers aus ----------
  * Nur hier bei der Lehrkraft (Lösungen gelangen nie auf Schüler-Geräte). Ergebnis in g.appcheck { pid: { taskId: { ok, score, note, sig } } };
@@ -492,6 +493,7 @@ function drawEval() {
     <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button></p>${paketRef()}
     <section class="card ev-head"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
       ${pending ? `<span class="chip warn">${pending} Freitext${pending === 1 ? '' : 'e'} noch offen</span>` : '<span class="chip good">alles bewertet</span>'}
+      ${g.adjPub && pub ? `<span class="chip bad" title="Nach der Freigabe geändert – die Ergebnisseiten zeigen noch die alte Wertung">⚠ Wertung geändert – bitte neu veröffentlichen</span>` : ''}
       ${comments.length ? `<button class="chip ${unread ? 'bad' : ''} cmt-go" data-cmtgo title="Zu den Rückfragen der Schüler">💬 ${unread ? `${unread} neue Rückfrage${unread === 1 ? '' : 'n'}` : `${comments.length} Rückfrage${comments.length === 1 ? '' : 'n'}`} ›</button>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
         <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
@@ -571,6 +573,7 @@ function drawEval() {
       return; }
     const ud = ev.target.closest('[data-undel]');
     if (ud && S2) { X.api('exam_participant_restore', { id: S2.e.id, pid: +ud.dataset.undel }).then(() => { X.toast('↺ Anmeldung zurückgeholt'); X.viewExam(S2.e.id); }, er => X.toast('⚠ ' + X.esc(er.message))); return; }
+    const wb = ev.target.closest('[data-wert]'); if (wb && S2) { wertDialog(wb.dataset.wert); return; }
     const t = ev.target.closest('[data-person],[data-task],[data-acc],[data-drop],[data-read],[data-assign]'); if (!t) return;
     if (t.dataset.assign != null) { assignDialog(t.dataset.assign); return; }
     if (t.dataset.person) personDialog(+t.dataset.person, null, { task: t.dataset.ptask || null });
@@ -620,9 +623,9 @@ function drawTables() {
     const its = RS.map(x => x.R.items[i]), drop = g.drop.includes(t.id), open = ALL.filter(x => x.R.items[i].open).length; // Ø nur über gewertete, offen über alle
     const avg = its.length ? its.reduce((s, x) => s + (x.pts || 0), 0) / its.length : 0;
     const free = t.type === 'essay' || (t.type === 'task' && !t.short) || (t.type === 'app' && S2.M.appMode(t) !== 'auto'), acc = t.type === 'gap' || (t.type === 'task' && t.short);
-    return `<tr${drop ? ' style="opacity:.5"' : ''}><td><b>${i + 1}. ${esc(t.title)}</b> <span class="help">${({ quiz: 'Quiz', gap: 'Lückentext', match: 'Zuordnen', mark: 'Markieren', sort: 'Sortieren', order: t.words ? 'Satzpuzzle' : 'Reihenfolge', essay: 'Freitext', app: S2.M.appName(t.app) + (S2.M.appMode(t) === 'auto' ? ' · automatisch' : ' · du bewertest') })[t.type] || (t.short ? 'kurze Antwort' : 'freie Antwort')}</span></td>
+    return `<tr${drop ? ' style="opacity:.5"' : ''}><td><b>${i + 1}. ${esc(t.title)}</b>${t.adjusted ? ` <span class="chip warn" title="${esc((g.adjLog || []).filter(l => l.tid === t.id).map(l => new Date(l.at * 1000).toLocaleDateString('de-DE') + ': ' + l.txt).join('\n'))}">angepasst</span>` : ''} <span class="help">${({ quiz: 'Quiz', gap: 'Lückentext', match: 'Zuordnen', mark: 'Markieren', sort: 'Sortieren', order: t.words ? 'Satzpuzzle' : 'Reihenfolge', essay: 'Freitext', app: S2.M.appName(t.app) + (S2.M.appMode(t) === 'auto' ? ' · automatisch' : ' · du bewertest') })[t.type] || (t.short ? 'kurze Antwort' : 'freie Antwort')}</span></td>
       <td>${drop ? 'gestrichen' : `${fmtPts(Math.round(avg * 10) / 10)} / ${fmtPts(t.pts)}`}${open ? ` <span class="chip warn">${open} offen</span>` : ''}</td>
-      <td class="act">${free ? `<button class="btn sm${open ? ' pri' : ''}" data-task="${t.id}">Bewerten</button> ` : ''}${acc ? `<button class="btn sm" data-acc="${t.id}">Antworten</button> ` : ''}<button class="btn sm ghost" data-drop="${t.id}">${drop ? 'wieder werten' : 'streichen'}</button></td></tr>`;
+      <td class="act">${free ? `<button class="btn sm${open ? ' pri' : ''}" data-task="${t.id}">Bewerten</button> ` : ''}${acc ? `<button class="btn sm" data-acc="${t.id}">Antworten</button> ` : ''}<button class="btn sm" data-wert="${t.id}" title="Punkte, Teilpunkte, richtige Antwort, Erwartungshorizont oder Musterlösung nachträglich ändern">Wertung</button> <button class="btn sm ghost" data-drop="${t.id}">${drop ? 'wieder werten' : 'streichen'}</button></td></tr>`;
   }).join('');
 }
 /** einen Schüler bewerten: alle Aufgaben, Punkte überschreiben, Rückmeldung */
@@ -850,6 +853,79 @@ function essayDialog(tid) {
   };
 }
 /** Lückentext / kurze Antwort: falsche Antworten zusätzlich als richtig akzeptieren (gilt für alle) */
+/** Wertung einer Aufgabe nachträglich anpassen (auch nach der Freigabe, dann neu veröffentlichen): Punkte, Teilpunkte, richtige Antwort,
+    Erwartungshorizont, Musterlösung – als g.adj (anpassung.js), der Schlüssel der Prüfung bleibt; jede Änderung steht in g.adjLog */
+function wertDialog(tid) {
+  const { esc, fmtPts } = X, { g, e } = S2, t0 = S2.key0.tasks.find(x => x.id === tid), t = S2.key.tasks.find(x => x.id === tid); if (!t0 || !t) return;
+  const strip = s => String(s || '').replace(/<[^>]*>/g, '').trim(), P = tpParts(t0, strip), pub = e.status === 'veroeffentlicht';
+  const W = P.length ? S2.M.tpResolve(t.tp, P.length, t.pts) : [];
+  const kiN = S2.people.filter(p => g.ki?.[p.id]?.[tid]).length, kiOk = S2.people.filter(p => g.ki?.[p.id]?.[tid]?.st === 'ok').length;
+  const handN = S2.people.filter(p => g.override?.[p.id]?.[tid] != null || (g.manual?.[p.id]?.[tid] != null && S2.M.TP_TYPES.has(t.type))).length;
+  const manN = S2.people.filter(p => g.manual?.[p.id]?.[tid] != null).length;
+  const hasRub = (t.rubric || []).length || t.type === 'essay' || (t.type === 'task' && !t.short), hasSol = t.solution != null && (t.type === 'essay' || t.type === 'task' || t.type === 'app' || t.type === 'papp');
+  const warn = [pub ? '<b>Schon veröffentlicht:</b> Nach dem Speichern musst du „Neu veröffentlichen“ – vorher sehen die Kinder die alte Wertung.' : '',
+    kiN ? `<b>KI-Bewertungen:</b> ${kiN} KI-Vorschl${kiN === 1 ? 'ag' : 'äge'} zu dieser Aufgabe (${kiOk} übernommen) beruh${kiN === 1 ? 't' : 'en'} auf der bisherigen Wertung. Übernommene Punkte bleiben stehen – prüfe sie danach.` : '',
+    manN || handN ? `<b>Von Hand vergeben:</b> Bei ${Math.max(manN, handN)} Kind${Math.max(manN, handN) === 1 ? '' : 'ern'} stehen Punkte von dir. Sie bleiben (höchstens die neue Punktzahl), außer du setzt sie unten zurück.` : ''].filter(Boolean);
+  const ansHtml = t.type === 'gap' ? `<div class="wd-sec"><b>Richtige Antworten</b> <span class="help">mehrere mit | trennen</span>${t.gaps.map((alts, i) => `<label class="wd-row"><span>${t.lab ? 'Feld' : 'Lücke'} ${i + 1}</span><input type="text" data-gap="${i}" value="${esc(alts.join('|'))}"></label>`).join('')}</div>`
+    : t.type === 'task' && t.short ? `<div class="wd-sec"><label class="wd-row"><span>Richtige Antwort</span><input type="text" data-ans value="${esc(t.answer)}"></label><p class="help">mehrere mit | trennen</p></div>`
+    : t.type === 'quiz' ? `<div class="wd-sec"><b>Richtige Antworten</b>${t.qs.map((q, qi) => `<div class="wd-q"><div class="help">${esc(strip(q.q) || 'Frage ' + (qi + 1))}</div>${q.opts.map(o => `<label class="ck"><input type="checkbox" data-ok="${qi}" value="${esc(o.k)}"${q.ok.includes(o.k) ? ' checked' : ''}> ${esc(strip(o.t))}</label>`).join('')}</div>`).join('')}</div>` : '';
+  const rubRow = r => `<div class="wd-rub"><input type="text" data-rt value="${esc(r.t)}" placeholder="Kriterium"><input data-rp type="number" min="0" step="0.5" value="${r.p}" style="width:5em"><button type="button" class="btn sm ghost" data-rdel aria-label="Kriterium löschen">✕</button></div>`;
+  const html = `${warn.length ? `<div class="wd-warn">${warn.map(w => `<p>${ic('info')} <span>${w}</span></p>`).join('')}</div>` : ''}
+    <div class="wd-sec"><label class="wd-row"><span><b>Punkte der Aufgabe</b></span><input id="wdPts" type="number" min="0" step="0.5" value="${t.pts}" style="width:6em"></label>${t.pts !== t0.pts ? `<p class="help">ursprünglich ${fmtPts(t0.pts)} P.</p>` : ''}</div>
+    ${P.length ? `<div class="wd-sec"><b>Teilpunkte</b> <span class="help" id="wdSum"></span><button type="button" class="btn sm" data-even>gleichmäßig verteilen</button>${P.map((l, i) => `<label class="wd-row"><span>${esc(l)}</span><input data-tp="${i}" type="number" min="0" step="0.5" value="${Math.round(W[i] * 100) / 100}" style="width:6em"></label>`).join('')}</div>` : ''}
+    ${ansHtml}
+    ${hasRub ? `<div class="wd-sec"><b>Erwartungshorizont</b> <span class="help" id="wdRsum"></span><div id="wdRub">${(t.rubric || []).map(rubRow).join('')}</div><button type="button" class="btn sm" data-radd>+ Kriterium</button></div>` : ''}
+    ${hasSol ? `<div class="wd-sec"><b>Musterlösung</b><textarea id="wdSol" rows="4">${esc(t.solution || '')}</textarea></div>` : ''}
+    ${manN || handN ? `<label class="ck"><input type="checkbox" id="wdReset"> Von Hand vergebene Punkte dieser Aufgabe zurücksetzen (${Math.max(manN, handN)} Kind${Math.max(manN, handN) === 1 ? '' : 'er'})</label>` : ''}
+    <div class="wd-prev" id="wdPrev"></div>
+    <div class="btns">${t.adjusted ? '<button class="btn" data-orig>Wie geschrieben</button>' : ''}<span class="sp"></span><button class="btn" data-x>Abbrechen</button><button class="btn pri" data-save>Speichern</button></div>`;
+  const d = X.dialog(`Wertung anpassen – ${esc(t.title)}`, html, { wide: true });
+  const read = () => { // Eingaben → Anpassung (nur was vom Original abweicht)
+    const a = {}, pts = Math.max(0, Math.round((+$('#wdPts', d.el).value || 0) * 2) / 2);
+    if (pts !== t0.pts) a.pts = pts;
+    if (P.length) { const tp = $$('[data-tp]', d.el).map(i => Math.max(0, +i.value || 0)), W0 = S2.M.tpResolve(t0.tp, P.length, t0.pts); if (tp.some((v, i) => Math.abs(v - W0[i]) > 1e-9) || a.pts != null) a.tp = tp; }
+    if (t.type === 'gap') { const G = $$('[data-gap]', d.el).map(i => i.value.split('|').map(x => x.trim()).filter(Boolean)); if (G.some((v, i) => v.length && v.join('|') !== t0.gaps[i].join('|'))) a.gaps = G; }
+    if (t.type === 'task' && t.short) { const v = $('[data-ans]', d.el).value.trim(); if (v && v !== t0.answer) a.answer = v; }
+    if (t.type === 'quiz') { const ok = {}; t.qs.forEach((q, qi) => { ok[qi] = $$(`[data-ok="${qi}"]`, d.el).filter(c => c.checked).map(c => c.value); }); if (t0.qs.some((q, qi) => ok[qi].length && ok[qi].slice().sort().join() !== q.ok.slice().sort().join())) a.ok = ok; }
+    if (hasRub) { const R = $$('.wd-rub', d.el).map(r => ({ t: $('[data-rt]', r).value.trim(), p: Math.max(0, +$('[data-rp]', r).value || 0) })).filter(r => r.t); if (JSON.stringify(R) !== JSON.stringify((t0.rubric || []).map(r => ({ t: r.t, p: r.p })))) a.rubric = R; }
+    if (hasSol) { const v = $('#wdSol', d.el).value; if (v !== (t0.solution || '')) a.solution = v; }
+    return a;
+  };
+  const sim = a => { const prevKey = S2.key, prevG = S2.g; try { // wie sähe die Auswertung mit dieser Anpassung aus?
+    const g2 = { ...g, adj: { ...(g.adj || {}) } }; if (Object.keys(a).length) g2.adj[tid] = a; else delete g2.adj[tid];
+    if ($('#wdReset', d.el)?.checked) { g2.manual = Object.fromEntries(Object.entries(g.manual || {}).map(([k, v]) => [k, Object.fromEntries(Object.entries(v || {}).filter(([x]) => x !== tid))])); g2.override = Object.fromEntries(Object.entries(g.override || {}).map(([k, v]) => [k, Object.fromEntries(Object.entries(v || {}).filter(([x]) => x !== tid))])); }
+    S2.g = g2; S2.key = keyMitAnpassung(S2.key0, g2); return { RS: results(), g2 }; } finally { S2.key = prevKey; S2.g = prevG; } };
+  const upd = () => {
+    const pts = +$('#wdPts', d.el).value || 0;
+    if (P.length) { const s = $$('[data-tp]', d.el).reduce((x, i) => x + (+i.value || 0), 0), ok = Math.abs(s - pts) < 1e-9; $('#wdSum', d.el).innerHTML = `Summe ${fmtPts(s)} / ${fmtPts(pts)} P.${ok ? '' : ' <b class="bad-t">– passt nicht</b>'}`; }
+    if (hasRub) { const s = $$('[data-rp]', d.el).reduce((x, i) => x + (+i.value || 0), 0); $('#wdRsum', d.el).textContent = `Summe ${fmtPts(s)} P.`; }
+    const now = results(), { RS } = sim(read()), by = new Map(now.map(x => [x.p.id, x]));
+    let up = 0, down = 0, nc = 0; for (const x of RS) { const o = by.get(x.p.id); if (!o) continue; if (x.R.total > o.R.total) up++; else if (x.R.total < o.R.total) down++; if (x.note !== o.note) nc++; }
+    $('#wdPrev', d.el).innerHTML = up || down || nc ? `<b>Vorschau:</b> ${up} Kind${up === 1 ? '' : 'er'} mehr Punkte, ${down} weniger · Note ändert sich bei ${nc}` : '<span class="help">Vorschau: an Punkten und Noten ändert sich nichts.</span>';
+  };
+  d.el.addEventListener('input', ev => { // neue Punktzahl: Teilpunkte im gleichen Verhältnis mitziehen (halbe Punkte, Rest auf den letzten Teil)
+    if (ev.target.id === 'wdPts' && P.length) { const I = $$('[data-tp]', d.el), old = I.reduce((x, i) => x + (+i.value || 0), 0), pts = Math.max(0, +ev.target.value || 0);
+      if (old > 0) { let rest = pts; I.forEach((i, k) => { const v = k === I.length - 1 ? Math.max(0, rest) : Math.round((+i.value || 0) / old * pts * 2) / 2; i.value = v; rest -= v; }); } }
+    upd(); });
+  d.el.addEventListener('change', () => upd());
+  d.el.onclick = ev => {
+    if (ev.target.closest('[data-x]')) return d.close();
+    if (ev.target.closest('[data-even]')) { const pts = +$('#wdPts', d.el).value || 0, H = S2.M.tpHalves ? S2.M.tpHalves(pts, P.length) : P.map(() => pts / P.length); $$('[data-tp]', d.el).forEach((i, k) => { i.value = H[k]; }); return upd(); }
+    if (ev.target.closest('[data-radd]')) { $('#wdRub', d.el).insertAdjacentHTML('beforeend', rubRow({ t: '', p: 1 })); return upd(); }
+    const rd = ev.target.closest('[data-rdel]'); if (rd) { rd.closest('.wd-rub').remove(); return upd(); }
+    const orig = !!ev.target.closest('[data-orig]'); if (!orig && !ev.target.closest('[data-save]')) return;
+    const a = orig ? {} : read();
+    if (!orig && P.length) { const s = (a.tp || $$('[data-tp]', d.el).map(i => +i.value || 0)).reduce((x, v) => x + v, 0), pts = a.pts ?? t0.pts; if (Math.abs(s - pts) > 1e-9) return X.toast(`⚠ Die Teilpunkte ergeben ${fmtPts(s)} P., die Aufgabe hat ${fmtPts(pts)} P.`, 5000); }
+    const { g2 } = sim(a), txt = orig ? 'wieder wie geschrieben' : [a.pts != null ? `${fmtPts(t0.pts)} → ${fmtPts(a.pts)} P.` : '', a.tp ? `Teilpunkte ${a.tp.map(fmtPts).join(' / ')}` : '', a.gaps || a.answer || a.ok ? 'richtige Antwort geändert' : '', a.rubric ? 'Erwartungshorizont geändert' : '', a.solution != null ? 'Musterlösung geändert' : '', $('#wdReset', d.el)?.checked ? 'Handpunkte zurückgesetzt' : ''].filter(Boolean).join(', ');
+    if (!orig && !txt) return d.close();
+    g.adj = g2.adj; g.manual = g2.manual; g.override = g2.override; if (!Object.keys(g.adj).length) delete g.adj;
+    (g.adjLog = g.adjLog || []).push({ at: Math.floor(Date.now() / 1000), tid, txt });
+    if (pub) g.adjPub = true;
+    S2.key = keyMitAnpassung(S2.key0, g); saveGrading(); d.close(); drawEval();
+    X.toast(pub ? '✓ Wertung angepasst – jetzt „Neu veröffentlichen“' : '✓ Wertung angepasst – die Auswertung ist neu berechnet', 5000);
+  };
+  upd();
+}
 function acceptDialog(tid) {
   const { esc } = X, { key, g, people } = S2, t = key.tasks.find(x => x.id === tid);
   const slots = t.type === 'gap' ? t.gaps.map((alts, i) => ({ i, label: `Lücke ${i + 1}`, exp: alts.join(' oder ') })) : [{ i: 0, label: 'Antwort', exp: String(t.answer).split('|').join(' oder ') }];
@@ -1080,7 +1156,8 @@ async function publish() {
     await X.withBusy('Ergebnisseiten werden verschlüsselt …', async () => {
       const reports = [];
       // Prüfung mit Musterlösung für „Prüfung ansehen“ auf der Ergebnisseite: einmal verschlüsselt, der Schlüssel steht in jedem Bericht
-      const dk = e.draft ? X.K.newExamKey() : '', doc_enc = dk ? await X.K.sealExamDoc(dk, e.draft) : null;
+      const dk = e.draft ? X.K.newExamKey() : '', doc_enc = dk ? await X.K.sealExamDoc(dk, docMitAnpassung(e.draft, g)) : null; // mit angepasster Wertung
+      delete g.adjPub; // wird gleich mitgespeichert: die Ergebnisseiten zeigen die angepasste Wertung
       for (const x of RS) {
         if (!x.p.rc) continue;
         const rep = reportOf(x, { pub: X.S.keys.pub_key, ...(dk ? { dk } : {}) });

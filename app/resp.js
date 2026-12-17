@@ -8,6 +8,7 @@ import { protokollPdf } from './protokoll.js';
 import { statsHtml } from './archiv.js';
 import { showPdf } from './pdf.js';
 import { applyWert, counted, byWert, wertChip, noteCell } from './wertung.js';
+import { keyMitAnpassung } from './anpassung.js';
 
 let X; // Hilfen aus probe.js: S, api, K, dialog, toast, withBusy, esc, fmtDate, fmtPts, main, view, pickFile
 const $ = (s, r = document) => r.querySelector(s);
@@ -116,8 +117,9 @@ export async function viewRespList(H) {
 /* ======================= Detailansicht (live und aus dem Archiv) ======================= */
 async function loadPfsplit() { return import('../vendor/pathfinder/core/pfsplit.js'); }
 function evaluate(P, M) {
-  const { exam: E, key } = P, pts = E.skala === 'punkte';
+  const { exam: E } = P, pts = E.skala === 'punkte';
   const g = { drop: [], feedback: {}, manual: {}, override: {}, accept: {}, ...P.g };
+  const key = keyMitAnpassung(P.key, g); // nachträglich angepasste Wertung (anpassung.js) – steht im Protokoll der Respizienz
   const gkey = (Array.isArray(g.gkey) ? g.gkey.map(v => Number.isFinite(+v) ? +v : 0) : null) || (pts ? M.POINTS_KEY : M.GRADE_KEY); g.gkey = gkey; // Zahlen erzwingen: das Paket baut der Browser der einreichenden Lehrkraft
   const RS = P.people.map(p => { const R = M.gradeExam(key, p.ans, { manual: g.manual?.[p.id], override: g.override?.[p.id], accept: g.accept, drop: g.drop, appCheck: g.appcheck?.[p.id] }); return { p, R, note: pts ? M.pointsFor(R.pct, gkey) : M.gradeFor(R.pct, gkey) }; })
     .sort((a, b) => a.p.n.localeCompare(b.p.n, 'de') || a.p.v.localeCompare(b.p.v, 'de'));
@@ -156,6 +158,7 @@ function render(ctx) {
       <div class="btns noprint" style="margin-top:12px">${live ? `${signed ? '<button class="btn" id="reopen">Abzeichnung zurücknehmen</button>' : '<button class="btn pri" id="sign">✓ Abzeichnen</button>'}<button class="btn" id="rueck">↩ Rückfrage an Lehrkraft</button>` : ''}
         <button class="btn" id="prot">📄 Prüfungsprotokoll</button>${P.doc ? '<button class="btn" id="look">👁 Prüfung ansehen</button>' : ''}<button class="btn" id="print">🖨 Drucken</button></div>
       ${live ? '<p class="help noprint">Abzeichnen: Bei der Lehrkraft erscheint „✓ respiziert“. Rückfrage: Die Prüfung geht mit deiner Notiz zurück; die Lehrkraft passt an und reicht erneut ein.</p>' : ''}</section>
+    ${(g.adjLog || []).length ? `<section class="card" style="margin-top:16px"><h2>Wertung nach der Prüfung angepasst</h2><ul>${g.adjLog.map(l => `<li>${new Date(l.at * 1000).toLocaleDateString('de-DE')}: ${esc((P.key?.tasks || []).find(t => t.id === l.tid)?.title || 'Aufgabe')} – ${esc(l.txt)}</li>`).join('')}</ul><p class="help">Gilt für alle Prüflinge; die Punkte oben sind schon damit berechnet.</p></section>` : ''}
     ${g.lnotiz ? `<section class="card" style="margin-top:16px"><h2>Notiz der Lehrkraft</h2><div class="ans" style="white-space:pre-wrap">${esc(g.lnotiz)}</div></section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notizen der Fachleitung</h2>${notes.length ? notes.map(n => noteHtml(n, { del: live && n.author_id === X.S.user.id })).join('') : '<p class="help">Noch keine Notizen.</p>'}
       ${live ? `<div class="noprint" style="margin-top:10px"><textarea id="nt" rows="3" placeholder="Notiz zur Prüfung, z. B. Notenschlüssel passt, Aufgabe 3 großzügiger bewerten …"></textarea>

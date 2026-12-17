@@ -1293,3 +1293,14 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .chip.cmt-go { cursor: pointer; border: 0; font: inherit; font-size: .9em; }
 .tp-cmth .sp { flex: 1; }
 .rm-row td { opacity: .6; } .rm-row td.act { opacity: 1; }
+/* Auswertung · Wertung anpassen */
+.wd-warn { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; } .wd-warn p { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--a2s); }
+.wd-warn svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.wd-sec { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.wd-sec > b { font-size: .95em; } .wd-sec > .btn { align-self: flex-start; }
+.wd-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; } .wd-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); }
+.wd-row input:not([type=number]) { flex: 2; min-width: 8em; }
+.wd-rub { display: flex; gap: 6px; align-items: center; } .wd-rub input[data-rt] { flex: 1; }
+.wd-q { padding: 4px 0; border-top: 1px dashed var(--line); } .wd-q:first-of-type { border-top: 0; }
+.wd-prev { margin: 10px 0 4px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+.bad-t { color: var(--bad); }

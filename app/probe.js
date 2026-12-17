@@ -739,7 +739,7 @@ async function nachholExam(e) {
       });
       d.close(); S.catalog = null; location.hash = '#/p/' + ex.id;
       const jg = +((String(src.klasse).match(/\b(5|6|7|8|9|1[0-3])/) || [])[1] || 0);
-      openEditor(ex, null, false, { kiPreset: { art: 'pruefung', ...(kiOld?.info ? { info: kiOld.info } : { fresh: true, fach: src.fach, ...(jg ? { jg } : {}) }), ...(src.dauer ? { min: src.dauer } : {}), nach: { title: src.titel || `${src.fach} · ${src.art}`, doc: src.draft } } });
+      openEditor(ex, null, false, { kiPreset: { art: 'pruefung', ...(kiOld?.info ? { info: kiOld.info } : { fresh: true, fach: src.fach, ...(jg ? { jg } : {}) }), ...(src.dauer ? { min: src.dauer } : {}), nach: { title: src.titel || `${src.fach} · ${src.art}`, doc: absent.adj ? (await import('./anpassung.js')).docMitAnpassung(src.draft, { adj: absent.adj }) : src.draft } } }); // nachträglich angepasste Wertung des Originals gilt für die neue Nachholprüfung mit
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
