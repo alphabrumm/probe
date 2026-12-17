@@ -737,7 +737,7 @@ async function nachholExam(e) {
       });
       d.close(); S.catalog = null; location.hash = '#/p/' + ex.id;
       const jg = +((String(src.klasse).match(/\b(5|6|7|8|9|1[0-3])/) || [])[1] || 0);
-      openEditor(ex, null, false, { kiPreset: { art: 'pruefung', ...(kiOld?.info ? { info: kiOld.info } : { fach: src.fach, ...(jg ? { jg } : {}) }), ...(src.dauer ? { min: src.dauer } : {}), nach: { title: src.titel || `${src.fach} · ${src.art}`, doc: src.draft } } });
+      openEditor(ex, null, false, { kiPreset: { art: 'pruefung', ...(kiOld?.info ? { info: kiOld.info } : { fresh: true, fach: src.fach, ...(jg ? { jg } : {}) }), ...(src.dauer ? { min: src.dauer } : {}), nach: { title: src.titel || `${src.fach} · ${src.art}`, doc: src.draft } } });
     } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
   };
 }
@@ -992,10 +992,27 @@ async function saveDraft(e, d, fertig = false, EA = []) {
   return api('exam_draft', data);
 }
 /** pathfinder im Overlay. ro: schreibgeschützt ansehen (nach dem Start der Prüfung) – nichts wird gespeichert */
+/** KI-Dialog einer Prüfung: hat sie schon einen KI-Auftrag, genau dessen Eingaben; sonst leer beginnen (nichts von einer anderen Prüfung),
+    Lernbereich, Inhalte und Thema aus dem Lernpaket, das zuletzt im Kurs gelaufen ist (Modul Unterricht) */
+async function kiCtxFor(e) {
+  if (e.ki_enc) try { const o = await K.open(S.priv, e.ki_enc); if (o?.info && typeof o.info === 'object') return { info: o.info }; } catch (er) { }
+  const ctx = { fresh: true }; if (!e.class_id) return ctx;
+  const pl = s => String(s || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
+  const [ov, LL] = await Promise.all([api('ut_overview', { schuljahr: S.sj }), api('lp_list')]);
+  const u = (ov.units || []).filter(x => +x.class_id === +e.class_id && x.status !== 'bereit' && +x.started).sort((a, b) => b.started - a.started)[0];
+  if (!u) return ctx;
+  const lp = (LL.items || []).filter(y => pl(y.title) === pl(u.title) && !y.meta?.ki && !y.meta?.leer).sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
+  const title = String(u.title || lp?.title || '').replace(/<[^>]*>/g, '').trim(), when = new Date(u.started * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  ctx.von = `„${title}“ (${when})`; ctx.thema = title;
+  if (lp) { if (lp.meta?.lb) ctx.lb = lp.meta.lb;
+    try { const { item } = await api('lp_get', { id: lp.id }), d = await K.open(S.priv, item.doc_enc); if (d?.kiCtx?.thema) ctx.thema = String(d.kiCtx.thema); if (ctx.lb && Array.isArray(d?.kiCtx?.inh)) ctx.inh = d.kiCtx.inh.map(String); } catch (er) { } }
+  return ctx;
+}
 async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
   if (document.querySelector('.editor')) return; // schon offen – ein zweiter Tipp (z. B. während pathfinder lädt) öffnet keinen zweiten Editor
   // Apps mit Prüfungsmodus für App-Aufgaben: parallel zum Laden von pathfinder holen, nicht vorher (sonst wirkt der erste Tipp wie tot)
   const eaP = import('./papps.js').then(m => m.examApps(helpers())).catch(() => []);
+  const ctxP = ro || kiPreset ? Promise.resolve(null) : kiCtxFor(e).catch(() => null); // KI-Dialog: Eingaben dieser Prüfung bzw. leer mit Vorbelegung aus dem letzten Lernpaket
   const wrap = document.createElement('div'); wrap.className = 'editor';
   // Vorgaben für den KI-Dialog in pathfinder: Fach, Jahrgangsstufe (aus der Klasse), Umfang (Bearbeitungszeit), Kopfzeile
   const q = new URLSearchParams({ fach: e.fach, klasse: e.klasse, kopf: `${e.fach} · ${e.klasse} · ${e.art}` }); if (e.dauer) q.set('min', e.dauer);
@@ -1012,9 +1029,10 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
       host: { done: () => { wrap.remove(); document.body.style.overflow = ''; cleanLocal(); }, doneLabel: 'Schließen', doneTitle: 'Zurück zur Prüfung' },
     });
     let opsPfadi = null; try { if ((await import('./operatoren.js')).braucht(e)) opsPfadi = { fach: e.fach || '' }; } catch (er) { } // Jgst. 5–10: „Pfadi sagt“ gleich beim Öffnen/Generieren
+    const kiCtx = await ctxP;
     fr.contentWindow.probeEdit({
       // Startdialog auch, wenn bisher nur eine leere Prüfung gespeichert ist (z. B. Dialog abgebrochen)
-      doc: doc || undefined, opsPfadi, startDialog: kiPreset ? 'ki' : !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA, ...(kiPreset ? { kiPreset } : {}),
+      doc: doc || undefined, opsPfadi, startDialog: kiPreset ? 'ki' : !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA, ...(kiPreset ? { kiPreset } : {}), ...(kiCtx ? { kiCtx } : {}),
       host: {
         // Eingaben des KI-Dialogs (Fach, Thema, Aufgabenstile, „Weitere Bemerkungen“ …) an der Prüfung merken – verschlüsselt, für eine spätere Nachholprüfung
         kiStarted: async x => { if (x?.art && x.art !== 'pruefung') return; try { await api('exam_ki', { id: e.id, ki_enc: await K.seal(S.keys.pub_key, { info: x.info || {}, at: Date.now() }) }); } catch (er) { } },
