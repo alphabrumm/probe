@@ -488,19 +488,20 @@ function drawEval() {
     <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button></p>${paketRef()}
     <section class="card ev-head"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
       ${pending ? `<span class="chip warn">${pending} Freitext${pending === 1 ? '' : 'e'} noch offen</span>` : '<span class="chip good">alles bewertet</span>'}
-      ${unread ? `<span class="chip bad">💬 ${unread} neue Kommentare</span>` : ''}</div>
+      ${comments.length ? `<button class="chip ${unread ? 'bad' : ''} cmt-go" data-cmtgo title="Zu den Rückfragen der Schüler">💬 ${unread ? `${unread} neue Rückfrage${unread === 1 ? '' : 'n'}` : `${comments.length} Rückfrage${comments.length === 1 ? '' : 'n'}`} ›</button>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
         <div class="ev-more"><button class="btn" id="evMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
         <div class="ev-menu" id="evMenu" role="menu" hidden><button role="menuitem" id="prot">${ic('file')} Prüfungsprotokoll</button><button role="menuitem" id="csv">${ic('download')} Notenliste (CSV)</button><button role="menuitem" id="rsheets" title="Je Kind eine Seite mit dem Inhalt seiner Ergebnisseite und dem Ergebniscode – zum Austeilen auf Papier">${ic('print')} Ergebnisblätter drucken</button>${e.class_id ? `<button role="menuitem" id="postAgain" title="Hinweis auf die Ergebnisseite nochmal an pathfinder schicken – für die ganze Klasse oder einzelne Kinder (z. B. nach einer Neubewertung)">📬 Nochmal in den Briefkasten …</button>` : ''}<button role="menuitem" id="rcards" title="Je Kind ein Kärtchen mit Name, Ergebniscode und QR-Code zur Ergebnisseite – zum Ausschneiden und Austeilen">${ic('ticket')} Ergebniskärtchen drucken</button><button role="menuitem" id="pfjson" title="Die Prüfungsvorlage (Aufgaben mit Lösungen) als Datei herunterladen">${ic('download')} Prüfung laden</button><hr><button role="menuitem" id="archx" title="Prüfung mit allen Abgaben und Noten verschlüsselt archivieren">${ic('box')} Archivieren</button>${pub ? `<button role="menuitem" class="danger" id="unpub">${ic('lock')} Veröffentlichung zurückziehen</button>` : ''}</div></div></div>
       ${e.leih ? `<div class="ev-leih">${ic('lock')}<p><b>Kurs mit Leih-iPads:</b> Die Kinder haben ihren Ergebniscode nicht auf dem iPad. Teile mit der Freigabe die Ergebniskärtchen aus.</p><button class="btn sm" id="rcards2">${ic('ticket')} Ergebniskärtchen drucken</button></div>` : ''}
       <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
       ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
+    ${comments.length ? `<section class="card cmts" id="cmts" style="margin-top:16px"><h2>Rückfragen der Schüler</h2>${comments.slice().sort((a, b) => (+a.gelesen - +b.gelesen) || b.created - a.created).map(c => `<div class="cmt${+c.gelesen ? '' : ' new'}"><b>${esc(c.who ? c.who.n + ', ' + c.who.v : c.name)}</b> · ${esc(c.title)} · <span class="help">${new Date(c.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span><p>${esc(c.text)}</p><div class="btns">${c.who ? `<button class="btn sm pri" data-person="${c.who.id}" data-ptask="${esc(c.task || '')}">Zur Aufgabe ›</button>` : ''}${+c.gelesen ? '' : `<button class="btn sm" data-read="${c.id}">✓ gelesen</button>`}</div></div>`).join('')}</section>` : ''}
     ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
     <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
     <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
     <section class="card" style="margin-top:16px"><div class="bar" style="margin:0 0 8px"><h2 style="margin:0">Ergebnisse</h2><span class="sp"></span><button class="btn sm" data-pickon title="In der Liste ankreuzen, wer in dieser Prüfung nicht gewertet wird">Diese Schüler nicht werten</button></div><div class="scroll-x"><table class="t" id="res"></table></div><div id="pickbar"></div><p class="help">Zeile antippen: Aufgaben einzeln ansehen, Punkte ändern, Rückmeldung schreiben – dort auch Namen der Klassenliste zuordnen oder doppelte Anmeldungen zusammenführen.</p><div id="miss"></div></section>
     <section class="card" style="margin-top:16px"><h2>Aufgaben</h2><div class="scroll-x"><table class="t" id="tasks"></table></div></section>
-    ${comments.length ? `<section class="card" style="margin-top:16px"><h2>Kommentare der Schüler</h2>${comments.slice().reverse().map(c => `<div class="cmt${+c.gelesen ? '' : ' new'}"><b>${esc(c.who ? c.who.n + ', ' + c.who.v : c.name)}</b> · ${esc(c.title)} · <span class="help">${new Date(c.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span><p>${esc(c.text)}</p>${+c.gelesen ? '' : `<button class="btn sm" data-read="${c.id}">✓ gelesen</button>`} ${c.who ? `<button class="btn sm" data-person="${c.who.id}">Bewertung öffnen</button>` : ''}</div>`).join('')}</section>` : ''}`;
+`;
   drawKey(); drawTables();
   $('#lnotiz').oninput = ev => { const t = ev.target.value.trim(); if (t) S2.g.lnotiz = t; else delete S2.g.lnotiz; saveGrading(); };
   $('#pub').onclick = publish;
@@ -559,9 +560,14 @@ function drawEval() {
     }
     const pk = ev.target.closest('[data-pick]');
     if (pk) { const id = +pk.dataset.pick, ck = $('.pick-ck', pk); if (ck.disabled) return; if (ev.target !== ck) ck.checked = !ck.checked; if (ck.checked) S2.pick.add(id); else S2.pick.delete(id); S2.pickGrund = $('#pickGrund')?.value; drawTables(); return; }
+    if (ev.target.closest('[data-cmtgo]')) { // Rückfragen: eine neue → gleich zur Aufgabe des Kindes, sonst zur Liste
+      const nu = S2.comments.filter(c => !+c.gelesen && c.who);
+      if (nu.length === 1) personDialog(nu[0].who.id, null, { task: nu[0].task || null });
+      else { const el = $('#cmts'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('tp-flash'); setTimeout(() => el?.classList.remove('tp-flash'), 1600); }
+      return; }
     const t = ev.target.closest('[data-person],[data-task],[data-acc],[data-drop],[data-read],[data-assign]'); if (!t) return;
     if (t.dataset.assign != null) { assignDialog(t.dataset.assign); return; }
-    if (t.dataset.person) personDialog(+t.dataset.person);
+    if (t.dataset.person) personDialog(+t.dataset.person, null, { task: t.dataset.ptask || null });
     if (t.dataset.task) essayDialog(t.dataset.task);
     if (t.dataset.acc) acceptDialog(t.dataset.acc);
     if (t.dataset.drop) { const id = t.dataset.drop, d = S2.g.drop; if (d.includes(id)) d.splice(d.indexOf(id), 1); else if (confirm('Diese Aufgabe für alle aus der Wertung nehmen?')) d.push(id); saveGrading(); drawEval(); }
@@ -617,7 +623,23 @@ function drawTables() {
 let kiOnly = true;
 const kiOpenAt = (x, t, i) => { const k = kiOf(x.p.id, t.id), it = x.R.items[i]; return !!k && !it.dropped && k.st === 'neu' && k.pts !== it.pts; };
 let ROLL = null; // { tid, sol }: Schüler-Dialog ist hochgerollt, darunter die App-Lösung dieser Aufgabe
-function personDialog(pid, rolled = null) {
+/** Eine automatisch geprüfte Stelle: ✓/✗, was gefragt war, die Antwort und bei Fehlern das Richtige; die Prüfung der App als Liste ihrer Prüfungen */
+function partRow(t, p) {
+  const esc = X.esc, w = p.w != null ? `<span class="tp-w">${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.</span>` : '';
+  if (/^Prüfung der App/.test(p.label)) {
+    const m = String(p.given || '').match(/^(\d+)\s*%(?:\s*–\s*([\s\S]*))?$/), pct = m ? +m[1] : null, C = m?.[2] ? m[2].split(/\s+·\s+/).filter(Boolean) : [];
+    return `<div class="tp-app"><div class="tp-apph">${ic('apps')} <span>Prüfung der App</span>${pct != null ? `<b class="tp-pct ${pct >= 100 ? 'ok' : pct > 0 ? 'mid' : 'no'}">${pct} %</b>` : `<span class="help">${esc(p.given || '')}</span>`}${w}</div>`
+      + (C.length ? `<ul class="tp-checks">${C.map(c => { const ok = /^[✓✔]/.test(c); return `<li class="${ok ? 'ok' : 'no'}"><span class="tp-ic">${ok ? '✓' : '✗'}</span><span>${esc(c.replace(/^[✓✔✗✕×]\s*/, ''))}</span></li>`; }).join('')}</ul>` : '')
+      + (t.pruefung ? `<details class="tp-crit"><summary>Prüfkriterien</summary><pre>${esc(t.pruefung)}</pre></details>` : '') + '</div>';
+  }
+  return `<div class="tp-row ${p.ok ? 'ok' : 'no'}"><span class="tp-ic">${p.ok ? '✓' : '✗'}</span><span class="tp-l">${esc(p.label)}</span><span class="tp-g">${ansTx(p.given || '–')}${p.ok || !p.expected ? '' : `<span class="tp-e">richtig: ${ansTx(p.expected)}</span>`}</span>${w}</div>`;
+}
+/** Rückfragen eines Kindes (Ergebnisseite) – zu einer Aufgabe (tid) bzw. ohne passende Aufgabe (tid = null) */
+function cmtBox(pid, tid, tids) {
+  const L = (S2.comments || []).filter(c => c.who?.id === pid && (tid ? c.task === tid : !tids?.has(c.task)));
+  return L.map(c => `<div class="tp-cmt${+c.gelesen ? '' : ' new'}" id="cmt-${c.id}"><div class="tp-cmth">💬 <b>Rückfrage</b>${tid ? '' : c.title ? ` zu „${X.esc(c.title)}“` : ''}<span class="help">${new Date(c.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="sp"></span>${+c.gelesen ? '<span class="help">gelesen</span>' : `<button class="btn sm" data-cread="${c.id}">✓ gelesen</button>`}</div><p>${X.esc(c.text)}</p></div>`).join('');
+}
+function personDialog(pid, rolled = null, { task = null } = {}) {
   const { esc, fmtPts } = X, { key, g } = S2, x = results().find(y => y.p.id === pid); if (!x) return;
   const hasKi = !!(g.ki && Object.keys(g.ki).length), only = hasKi && kiOnly;
   const shown = key.tasks.map((t, i) => ({ t, i })).filter(({ t, i }) => !only || kiOpenAt(x, t, i));
@@ -629,11 +651,18 @@ function personDialog(pid, rolled = null) {
   const wertBox = `<div class="pt wert-box"><div class="bar" style="margin:0;flex-wrap:wrap;gap:8px"><b>Wertung</b><select data-wert><option value=""${ws ? '' : ' selected'}>gewertet</option><option value="nicht"${ws === 'nicht' ? ' selected' : ''}>nicht gewertet (fiktive Leistung)</option><option value="taeusch"${ws === 'taeusch' ? ' selected' : ''}>Täuschungsversuch (${S2.e.skala === 'punkte' ? '0 Punkte' : 'Note 6'})</option></select>
     <input data-wgrund list="wgr" placeholder="Grund (optional)" value="${esc(W.grund || '')}"${ws === 'nicht' ? '' : ' hidden'} style="flex:1;min-width:12em"><datalist id="wgr">${GRUENDE.map(r => `<option value="${esc(r)}">`).join('')}</datalist></div>
     <div class="help">Nicht gewertet: Antworten und Punkte bleiben, der Schüler sieht „nicht gewertet – fiktive Leistung“ und zählt in keiner Statistik (auch nicht im Kurs). Täuschungsversuch zählt normal.</div></div>`;
-  const d = X.dialog(`${esc(x.p.v)} ${esc(x.p.n)} · ${fmtPts(x.R.total)} / ${fmtPts(x.R.max)} P. · ${S2.e.skala === 'punkte' ? '' : 'Note '}${x.w?.s === 'nicht' ? `(${x.note}, fiktiv)` : x.note}${x.w ? '' : noteTrend(x)}`, top + kiBar + nameBox(x.p) + wertBox + shown.map(({ t, i }) => {
-    const it = x.R.items[i], free = !it.auto;
-    return `<div class="pt"><div class="bar" style="margin:0"><b>${i + 1}. ${esc(t.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `<input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" data-pp="${t.id}" value="${it.pts ?? ''}" placeholder="?" style="width:5.5em"> / ${fmtPts(t.pts)} P.`}</div>
-      ${only ? kiBox(x.p, t, it) : ''}${it.answer ? `<div class="ans">Antwort: ${esc(it.answer)}</div>` : ''}${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${ansTx(p.given || '–')}${p.ok || !p.expected ? '' : ` <span class="help">richtig: ${ansTx(p.expected)}</span>`}${p.w != null ? ` <span class="help">· ${String(+(p.got || 0).toFixed(2)).replace('.', ',')}/${String(+(p.w).toFixed(2)).replace('.', ',')} P.</span>` : ''}</div>`).join('')}${it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${String(+(it.abzug).toFixed(2)).replace('.', ',')} P.</div>` : ''}
-      ${free || it.text != null ? `${ansHtml(it, pid)}${t.rubric?.length ? `<div class="help">Erwartung: ${t.rubric.map(r => `${mathTx(r.t)} (${fmtPts(r.p)})`).join(' · ')}</div>` : ''}${t.solution ? solHtml(t) : ''}` : ''}${appBtn(t, it, pid)}${paperBar(t, it, pid)}
+  const tids = new Set(key.tasks.map(t => t.id)), cmtTop = cmtBox(pid, null, tids);
+  const d = X.dialog(`${esc(x.p.v)} ${esc(x.p.n)} · ${fmtPts(x.R.total)} / ${fmtPts(x.R.max)} P. · ${S2.e.skala === 'punkte' ? '' : 'Note '}${x.w?.s === 'nicht' ? `(${x.note}, fiktiv)` : x.note}${x.w ? '' : noteTrend(x)}`, top + cmtTop + kiBar + nameBox(x.p) + wertBox + shown.map(({ t, i }) => {
+    const it = x.R.items[i], free = !it.auto, pc = it.dropped ? 0 : Math.max(0, Math.min(100, (it.pts ?? 0) / (t.pts || 1) * 100));
+    const lab = (l, h) => h ? `<div class="tp-blk"><div class="tp-lab">${l}</div>${h}</div>` : '';
+    const auto = it.parts.map(p => partRow(t, p)).join('') + (it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${String(+(it.abzug).toFixed(2)).replace('.', ',')} P.</div>` : '');
+    const open = free || it.text != null ? ansHtml(it, pid) : '';
+    const erw = t.rubric?.length ? `<ul class="tp-rub">${t.rubric.map(r => `<li>${mathTx(r.t)} <span class="help">(${fmtPts(r.p)} P.)</span></li>`).join('')}</ul>` : '';
+    return `<div class="pt tp" data-tcard="${esc(t.id)}"><div class="bar tp-head"><span class="tp-num">${i + 1}</span><b>${esc(t.title)}</b><span class="sp"></span>${it.dropped ? '<span class="chip">gestrichen</span>' : `<input type="number" min="0" max="${t.pts}" step="0.5" inputmode="decimal" data-pp="${t.id}" value="${it.pts ?? ''}" placeholder="?" style="width:5.5em"> / ${fmtPts(t.pts)} P.`}</div>
+      ${it.dropped || it.pts == null ? '' : `<div class="tp-bar" aria-hidden="true"><i style="width:${pc}%"></i></div>`}
+      ${cmtBox(pid, t.id)}${only ? kiBox(x.p, t, it) : ''}${it.answer ? lab('Antwort', `<div class="ans">${esc(it.answer)}</div>`) : ''}
+      ${lab('Automatisch geprüft', auto)}
+      ${open ? lab(it.type === 'app' ? 'Abgabe' : 'Antwort', open) : ''}${erw ? lab('Erwartungshorizont', erw) : ''}${(free || it.text != null) && t.solution ? solHtml(t) : ''}${appBtn(t, it, pid)}${paperBar(t, it, pid)}
       ${it.overridden ? '<div class="help">Punkte von dir geändert (automatisch wären es anders).</div>' : ''}${only ? '' : kiBox(x.p, t, it)}
       <textarea data-fb="${t.id}" rows="2" placeholder="Rückmeldung zu dieser Aufgabe (sieht der Schüler)">${esc(fbk[t.id] || '')}</textarea></div>`;
   }).join('') + (kiStats(x).open > 1 ? `<div class="btns"><button class="btn ki" data-kiall="${pid}">${KI} Alle ${kiStats(x).open} offenen KI-Vorschläge übernehmen</button></div>` : '')
@@ -660,6 +689,8 @@ function personDialog(pid, rolled = null) {
         .then(() => { X.toast('✓ Papierlösung ergänzt – zum Korrigieren das Foto antippen'); d.close(); drawEval(); personDialog(pid); }, er => X.toast('⚠ ' + X.esc(er.message), 6000)); return; }
     nameAction(ev, x.p, reopen); };
   d.el.onclick = ev => {
+    const cr = ev.target.closest('[data-cread]');
+    if (cr) { const c = S2.comments.find(y => y.id === +cr.dataset.cread); X.api('comment_read', { id: S2.e.id, cid: c.id }).then(() => { c.gelesen = 1; const b = $(`#cmt-${c.id}`, d.el); b?.classList.remove('new'); cr.outerHTML = '<span class="help">gelesen</span>'; }, er => X.toast('⚠ ' + X.esc(er.message))); return; }
     if (ev.target.closest('[data-unroll]')) { closeAppsSilent(); unroll(); return; }
     if (appView(ev, x.p, (t, sol) => { roll(t, sol); return () => unroll(); })) return;
     const pd = ev.target.closest('[data-paperdel]');
@@ -678,6 +709,7 @@ function personDialog(pid, rolled = null) {
   const navEl = document.createElement('span'); navEl.className = 'pnav';
   navEl.innerHTML = `<button class="btn sm" data-pnav="${prev?.id ?? ''}"${prev ? ` title="${esc(prev.v)} ${esc(prev.n)}"` : ' disabled'}>‹ Vorheriger</button><span class="help">${pos + 1}/${order.length}</span><button class="btn sm" data-pnav="${next?.id ?? ''}"${next ? ` title="${esc(next.v)} ${esc(next.n)}"` : ' disabled'}>Nächster ›</button>`;
   const hdr = $('header', d.el); hdr.insertBefore(navEl, $('[data-close]', hdr)); hdr.after(strip);
+  if (task) { const el = $(`[data-tcard="${CSS.escape(task)}"]`, d.el) || $('.tp-cmt', d.el); if (el) setTimeout(() => { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('tp-flash'); }, 60); }
   if (rolled) { const t = key.tasks.find(y => y.id === rolled.tid);
     if (t && (rolled.sol || appHas(t, x.p))) { roll(t, rolled.sol); openAppFor(t, x.p, rolled.sol, () => unroll()); }
     else { closeAppsSilent(); unrollBody(); ROLL = null; if (t) { X.toast(`${esc(x.p.v)} hat bei „${esc(t.title)}“ nichts in der App abgegeben.`, 4000); const el = $(`[data-pp="${CSS.escape(t.id)}"]`, d.el)?.closest('.pt'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } } }

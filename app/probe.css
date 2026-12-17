@@ -1266,3 +1266,29 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .kl-f.kl-hid { opacity: .62; } .kl-f.kl-hid:hover, .kl-f.kl-hid:focus-within { opacity: 1; }
 .kl-hidchip { font-size: .78em; display: inline-flex; align-items: center; gap: 3px; }
 .e-hid { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 14px 2px 4px; }
+/* Auswertung · Einzelansicht eines Kindes: Aufgabe als Karte mit Blöcken (wie die Ergebnisseite der Schüler) */
+.pt.tp { gap: 8px; padding: 14px 0 16px; }
+.tp-head { margin: 0; gap: 8px; align-items: center; }
+.tp-num { min-width: 26px; height: 26px; border-radius: 13px; display: inline-grid; place-items: center; font-weight: 800; font-size: .9em; background: var(--a1s); color: var(--a1); }
+.tp-bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; } .tp-bar i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+.tp-blk { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.tp-lab { font-size: .74em; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin-bottom: 2px; }
+.tp-row { display: grid; grid-template-columns: 1.4em minmax(6em, 14em) 1fr auto; gap: 4px 10px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--line); }
+.tp-blk .tp-lab + .tp-row, .tp-blk .tp-lab + .tp-app { border-top: 0; }
+.tp-ic { font-weight: 800; text-align: center; } .ok > .tp-ic { color: var(--good); } .no > .tp-ic { color: var(--bad); }
+.tp-l { color: var(--ink-2); overflow-wrap: anywhere; } .tp-g { overflow-wrap: anywhere; } .tp-row.no .tp-g { color: var(--bad); }
+.tp-e { display: block; color: var(--good); font-size: .92em; } .tp-w { color: var(--ink-2); font-size: .85em; white-space: nowrap; }
+@media (max-width: 560px) { .tp-row { grid-template-columns: 1.4em 1fr; } .tp-row .tp-g, .tp-row .tp-w { grid-column: 2; } }
+.tp-app { display: flex; flex-direction: column; gap: 4px; }
+.tp-apph { display: flex; align-items: center; gap: 8px; } .tp-apph svg { width: 18px; height: 18px; }
+.tp-pct { padding: 1px 8px; border-radius: 9px; font-size: .9em; } .tp-pct.ok { background: var(--goods); color: var(--good); } .tp-pct.mid { background: var(--a2s); color: var(--ink); } .tp-pct.no { background: var(--bads); color: var(--bad); }
+.tp-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.tp-checks li { display: grid; grid-template-columns: 1.4em 1fr; gap: 6px; align-items: baseline; } .tp-checks li.no span:last-child { color: var(--bad); }
+.tp-crit summary { cursor: pointer; color: var(--ink-2); font-size: .88em; } .tp-crit pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85em; margin: 4px 0 0; padding: 8px; border-radius: 8px; background: var(--soft, rgba(127,127,127,.08)); }
+.tp-rub { margin: 0; padding-left: 1.2em; }
+.tp-cmt { border: 2px solid var(--a2, #e0a400); border-radius: 10px; padding: 8px 12px; background: var(--a2s); }
+.tp-cmt:not(.new) { border-width: 1px; border-color: var(--line); background: transparent; }
+.tp-cmth { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .tp-cmt p { margin: 4px 0 0; white-space: pre-wrap; }
+.tp-flash { animation: tpflash 1.6s ease-out 1; } @keyframes tpflash { 0%, 30% { box-shadow: 0 0 0 4px var(--a2, #e0a400); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.chip.cmt-go { cursor: pointer; border: 0; font: inherit; font-size: .9em; }
+.tp-cmth .sp { flex: 1; }
