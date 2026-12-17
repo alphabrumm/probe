@@ -1,5 +1,5 @@
-# Diagnose (nur lesen, deployt nichts): ruft die FlowPad-Kopie für Prüfungen so ab wie der abgeschottete Rahmen (Origin: null),
-# auch den erneuten Abruf aus dem Browser-Speicher (304), und zeigt die Kopfzeilen der probe-Seiten, die den Rahmen öffnen.
+# Diagnose (nur lesen, deployt nichts): Wer liefert die FlowPad-Kopie aus (nginx direkt oder Apache mit .htaccess)?
+# Vergleicht HEAD und GET mit Origin: null und prüft, ob Adressen über PHP (PATH_INFO, Endung .js/.ttf) bei PHP ankommen.
 name: Diagnose FlowPad-Kopie
 on: workflow_dispatch
 jobs:
@@ -8,16 +8,14 @@ jobs:
     steps:
       - name: Abrufen
         run: |
-          H='^(HTTP|access-control|x-frame|content-type|content-security|cross-origin|permissions-policy|cache-control|etag|last-modified|x-content-type|referrer)'
+          H='^(HTTP|access-control|x-frame|content-type|etag|server|x-powered|content-length)'
           for host in https://probe.pandapy.de https://coach.pandapy.de; do
             echo "################ $host"
-            for p in editor.html index.html; do echo "=== /$p"; curl -sI "$host/$p" | tr -d '\r' | grep -iE "$H"; done
-            V=$(curl -s "$host/flowpad/index.html" | grep -oE 'main\.js\?v=[a-z0-9]+' | head -1); echo "FlowPad index lädt: $V"
-            for p in "" "?probeapp=1" "js/$V" js/probeapp.js js/engine.js js/grid.js js/dfd.js js/store.js js/tips.js probe-app.json fonts/PixelifySans.ttf icon.svg; do
-              u="$host/flowpad/$p"; echo "=== /flowpad/$p"
-              curl -s -D - -o /dev/null -H 'Origin: null' -H 'Sec-Fetch-Mode: cors' "$u" | tr -d '\r' | grep -iE "$H"
-              E=$(curl -sI "$u" | tr -d '\r' | grep -i '^etag:' | cut -d' ' -f2-); L=$(curl -sI "$u" | tr -d '\r' | grep -i '^last-modified:' | cut -d' ' -f2-)
-              echo "--- erneuter Abruf (If-None-Match/If-Modified-Since):"
-              curl -s -D - -o /dev/null -H 'Origin: null' ${E:+-H "If-None-Match: $E"} ${L:+-H "If-Modified-Since: $L"} "$u" | tr -d '\r' | grep -iE "$H"
+            for p in flowpad/js/probeapp.js flowpad/fonts/PixelifySans.ttf flowpad/probe-app.json flowpad/index.html; do
+              echo "=== HEAD /$p"; curl -sI -H 'Origin: null' "$host/$p" | tr -d '\r' | grep -iE "$H"
+              echo "=== GET  /$p"; curl -s -D - -o /dev/null -H 'Origin: null' "$host/$p" | tr -d '\r' | grep -iE "$H"
+            done
+            for p in "api.php/js/main.js" "api.php/fonts/x.ttf" "api.php/probe-app.json" "api.php/"; do
+              echo "=== GET  /$p"; curl -s -D /tmp/h -o /tmp/b -H 'Origin: null' "$host/$p"; tr -d '\r' < /tmp/h | grep -iE "$H"; head -c 160 /tmp/b; echo
             done
           done
