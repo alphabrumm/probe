@@ -67,7 +67,7 @@ function tileHtml(H, x, g) {
   const presi = (z && z.presi) || OV.data.lz_presi.some(p => g.units.some(u => u.id === p.unit));
   const on = OV.big && OV.big.cid === x.c.id && OV.big.key === g.key;
   return `<div class="tile et ut-${st}${on ? ' ov-on' : ''}" role="button" tabindex="0" data-ovsel="${x.c.id}|${g.key}" aria-pressed="${on}" title="${on && OV.sel ? 'Schließen' : 'Groß anzeigen'}">
-    <span class="et-pill">${esc(lab)}</span><span class="t">${esc(title)}</span><span class="m">${esc(m)}${presi ? ` <span class="ovpr" title="mit Presi">${ic('board')}</span>` : ''}</span>
+    <span class="et-pill">${esc(lab)}</span><span class="t" title="${esc(title)}">${esc(title)}</span><span class="m">${esc(m)}${presi ? ` <span class="ovpr" title="mit Presi">${ic('board')}</span>` : ''}</span>
     <span class="ovps">${partsHtml(H, x, g)}</span></div>`;
 }
 /** Leiste eines Kurses: ＋, geplant/startklar, heute, laufend und beendet (neueste links) */
@@ -118,13 +118,19 @@ function bigInner(H) {
   if (b.key === 'lz') card = LZ.lzHtml(H, P);
   else { const CG = courseGroups(P.units, P.lz), g = findGroup(CG, b.key); if (g) card = LZ.lzGroupHtml(H, P, g, g.mode === 'lz' ? 'run' : g.mode); }
   if (!card) return '<p class="help">Diese Lernzeit gibt es nicht mehr.</p>';
+  if (OV.sel) return card; // gewählte Kachel: ohne eigene Zeile, ✕ steht im Kopf der Karte (postBig)
   return `<div class="ov-bar">${OV.sel ? '' : `<span class="help">${b.next ? 'Als Nächstes · ' : 'Gerade im Unterricht · '}<b>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</b></span>`}<span class="sp"></span>
-    ${OV.sel ? '' : `<a class="btn sm ghost" href="#/uk/${P.cid}">${ic('fwd')} Kurs öffnen</a>`}${OV.sel ? `<button type="button" class="btn sm ghost" data-ovclose="1" aria-label="Große Ansicht schließen" title="Schließen – zurück zur Übersicht">${ic('x')}</button>` : ''}</div>${card}`;
+    <a class="btn sm ghost" href="#/uk/${P.cid}">${ic('fwd')} Kurs öffnen</a></div>${card}`;
 }
 function drawBig(H) { const el = $('#ovBig'); if (el) { el.innerHTML = bigInner(H); notch(); } }
+/** ✕ in den Kopf der großen Karte (gewählte Kachel) */
+function postBig() {
+  const h = $('#ovBig .lz-head'); if (!OV.sel || !h || h.querySelector('[data-ovclose]')) return;
+  h.insertAdjacentHTML('beforeend', `<button type="button" class="btn sm ghost ov-x" data-ovclose="1" aria-label="Große Ansicht schließen" title="Schließen – zurück zur Übersicht">${ic('x')}</button>`);
+}
 /** Zeiger der großen Ansicht auf die gewählte Kachel */
 function notch() {
-  const big = $('#ovBig'), t = $('.ov-top .ov-on'); if (!big) return;
+  postBig(); const big = $('#ovBig'), t = $('.ov-top .ov-on'); if (!big) return;
   if (!t) { big.style.removeProperty('--nx'); big.classList.remove('ov-pt'); return; }
   const x = t.getBoundingClientRect(), y = big.getBoundingClientRect(); big.style.setProperty('--nx', `${Math.max(16, Math.min(y.width - 32, x.left - y.left + x.width / 2 - 9))}px`); big.classList.add('ov-pt');
 }

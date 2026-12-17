@@ -1223,7 +1223,21 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .ov-head { margin: 22px 0 10px; align-items: center; gap: 10px; flex-wrap: wrap; } .ov-head h2 { margin: 0; }
 .ut-run, .es-dot.ut-run { --etc: var(--good); } .ut-ps, .es-dot.ut-ps { --etc: #f59e0b; } .ut-ready, .es-dot.ut-ready { --etc: var(--a1); }
 .ut-plan, .es-dot.ut-plan { --etc: #3b82f6; } .ut-done, .es-dot.ut-done { --etc: var(--ink-2); }
-.tile.et[data-ovsel] { cursor: pointer; text-align: left; }
+.tile.et[data-ovsel] { cursor: pointer; text-align: left; padding: 10px 12px; gap: 2px; }
+.es-t > .tile.et[data-ovsel] { min-height: 0; }
+.tile.et[data-ovsel] .t { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile.et[data-ovsel] .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.et[data-ovsel] .ovps { margin-top: 4px; }
+.ov-big .lz-tt b { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ov-big .lz-g { padding: 12px 16px 6px; } .ov-big .lz-g .lz-gparts { margin-top: 8px; }
+.ov-big .lz-g .lz-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 32%); align-items: center; column-gap: 14px; margin-bottom: 2px; }
+.ov-big .lz-g .lz-part > :not(.lz-pr):not(.lz-prog) { grid-column: 1 / -1; }
+.ov-big .lz-g .lz-prog { margin: 0; }
+.ov-big .lz-g .lz-pt { font-size: 15.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-big .lz-g .lz-pn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ov-big .lz-g .lz-kids { margin-top: 0; }
+@media (max-width: 700px) { .ov-big .lz-g .lz-part { grid-template-columns: 1fr; } .ov-big .lz-g .lz-prog { margin: 2px 0 4px 30px; } }
+.ov-big .lz-head > .ov-x { flex: none; align-self: flex-start; margin: -4px -6px 0 0; }
 .tile.et.ut-run { box-shadow: 0 0 0 1px var(--good) inset; }
 .tile.ov-on { outline: 3px solid var(--a1); outline-offset: 2px; }
 .ovps { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
