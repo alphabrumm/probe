@@ -750,7 +750,7 @@ async function editLp(H, id, doc, start = {}) {
           const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, prompt: x.prompt, at: Date.now(), meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1 } };
           kiStop(); kiPrompt = x.prompt || ''; await flush(); await saving; try { id = await saveLp(H, id, d); isDraft = true; } catch (er) { toast('⚠ ' + esc(er.message)); } },
         // Eingaben im KI-Dialog (Jahrgangsstufe, Fach, Thema, Aufgabenstile …): laufend als Entwurf sichern, spätestens beim Schließen – auch ohne Prompt
-        kiInput: x => { if ((id && !isDraft) || x.info?.proj === 'jpad' || !['lernpfad', 'challenge'].includes(x.art)) return;
+        kiInput: x => { if ((id && !isDraft) || !['lernpfad', 'challenge'].includes(x.art)) return; // auch mit JPad: sonst bliebe ein älterer Entwurf ohne „JPad“ stehen, und „Antwort einfügen“ an der Kachel öffnete die Challenge ohne JPad
           kiNow = x; clearTimeout(kiT); if (x.changed) kiT = setTimeout(kiDraft, 2000); },
         // „Konvertieren“ einer HTML-Einheit: Prompt erstellt → offene Umwandlung an der Kachel merken; Antwort übernommen → erledigt
         ...(start.imp ? { importStarted: x => start.imp.started(x), importDone: x => start.imp.done(x) } : {}), doneLabel: 'Fertig – zurück zu probe', doneTitle: 'Lernpfad speichern und zurück' } });
