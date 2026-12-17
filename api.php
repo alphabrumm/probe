@@ -519,7 +519,7 @@ function ensure_classes(array $u, int $examId = 0): void {
 function class_meta(array $c): array {
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]);
     return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'name' => $c['name'], 'fach_id' => $c['fach_id'] ? (int)$c['fach_id'] : null, 'fach' => $c['fach'],
-        'oberstufe' => !empty($c['oberstufe']), 'leih' => !empty($c['leih']), 'has_roster' => !empty($c['roster_enc']),
+        'oberstufe' => !empty($c['oberstufe']), 'leih' => !empty($c['leih']), 'hidden' => !empty($c['hidden']), 'has_roster' => !empty($c['roster_enc']),
         'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'link_enc' => $c['link_enc'] ?? null, 'ukey_enc' => $c['ukey_enc'] ?? null, 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
 }
 const STATES = ['entwurf', 'offen', 'geschlossen', 'beendet', 'veroeffentlicht'];
@@ -1267,6 +1267,10 @@ case 'cl_get': { // Klasse mit Namensliste und ihren Prüfungen (mit verschlüss
     $d = db()->prepare('SELECT data_enc, n, created, updated FROM drops WHERE class_id = ?'); $d->execute([$c['id']]); $d = $d->fetch() ?: null;
     out(['class' => class_meta($c), 'roster_enc' => $c['roster_enc'], 'marks_enc' => $c['marks_enc'], 'marks_rev' => (int)$c['marks_rev'],
         'drop' => $d ? ['data_enc' => $d['data_enc'], 'n' => (int)$d['n'], 'created' => (int)$d['created'], 'updated' => $d['updated'] ? (int)$d['updated'] : null] : null, 'exams' => array_map(fn($e) => exam_meta($e) + ['notes_enc' => $e['notes_enc']], $st->fetchAll())]);
+}
+case 'cl_hide': { // Kurs aus- oder einblenden (nur die Übersichten „Prüfungen“ und „Unterricht“; Daten bleiben)
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0));
+    db()->prepare('UPDATE classes SET hidden = ? WHERE id = ?')->execute([!empty($in['hidden']) ? 1 : 0, $c['id']]); out(['ok' => true]);
 }
 case 'cl_roster': { // nur die Namensliste eines Kurses ersetzen (z. B. Testschüler für die pathfinder-Vorschau anlegen) – verschlüsselt mit dem persönlichen Schlüssel
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $r = blob($in, 'roster_enc', 600_000); if ($r === null) fail('Namensliste fehlt');
@@ -2437,7 +2441,7 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 }
 case 'ut_overview': { // Modul Unterricht, Übersicht: je Kurs die Einheiten mit Zahlen (ohne Namen), laufende Lernzeit, Lernzeiten mit Presi
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); $pdo = db();
-    $st = $pdo->prepare("SELECT c.id, c.name, c.fach, c.roster_n, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
+    $st = $pdo->prepare("SELECT c.id, c.name, c.fach, c.roster_n, c.hidden, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
         FROM classes c WHERE c.owner_id = ? AND c.kind <> 'sol' AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
     $st->execute([$u['id'], $sj]); $C = $st->fetchAll(); $ids = array_map(fn($c) => (int)$c['id'], $C); $U = []; $N = []; $LZ = []; $LP = [];
     if ($ids) {

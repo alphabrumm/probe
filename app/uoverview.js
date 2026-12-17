@@ -41,7 +41,9 @@ async function load(H) {
   const byC = new Map(r.classes.map(c => [+c.id, { c, units: [] }]));
   for (const u of r.units) byC.get(+u.class_id)?.units.push(u);
   for (const [cid, x] of byC) x.g = courseGroups(x.units, r.lz[cid] || null);
-  return { ...r, byC };
+  // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange dort eine Einheit oder Lernzeit läuft
+  const hidden = []; for (const [cid, x] of byC) if (+x.c.hidden && !x.units.some(ACT) && !x.g.lz) { hidden.push(x.c); byC.delete(cid); }
+  return { ...r, byC, hidden };
 }
 /** Demo: wie beim Öffnen des Kurses – die vorbereitete Lernzeit „Der Elektromagnet“ in Physik 7d */
 async function demoHook(H, D) {
@@ -154,7 +156,8 @@ function draw(H, anchor = null) {
   if (!L.length) { el.innerHTML = '<div class="card"><p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Kursen</a></div></div>'; return; }
   const sortBar = L.length > 1 ? `<div class="e-sort" role="radiogroup" aria-label="Kurse sortieren">${[['dran', `${ic('alarm')}<span>Als Nächstes</span>`, 'Was als Nächstes dran ist: laufende Lernzeit, laufende Einheiten, Vorbereitetes'], ['az', 'Kurse A→Z', 'Nach Kursen von A nach Z'], ['za', 'Kurse Z→A', 'Nach Kursen von Z nach A']].map(([k, t, tt]) => `<button type="button" role="radio" aria-checked="${SORT === k}" data-uovsort="${k}" title="${tt}">${t}</button>`).join('')}</div>` : '';
   const top = OV.top ? `<div class="ov-top"><div id="ovBig" class="ov-big${OV.top.next ? ' ov-next' : ''}">${bigInner(H, OV.top)}</div></div>` : '';
-  el.innerHTML = `<div class="bar ov-head"><h2>Kurse</h2><span class="sp"></span>${sortBar}</div>${top}${L.map(x => courseHtml(H, x)).join('')}`;
+  const hid = OV.data.hidden || [];
+  el.innerHTML = `<div class="bar ov-head"><h2>Kurse</h2><span class="sp"></span>${sortBar}</div>${top}${L.map(x => courseHtml(H, x)).join('')}${hid.length ? `<p class="help e-hid">${ic('eyeoff')} ausgeblendet: ${hid.map(c => H.esc(c.name + (c.fach ? ' ' + c.fach : ''))).join(', ')} · <a href="#/klassen">in „Kurse“ einblenden</a></p>` : ''}`;
   for (const [k, v] of keep) { const r = el.querySelector(`[data-ovrow="${k}"]`); if (r) r.scrollLeft = v; }
   for (const on of el.querySelectorAll('.ov-on')) { const w = on.closest('.es-wrap'); if (w && !keep.has(w.dataset.ovrow)) { const a = on.getBoundingClientRect(), r = w.getBoundingClientRect(); if (a.left < r.left || a.right > r.right) w.scrollLeft += a.left - r.left - (r.width - a.width) / 2; } }
   if (anchor && y0 != null) { const y1 = $(anchor)?.getBoundingClientRect().top; if (y1 != null && Math.abs(y1 - y0) > 1) scrollBy(0, y1 - y0); } // angetippte Kachel bleibt unter dem Finger

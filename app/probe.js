@@ -582,6 +582,8 @@ async function viewDashboard() {
   const inC = new Map(CL.map(c => [c.id, []])), loose = {};
   const gk = e => `${e.klasse}\u0000${e.fach}`; // ohne Klasse: nach Klassenname und Fach
   for (const e of L) if (e.class_id && inC.has(e.class_id)) inC.get(e.class_id).push(e); else (loose[gk(e)] = loose[gk(e)] || []).push(e);
+  // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange eine ihrer Prüfungen läuft
+  const HID = CL.filter(c => c.hidden && !inC.get(c.id).some(e => e.status === 'offen' || e.status === 'geschlossen')); CL = CL.filter(c => !HID.includes(c));
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
   // Je Kurs eine waagerechte Reihe gleicher Kacheln: links die neueste (auch geplante), nach rechts in die Vergangenheit; darunter ein Zeitstrahl
   // mit Monatsstrichen und „heute“ (gleichmäßige Abstände, nicht maßstabsgetreu). Der Zustand steckt in Farbkante und Schildchen.
@@ -636,7 +638,7 @@ async function viewDashboard() {
   const nArch = L.filter(e => archivable(e) && !e.archived_ok).length;
   main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>${CL.length + lk.length > 1 ? `<div class="e-sort" role="radiogroup" aria-label="Sortieren">${[['dran', `${ic('alarm')}<span>Als Nächstes</span>`, 'Was als Nächstes dran ist: laufende, auszuwertende und bald anstehende Prüfungen zuerst'], ['az', `<span>Kurse A→Z</span>`, 'Kurse aufsteigend sortieren'], ['za', `<span>Kurse Z→A</span>`, 'Kurse absteigend sortieren']].map(([k, l, t]) => `<button type="button" role="radio" aria-checked="${SORT === k}" data-esort="${k}" title="${t}">${l}</button>`).join('')}</div>` : ''}<span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
       <div class="ev-more"><button class="btn" id="eMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Prüfung einlesen, Schuljahr archivieren" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="eMenu" role="menu" hidden><button role="menuitem" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">${ic('folder')} Prüfung einlesen</button>${L.some(archivable) ? `<button role="menuitem" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">${ic('box')} Schuljahr archivieren${nArch ? ` (${nArch} offen)` : ''}</button>` : ''}</div></div></div>
-    ${CL.length || lk.length ? `${cls}${rest}`
+    ${CL.length || lk.length || HID.length ? `${cls}${rest}${HID.length ? `<p class="help e-hid">${ic('eyeoff')} ausgeblendet: ${HID.map(c => esc(c.name + (c.fach ? ' ' + c.fach : ''))).join(', ')} · <a href="#/klassen">in „Kurse“ einblenden</a></p>` : ''}`
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   menuWire($('#eMore'), $('#eMenu'));
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };

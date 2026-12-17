@@ -1262,3 +1262,7 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .ov-flash { animation: ovflash 1.6s ease 1; }
 @media (prefers-reduced-motion: reduce) { .ov-flash { animation: none; outline: 2px dashed var(--a1); } }
 @media (max-width: 600px) { .ov-band .ov-back { display: none; } }
+/* ausgeblendete Kurse (Modul Kurse): gedämpft; Hinweis in den Übersichten Prüfungen/Unterricht */
+.kl-f.kl-hid { opacity: .62; } .kl-f.kl-hid:hover, .kl-f.kl-hid:focus-within { opacity: 1; }
+.kl-hidchip { font-size: .78em; display: inline-flex; align-items: center; gap: 3px; }
+.e-hid { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 14px 2px 4px; }

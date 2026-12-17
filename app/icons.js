@@ -5,6 +5,7 @@
 const SVGNS = 'http://www.w3.org/2000/svg';
 export const PATHS = {
   eye: "M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+  eyeoff: "M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM4 4l16 16",
   comment: "M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-6l-4.5 3.5v-3.5H5.5A2.5 2.5 0 0 1 3 14.5V7a2.5 2.5 0 0 1 2.5-2.5zM8 9.5h8M8 12.5h5",
   apps: "M6 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2zM15 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2zM15 4h3a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2zM6 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2z",
   inbox: "M4 13h4.5l1.5 2.5h4l1.5-2.5H20v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 7.5v3.5M10.3 9.6L12 11.3l1.7-1.7M4 13l2.3-7.3A1.5 1.5 0 0 1 7.7 4.7h8.6a1.5 1.5 0 0 1 1.4 1L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z",
@@ -88,7 +89,7 @@ export const LABEL = { eye: 'Ansehen', comment: 'Kommentar', apps: 'Apps', inbox
   lock: 'Gesperrt', unlock: 'Entsperrt', download: 'Herunterladen', jpad: 'JPad', qr: 'QR-Code', pin: 'Station', trophy: 'Beste', play: 'Starten', stop: 'Beenden',
   plus: 'Neu', check: 'Erledigt', warn: 'Achtung', back: 'Zurück', swap: 'Zuordnen', undo: 'Rückgängig', redo: 'Wiederholen', key: 'Schlüssel', book: 'Lernpfad',
   bolt: 'Challenge', print: 'Drucken', clip: 'Kopieren', x: 'Schließen', file: 'Datei', share: 'Teilen', folder: 'Öffnen', box: 'Archiv', chart: 'Statistik',
-  pause: 'Pause', alarm: 'Zeit', shield: 'Geschützt', note: 'Notiz', down: 'Aufklappen', up: 'Zuklappen', mail: 'Nachricht', hourglass: 'Warten', timer: 'Zeit',
+  pause: 'Pause', eyeoff: 'Ausgeblendet', alarm: 'Zeit', shield: 'Geschützt', note: 'Notiz', down: 'Aufklappen', up: 'Zuklappen', mail: 'Nachricht', hourglass: 'Warten', timer: 'Zeit',
   link: 'Link', school: 'Schule', user: 'Person', users: 'Personen', full: 'Vollbild', board: 'Tafel', db: 'Datenbank', search: 'Suchen', flow: 'Flussdiagramm', camera: 'Foto',
   phone: 'Gerät', hand: 'Hallo', ticket: 'Zugang', cap: 'Schule', cloud: 'Cloud-Speicher', sliders: 'Einstellungen', menu: 'Menü', checkbox: 'Auswahl', refresh: 'Neu laden', rotate: 'Drehen', upload: 'Hochladen', info: 'Info', link2: 'Zuordnen', megaphone: 'Ansage', flag: 'Ziel', new: 'Neu', palette: 'Style',
   live: 'läuft', ended: 'beendet', copy_: 'private Kopie' };
