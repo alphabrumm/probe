@@ -126,7 +126,7 @@ export async function viewLive(e, helpers) {
     let r; try { r = await X.api('exam_live', { id: e.id }); } catch (er) { $('#hint').textContent = '⚠ ' + er.message; return; }
     e = { ...e, ...r.exam }; const now = r.now;
     if (!['offen', 'geschlossen'].includes(e.status)) { stopLive(); X.viewExam(e.id); return; }
-    const P = await Promise.all(r.participants.map(decrypt)); lastP = P;
+    const PA = await Promise.all(r.participants.map(decrypt)), P = PA.filter(p => !+p.removed), RM = PA.filter(p => +p.removed); lastP = P;
     const M = e.roster?.length ? matchRoster(e.roster, P, tokenFixed(e.roster, P)) : null; // persönlicher QR-Code: sichere Zuordnung
     naSync(P, M);
     const abg = P.filter(p => p.status === 'abgegeben').length, soll = e.erwartet || e.roster?.length || 0;
@@ -149,9 +149,10 @@ export async function viewLive(e, helpers) {
         <td>${p.status === 'abgegeben' ? `<span class="chip good">✓ abgegeben${+p.imported ? ' (Datei)' : ''}</span>` : now - p.last_seen > 75 ? `<span class="chip bad">offline ${ago(p.last_seen)}</span>` : '<span class="chip">arbeitet</span>'}</td>
         <td>${progBar(p)}</td><td>${since(p)}</td><td>${ago(p.saved)}</td><td>${+p.fokus ? `<span class="chip ${+p.fokus > 2 ? 'bad' : 'warn'}">${p.fokus}×</span>` : '–'}</td>
         <td><select data-zu="${p.id}" style="width:auto;min-height:36px">${[...new Set([0, 5, 10, 15, 20, 30, 45, +p.zuschlag || 0])].sort((a, b) => a - b).map(m => `<option value="${m}"${+p.zuschlag === m ? ' selected' : ''}>${m ? '+' + m + ' min' : '–'}</option>`).join('')}</select></td>
-        <td class="act"><button class="btn sm ghost" data-del="${p.id}" title="Anmeldung entfernen (z. B. doppelt)">✕</button></td></tr>`).join('')
+        <td class="act">${p.status === 'abgegeben' ? '' : `<button class="btn sm ghost" data-del="${p.id}" title="Anmeldung entfernen (z. B. doppelt) – lässt sich zurückholen" aria-label="${esc(p.v)} ${esc(p.n)} entfernen">✕</button>`}</td></tr>`).join('')
       + (M ? M.missing.map(r => `<tr style="opacity:.55"><td>${esc(r.n)}, ${esc(r.v)}${KM.ntaChips(esc, NA.find(r))}</td><td><span class="chip">fehlt</span></td><td colspan="6"></td></tr>`).join('') : '')
-      + (!rows.length && !M ? '<tr><td colspan="8" class="help">Noch niemand angemeldet.</td></tr>' : ''));
+      + (!rows.length && !M ? '<tr><td colspan="8" class="help">Noch niemand angemeldet.</td></tr>' : '')
+      + RM.map(p => `<tr class="rm-row"><td>${esc(p.n)}, ${esc(p.v)}</td><td><span class="chip">entfernt</span></td><td>${progBar(p)}</td><td colspan="4" class="help">zählt nicht – Antworten sind noch da</td><td class="act"><button class="btn sm" data-undel="${p.id}">↺ Zurückholen</button></td></tr>`).join(''));
     const bm = $('#bm'); if (bm) bm.querySelector('.cnt').textContent = `${P.length}${soll ? ' / ' + soll : ''} angemeldet · ${abg} abgegeben`;
   };
   /* Restzeit sekundengenau; Verlängerung für alle und automatische Abgabe */
@@ -183,7 +184,9 @@ export async function viewLive(e, helpers) {
         await X.api('exam_state', { id: e.id, to });
       }
       if (t.dataset.join != null) await X.api('exam_join_open', { id: e.id, open: !e.join_open });
-      if (t.dataset.del && confirm('Diese Anmeldung entfernen? Ihre Antworten gehen verloren.')) await X.api('exam_participant_delete', { id: e.id, pid: +t.dataset.del });
+      if (t.dataset.del) { const p = lastP.find(y => y.id === +t.dataset.del), pr = p && pct(p.prog);
+        if (p && confirm(`${p.v} ${p.n} aus der Liste entfernen?${pr != null ? ` (bearbeitet: ${pr} %)` : ''}\n\nGedacht für doppelte Anmeldungen. Die Antworten bleiben gespeichert, „↺ Zurückholen“ macht es rückgängig. Entfernte zählen nicht in der Auswertung.`)) await X.api('exam_participant_delete', { id: e.id, pid: p.id }); }
+      if (t.dataset.undel) await X.api('exam_participant_restore', { id: e.id, pid: +t.dataset.undel });
       draw();
     } catch (er) { X.toast('⚠ ' + esc(er.message)); }
   };
@@ -262,8 +265,9 @@ async function loadEval(e) {
   const key = await K.open(S.priv, r.key_enc);
   const g = r.grading_enc ? await K.open(S.priv, r.grading_enc) : G0(e.skala);
   g.gkey = g.gkey || (e.skala === 'punkte' ? M.POINTS_KEY.slice() : M.GRADE_KEY.slice());
-  const people = [];
+  const people = [], removed = [];
   for (const p of r.participants) {
+    if (+p.removed) { let w = { v: '?', n: '(unlesbar)' }; try { w = await K.open(S.priv, p.identity_enc); } catch (er) { } removed.push({ id: p.id, v: w.v, n: w.n }); continue; } // in der Live-Ansicht entfernt (z. B. doppelt): zählt nicht, lässt sich zurückholen
     let who = { v: '?', n: '(unlesbar)', rc: '' }, ans = {};
     try { who = await K.open(S.priv, p.identity_enc); } catch (er) { }
     try { if (p.answers_enc) ans = await resolvePhotos((await K.open(S.priv, p.answers_enc)).answers || {}, p.photos, s => K.open(S.priv, s)); } catch (er) { } // Fotos liegen getrennt (pphotos)
@@ -271,7 +275,7 @@ async function loadEval(e) {
   }
   const comments = [];
   for (const c of r.comments) { try { comments.push({ ...c, ...(await K.open(S.priv, c.comment_enc)) }); } catch (er) { } }
-  return { S2: { e: { ...e, ...r.exam }, key, raw: people, people: [], g, comments, M, resp: null }, notes: !!r.notes_enc };
+  return { S2: { e: { ...e, ...r.exam }, key, raw: people, people: [], removed, g, comments, M, resp: null }, notes: !!r.notes_enc };
 }
 /** Prüfung und ihre Nachholprüfung(en): gehen gemeinsam zur Respizienz (nur ausgewertete, also beendete) */
 async function paketOf(e) {
@@ -565,6 +569,8 @@ function drawEval() {
       if (nu.length === 1) personDialog(nu[0].who.id, null, { task: nu[0].task || null });
       else { const el = $('#cmts'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('tp-flash'); setTimeout(() => el?.classList.remove('tp-flash'), 1600); }
       return; }
+    const ud = ev.target.closest('[data-undel]');
+    if (ud && S2) { X.api('exam_participant_restore', { id: S2.e.id, pid: +ud.dataset.undel }).then(() => { X.toast('↺ Anmeldung zurückgeholt'); X.viewExam(S2.e.id); }, er => X.toast('⚠ ' + X.esc(er.message))); return; }
     const t = ev.target.closest('[data-person],[data-task],[data-acc],[data-drop],[data-read],[data-assign]'); if (!t) return;
     if (t.dataset.assign != null) { assignDialog(t.dataset.assign); return; }
     if (t.dataset.person) personDialog(+t.dataset.person, null, { task: t.dataset.ptask || null });
@@ -608,6 +614,7 @@ function drawTables() {
   if (pb) pb.innerHTML = pick ? `<div class="pick-bar"><b>${pick.size} ausgewählt</b> – werden nicht gewertet, alle anderen zählen.<input id="pickGrund" list="pickGr" value="${esc(S2.pickGrund ?? GRUENDE[0])}" placeholder="Grund" style="flex:1;min-width:12em"><datalist id="pickGr">${GRUENDE.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <button class="btn" data-pickx>Abbrechen</button><button class="btn pri" data-pickgo>Übernehmen</button></div>` : '';
   $('#miss').innerHTML = S2.missing?.length ? `<div class="pt"><b>Laut Klassenliste ohne Abgabe (${S2.missing.length}):</b> ${S2.missing.map(r => `<button class="btn sm ghost" data-assign="${esc(rkey(r))}" title="Anmeldung zuordnen">${esc(r.n)}, ${esc(r.v)} ↔</button>`).join(' ')}<div class="help">Hat sich jemand mit einem stark abweichenden Namen angemeldet, tippe seinen Namen an und wähle die Anmeldung.</div></div>` : '';
+  if (S2.removed?.length) $('#miss').insertAdjacentHTML('beforeend', `<div class="pt help">In der Live-Ansicht entfernt (zählen nicht): ${S2.removed.map(r => `${esc(r.n)}, ${esc(r.v)} <button class="btn sm" data-undel="${r.id}">↺ Zurückholen</button>`).join(' · ')}</div>`);
   // Aufgaben
   $('#tasks').innerHTML = `<tr><th>Aufgabe</th><th>Ø Punkte</th><th></th></tr>` + key.tasks.map((t, i) => {
     const its = RS.map(x => x.R.items[i]), drop = g.drop.includes(t.id), open = ALL.filter(x => x.R.items[i].open).length; // Ø nur über gewertete, offen über alle

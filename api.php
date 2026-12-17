@@ -374,7 +374,7 @@ function exam_meta(array $e): array {
         'verlaengert' => (int)$e['verlaengert'], 'auto_abgabe' => (bool)$e['auto_abgabe'], 'pqr' => (bool)($e['pqr'] ?? 0), 'class_id' => $e['class_id'] ? (int)$e['class_id'] : null, 'nach_of' => !empty($e['nach_of']) ? (int)$e['nach_of'] : null,
         'archived' => !empty($e['archived']) ? (int)$e['archived'] : null, 'archived_ok' => archived_ok($e),
         'resp' => db()->query('SELECT status FROM respizienz WHERE exam_id = ' . (int)$e['id'] . ' ORDER BY id DESC LIMIT 1')->fetchColumn() ?: null,
-        'teilnehmer' => (int)(db()->query('SELECT COUNT(*) FROM participants WHERE exam_id = ' . (int)$e['id'])->fetchColumn())];
+        'teilnehmer' => (int)(db()->query('SELECT COUNT(*) FROM participants WHERE removed = 0 AND exam_id = ' . (int)$e['id'])->fetchColumn())];
 }
 /* Klassen */
 function sol_scope(array $u): int { return $u['is_demo'] ? (int)$u['id'] : 0; } // Demo-Konten bekommen nie den Schlüssel der Schule
@@ -1863,7 +1863,7 @@ case 'r_comment': {
 case 'exam_state': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $to = (string)($in['to'] ?? ''); $from = $e['status']; $pdo = db();
     if (!in_array($to, STATES, true)) fail('Unbekannter Zustand');
-    $n = (int)$pdo->query('SELECT COUNT(*) FROM participants WHERE exam_id = ' . (int)$e['id'])->fetchColumn();
+    $n = (int)$pdo->query('SELECT COUNT(*) FROM participants WHERE removed = 0 AND exam_id = ' . (int)$e['id'])->fetchColumn();
     $ok = match ([$from, $to]) {
         ['entwurf', 'offen'] => ((bool)$e['fertig'] ?: fail('Bitte zuerst den Inhalt fertigstellen („✓ Fertig“ im Editor).')) && ($e['student_enc'] ?: fail('Die Prüfung muss einmal neu fertiggestellt werden (verschlüsselt) – bitte die Seite neu laden.')),
         ['offen', 'geschlossen'], ['geschlossen', 'offen'], ['offen', 'beendet'], ['geschlossen', 'beendet'], ['veroeffentlicht', 'beendet'] => true,
@@ -1875,6 +1875,7 @@ case 'exam_state': {
             ->execute(['offen', new_code(), $e['pin_on'] ? str_pad((string)random_int(0, 9999), 4, '0', STR_PAD_LEFT) : '', time(), $e['id']]);
     } elseif ($to === 'entwurf') {
         $pdo->prepare("UPDATE exams SET status = 'entwurf', opened = NULL WHERE id = ?")->execute([$e['id']]);
+        $pdo->prepare('DELETE FROM participants WHERE exam_id = ? AND removed = 1')->execute([$e['id']]); // nur entfernte Anmeldungen (sonst ginge es nicht zurück zum Entwurf)
     } elseif ($to === 'beendet' && $from === 'veroeffentlicht') {
         $pdo->prepare("DELETE FROM reports WHERE exam_id = ?")->execute([$e['id']]);
         $pdo->prepare("UPDATE exams SET status = 'beendet', published = NULL, expires = NULL, pubdoc_enc = NULL WHERE id = ?")->execute([$e['id']]);
@@ -1882,7 +1883,7 @@ case 'exam_state': {
         $col = ['geschlossen' => 'closed', 'beendet' => 'ended', 'offen' => 'closed'][$to];
         $pdo->prepare("UPDATE exams SET status = ?, {$col} = ? WHERE id = ?")->execute([$to, $to === 'offen' ? null : time(), $e['id']]);
         if ($to === 'beendet') {
-            $pdo->prepare("UPDATE participants SET status = 'abgegeben' WHERE exam_id = ?")->execute([$e['id']]); // offene Arbeiten zählen mit dem letzten Stand
+            $pdo->prepare("UPDATE participants SET status = 'abgegeben' WHERE exam_id = ? AND removed = 0")->execute([$e['id']]); // offene Arbeiten zählen mit dem letzten Stand (entfernte bleiben, wie sie sind)
             $pdo->prepare('UPDATE exams SET student_enc = NULL, student_doc = NULL WHERE id = ?')->execute([$e['id']]); // Schülerfassung wird nicht mehr gebraucht
         }
     }
@@ -1890,7 +1891,7 @@ case 'exam_state': {
 }
 case 'exam_live': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
-    $st = db()->prepare('SELECT id, identity_enc, status, joined, last_seen, saved, n_saves, zuschlag, fokus, imported, prog_enc, answers_enc IS NOT NULL AS has_answers FROM participants WHERE exam_id = ? ORDER BY id');
+    $st = db()->prepare('SELECT id, identity_enc, status, joined, last_seen, saved, n_saves, zuschlag, fokus, imported, prog_enc, answers_enc IS NOT NULL AS has_answers, removed FROM participants WHERE exam_id = ? ORDER BY id');
     $st->execute([$e['id']]);
     out(['exam' => exam_meta($e), 'now' => time(), 'participants' => $st->fetchAll()]);
 }
@@ -1928,7 +1929,15 @@ case 'exam_zuschlag': {
 }
 case 'exam_participant_delete': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
-    db()->prepare('DELETE FROM participants WHERE id = ? AND exam_id = ?')->execute([(int)($in['pid'] ?? 0), $e['id']]); out([]);
+    // nur ausblenden (removed = 1) – Antworten bleiben und lassen sich wiederherstellen; eine Abgabe lässt sich nicht entfernen
+    $st = db()->prepare('SELECT status FROM participants WHERE id = ? AND exam_id = ?'); $st->execute([(int)($in['pid'] ?? 0), $e['id']]);
+    $s = $st->fetchColumn(); if ($s === false) fail('Teilnehmer nicht gefunden', 404);
+    if ($s === 'abgegeben') fail('Wer abgegeben hat, lässt sich nicht entfernen.', 409);
+    db()->prepare('UPDATE participants SET removed = 1 WHERE id = ? AND exam_id = ?')->execute([(int)$in['pid'], $e['id']]); out([]);
+}
+case 'exam_participant_restore': { // entfernte Anmeldung zurückholen
+    $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
+    db()->prepare('UPDATE participants SET removed = 0 WHERE id = ? AND exam_id = ?')->execute([(int)($in['pid'] ?? 0), $e['id']]); out([]);
 }
 case 'exam_paper': { // Auswertung: Lösung auf Papier ergänzen – die Lehrkraft schreibt die Abgabe neu (verschlüsselt mit ihrem Schlüssel, Fotos in answers.__paper)
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0)); $pid = (int)($in['pid'] ?? 0);
@@ -1952,7 +1961,7 @@ case 'exam_import': { // Notfall: Abgabe per Datei (AirDrop) – die Lehrkraft e
 /* ---------- Lehrkraft: Auswertung ---------- */
 case 'exam_results': {
     $u = teacher(); $e = own_exam($u, (int)($in['id'] ?? 0));
-    $p = db()->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported FROM participants WHERE exam_id = ? ORDER BY id'); $p->execute([$e['id']]);
+    $p = db()->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported, removed FROM participants WHERE exam_id = ? ORDER BY id'); $p->execute([$e['id']]);
     $c = db()->prepare('SELECT id, rid, comment_enc, created, gelesen FROM report_comments WHERE exam_id = ? ORDER BY id'); $c->execute([$e['id']]);
     out(['exam' => exam_meta($e) + ['leih' => exam_leih($e)], 'key_enc' => $e['key_enc'], 'grading_enc' => $e['grading_enc'], 'notes_enc' => $e['notes_enc'], 'participants' => with_photos($p->fetchAll()), 'comments' => $c->fetchAll()]);
 }
@@ -3078,7 +3087,7 @@ case 'adm_exam_blob': { // Admin: eine Prüfung fürs Jahresarchiv – nur Versc
     $e = $st->fetch() ?: fail('Prüfung nicht gefunden', 404);
     if (!in_array($e['status'], ARCH_STATES, true)) fail('Die Prüfung ist nicht beendet.', 409);
     if ($e['archive_enc'] && archived_ok($e)) out(['archive' => $e['archive_enc']]);
-    $p = $pdo->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported FROM participants WHERE exam_id = ? ORDER BY id'); $p->execute([$e['id']]);
+    $p = $pdo->prepare('SELECT id, identity_enc, answers_enc, status, saved, fokus, zuschlag, imported FROM participants WHERE exam_id = ? AND removed = 0 ORDER BY id'); $p->execute([$e['id']]);
     $c = $pdo->prepare('SELECT rid, comment_enc, created FROM report_comments WHERE exam_id = ? ORDER BY id'); $c->execute([$e['id']]);
     out(['raw' => ['probe' => 'roh', 'v' => 1, 'info' => ['klasse' => $e['klasse'], 'fach' => $e['fach'], 'art' => $e['art'], 'datum' => $e['datum'], 'schuljahr' => $e['schuljahr'], 'von' => $e['kuerzel']],
         'pub' => $e['pub_key'], 'meta' => ['schuljahr' => $e['schuljahr'], 'klasse' => $e['klasse'], 'fach' => $e['fach'], 'art' => $e['art'], 'datum' => $e['datum'], 'titel' => $e['titel'], 'dauer' => (int)$e['dauer'],

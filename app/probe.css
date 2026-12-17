@@ -1292,3 +1292,4 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .tp-flash { animation: tpflash 1.6s ease-out 1; } @keyframes tpflash { 0%, 30% { box-shadow: 0 0 0 4px var(--a2, #e0a400); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .chip.cmt-go { cursor: pointer; border: 0; font: inherit; font-size: .9em; }
 .tp-cmth .sp { flex: 1; }
+.rm-row td { opacity: .6; } .rm-row td.act { opacity: 1; }
