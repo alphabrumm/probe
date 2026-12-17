@@ -112,6 +112,8 @@ ${R} .karte.merk:first-of-type::first-letter { font-size: 2.2em; float: left; li
 ${R} .antwort { border-left-width: .3vh; color: var(--p-tinte); font-style: italic; }` },
 };
 
+/** Farben und Hintergrund eines Themes als CSS-Variablen (für Folien, die probe selbst neben der Presi zeigt) */
+export const themeVars = k => { const t = T[thOk(k)]; return Object.entries(t.v).map(([a, b]) => `--p-${a}: ${b};`).join(' ') + ' ' + t.css; };
 /** Stylesheet eines Themes (fonts: data-URLs aus tafelFonts) */
 export function themeCss(k, F = {}) {
   const t = T[thOk(k)], v = Object.entries(t.v).map(([a, b]) => `--p-${a}: ${b};`).join(' ');

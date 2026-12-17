@@ -129,7 +129,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
   const HELP = { // „Was bedeutet das?“ – alle Erklärungen an einer Stelle
     1: `<p><b>Eine Challenge, für jedes Kind anders:</b> Im Kurs entsteht eine Challenge mit einer Station je Prüfungsaufgabe. Jedes Kind sieht darin nur die Stationen der Aufgaben, bei denen es unter der Schwelle geblieben ist. Wer überall darüber liegt, sieht nichts.</p>
       <p><b>Schwelle:</b> gilt für alle Kinder dieser Prüfung. Zu jeder Aufgabe, die mindestens ein Kind übt, macht die KI 2 Übungen. Änderst du die Schwelle später, brauchst du einen neuen KI-Text.</p>
-      <p><b>Ablauf:</b> ${esc(when())} Die Kinder sehen sie in pathfinder, sobald sie mit dem Kurs gekoppelt sind.</p>`,
+      <p><b>Ablauf:</b> ${esc(when())} Die Kinder sehen sie in pathfinder, sobald sie mit dem Kurs gekoppelt sind – auf Leih-iPads, sobald sie sich mit Tafel-QR-Code und Namen angemeldet haben.</p>`,
     2: `<p><b>KI:</b> probe gibt der KI nur die Prüfungsaufgaben, die jemand üben muss, mit Musterlösungen – keine Namen, keine Antworten, keine Punkte. Die KI macht zu jeder Aufgabe eine Station mit genau 2 sehr ähnlichen Übungen.</p>
       <p><b>Eigene Challenge:</b> aus deinen Lernpaketen; danach ordnest du jeder Station eine Prüfungsaufgabe zu.</p>`,
     3: `<p>Jede Station gehört zu einer Prüfungsaufgabe. Ein Kind bekommt die Station, wenn es bei dieser Aufgabe unter der Schwelle geblieben ist. Stationen ohne Aufgabe sieht niemand.</p><p>${esc(when())}</p>` };
@@ -209,7 +209,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
       try { const r = await X.withBusy('Challenge wird ausgeteilt …', () => austeilen(X, S2, A, made, g.indch?.title || title0));
         save(); d.close(); redraw();
         X.toast((r.started ? `🏆 Ausgeteilt an ${r.n} Kinder – läuft bis ${new Date(r.end * 1000).toLocaleDateString('de-DE')}` : `🏆 Startklar für ${r.n} Kinder – startet mit der Veröffentlichung`)
-          + (r.ohnePlay ? `<br>⚠ ${r.ohnePlay === r.n ? 'Noch kein Kind' : r.ohnePlay + ' davon noch nicht'} in pathfinder mit dem Kurs gekoppelt – unter „Unterricht“ QR-Codes austeilen, dann erscheint die Challenge.` : ''), r.ohnePlay ? 12000 : 7000);
+          + (r.ohnePlay && r.leih ? `<br>Leih-iPads: Öffne den Kurs unter „Unterricht“ und zeig den Tafel-QR-Code. Die Kinder melden sich mit ihrem Namen an, dann erscheint die Challenge.` : r.ohnePlay ? `<br>⚠ ${r.ohnePlay === r.n ? 'Noch kein Kind' : r.ohnePlay + ' davon noch nicht'} in pathfinder mit dem Kurs gekoppelt – unter „Unterricht“ QR-Codes austeilen, dann erscheint die Challenge.` : ''), r.ohnePlay ? 12000 : 7000);
       } catch (er) { $('#iErr', d.el).textContent = er.message; b.disabled = false; }
     }
   };
@@ -238,7 +238,7 @@ async function austeilen(X, S2, A, made, title) {
   const r = await X.api('ut_start', { id: e.class_id, title, form: 'challenge', doc_enc: await X.K.sealExamDoc(ck, doc), ...(pub && end > Date.now() / 1000 ? { end_at: end } : { prepare: 1 }) });
   g.indch = { ...(g.indch || {}), title, unit: r.id, n, ...(pub ? { rel: rel || Math.floor(Date.now() / 1000) } : {}) };
   const gek = new Set((c.couplings || []).filter(k => k.paired && !+k.revoked).map(k => k.sid)); // wer pathfinder schon mit dem Kurs gekoppelt hat
-  return { n, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length };
+  return { n, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length, leih: !!c.class?.leih };
 }
 
 /** Nach dem Veröffentlichen: vorbereitete Challenge starten, Ende = Tag der Freigabe + 7, 23:59 */

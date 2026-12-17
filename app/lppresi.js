@@ -24,12 +24,13 @@ export async function loadPresi(H, lpId) {
   return { ...d, pr: r.pr || analyze(d.html, d.name) };
 }
 /** abspielen ab Folie start (merkt sich die letzte Folie auf diesem Gerät) */
+/** qr: QR-Folie nach der Eröffnung (nur aus einem Kurs mit Leih-iPads, siehe play in presi.js) */
 /** start: Foliennummer oder 'ab' (erste Abschlussfolie); onClose: nach dem Schließen (Lernzeit: Eigenarbeit beginnt) */
-export async function playLp(H, x, start = 1, { onClose = null } = {}) {
+export async function playLp(H, x, start = 1, { onClose = null, qr = null } = {}) {
   let p; try { p = await H.withBusy('Präsentation wird geöffnet …', () => loadPresi(H, x.id)); } catch (e) { H.toast('⚠ ' + H.esc(e.message)); return; }
   if (!p) { H.toast('Zu diesem Lernpaket gibt es noch keine Präsentation.'); return; }
   if (start === 'ab') start = p.pr?.ab || 1;
-  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, onClose, { start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, th: p.pr?.th, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } },
+  play({ title: p.pr?.t || x.title || 'Präsentation', html: p.html }, onClose, { qr, start, ab: p.pr?.ab || 0, n: p.pr?.n || 0, th: p.pr?.th, onAt: n => { try { localStorage.setItem(atKey(x.id), String(n)); } catch (e) { } },
     onTheme: k => setTheme(H, x, k).catch(e => H.toast('⚠ ' + H.esc(e.message))) });
 }
 /** Theme einer Baukasten-Presi ändern (nur meta.pr.th, die Presi selbst bleibt) */
@@ -38,7 +39,7 @@ export async function setTheme(H, x, k) {
 }
 
 /** Dialog „Presi“ am Lernpaket: zeigen (Eröffnung, Abschluss, ab Folie …), hinzufügen, ersetzen, entfernen */
-export function presiDialog(H, x, { onChange } = {}) {
+export function presiDialog(H, x, { onChange, qr = null } = {}) {
   const { esc, dialog, toast, api, withBusy } = H, pr = x.meta?.pr;
   const d = dialog(`${ic('board')} Presi · ${esc(x.title || 'ohne Titel')}`, `<div class="lpp">
     ${pr ? `<div class="lpp-now"><b>${esc(pr.t || 'Präsentation')}</b><span class="help">${pr.n ? `${pr.n} Folien` : 'Folien nicht erkannt'}${pr.ab ? ` · Eröffnung Folie 1–${pr.ab - 1} · Abschluss ab Folie ${pr.ab}` : ''}</span></div>
@@ -57,9 +58,9 @@ export function presiDialog(H, x, { onChange } = {}) {
     try { const pr2 = await withBusy('Präsentation wird verschlüsselt gespeichert …', () => savePresi(H, x.id, { html, name })); x.meta = { ...(x.meta || {}), pr: pr2 }; d.close(); toast(`✓ Presi am Lernpaket gespeichert${pr2.n ? ` – ${pr2.n} Folien${pr2.ab ? `, Abschluss ab Folie ${pr2.ab}` : ''}` : ''}`, 5000); onChange?.(); }
     catch (e) { err(e.message); }
   };
-  d.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { d.close(); playLp(H, x, +b.dataset.st); });
+  d.el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { d.close(); playLp(H, x, +b.dataset.st, { qr }); });
   $('#lppTh') && ($('#lppTh').onchange = async e => { try { await setTheme(H, x, e.target.value); toast(`✓ Stil: ${esc(e.target.selectedOptions[0].textContent)}`); onChange?.(); } catch (er) { err(er.message); } });
-  $('#lppGo') && ($('#lppGo').onclick = () => { const n = Math.max(1, Math.min(+$('#lppN').value || 1, pr?.n || 999)); d.close(); playLp(H, x, n); });
+  $('#lppGo') && ($('#lppGo').onclick = () => { const n = Math.max(1, Math.min(+$('#lppN').value || 1, pr?.n || 999)); d.close(); playLp(H, x, n, { qr }); });
   $('#lppKi').onclick = () => { if (pr && !confirm('Die bisherige Presi wird durch die neue ersetzt, sobald du die Antwort der KI übernimmst. Weiter?')) return; d.close(); kiPresi(H, x, { onChange }); };
   $('#lppFile').onclick = () => H.pickFile('.html,.htm,text/html', async f => { if (!/\.html?$/i.test(f.name) && f.type !== 'text/html') return err('Bitte eine HTML-Datei wählen (.html).'); done(await f.text(), f.name); });
   $('#lppLocal').onclick = async () => {

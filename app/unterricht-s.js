@@ -339,6 +339,7 @@ async function pairFromHash() {
 }
 
 /* ---------- Tafel-QR-Code: play.html#t=<Klasse>.<Geheimnis>.<Klassenschlüssel> – mit PIN und eigenem Namen eintragen ---------- */
+let LJOIN = null; // Leih-iPad gerade angemeldet: Kurs, dessen laufende Einheit gleich aufgeht
 async function joinFromHash() {
   const m = location.hash.match(/^#t=(\d+)\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/); if (!m) return false;
   history.replaceState(null, '', location.pathname + TESTQ);
@@ -367,7 +368,7 @@ async function joinFromHash() {
           try { await api('ut_leave', { token: r.token, why: 'falsch' }); } catch (er) { }
           await delK(+c); history.replaceState(null, '', location.pathname + TESTQ + `#t=${c}.${s}.${k}`); res(await joinFromHash()); return;
         }
-        if (leih) { LACT = Date.now(); leihWatch(); }
+        if (leih) { LACT = Date.now(); leihWatch(); LJOIN = +c; }
         res(`<div class="u-hint">✓ ${r.known ? (leih ? 'Willkommen zurück – deine Arbeit ist wieder da' : 'Wieder gekoppelt – deine Arbeit ist wieder da') : 'Eingetragen'}${v ? ` – hallo ${esc(v)}` : ''}!</div>`);
       } catch (er) { $('#jErr').textContent = er.message; $('#jGo').disabled = false; if (er.status === 403 && /gilt nicht mehr/.test(er.message)) $('#jGo').hidden = true; }
     };
@@ -628,7 +629,7 @@ function drawClass(k, msg = '') {
   home.innerHTML = `<button class="u-back" data-home>‹ Home</button>${LEIH_OUT()}${msg}${INSTALL()}
     <h1>${I.class ? esc(I.class.name) + (I.class.fach ? ' · ' + esc(I.class.fach) : '') : 'Unterricht'}</h1>
     <div class="help">${esc(k.v)} ${esc(k.n)}${I.teacher ? ` · Lehrkraft ${esc(I.teacher)}` : ''}</div>${tileLinks(k.c, true)}
-    ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}
+    ${NOTE.get(k.c) ? `<div class="u-hint">${NOTE.get(k.c)}</div>` : ''}${LEIH && I.noname && I.indiv ? `<div class="u-hint" role="status">${esc(NONAME)}</div>` : ''}
     ${I.error ? `<p class="u-err">${esc(I.error)}</p>${I.gone ? `<button class="btn alt" data-forget="${k.c}">Kopplung entfernen</button>` : ''}` : ''}
     <div class="u-cl"><h2>Jetzt im Unterricht</h2>
       ${I.units ? (run.length ? run.map(u => `<button class="u-un${u.paused ? ' u-paused' : ''}" data-open="${k.c}:${u.id}:live"><span class="u-st">${u.paused ? '<i class="u-dot d-pause"></i>' : '<i class="u-dot d-on"></i>'}</span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b>${u.paused ? '<span class="help">pausiert</span>' : ''}${u.end_at && !u.submitted ? `<span class="help u-due">${dueTxt(u.end_at)}</span>` : ''}${u.submitted ? '<span class="ok">✓ abgegeben</span>' : ''}</button>`).join('') : '<p class="help">Gerade ist nichts gestartet.</p>') : '<p class="help">wird geladen …</p>'}</div>
@@ -737,12 +738,30 @@ let cur = null, sendT = null, last = null, dirty = false, sending = false, subWa
 /* Individuelle Challenge (z. B. „Verbesserung der 2. Schulaufgabe“): Die Zuteilung „Kennung → Stationen“ steht verschlüsselt im Lernpfad
    (doc.assign, Klassenschlüssel) – der Server kennt sie nicht. pathfinder zeigt die Challenge nur, wenn ihm Stationen zugeteilt sind, und dann nur diese. */
 async function hideUnassigned(k, r) {
+  r.indiv = false; // gibt es hier gerade eine individuelle Challenge (egal für wen)?
   const keep = async u => {
     if (u.form !== 'challenge') return true; const D = DOCS.get(`${k.c}:${u.id}`); if (!D) return true;
     try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { return true; }
+    if (D.doc.assign && !u.ended && !u.paused) r.indiv = true;
     return !D.doc.assign || !!(D.doc.assign[r.me] || []).length;
   };
   for (const f of ['units', 'ended']) if (Array.isArray(r[f])) { const ok = await Promise.all(r[f].map(keep)); r[f] = r[f].filter((_, i) => ok[i]); }
+}
+/* Leih-iPads: nach der Anmeldung geht gleich die Einheit der Lernzeit auf – eine offene individuelle Challenge steht deshalb auch in der Kopfleiste.
+   Wer noch nicht auf der Namensliste steht, bekommt keine Zuteilung: Hinweis, der Lehrkraft Bescheid zu sagen (nur wenn gerade eine Challenge läuft). */
+const NONAME = 'Dein Name steht noch nicht auf der Kursliste. Sag deiner Lehrkraft Bescheid, damit du alle deine Aufgaben siehst.';
+let nonameShown = false;
+async function leihInUnit(o, r) {
+  const b = $('#sbCh'); if (!LEIH || !b || !cur) return; let ch = null, indiv = false;
+  for (const u of r.units || []) {
+    if (u.form !== 'challenge' || u.paused) continue; const key = `${o.k.c}:${u.id}`;
+    if (u.doc_enc && DOCS.get(key)?.v !== (u.doc_v || 0)) DOCS.set(key, { enc: u.doc_enc, v: u.doc_v || 0 });
+    const D = DOCS.get(key); if (!D) continue; try { if (!D.doc) { D.doc = await K.openExamDoc(o.k.k, D.enc); D.id = D.doc.id; } } catch (er) { continue; }
+    if (!D.doc.assign) continue; indiv = true; if (u.id !== o.u.id && !u.submitted && (D.doc.assign[r.me] || []).length) ch = ch || u;
+  }
+  const neu = ch && b.hidden; b.hidden = !ch; b.dataset.u = ch ? `${o.k.c}:${ch.id}` : '';
+  if (neu) { b.innerHTML = `${ic('bolt')}<span class="t"> Deine Challenge</span>`; b.title = `„${ch.title}“ öffnen – dein Stand hier bleibt gespeichert`; }
+  if (r.noname && indiv && !nonameShown) { nonameShown = true; lzNote(esc(NONAME), 15000); }
 }
 function mineOnly(doc, me) {
   if (!doc?.assign) return doc; const mine = new Set(doc.assign[me] || []);
@@ -791,7 +810,7 @@ function bar(title, mode, extra = '') {
   const m = mode === 'ro' && PAUSED ? 'pause' : mode;
   $('#sbT').textContent = title; $('#sbSt').innerHTML = { live: '<i class="u-dot d-on"></i>', ro: '<i class="u-dot d-end"></i> nur ansehen', pause: '<i class="u-dot d-pause"></i> pausiert', copy: '<i class="u-dot d-copy"></i> private Kopie', own: '' }[m] || '';
   $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', pause: 'pausiert – nur ansehen, weiter geht es, wenn deine Lehrkraft fortsetzt', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[m] || '';
-  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; if ($('#sbHelp')) $('#sbHelp').hidden = true; toolsUpd(); // „Hilfe“ (Lernzeit) zeigt liveCheck wieder
+  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; if ($('#sbHelp')) $('#sbHelp').hidden = true; if ($('#sbCh')) $('#sbCh').hidden = true; toolsUpd(); // „Hilfe“ (Lernzeit) zeigt liveCheck wieder
   history.pushState({ u: 1 }, '', here());
 }
 $('#sbX').onclick = ev => { const b = ev.target.closest('[data-x]'); if (b) X[b.dataset.x]?.(); };
@@ -823,7 +842,7 @@ function drawP(el = $('#sbP')) {
 function liveCheck(o) {
   if (o.mode !== 'live') return;
   cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id; demoNote(CM.key); // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat
-  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns); lzUpd(o.k, o.I.lz || null, o.I.now);
+  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns); lzUpd(o.k, o.I.lz || null, o.I.now); leihInUnit(o, o.I);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
@@ -838,7 +857,7 @@ function liveCheck(o) {
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
         PF?.replaceDoc?.(mineOnly(nd, o.I.me)); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
-      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now); STATS = uu.stats || null; drawP();
+      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now); await leihInUnit(o, r); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }
   }, 8000);
 }
@@ -1276,6 +1295,7 @@ function ended(msg, mappe = false) {
   $('#sbSub').hidden = true; $('#sbSt').textContent = '🔴 beendet'; cur = null;
 }
 $('#sbSub').onclick = askSubmit;
+$('#sbCh') && ($('#sbCh').onclick = () => { const [c, u] = ($('#sbCh').dataset.u || '').split(':').map(Number); if (!u) return; if (dirty) send(false); setTimeout(() => goNext({ c, u }), dirty ? 800 : 0); });
 $('#sbBack').onclick = () => { if (dirty) send(false); setTimeout(backHome, dirty ? 800 : 0); };
 addEventListener('pagehide', () => { if (dirty && cur) send(false); });
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && cur) send(false); });
@@ -1598,6 +1618,9 @@ try { navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.
   await drawHome(msg); await pollAll(); await drawHome(msg); startPoll();
   projSyncAll(true).then(ch => { if (ch && !home.hidden) drawHome(msg); }).catch(() => { }); // Projekt-Sicherung: auf diesem Gerät fehlende Projekte holen
   if (next?.p) openProject(next.p);
+  else if (next?.u && INFO.get(next.c)?.units?.some(u => u.id === next.u)) openUnit(next.c, next.u, 'live'); // aus der Kopfleiste: „Deine Challenge“
+  // Leih-iPad: nach der Anmeldung gleich in die Einheit der laufenden Lernzeit, ohne Lernzeit in die einzige offene (sonst wählt das Kind selbst)
+  if (LJOIN && !home.hidden && !cur && !J) { const I = INFO.get(LJOIN), L = (I?.units || []).filter(u => !u.paused && !u.submitted && !u.after), u = I?.lz ? L.find(x => x.id === +I.lz.unit) : L.length === 1 ? L[0] : null; if (u) openUnit(LJOIN, u.id, 'live'); }
 })();
 function startPoll() {
   homeT = setInterval(async () => { if (document.visibilityState === 'visible' && home.hidden === false) { const n = await inboxRun(); await pollAll(); await projSyncAll(false).catch(() => { }); drawHome(n ? `<div class="u-hint">✓ ${n === 1 ? 'Ein neuer Kurs ist' : n + ' neue Kurse sind'} dazugekommen.</div>` : ''); } }, 10000);

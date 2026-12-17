@@ -2503,6 +2503,11 @@ case 'ut_qr_add': { // Inbox: zusätzliche Einmal-Geheimnisse je Kennung (für j
 case 'ut_tafel': { // Tafel-QR-Code öffnen (15 Minuten, neues Geheimnis und neue PIN – beide kennt der Server nur als Hash) oder beenden
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     if (($in['op'] ?? '') === 'end') { $pdo->prepare('UPDATE classes SET tafel_hash = NULL, tafel_pin = NULL, tafel_until = NULL, tafel_fails = 0 WHERE id = ?')->execute([$c['id']]); out([]); }
+    if (($in['op'] ?? '') === 'more') { // denselben Code verlängern (QR-Folie am Ende der Eröffnung, solange sie zu sehen ist); Fehlversuche zählen weiter
+        $until = time() + 15 * 60; $q = $pdo->prepare('UPDATE classes SET tafel_until = ? WHERE id = ? AND tafel_hash IS NOT NULL AND tafel_hash = ?'); $q->execute([$until, $c['id'], (string)($in['hash'] ?? '')]);
+        if (!$q->rowCount()) fail('Dieser Tafel-Code gilt nicht mehr.', 409);
+        out(['until' => $until, 'now' => time()]);
+    }
     $h = (string)($in['hash'] ?? ''); $p = (string)($in['pin_hash'] ?? '');
     if (!preg_match('~^[0-9a-f]{64}$~', $h) || !preg_match('~^[0-9a-f]{64}$~', $p)) fail('Tafel-Code ungültig');
     $until = time() + 15 * 60;
@@ -2945,7 +2950,11 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
             $q = $pdo->prepare('SELECT sid, name_enc FROM lz_help WHERE lz_id = ? ORDER BY at LIMIT 40'); $q->execute([$z['id']]); $HL = $q->fetchAll();
             $LZ = array_diff_key(lz_out($z), ['lp' => 1, 'presi' => 1]) + ['helfer' => array_map(fn($x) => $x['name_enc'], $HL), 'ich' => in_array($k['sid'], array_column($HL, 'sid'), true)];
         } }
-    out(['lz' => $LZ, 'me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    // Leih-iPads: Person steht (noch) nicht auf der Namensliste – nach 20 Sekunden, vorher ordnet probe genaue Treffer von selbst zu.
+    // In die Liste aufgenommene behalten ihre Kennung „T…“, haben aber eine Anmeldung ohne name_enc (ut_merge).
+    $noname = false;
+    if ((int)$k['leih'] && $k['sid'][0] === 'T' && time() - (int)$k['paired'] > 20) { $q2 = $pdo->prepare('SELECT 1 FROM ucouplings WHERE class_id = ? AND sid = ? AND name_enc IS NULL LIMIT 1'); $q2->execute([$k['class_id'], $k['sid']]); $noname = !$q2->fetchColumn(); }
+    out(($noname ? ['noname' => 1] : []) + ['lz' => $LZ, 'me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_bd': { // KollaBoard (Schüler-Gerät): Kärtchen seit „since“ holen; put = eigenes Kärtchen anlegen/ändern, del = eigenes löschen.
                 // Schreiben nur, solange das Board läuft (pausiert = von der Lehrkraft gesperrt); Inhalt kennt der Server nicht (Klassenschlüssel)

@@ -25,7 +25,7 @@ const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', p
 /** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
 OVM.ovWire({ makeCourse: async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); }, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), newFromCourse: (H, P) => newFromCourse(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
-LZ.lzWire({ startLp, reload, schedT: t => schedT(t), redraw: (H, P) => drawLive(H, P), unitParts: (H, P, u) => unitCard(H, P, u, { parts: true }), uStat, rosterOf: (P, u) => rosterOf(P, u), forSid: (u, sid) => forSid(u, sid), unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
+LZ.lzWire({ qrSlide: (H, P, o) => qrSlide(H, P, o), tafel: (H, P) => tafelOn(P)?.pin ? showBoard(H, P) : openTafel(H, P), startLp, reload, schedT: t => schedT(t), redraw: (H, P) => drawLive(H, P), unitParts: (H, P, u) => unitCard(H, P, u, { parts: true }), uStat, rosterOf: (P, u) => rosterOf(P, u), forSid: (u, sid) => forSid(u, sid), unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
@@ -931,7 +931,7 @@ async function makeP(H, cid, D, R) {
   const SOLP = await solPlans(H, R.sol_plans || []);
   const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, lz: R.lz || null, lzHelp: R.lz_help || [], lzPresi: R.lz_presi || [], lzOff: R.now - Date.now() / 1000, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
   try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
-  await loadSelfs(H, P, R);
+  await loadSelfs(H, P, R); CURP.set(cid, P);
   return P;
 }
 /** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet probe von selbst zu */
@@ -1623,14 +1623,49 @@ function tafelOn(P) {
   if (t) { TAFEL.delete(P.cid); sessionStorage.removeItem('probe-tafel-' + P.cid); }
   return P.c.tafel_until && P.c.tafel_until > P.now ? { until: Date.now() + (P.c.tafel_until - P.now) * 1000 } : null; // auf einem anderen Gerät geöffnet: PIN unbekannt
 }
+const tafelKeep = (P, t) => { TAFEL.set(P.cid, t); try { sessionStorage.setItem('probe-tafel-' + P.cid, JSON.stringify(t)); } catch (er) { } return t; };
+/** neuen Tafel-Code anlegen (der alte gilt damit nicht mehr) */
+async function newTafel(H, P) {
+  const s = b64u(crypto.getRandomValues(new Uint8Array(16))), pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
+  const r = await H.api('ut_tafel', { id: P.cid, hash: await sha256hex(s), pin_hash: await sha256hex(s + '|' + pin) });
+  P.c.tafel_until = r.until; P.now = r.now; return tafelKeep(P, { s, pin, until: Date.now() + (r.until - r.now) * 1000, from: r.now });
+}
+/** laufenden Code weiterverwenden und wieder auf 15 Minuten verlängern (QR-Code und PIN bleiben gleich), sonst einen neuen anlegen */
+async function moreTafel(H, P) {
+  const t = TAFEL.get(P.cid); if (!t?.s || !t.pin) return newTafel(H, P);
+  try { const r = await H.api('ut_tafel', { id: P.cid, op: 'more', hash: await sha256hex(t.s) }); P.c.tafel_until = r.until; P.now = r.now; return tafelKeep(P, { ...t, until: Date.now() + (r.until - r.now) * 1000 }); }
+  catch (er) { if (er.status === 409) return newTafel(H, P); throw er; }
+}
 async function openTafel(H, P) {
-  try {
-    const s = b64u(crypto.getRandomValues(new Uint8Array(16))), pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
-    const r = await H.api('ut_tafel', { id: P.cid, hash: await sha256hex(s), pin_hash: await sha256hex(s + '|' + pin) });
-    const t = { s, pin, until: Date.now() + (r.until - r.now) * 1000, from: r.now }; TAFEL.set(P.cid, t);
-    try { sessionStorage.setItem('probe-tafel-' + P.cid, JSON.stringify(t)); } catch (er) { }
-    P.c.tafel_until = r.until; P.now = r.now; await classKey(H, P); draw(H, P); showBoard(H, P);
-  } catch (er) { H.toast('⚠ ' + H.esc(er.message)); }
+  try { await newTafel(H, P); await classKey(H, P); draw(H, P); showBoard(H, P); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); }
+}
+const tafelLink = async (H, P, t) => `${new URL('play.html', location.href).href.replace(/[?#].*$/, '')}#t=${P.cid}.${t.s}.${await classKey(H, P)}`;
+const CURP = new Map(); // zuletzt aufgebauter Stand je Kurs: die QR-Folie zählt auch weiter, wenn sich die Kursansicht dahinter neu aufbaut
+/** QR-Folie nach der letzten Eröffnungsfolie einer Presi – nur in Kursen mit Leih-iPads und nur, wenn etwas läuft (sonst null).
+    done: Beschriftung des Knopfs, der die Presi schließt (Lernzeit: damit beginnt die Eigenarbeit) */
+function qrSlide(H, P, { unit = null, done = '' } = {}) {
+  if (!P.c.leih || !P.units.some(u => u.status === 'laeuft')) return null;
+  const { esc } = H;
+  return (box, { back, close }) => {
+    let off = false, busy = false, t = null, retry = 0; const p = () => CURP.get(P.cid) || P;
+    box.innerHTML = `<div class="pq-head"><span class="pq-k">${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</span><h1>Jetzt seid ihr dran!</h1>${unit?.title ? `<p>${esc(unit.title)}</p>` : ''}</div>
+      <div class="pq-main"><div class="pq-qr" data-qr><span>QR-Code wird erstellt …</span></div>
+        <div class="pq-side"><div class="pq-l">PIN</div><div class="pq-pin" data-pin>····</div>
+          <ol><li>QR-Code mit der Kamera scannen</li><li>PIN eingeben</li><li>Vor- und Nachnamen eingeben – immer gleich geschrieben</li></ol>
+          <div class="pq-n" data-n aria-live="polite"></div></div></div>
+      <div class="pq-foot"><button type="button" data-qb>${ic('back')} Zurück</button><button type="button" class="pq-go" data-qx>${ic(done ? 'play' : 'check')} ${esc(done || 'Presi schließen')}</button></div>`;
+    $('[data-qb]', box).onclick = back; $('[data-qx]', box).onclick = close;
+    const load = async () => {
+      if (busy || off) return; busy = true;
+      try { const old = t?.s; t = await moreTafel(H, p()); const link = await tafelLink(H, p(), t); if (off) return;
+        if (t.s !== old) { $('[data-qr]', box).innerHTML = qrSvg(link, { title: 'Tafel-QR-Code' }); $('[data-pin]', box).textContent = t.pin; } }
+      catch (er) { retry = Date.now() + 10000; if (!off && (!t || t.until <= Date.now())) { t = null; $('[data-pin]', box).textContent = '····'; $('[data-qr]', box).innerHTML = `<span>${esc(er.message)}<br>Neuer Versuch in 10 Sekunden …</span>`; } }
+      finally { busy = false; }
+    };
+    const tick = () => { $('[data-n]', box).textContent = cplSum(p()); if ((!t || t.until - Date.now() < 5 * 60000) && Date.now() > retry) load(); };
+    const iv = setInterval(tick, 1000); tick();
+    return () => { off = true; clearInterval(iv); };
+  };
 }
 async function endTafel(H, P) {
   try { await H.api('ut_tafel', { id: P.cid, op: 'end' }); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); return; }
@@ -1644,7 +1679,7 @@ function boardCount(P) {
 /** Vollbild für Beamer oder Tafel: großer QR-Code, PIN, Restzeit */
 async function showBoard(H, P) {
   const { esc } = H, t = tafelOn(P); if (!t?.pin) return;
-  const link = `${new URL('play.html', location.href).href.replace(/[?#].*$/, '')}#t=${P.cid}.${t.s}.${await classKey(H, P)}`;
+  const link = await tafelLink(H, P, t);
   $('.u-board')?.remove();
   const el = document.createElement('div'); el.className = 'u-board'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Tafel-QR-Code');
   el.innerHTML = `<div class="ub-top"><b>${esc(P.c.name)}${P.c.fach ? ' · ' + esc(P.c.fach) : ''}</b> · pathfinder<span class="sp"></span><button class="btn" data-bclose>Schließen</button><button class="btn ghost danger" data-bend>Tafel-Code beenden</button></div>

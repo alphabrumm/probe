@@ -48,7 +48,7 @@ async function api(a, data = {}, again = false) {
     try { const st = await (await fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'status' }) })).json();
       if (st?.ok && st.user && st.csrf && st.user.kuerzel === S.user.kuerzel) { S.csrf = st.csrf; return api(a, data, true); } } catch (e) { }
   }
-  if (!j.ok) throw new Error(j.error || 'Fehler');
+  if (!j.ok) throw Object.assign(new Error(j.error || 'Fehler'), { status: r.status });
   if (S.names?.size) fillNames(j);
   return j;
 }

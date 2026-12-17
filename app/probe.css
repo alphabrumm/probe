@@ -1106,6 +1106,25 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .presi-thm[hidden] { display: none; }
 .presi-thm button { text-align: left; }
 .presi-thm button[aria-pressed="true"] { background: rgba(255, 255, 255, .34); font-weight: 700; }
+/* QR-Folie nach der Eröffnung (Leih-iPads): Farben aus dem Theme der Presi, sonst hell; der QR-Code steht immer schwarz auf weiß */
+.presi-qr { position: absolute; inset: 0; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; gap: 2.4vh; padding: 5vh 5vw 3.5vh; outline: 0; overflow: auto; background: var(--p-folie, var(--p-papier, #fff)); color: var(--p-tinte, #16161d); font-family: var(--p-text, inherit); }
+.presi-qr .pq-head { padding-right: 60px; }
+.presi-qr .pq-k { font-size: max(14px, 2.4vh); font-weight: 700; letter-spacing: .08em; color: var(--p-a1, #4a3aa7); }
+.presi-qr h1 { margin: 0; font-family: var(--p-kopf, inherit); font-size: min(7.5vh, 6vw); line-height: 1.1; color: var(--p-h1, var(--p-tinte, #16161d)); }
+.presi-qr .pq-head p { margin: .6vh 0 0; font-size: max(16px, 3vh); color: var(--p-grau, #555); }
+.presi-qr .pq-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 5vw; }
+.presi-qr .pq-qr { flex: none; box-sizing: border-box; width: min(62vh, 44vw); aspect-ratio: 1; padding: 1.6vh; border-radius: 2vh; background: #fff; color: #111; display: grid; place-items: center; text-align: center; font-size: 18px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
+.presi-qr .pq-qr svg { width: 100%; height: 100%; display: block; }
+.presi-qr .pq-side { max-width: 42vw; }
+.presi-qr .pq-l { font-size: max(16px, 2.8vh); letter-spacing: .1em; color: var(--p-grau, #555); }
+.presi-qr .pq-pin { font-size: min(15vh, 10vw); font-weight: 800; line-height: 1.05; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+.presi-qr ol { margin: 2vh 0; padding-left: 1.3em; font-size: max(16px, min(3.2vh, 2.4vw)); line-height: 1.45; }
+.presi-qr .pq-n { font-size: max(16px, 3vh); font-weight: 700; }
+.presi-qr .pq-foot { display: flex; justify-content: space-between; gap: 12px; }
+.presi-qr .pq-foot button { min-height: 48px; padding: 0 20px; border: 2px solid var(--p-tinte, #16161d); border-radius: 12px; background: transparent; color: var(--p-tinte, #16161d); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.presi-qr .pq-foot .pq-go { background: var(--p-tinte, #16161d); color: var(--p-papier, #fff); }
+.presi-qr .pq-foot svg { width: 18px; height: 18px; vertical-align: -3px; }
+@media (max-aspect-ratio: 1/1) { .presi-qr .pq-main { flex-direction: column; gap: 2vh; } .presi-qr .pq-qr { width: min(44vh, 76vw); } .presi-qr .pq-side { max-width: none; } }
 /* immer sichtbarer Griff: auf dem iPad schluckt der Rahmen jede Berührung, ohne ihn käme man nicht mehr an „Schließen“ (16.12.2026) */
 .presi-hdl { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(20, 18, 36, .62); color: #fff; opacity: .75; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); cursor: pointer; transition: opacity .3s; }
 .presi-hdl:hover, .presi-hdl:focus-visible { opacity: 1; }

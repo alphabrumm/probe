@@ -153,7 +153,7 @@ export function lzHtml(H, P) {
     ${P.lzAll ? overview(H, P, U) : ''}
     <ol class="lz-steps">
       <li class="lz-s${opDone ? ' done' : ' now'}"><span class="lz-dot">${ic(opDone ? 'check' : 'play')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Eröffnung</b><span class="lz-sp"></span>
-        <span class="help">${pr?.ab > 1 ? `Folie 1–${pr.ab - 1}` : z.presi ? 'Presi' : 'ohne Presi'}${opDone ? ` · ${opMin} Min.` : ''}</span>${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')}<span class="sr">Presi</span></button>` : ''}</div>
+        <span class="help">${pr?.ab > 1 ? `Folie 1–${pr.ab - 1}` : z.presi ? 'Presi' : 'ohne Presi'}${opDone ? ` · ${opMin} Min.` : ''}</span>${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')}<span class="sr">Presi</span></button>` : ''}${P.c.leih ? `<button type="button" class="btn sm" data-lztafel="1" title="Tafel-QR-Code zeigen – zum Anmelden, auch für Nachzügler">${ic('qr')} QR-Code</button>` : ''}</div>
         ${!opDone ? `<div class="lz-row"><span class="help">${z.presi ? 'Schließt du die Presi, beginnt die Eigenarbeit.' : ''}</span><span class="lz-sp"></span><button type="button" class="btn sm" data-lzwork="1" title="Die Eigenarbeit ohne Rückfragen beginnt jetzt">${ic('play')} Eigenarbeit starten</button></div>` : ''}</div></li>
       <li class="lz-s${opDone && !z.ab_at ? ' now' : z.ab_at ? ' done' : ''}"><span class="lz-dot">${ic(z.ab_at ? 'check' : 'play')}</span><div class="lz-sb">
         ${U.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
@@ -177,7 +177,7 @@ export function lzTick(H, P) {
 export async function lzOpenPresi(H, P, start = 1) {
   const z = P.lz; if (!z?.presi || !z.lp) return false; const u = P.units.find(x => x.id === z.unit);
   const { playLp } = await import('./lppresi.js');
-  playLp(H, { id: z.lp, title: u?.title || 'Präsentation' }, start, { onClose: z.work_at ? null : async () => {
+  playLp(H, { id: z.lp, title: u?.title || 'Präsentation' }, start, { qr: X.qrSlide(H, P, { unit: u, done: z.work_at ? '' : z.still ? 'Eigenarbeit starten' : 'Arbeitsphase starten' }), onClose: z.work_at ? null : async () => {
     try { await H.api('ut_lz', { id: P.cid, op: 'work' }); H.toast(z.still ? `${ic('play')} Eigenarbeit läuft – ${z.still} Minuten ohne Rückfragen` : `${ic('play')} Arbeitsphase läuft`, 6000); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); }
     await X.reload(H, P);
   } });
@@ -190,17 +190,18 @@ export async function lzClick(H, P, ev) {
   const pp = ev.target.closest('[data-lzpp]');
   if (pp) { const [lp, ...t] = pp.dataset.lzpp.split('|'); const { presiDialog } = await import('./lppresi.js'); const r = await H.api('lp_list').catch(() => ({ items: [] })), x = r.items.find(y => y.id === +lp);
     if (!x) { H.toast('Das Lernpaket mit der Presi gibt es nicht mehr.'); return true; }
-    presiDialog(H, { ...x, title: x.title || t.join('|'), meta: typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {} }); return true; }
-  const b = ev.target.closest('[data-lzpresi],[data-lzcfg],[data-lzwork],[data-lzab],[data-lzch],[data-lzend],[data-ulz],[data-lzall],[data-lzmore]'); if (!b) return false;
+    presiDialog(H, { ...x, title: x.title || t.join('|'), meta: typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {} }, { qr: X.qrSlide(H, P, {}) }); return true; }
+  const b = ev.target.closest('[data-lzpresi],[data-lztafel],[data-lzcfg],[data-lzwork],[data-lzab],[data-lzch],[data-lzend],[data-ulz],[data-lzall],[data-lzmore]'); if (!b) return false;
   if (b.dataset.lzall) { P.lzAll = !P.lzAll; X.redraw?.(H, P); return true; }
   if (b.dataset.lzmore) { P.lzMore = !P.lzMore; X.redraw?.(H, P); return true; }
   if (P.lzMore) { P.lzMore = false; X.redraw?.(H, P); }
   const { api, esc, toast } = H, z = P.lz, op = async (o, extra = {}) => { b.disabled = true; try { const r = await api('ut_lz', { id: P.cid, op: o, ...extra }); P.lz = r.lz; return true; } catch (er) { toast('⚠ ' + esc(er.message)); b.disabled = false; return false; } };
+  if (b.dataset.lztafel) { X.tafel(H, P); return true; }
   if (b.dataset.ulz) { newDialog(H, P, +b.dataset.ulz); return true; }
   if (!z) return true;
   if (b.dataset.lzpresi) { let L = []; try { L = (await api('lp_list')).items; } catch (er) { } const x = L.find(y => y.id === z.lp);
     if (!x) { lzOpenPresi(H, P); return true; } x.meta = typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {};
-    (await import('./lppresi.js')).presiDialog(H, x); return true; }
+    (await import('./lppresi.js')).presiDialog(H, x, { qr: X.qrSlide(H, P, { unit: P.units.find(y => y.id === z.unit) }) }); return true; }
   if (b.dataset.lzwork) { if (await op('work')) { toast(z.still ? `Eigenarbeit läuft – ${z.still} Minuten ohne Rückfragen` : 'Arbeitsphase läuft', 5000); await X.reload(H, P); } return true; }
   if (b.dataset.lzab) { if (await op('ab')) { toast('Die Kinder sehen jetzt: „Deine Lernzeit endet so langsam. Lass uns gemeinsam besprechen, was wir gelernt haben!“', 7000); await X.reload(H, P); if (z.presi) lzOpenPresi(H, P, 'ab'); } return true; }
   if (b.dataset.lzend) { endDialog(H, P); return true; }
