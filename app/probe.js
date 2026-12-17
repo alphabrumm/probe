@@ -599,7 +599,7 @@ async function viewDashboard() {
   };
   // Reihenfolge der Kurse: läuft › auswerten › steht in 14 Tagen an › Rest (dann nach Name)
   const prio = list => Math.min(3, ...list.map(e => e.status === 'offen' || e.status === 'geschlossen' ? 0 : e.status === 'beendet' ? 1 : e.status === 'entwurf' && days(e.datum) >= 0 && days(e.datum) <= 14 ? 2 : 3));
-  const emenu = e => `<div class="ev-more e-more"><button type="button" class="btn sm ghost" data-emore="${e.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${esc(e.titel || 'Prüfung')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${e.has_draft ? `<button type="button" role="menuitem" data-tdup="${e.id}" title="Neue Prüfung mit denselben Aufgaben (ohne Abgaben und Bewertungen)">${ic('copy')} Duplizieren</button>` : ''}<button type="button" role="menuitem" class="danger" data-tdel="${e.id}">${ic('trash')} Löschen</button></div></div>`;
+  const emenu = e => `<div class="ev-more e-more"><button type="button" class="btn sm ghost" data-emore="${e.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${esc(e.titel || 'Prüfung')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${e.has_draft ? `<button type="button" role="menuitem" data-tdup="${e.id}" title="Dieselbe Prüfung für einen anderen Kurs oder Tag – gleiche Aufgaben und Lösungen (ohne Abgaben und Bewertungen)">${ic('copy')} Duplizieren</button>` : ''}${e.has_draft && !e.nach_of ? `<button type="button" role="menuitem" data-tnach="${e.id}" title="Neue, gleichwertige Aufgaben zu denselben Themen für alle, die gefehlt haben – gekoppelt an diese Prüfung">${ic('link')} Nachholprüfung bauen</button>` : ''}<button type="button" role="menuitem" class="danger" data-tdel="${e.id}">${ic('trash')} Löschen</button></div></div>`;
   const archChip = e => !archivable(e) ? '' : e.archived_ok ? '<span class="chip">archiviert</span>' : e.archived ? '<span class="chip" title="Seit dem Archivieren geändert – beim nächsten Archivieren kommt die neue Fassung ins Archiv">seit Archiv geändert</span>' : '';
   const tile = e => { const [st, lab] = stOf(e), info = e.status === 'entwurf' ? (e.has_draft ? `${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} P.` : '') : e.teilnehmer ? `${e.teilnehmer} Teilnehmer` : e.erwartet ? `${e.erwartet} erwartet` : '';
     return `<a class="tile et et-${st}${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><span class="et-pill">${esc(lab)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span>
@@ -665,6 +665,8 @@ async function viewDashboard() {
     }
     const du = ev.target.closest('[data-tdup]');
     if (du) { ev.preventDefault(); ev.stopPropagation(); const e = L.find(x => x.id === +du.dataset.tdup); if (e) duplicateExam(e, CL); return; }
+    const nh = ev.target.closest('[data-tnach]');
+    if (nh) { ev.preventDefault(); ev.stopPropagation(); const e = L.find(x => x.id === +nh.dataset.tnach); if (e) nachholExam(e); return; }
     const b = ev.target.closest('[data-tdel]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
     const e = L.find(x => x.id === +b.dataset.tdel);
@@ -674,11 +676,6 @@ async function viewDashboard() {
 /** Prüfung duplizieren: neue Prüfung mit demselben Inhalt (Aufgaben, Lösungen, Punkte), Art, Dauer, Bewertung und Einlass-PIN –
     ohne Termin im Prüfungsplan, Codes, Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll. War das Original fertig, ist die Kopie gleich bereit. */
 async function duplicateExam(e, CL) {
-  if (!e.nach_of) { const w = await new Promise(ok => { let res = null; const d = dialog('Prüfung duplizieren', `<p class="help">${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.titel ? ` – ${esc(e.titel)}` : ''}</p>
-      <div class="dupw"><button class="btn" data-w="dup"><b>${ic('copy')} Prüfung duplizieren</b><span class="help">Dieselbe Prüfung für einen anderen Kurs oder einen anderen Tag – gleiche Aufgaben und Lösungen.</span></button>
-      <button class="btn" data-w="nach"><b>${ic('link')} Nachholprüfung bauen</b><span class="help">Neue, gleichwertige Aufgaben zu denselben Themen für alle, die gefehlt haben – gekoppelt an diese Prüfung.</span></button></div>`, { onClose: () => ok(res) });
-    d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-w]'); if (b) { res = b.dataset.w; d.close(); } }); });
-    if (w === 'nach') return nachholExam(e); if (w !== 'dup') return; }
   if (!CL) { try { CL = (await api('cl_list', { schuljahr: S.sj })).classes; } catch (er) { CL = []; } }
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true }), C = CL.slice().sort((a, b) => sortK(a.name, b.name) || sortK(a.fach || '', b.fach || ''));
   const pre = C.some(c => c.id === e.class_id) ? e.class_id : C[0]?.id;
@@ -859,7 +856,7 @@ async function viewExam(id) {
       <button class="btn" id="sview"${e.fertig ? '' : ' disabled'} title="Die Prüfung in einem neuen Tab so ansehen, wie sie auf dem iPad der Schüler erscheint – nichts wird gespeichert">${ic('eye')} Schülersicht</button>
       <button class="btn${e.fertig ? '' : ' pri'}${e.draft ? '' : ' pulse'}" id="edit">${ic('edit')} ${e.draft ? 'Bearbeiten' : 'Prüfungsinhalte bauen'}</button>
       <button class="btn pri" id="start"${e.fertig ? '' : ' disabled'}>${ic('play')} Prüfung starten</button>
-      <div class="ev-more"><button class="btn" id="xMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Duplizieren, Löschen" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="xMenu" role="menu" hidden>${e.draft ? `<button role="menuitem" id="dup" title="Neue Prüfung mit denselben Aufgaben, z. B. für die Parallelklasse oder einen Nachschreibtermin">${ic('copy')} Duplizieren</button><hr>` : ''}<button role="menuitem" class="danger" id="del" title="Löscht die Prüfung mit Inhalt und Klassenliste endgültig">${ic('trash')} Prüfung löschen</button></div></div></div>
+      <div class="ev-more"><button class="btn" id="xMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Duplizieren, Nachholprüfung, Löschen" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="xMenu" role="menu" hidden>${e.draft ? `<button role="menuitem" id="dup" title="Dieselbe Prüfung für einen anderen Kurs oder Tag – gleiche Aufgaben und Lösungen">${ic('copy')} Duplizieren</button>${e.nach_of ? '' : `<button role="menuitem" id="nach" title="Neue, gleichwertige Aufgaben zu denselben Themen für alle, die gefehlt haben – gekoppelt an diese Prüfung">${ic('link')} Nachholprüfung bauen</button>`}<hr>` : ''}<button role="menuitem" class="danger" id="del" title="Löscht die Prüfung mit Inhalt und Klassenliste endgültig">${ic('trash')} Prüfung löschen</button></div></div></div>
       <ul class="ex-ready">${ready}</ul>
       <p class="help" style="margin:8px 0 0">${e.fertig ? (e.pqr ? 'Beim Start scannen die Schüler:innen ihren persönlichen QR-Code' + (e.pin_on ? ' und geben die PIN ein' : '') : 'Beim Start bekommt die Prüfung einen QR-Code' + (e.pin_on ? ' und eine PIN' : '')) + '. Danach lässt sich der Inhalt nicht mehr ändern.' : 'Erst den Inhalt fertigstellen (im Editor „✓ Fertig – zurück zu probe“).'} <button class="linkbtn chk-link" id="chk">${ic('checkbox')} Checkliste für den Prüfungstag</button></p></section>
     ${naCard}
@@ -908,6 +905,7 @@ async function viewExam(id) {
   $('#rdel') && ($('#rdel').onclick = async () => { if (!confirm('Klassenliste entfernen?')) return; await api('exam_roster', { id: e.id, roster_enc: null, roster_n: 0 }); viewExam(e.id); });
   $('#del').onclick = async () => { if (await deleteExam(e)) location.hash = '#/'; };
   $('#dup') && ($('#dup').onclick = () => duplicateExam(e));
+  $('#nach') && ($('#nach').onclick = () => nachholExam(e));
 }
 function pickFile(accept, fn) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && fn(i.files[0]); i.click(); }
 
