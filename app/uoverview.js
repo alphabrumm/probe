@@ -10,7 +10,7 @@ import * as LZ from './lernzeit.js';
 const $ = (s, r = document) => r.querySelector(s);
 let X = {}; // aus unterricht.js: makeCourse, pull, onClick, startDialog, setPoll
 export const ovWire = o => { X = o; };
-const OV = { sel: null, P: null, data: null, flash: 0, busy: false, tick: 0 };
+const OV = { sel: null, top: null, Pm: new Map(), data: null, flash: 0, busy: false, tick: 0, order: null };
 const ACT = u => u.status === 'laeuft' || u.status === 'pausiert';
 const MON = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const dk = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -65,8 +65,8 @@ function tileHtml(H, x, g) {
   const LP = g.pflicht.filter(u => !+u.with_id), title = [...new Set(LP.map(u => u.title || 'ohne Titel'))].join(' · ');
   const m = z ? LZ.lzPhase(z, nowS())[1] : g.mode === 'ready' ? (g.plan ? `${wd(g.plan)} · ${hm(g.plan)} Uhr` : 'jederzeit startbar') : g.mode === 'run' ? `seit ${wd(g.t)}` : `${wd(g.t)} · ${hm(g.t)} Uhr`;
   const presi = (z && z.presi) || OV.data.lz_presi.some(p => g.units.some(u => u.id === p.unit));
-  const on = OV.big && OV.big.cid === x.c.id && OV.big.key === g.key;
-  return `<div class="tile et ut-${st}${on ? ' ov-on' : ''}" role="button" tabindex="0" data-ovsel="${x.c.id}|${g.key}" aria-pressed="${on}" title="${on && OV.sel ? 'Schließen' : 'Groß anzeigen'}">
+  const is = b => b && b.cid === x.c.id && b.key === g.key, on = is(OV.top) || is(OV.sel), sel = is(OV.sel);
+  return `<div class="tile et ut-${st}${on ? ' ov-on' : ''}${sel ? ' ov-sel' : ''}" role="button" tabindex="0" data-ovsel="${x.c.id}|${g.key}" aria-pressed="${on}" title="${sel ? 'Schließen' : is(OV.top) ? 'Steht oben groß' : 'Hier aufklappen'}">
     <span class="et-pill">${esc(lab)}</span><span class="t" title="${esc(title)}">${esc(title)}</span><span class="m">${esc(m)}${presi ? ` <span class="ovpr" title="mit Presi">${ic('board')}</span>` : ''}</span>
     <span class="ovps">${partsHtml(H, x, g)}</span></div>`;
 }
@@ -90,126 +90,116 @@ function stripHtml(H, x) {
   return `<div class="es-wrap" data-ovrow="${x.c.id}"><div class="es" aria-label="Lernzeiten, neueste zuerst">${C.join('')}</div></div>`;
 }
 function courseHtml(H, x, extra = '') {
+  const det = OV.sel && OV.sel.cid === x.c.id ? `<div id="ovSel" class="ov-big ov-det">${bigInner(H, OV.sel)}</div>` : '';
   const { esc } = H, n = x.units.length, L = (x.g.lz ? 1 : 0) + x.g.ready.length + x.g.past.length;
   return `<section class="card klasse-card ov-c${OV.flash === x.c.id ? ' ov-flash' : ''}${extra}" data-ovc="${x.c.id}"><div class="klasse"><h2><a href="#/uk/${x.c.id}">${esc(x.c.name)}${x.c.fach ? ' ' + esc(x.c.fach) : ''}</a></h2>
     <span class="help">${+x.c.roster_n} Schüler:innen · ${+x.c.paired} gekoppelt · ${L} ${L === 1 ? 'Lernzeit' : 'Lernzeiten'}${n ? ` · ${n} ${n === 1 ? 'Einheit' : 'Einheiten'}` : ''}</span><span class="sp"></span>
-    <a class="btn sm ghost" href="#/uk/${x.c.id}" title="Kursansicht: Kopplung, Bearbeitungsstatistik, Tafel-Code">${ic('fwd')} Kurs öffnen</a></div>${stripHtml(H, x)}</section>`;
+    <a class="btn sm ghost" href="#/uk/${x.c.id}" title="Kursansicht: Kopplung, Bearbeitungsstatistik, Tafel-Code">${ic('fwd')} Kurs öffnen</a></div>${stripHtml(H, x)}${det}</section>`;
 }
 
-/* ---------- große Ansicht ---------- */
-/** was groß gezeigt wird: Auswahl der Lehrkraft, sonst laufende Lernzeit, sonst die nächste startklare */
-function pickBig() {
-  if (OV.sel) return OV.sel;
+/* ---------- große Ansicht (oben) und aufgeklappte Lernzeit (unter ihrem Kurs) ---------- */
+/** oben groß: die laufende Lernzeit, sonst die nächste startklare bzw. geplante */
+function pickTop() {
   const D = OV.data, lzs = [...D.byC.values()].filter(x => x.g.lz).sort((a, b) => b.g.lz.t - a.g.lz.t);
-  if (lzs.length) return { cid: lzs[0].c.id, key: 'lz', auto: true };
+  if (lzs.length) return { cid: lzs[0].c.id, key: 'lz' };
   const R = [...D.byC.values()].flatMap(x => x.g.ready.map(g => ({ x, g }))).sort((a, b) => (a.g.plan || nowS()) - (b.g.plan || nowS()) || a.g.t - b.g.t);
-  return R.length ? { cid: R[0].x.c.id, key: R[0].g.key, auto: true, next: true } : null;
+  return R.length ? { cid: R[0].x.c.id, key: R[0].g.key, next: true } : null;
 }
 async function ensureP(H, cid) {
-  if (OV.P?.cid === cid) return OV.P;
+  if (OV.Pm.has(cid)) return OV.Pm.get(cid);
   const P = await X.makeCourse(H, cid); await X.pull(H, P);
-  P.ov = live => { if (OV.P === P) drawBig(H); if (!live) refresh(H); };
-  OV.P = P; return P;
+  P.ov = live => { drawBig(H); if (!live) refresh(H); };
+  OV.Pm.set(cid, P); return P;
 }
-function bigInner(H) {
-  const P = OV.P, b = OV.big; if (!P || !b || P.cid !== b.cid) return '<p class="help">lädt …</p>';
-  const { esc } = H;
+function bigInner(H, b) {
+  const P = b && OV.Pm.get(b.cid); if (!P) return '<p class="help">lädt …</p>';
+  const { esc } = H, det = b === OV.sel;
   let card = '';
   if (b.key === 'lz') card = LZ.lzHtml(H, P);
   else { const CG = courseGroups(P.units, P.lz), g = findGroup(CG, b.key); if (g) card = LZ.lzGroupHtml(H, P, g, g.mode === 'lz' ? 'run' : g.mode); }
   if (!card) return '<p class="help">Diese Lernzeit gibt es nicht mehr.</p>';
-  if (OV.sel) return card; // gewählte Kachel: ohne eigene Zeile, ✕ steht im Kopf der Karte (postBig)
-  return `<div class="ov-bar">${OV.sel ? '' : `<span class="help">${b.next ? 'Als Nächstes · ' : 'Gerade im Unterricht · '}<b>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</b></span>`}<span class="sp"></span>
+  if (det) return card; // aufgeklappt: ✕ steht im Kopf der Karte (postBig)
+  return `<div class="ov-bar"><span class="help">${b.next ? 'Als Nächstes · ' : 'Gerade im Unterricht · '}<b>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</b></span><span class="sp"></span>
     <a class="btn sm ghost" href="#/uk/${P.cid}">${ic('fwd')} Kurs öffnen</a></div>${card}`;
 }
-function drawBig(H) { const el = $('#ovBig'); if (el) { el.innerHTML = bigInner(H); notch(); } }
-/** ✕ in den Kopf der großen Karte (gewählte Kachel) */
+function drawBig(H) { const t = $('#ovBig'), d = $('#ovSel'); if (t) t.innerHTML = bigInner(H, OV.top); if (d) d.innerHTML = bigInner(H, OV.sel); notch(); }
+/** ✕ in den Kopf der aufgeklappten Karte */
 function postBig() {
-  const h = $('#ovBig .lz-head'); if (!OV.sel || !h || h.querySelector('[data-ovclose]')) return;
-  h.insertAdjacentHTML('beforeend', `<button type="button" class="btn sm ghost ov-x" data-ovclose="1" aria-label="Große Ansicht schließen" title="Schließen – zurück zur Übersicht">${ic('x')}</button>`);
+  const h = $('#ovSel .lz-head'); if (!h || h.querySelector('[data-ovclose]')) return;
+  h.insertAdjacentHTML('beforeend', `<button type="button" class="btn sm ghost ov-x" data-ovclose="1" aria-label="Lernzeit zuklappen" title="Zuklappen">${ic('x')}</button>`);
 }
-/** Zeiger der großen Ansicht auf die gewählte Kachel */
+/** Zeiger der aufgeklappten Lernzeit auf ihre Kachel */
 function notch() {
-  postBig(); const big = $('#ovBig'), t = $('.ov-top .ov-on'); if (!big) return;
-  if (!t) { big.style.removeProperty('--nx'); big.classList.remove('ov-pt'); return; }
-  const x = t.getBoundingClientRect(), y = big.getBoundingClientRect(); big.style.setProperty('--nx', `${Math.max(16, Math.min(y.width - 32, x.left - y.left + x.width / 2 - 9))}px`); big.classList.add('ov-pt');
+  postBig(); const d = $('#ovSel'), t = $('.ov-sel'); if (!d) return;
+  if (!t) { d.classList.remove('ov-pt'); return; }
+  const x = t.getBoundingClientRect(), y = d.getBoundingClientRect(); d.style.setProperty('--nx', `${Math.max(16, Math.min(y.width - 32, x.left - y.left + x.width / 2 - 9))}px`); d.classList.add('ov-pt');
 }
 
 /* ---------- Zeichnen ---------- */
-function bandHtml(H) {
-  const D = OV.data, x = [...D.byC.values()].find(y => y.g.lz); if (!OV.sel || !x || (OV.sel.cid === x.c.id && OV.sel.key === 'lz')) return '';
-  const z = D.lz[x.c.id], t = [...new Set(x.g.lz.pflicht.filter(u => !+u.with_id).map(u => u.title))].join(' · ');
-  return `<button type="button" class="ov-band" data-ovclose="1" title="Zurück zur Übersicht mit der laufenden Lernzeit"><span class="lz-phase lz-ph-run">Läuft</span><span class="ov-bt"><b>${H.esc(t)}</b> · ${H.esc(x.c.name)} · ${H.esc(LZ.lzPhase(z, nowS())[1])}</span><span class="sp"></span><span class="ov-back">Zurück zur Übersicht</span></button>`;
-}
 let SORT = 'dran';
 function sorted() {
   try { SORT = localStorage.getItem('probe-uovsort') || 'dran'; } catch (e) { } if (!['dran', 'az', 'za'].includes(SORT)) SORT = 'dran';
+  const all = [...OV.data.byC.values()];
+  if (OV.sel && OV.order) return [...OV.order.map(id => OV.data.byC.get(id)).filter(Boolean), ...all.filter(x => !OV.order.includes(x.c.id))]; // aufgeklappt: nichts sortiert sich um
   const prio = x => x.g.lz ? 0 : x.g.past.some(g => g.mode === 'run') ? 1 : x.g.ready.length ? 2 : 3;
   const byName = (a, b) => sortK(a.c.name || '', b.c.name || '') || sortK(a.c.fach || '', b.c.fach || ''), dir = SORT === 'za' ? -1 : 1;
-  return [...OV.data.byC.values()].sort((a, b) => SORT === 'dran' ? prio(a) - prio(b) || byName(a, b) : dir * byName(a, b));
+  const L = all.sort((a, b) => SORT === 'dran' ? prio(a) - prio(b) || byName(a, b) : dir * byName(a, b)); OV.order = L.map(x => x.c.id); return L;
 }
-function draw(H) {
+function draw(H, anchor = null) {
   const el = $('#uOv'); if (!el || !OV.data) return;
   const keep = new Map([...el.querySelectorAll('[data-ovrow]')].map(r => [r.dataset.ovrow, r.scrollLeft]));
-  OV.big = pickBig(); const L = sorted(), D = OV.data;
+  const y0 = anchor ? $(anchor)?.getBoundingClientRect().top : null;
+  OV.top = pickTop(); if (OV.sel && !OV.data.byC.get(OV.sel.cid)) OV.sel = null;
+  const L = sorted();
   if (!L.length) { el.innerHTML = '<div class="card"><p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Kursen</a></div></div>'; return; }
   const sortBar = L.length > 1 ? `<div class="e-sort" role="radiogroup" aria-label="Kurse sortieren">${[['dran', `${ic('alarm')}<span>Als Nächstes</span>`, 'Was als Nächstes dran ist: laufende Lernzeit, laufende Einheiten, Vorbereitetes'], ['az', 'Kurse A→Z', 'Nach Kursen von A nach Z'], ['za', 'Kurse Z→A', 'Nach Kursen von Z nach A']].map(([k, t, tt]) => `<button type="button" role="radio" aria-checked="${SORT === k}" data-uovsort="${k}" title="${tt}">${t}</button>`).join('')}</div>` : '';
-  const big = OV.big ? `<div id="ovBig" class="ov-big${OV.big.next ? ' ov-next' : ''}">${bigInner(H)}</div>` : '';
-  const selC = OV.sel ? D.byC.get(OV.sel.cid) : null;
-  el.innerHTML = `<div class="bar ov-head"><h2>Kurse</h2><span class="sp"></span>${sortBar}</div>${bandHtml(H)}
-    ${selC ? `<div class="ov-top">${courseHtml(H, selC, ' ov-selc')}${big}</div>${L.filter(x => x !== selC).map(x => courseHtml(H, x)).join('')}`
-      : `${big ? `<div class="ov-top">${big}</div>` : ''}${L.map(x => courseHtml(H, x)).join('')}`}`;
+  const top = OV.top ? `<div class="ov-top"><div id="ovBig" class="ov-big${OV.top.next ? ' ov-next' : ''}">${bigInner(H, OV.top)}</div></div>` : '';
+  el.innerHTML = `<div class="bar ov-head"><h2>Kurse</h2><span class="sp"></span>${sortBar}</div>${top}${L.map(x => courseHtml(H, x)).join('')}`;
   for (const [k, v] of keep) { const r = el.querySelector(`[data-ovrow="${k}"]`); if (r) r.scrollLeft = v; }
-  // die gewählte Kachel sichtbar halten
-  const on = el.querySelector('.ov-top .ov-on') || el.querySelector('.ov-on'); if (on && !keep.size) { const w = on.closest('.es-wrap'); if (w) { const a = on.getBoundingClientRect(), r = w.getBoundingClientRect(); if (a.left < r.left || a.right > r.right) w.scrollLeft += a.left - r.left - (r.width - a.width) / 2; } }
+  for (const on of el.querySelectorAll('.ov-on')) { const w = on.closest('.es-wrap'); if (w && !keep.has(w.dataset.ovrow)) { const a = on.getBoundingClientRect(), r = w.getBoundingClientRect(); if (a.left < r.left || a.right > r.right) w.scrollLeft += a.left - r.left - (r.width - a.width) / 2; } }
+  if (anchor && y0 != null) { const y1 = $(anchor)?.getBoundingClientRect().top; if (y1 != null && Math.abs(y1 - y0) > 1) scrollBy(0, y1 - y0); } // angetippte Kachel bleibt unter dem Finger
   notch();
 }
-/** Zahlen der Leisten neu holen (große Ansicht bleibt) */
+/** Zahlen der Leisten neu holen */
 async function refresh(H) { try { OV.data = await load(H); draw(H); } catch (e) { } }
 
+function toTop() { const t = $('#ovBig'); if (!t) return; scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 80), behavior: 'smooth' }); t.classList.remove('ov-flash'); void t.offsetWidth; t.classList.add('ov-flash'); }
 async function select(H, cid, key) {
-  const cur = OV.big;
-  if (OV.sel && OV.sel.cid === cid && OV.sel.key === key) return close(H); // dieselbe Kachel noch einmal: schließen
-  if (!OV.sel && cur && cur.cid === cid && cur.key === key) return; // ist schon groß
-  if (key === 'lz' && !OV.sel) return;
-  OV.sel = key === 'lz' && cur?.auto ? null : { cid, key };
-  const D = OV.data, x = D.byC.get(cid), g = x && findGroup(x.g, key);
-  if (g?.mode === 'lz') OV.sel = null; // laufende Lernzeit antippen: zurück in die Übersicht (sie ist dort groß)
-  draw(H); scrollTo({ top: Math.max(0, ($('#uOv')?.getBoundingClientRect().top || 0) + scrollY - 70), behavior: 'smooth' });
+  const sk = `[data-ovsel="${cid}|${key}"]`;
+  if (OV.sel && OV.sel.cid === cid && OV.sel.key === key) return close(H); // dieselbe Kachel noch einmal: zuklappen
+  if (OV.top && OV.top.cid === cid && OV.top.key === key) { if (OV.sel) close(H); return toTop(); } // steht schon oben groß
+  OV.sel = { cid, key }; draw(H, sk);
   try { await ensureP(H, cid); drawBig(H); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); }
 }
-function close(H) {
-  const c = OV.sel?.cid; OV.sel = null; OV.flash = c || 0; draw(H);
-  const big = OV.big; if (big && OV.P?.cid !== big.cid) ensureP(H, big.cid).then(() => drawBig(H)).catch(() => { });
-  scrollTo({ top: Math.max(0, ($('#uOv')?.getBoundingClientRect().top || 0) + scrollY - 70), behavior: 'smooth' });
-  setTimeout(() => { if (OV.flash === c) { OV.flash = 0; $(`[data-ovc="${c}"]`)?.classList.remove('ov-flash'); } }, 1800);
-}
+function close(H) { const s = OV.sel; OV.sel = null; draw(H, s ? `[data-ovsel="${s.cid}|${s.key}"]` : null); }
 
 /** in die Startseite des Moduls Unterricht einhängen (Platzhalter #uOv) */
 export async function ovMount(H) {
   const el = $('#uOv'); if (!el) return;
-  OV.sel = null; OV.P = null; OV.tick = 0;
+  OV.sel = null; OV.Pm = new Map(); OV.tick = 0; OV.order = null;
   try { let D = await load(H); if (await demoHook(H, D)) D = await load(H); OV.data = D; } catch (er) { el.innerHTML = `<p class="err">${H.esc(er.message)}</p>`; return; }
   draw(H);
-  if (OV.big) ensureP(H, OV.big.cid).then(() => drawBig(H)).catch(er => { const b = $('#ovBig'); if (b) b.innerHTML = `<p class="err">${H.esc(er.message)}</p>`; });
+  if (OV.top) ensureP(H, OV.top.cid).then(() => drawBig(H)).catch(er => { const b = $('#ovBig'); if (b) b.innerHTML = `<p class="err">${H.esc(er.message)}</p>`; });
+  const Pof = t => { const b = t.closest('#ovSel') ? OV.sel : t.closest('#ovBig') ? OV.top : null; return b && OV.Pm.get(b.cid); };
   el.addEventListener('click', async ev => {
-    const s = ev.target.closest('[data-uovsort]'); if (s) { ev.stopPropagation(); try { localStorage.setItem('probe-uovsort', s.dataset.uovsort); } catch (e) { } draw(H); return; }
+    const s = ev.target.closest('[data-uovsort]'); if (s) { ev.stopPropagation(); try { localStorage.setItem('probe-uovsort', s.dataset.uovsort); } catch (e) { } OV.order = null; OV.sel = null; draw(H); return; }
     const c = ev.target.closest('[data-ovclose]'); if (c) { ev.stopPropagation(); close(H); return; }
     const a = ev.target.closest('[data-ovadd]'); if (a) { ev.stopPropagation(); try { const P = await ensureP(H, +a.dataset.ovadd); X.startDialog(H, P); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } return; }
     const t = ev.target.closest('[data-ovsel]'); if (t) { ev.stopPropagation(); const [cid, key] = t.dataset.ovsel.split('|'); select(H, +cid, key); return; }
-    if (ev.target.closest('#ovBig') && OV.P) { ev.stopPropagation(); await X.onClick(H, OV.P, ev); }
+    const P = Pof(ev.target); if (P) { ev.stopPropagation(); await X.onClick(H, P, ev); }
   });
   el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-ovsel],[role=button][data-utog],[role=button][data-lzall]')) { ev.preventDefault(); ev.target.click(); }
     if (ev.key === 'Escape' && OV.sel) close(H); });
   addEventListener('resize', notch);
-  // Abfrage: große Ansicht alle 5 s (wie die Kursansicht), Leisten alle 30 s; endet, wenn die Übersicht weg ist
+  // Abfrage: große Ansichten alle 5 s (wie die Kursansicht), Leisten alle 30 s; endet, wenn die Übersicht weg ist
   const iv = setInterval(async () => {
     if (!el.isConnected) { clearInterval(iv); removeEventListener('resize', notch); return; }
     if (document.visibilityState !== 'visible' || OV.busy || $('.dlg')) return;
     OV.busy = true;
     try {
-      const P = OV.P, live = P && (P.lz || P.units.some(ACT));
-      if (live && await X.pull(H, P)) drawBig(H);
+      let ch = false;
+      for (const b of [OV.top, OV.sel]) { const P = b && OV.Pm.get(b.cid); if (P && (P.lz || P.units.some(ACT)) && await X.pull(H, P)) ch = true; }
+      if (ch) drawBig(H);
       if (!(++OV.tick % 6)) { const D = await load(H); if (JSON.stringify([D.units, D.counts, D.lz]) !== JSON.stringify([OV.data.units, OV.data.counts, OV.data.lz])) { OV.data = D; draw(H); } else OV.data = D; }
     } catch (e) { } finally { OV.busy = false; }
   }, 5000);
