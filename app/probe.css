@@ -1219,3 +1219,31 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 @keyframes lzpulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--a1) 35%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .lz-due { animation: none; } }
 @media (max-width: 600px) { .lz-head { flex-wrap: wrap; } .lz-tt b { font-size: 18px; } .lz-prog, .lz-kids, .lz-ubtns { margin-left: 0; } }
+/* Modul Unterricht, Übersicht (17.12.2026): Kursleisten mit Zeitstrahl wie „Meine Prüfungen“, Kacheln = kompakte Lernzeiten, große Ansicht oben */
+.ov-head { margin: 22px 0 10px; align-items: center; gap: 10px; flex-wrap: wrap; } .ov-head h2 { margin: 0; }
+.ut-run, .es-dot.ut-run { --etc: var(--good); } .ut-ps, .es-dot.ut-ps { --etc: #f59e0b; } .ut-ready, .es-dot.ut-ready { --etc: var(--a1); }
+.ut-plan, .es-dot.ut-plan { --etc: #3b82f6; } .ut-done, .es-dot.ut-done { --etc: var(--ink-2); }
+.tile.et[data-ovsel] { cursor: pointer; text-align: left; }
+.tile.et.ut-run { box-shadow: 0 0 0 1px var(--good) inset; }
+.tile.ov-on { outline: 3px solid var(--a1); outline-offset: 2px; }
+.ovps { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.ovp { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.ovp svg { width: 14px; height: 14px; flex: none; } .ovp.ovb { padding-left: 14px; }
+.ovt { flex: 1; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .ovt b { display: block; height: 100%; background: #3b82f6; border-radius: 99px; }
+.ovb .ovt b { background: #7c3aed; }
+.ovpr svg { width: 14px; height: 14px; vertical-align: -2px; }
+.ov-top { margin: 0 0 14px; }
+.ov-top .klasse-card.ov-selc { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ov-big { position: relative; margin: 0 0 14px; }
+.ov-big .lz-card { margin: 0; }
+.ov-bar { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; flex-wrap: wrap; } .ov-bar .sp { flex: 1; }
+.ov-selc + .ov-big { margin-top: 0; padding-top: 12px; border-top: 3px solid var(--a1); }
+.ov-big.ov-pt::before { content: ""; position: absolute; top: -12px; left: var(--nx, 40px); border: 9px solid transparent; border-top: 0; border-bottom: 10px solid var(--a1); }
+.ov-next .lz-card { transform-origin: top left; }
+.ov-band { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 8px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 8%, var(--surface)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ov-band .ov-bt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.ov-band .ov-back { color: var(--a1); font-weight: 700; font-size: 14px; white-space: nowrap; }
+@keyframes ovflash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30%, 70% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--a1) 55%, transparent); } }
+.ov-flash { animation: ovflash 1.6s ease 1; }
+@media (prefers-reduced-motion: reduce) { .ov-flash { animation: none; outline: 2px dashed var(--a1); } }
+@media (max-width: 600px) { .ov-band .ov-back { display: none; } }

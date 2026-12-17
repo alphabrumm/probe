@@ -53,8 +53,10 @@ export function lzUnits(P) {
   const main = P.units.find(u => u.id === z.unit); if (!main) return null;
   return { main, pflicht: [main, ...P.units.filter(u => +u.with_id === main.id && live(u))], bonus: P.units.filter(u => +u.after_id === main.id && live(u)) };
 }
-function phase(P) {
-  const z = P.lz, now = nowS(P), T = z.dauer * 60, left = Math.round((z.started + T - now) / 60), still = z.work_at && z.still ? Math.ceil((z.work_at + z.still * 60 - now) / 60) : 0;
+function phase(P) { return lzPhase(P.lz, nowS(P)); }
+/** Phase einer laufenden Lernzeit: [Kürzel, Text] (auch für die Übersicht im Modul Unterricht) */
+export function lzPhase(z, now) {
+  const T = z.dauer * 60, left = Math.round((z.started + T - now) / 60), still = z.work_at && z.still ? Math.ceil((z.work_at + z.still * 60 - now) / 60) : 0;
   if (z.ab_at) return ['ab', 'Abschluss'];
   if (!z.work_at) return ['op', 'Eröffnung'];
   if (still > 0) return ['st', `Eigenarbeit · noch ${still} Min.`];

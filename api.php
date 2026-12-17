@@ -2435,6 +2435,21 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
         FROM classes c WHERE c.owner_id = ? AND c.kind <> 'sol' AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
     $st->execute([$u['id'], $sj]); out(['schuljahr' => $sj, 'items' => $st->fetchAll()]);
 }
+case 'ut_overview': { // Modul Unterricht, Übersicht: je Kurs die Einheiten mit Zahlen (ohne Namen), laufende Lernzeit, Lernzeiten mit Presi
+    $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); $pdo = db();
+    $st = $pdo->prepare("SELECT c.id, c.name, c.fach, c.roster_n, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
+        FROM classes c WHERE c.owner_id = ? AND c.kind <> 'sol' AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
+    $st->execute([$u['id'], $sj]); $C = $st->fetchAll(); $ids = array_map(fn($c) => (int)$c['id'], $C); $U = []; $N = []; $LZ = []; $LP = [];
+    if ($ids) {
+        $in_ = implode(',', $ids);
+        foreach ($ids as $cid) { lz_sweep($cid); $z = lz_active($cid); if ($z) $LZ[$cid] = lz_out($z); }
+        $U = $pdo->query("SELECT id, class_id, title, form, targets, status, started, ended, after_id, with_id, start_at, end_at FROM units WHERE class_id IN ($in_) ORDER BY started DESC")->fetchAll();
+        $uids = implode(',', array_map(fn($x) => (int)$x['id'], $U) ?: [0]);
+        foreach ($pdo->query("SELECT unit_id, COUNT(*) AS n_on, COUNT(submitted) AS n_sub FROM uprogress WHERE unit_id IN ($uids) GROUP BY unit_id") as $r) $N[(int)$r['unit_id']] = ['on' => (int)$r['n_on'], 'sub' => (int)$r['n_sub']];
+        $LP = array_map(fn($x) => ['unit' => (int)$x['unit_id'], 'lp' => (int)$x['lp_id']], $pdo->query("SELECT unit_id, lp_id FROM lzeit WHERE class_id IN ($in_) AND presi = 1 AND started IS NOT NULL AND lp_id IS NOT NULL")->fetchAll());
+    }
+    out(['schuljahr' => $sj, 'now' => time(), 'classes' => $C, 'units' => $U, 'counts' => $N, 'lz' => $LZ, 'lz_presi' => $LP]);
+}
 case 'ut_class': {
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db(); lz_sweep((int)$c['id']);
     if ((int)$c['leih']) leih_sweep((int)$c['id']);

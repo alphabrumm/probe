@@ -15,6 +15,7 @@ import { kiBtn, kiCopy } from '../vendor/pathfinder/core/pfki.js';
 import { inboxSync, inboxMark, inboxMarkAllOk, inboxMitteilung, darfMitteilen } from './inbox.js';
 import * as PL from './plenum.js';
 import * as LZ from './lernzeit.js';
+import * as OVM from './uoverview.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -23,6 +24,7 @@ const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
 /** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
+OVM.ovWire({ makeCourse: async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); }, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
 LZ.lzWire({ startLp, reload, schedT: t => schedT(t), redraw: (H, P) => drawLive(H, P), unitParts: (H, P, u) => unitCard(H, P, u, { parts: true }), uStat, rosterOf: (P, u) => rosterOf(P, u), forSid: (u, sid) => forSid(u, sid), unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
@@ -108,10 +110,7 @@ export async function viewUnterricht(H) {
   UAPPS = L.apps || UAPPS; LPL = L;
   L.items = L.items.filter(x => x.form !== 'app'); // eigene probe-Apps stehen unten unter „probe-Apps“
   main.innerHTML = `${H.cReqHint?.() || ''}<h1>Unterricht</h1><p class="sub">Lernpfade und Challenges in der Klasse starten und live sehen, wie weit die Schüler sind. Schuljahr ${esc(C.schuljahr)}</p>
-    <h2>Kurse</h2>
-    ${C.items.length ? `<div class="tiles">${C.items.map(c => `<a class="tile" href="#/uk/${c.id}"><span class="k">${esc(c.fach || 'alle Fächer')}</span><span class="t">${esc(c.name)}</span>
-      <span class="m">${+c.roster_n} Schüler:innen · ${+c.paired} gekoppelt</span><span class="s">${+c.running ? `<span class="chip good">▶ ${+c.running} läuft</span>` : ''}${+c.units ? `<span class="chip">${+c.units} Einheit${+c.units === 1 ? '' : 'en'}</span>` : ''}</span></a>`).join('')}</div>`
-      : '<div class="card"><p>Du musst unter <b>„Kurse“</b> erst einen Kurs anlegen – dann kannst du dort Unterricht starten.</p><div class="btns"><a class="btn pri" href="#/klassen">Zu den Kursen</a></div></div>'}
+    <div id="uOv" class="ov"><h2>Kurse</h2><p class="help">lädt …</p></div>
     <div class="bar lp-head"><h2>Lernpakete</h2><span class="sp"></span><button class="btn" id="lpImp" title="Mit probe gesicherte Einheit (.probe.json bzw. ZIP aus „Alle sichern“), aus pathfinder exportierter Lernpfad (HTML-Datei, SCORM-Paket .zip oder .json), JPad-Projektdatei (.json) oder eine fremde HTML-Seite (z. B. von einer anderen KI gebaut)">${ic('upload')} Datei einlesen</button><button class="btn pri" id="lpNew" aria-haspopup="menu" title="Neues Lernpaket: Lernpfad oder Challenge – einfach oder mit einer App">${ic('plus')} Lernpaket ${ic('down')}</button>
       <div class="ev-more"><button class="btn" id="lpMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: alle sichern, Archiv" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="lpMenu" role="menu" hidden>${L.items.length ? `<button role="menuitem" id="lpAll" title="Alle Lernpfade, Challenges und Einheiten als ZIP-Datei sichern – je Einheit eine .probe.json mit Fach, Jahrgangsstufe und Apps">${ic('download')} Alle sichern (ZIP)</button>` : ''}<button role="menuitem" id="lpArchT">${ic('box')} ${LPF.arch ? 'Archiv ausblenden' : 'Archiv anzeigen'}</button></div></div></div>
     <div id="lpIn"></div>
@@ -127,7 +126,7 @@ export async function viewUnterricht(H) {
       <button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
     <p class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</p>
     <div id="paList"><p class="help">lädt …</p></div></section>`;
-  drawAppList(H); drawInbox(H); syncShares(H); backfillApps(H, L);
+  drawAppList(H); drawInbox(H); syncShares(H); backfillApps(H, L); OVM.ovMount(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   const drawLp = () => { const b = $('#lpBody'); if (b) b.innerHTML = lpBody(H, L); };
   main.onchange = ev => { if (ev.target.id === 'lfP') LPF.app = ev.target.value; else if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else return; drawLp(); };
@@ -854,10 +853,7 @@ export async function viewUClass(H, cid, keep = false) {
   if (S.user?.is_demo && /^7d$/i.test(R.class?.name || '') && /^physik$/i.test(R.class?.fach || '') && !(R.units || []).some(u => u.title === 'Der Elektromagnet'))
     try { if (await H.withBusy('Demo-Stunde wird vorbereitet …', async () => (await import('./lzdemo.js')).ensureLzDemo(H, cid))) R = await api('ut_class', { id: cid }); } catch (er) { console.warn('Demo-Lernzeit:', er); }
   if (gen !== GEN) return;
-  const SOLP = await solPlans(H, R.sol_plans || []);
-  const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, lz: R.lz || null, lzHelp: R.lz_help || [], lzPresi: R.lz_presi || [], lzOff: R.now - Date.now() / 1000, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
-  try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
-  await loadSelfs(H, P, R);
+  const P = await makeP(H, cid, D, R);
   await Promise.all([pull(H, P), loadShares(H, P)]); pubStats(H, P);
   inboxRefresh(H, P); // Inbox im Hintergrund
   if (gen !== GEN) return; // inzwischen neu geöffnet: die neuere Ansicht zeichnet
@@ -888,6 +884,14 @@ export async function viewUClass(H, cid, keep = false) {
   if (gen !== GEN) return; // während des Aufbaus wurde die Ansicht schon neu geöffnet
   RESUME.add(onBack);
   clearInterval(POLL); const iv = POLL = setInterval(() => tick(), 5000);
+}
+/** Zustand eines Kurses (Klassenliste entschlüsselt, Selbst-Eingetragene zugeordnet) – für die Kursansicht und die große Ansicht der Übersicht */
+async function makeP(H, cid, D, R) {
+  const SOLP = await solPlans(H, R.sol_plans || []);
+  const P = { ...SOLP, cid, c: R.class, apps: R.apps || {}, D, base: D.roster, roster: D.roster, selfs: [], couplings: R.couplings, units: R.units, lz: R.lz || null, lzHelp: R.lz_help || [], lzPresi: R.lz_presi || [], lzOff: R.now - Date.now() / 1000, prog: new Map(), dev: new Map(), since: 0, ukey: R.ukey_enc, now: R.now, k: null, showOld: false, tick: 0, shares: [] };
+  try { const t = JSON.parse(sessionStorage.getItem('probe-tafel-' + cid) || 'null'); if (t && t.until > Date.now() && R.class.tafel_until) TAFEL.set(cid, t); } catch (er) { }
+  await loadSelfs(H, P, R);
+  return P;
 }
 /** über den Tafel-QR-Code selbst eingetragene: Namen entschlüsseln; genaue Treffer in der Namensliste ordnet probe von selbst zu */
 async function loadSelfs(H, P, R, auto = true) {
@@ -1058,6 +1062,7 @@ function statSum(P) {
 const qrBtns = (P, open) => `${P.c.leih ? '' : `<button class="btn" id="uQr">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}<span class="u-tafelbtn"><button class="btn" id="uTafel">${ic('qr')} Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span>`;
 function draw(H, P) {
+  if (P.ov) return P.ov(false); // große Ansicht in der Übersicht des Moduls Unterricht
   const { main, esc } = H;
   const paired = P.roster.filter(r => P.dev.get(r.sid)?.paired).length, open = P.base.filter(r => !P.dev.get(r.sid)?.paired).length, T = tafelOn(P);
   const SOL = P.c.kind === 'sol'; // Lernplan einer Klasse (Modul SOL): hier nur die Kopplung der Kinder
@@ -1473,7 +1478,7 @@ function liveTable(H, P, u, frozen = false) {
     ${RX.length ? (() => { const np = RX.filter(r => !P.dev.get(r.sid)?.paired).length, rest = RX.length - np, nm = RX.slice(0, 6).map(r => esc(`${r.v || ''} ${(r.n || '').slice(0, 1)}.`.trim())).join(', ') + (RX.length > 6 ? ' …' : '');
       return `<p class="u-rest">${frozen ? `${RX.length} ohne Bearbeitung` : np ? `<a href="#" data-gocpl="1">${np} noch nicht ${P.c.leih ? 'angemeldet' : 'gekoppelt'}${rest ? `, ${rest} noch nicht begonnen` : ''} – zur ${P.c.leih ? 'Anmeldung' : 'Kopplung'} ›</a>` : `${rest} noch nicht begonnen`} <span class="help">${nm}</span></p>`; })() : ''}`;
 }
-function drawLive(H, P) { const z = $('#uLz'); if (z) { z.innerHTML = LZ.lzHtml(H, P); LZ.lzTick(H, P); } const rd = $('#uReady'); if (rd) rd.innerHTML = runHtml(H, P, 'ready'); const el = $('#uRun'); if (el) el.innerHTML = runHtml(H, P); const s = $('#uStat'); if (s) s.innerHTML = statHtml(H, P); const c = $('#uCpl'); if (c) c.innerHTML = couplingHtml(H, P);
+function drawLive(H, P) { if (P.ov) return P.ov(true); const z = $('#uLz'); if (z) { z.innerHTML = LZ.lzHtml(H, P); LZ.lzTick(H, P); } const rd = $('#uReady'); if (rd) rd.innerHTML = runHtml(H, P, 'ready'); const el = $('#uRun'); if (el) el.innerHTML = runHtml(H, P); const s = $('#uStat'); if (s) s.innerHTML = statHtml(H, P); const c = $('#uCpl'); if (c) c.innerHTML = couplingHtml(H, P);
   const ss = $('#uStatSum'); if (ss) ss.textContent = statSum(P); const cs = $('#uCplSum'); if (cs) cs.textContent = cplSum(P); }
 function drawSeen(H, P) { drawLive(H, P); }
 /** beendete Einheit: wieder aufnehmen (falls versehentlich beendet) oder löschen (verschwindet auch aus der Statistik) */
