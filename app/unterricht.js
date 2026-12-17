@@ -24,7 +24,7 @@ const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
 /** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
-OVM.ovWire({ makeCourse: async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); }, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
+OVM.ovWire({ makeCourse: async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); }, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), newFromCourse: (H, P) => newFromCourse(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
 LZ.lzWire({ startLp, reload, schedT: t => schedT(t), redraw: (H, P) => drawLive(H, P), unitParts: (H, P, u) => unitCard(H, P, u, { parts: true }), uStat, rosterOf: (P, u) => rosterOf(P, u), forSid: (u, sid) => forSid(u, sid), unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
@@ -656,6 +656,39 @@ const blankDoc = d => !plain(d?.title) && !(d?.stations || []).some(s => plain(s
 let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Editors geladen
 /** HTML einer App (Vorschau im Editor: App-Aufgaben öffnen ihre App neben dem Lernpfad) */
 const appHtmlFor = H => async id => { const C = await PA.loadApps(H), a = C.apps.find(x => x.id === id); return a ? (a.html || '') : ''; };
+/* ---------- ＋ in der Kursleiste (Übersicht): neues Lernpaket mit „Bisher in diesem Kurs“, danach startklar im Kurs ---------- */
+/** die letzten Lernzeiten eines Kurses als Stichpunkte für die KI – nur Inhalte der Lernpakete (Titel, Themengebiet, Stationen, Merksätze), nichts von den Kindern */
+async function courseVerlauf(H, P, n = 5) {
+  const T = await import('../vendor/pathfinder/core/pftext.js'), key = await classKey(H, P);
+  const CG = OVM.courseGroups(P.units, P.lz), G = [...(CG.lz ? [CG.lz] : []), ...CG.past].sort((a, b) => b.t - a.t);
+  const lpc = u => u.form === 'lernpfad' || u.form === 'challenge', out = [];
+  for (const g of G.filter(g => g.units.some(lpc)).slice(0, n)) {
+    const parts = await Promise.all(g.units.filter(lpc).map(async u => { try { const d = await H.K.openExamDoc(key, (await H.api('ut_unit', { unit: u.id, op: 'doc' })).doc_enc);
+      return { u, d, r: T.recapOf(d) }; } catch (e) { return { u, d: null, r: `„${plain(u.title) || 'ohne Titel'}“` }; } }));
+    const gebiet = parts.map(x => String(x.d?.meta?.lbt || '').replace(/^[\d.]+\s+/, '')).find(Boolean) || '';
+    const dl = new Date(g.t * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+    const lines = parts.map(x => `  - ${+x.u.after_id ? 'Challenge für Schnellere' : x.u.form === 'challenge' ? 'Challenge' : 'Lernpfad'} ${x.r.replace(/\n/g, '\n    ')}`);
+    if (!out.lb) out.lb = parts.map(x => x.d?.meta?.lb).find(Boolean) || ''; // Lernbereich der jüngsten Lernzeit: im KI-Dialog vorbelegt
+    out.push({ id: g.key, d: dl, title: [...new Set(parts.map(x => plain(x.u.title) || 'ohne Titel'))].join(' + '), text: `${dl}${gebiet ? ` · Themengebiet „${gebiet}“` : ''}:\n${lines.join('\n')}`.slice(0, 1400) });
+  }
+  return out;
+}
+/** ＋ in der Kursleiste: KI-Dialog mit Fach, Jahrgangsstufe, Dauer des Kurses und „Bisher in diesem Kurs“ */
+async function newFromCourse(H, P) {
+  let verlauf = []; try { verlauf = await H.withBusy('Rückblick auf die letzten Lernzeiten …', () => courseVerlauf(H, P)); } catch (e) { }
+  const jg = jgOf(P.c.name), z = LZ.lzDefaults(P);
+  return editLp(H, null, null, { art: 'lernpfad', ki: { art: 'lernpfad', ...(P.c.fach ? { fach: P.c.fach } : {}), ...(jg ? { jg } : {}), min: z.d }, kurs: { P, lb: verlauf.lb || '', verlauf: { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: verlauf } } });
+}
+/** fertiges Lernpaket startklar in den Kurs legen (als Lernzeit mit dem Standard des Kurses; Challenge für Schnellere danach) */
+async function prepInKurs(H, P, lpId) {
+  try {
+    const x = ((await H.api('lp_list')).items || []).find(y => y.id === lpId); if (!x) return;
+    const m = typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {}, z = LZ.lzDefaults(P);
+    const uid = await startLp(H, P, lpId, { prepare: true, lz: { dauer: z.d, still: z.s, lp: lpId, presi: m.pr ? 1 : 0 } });
+    if (m.ch) await startLp(H, P, +m.ch, { after: uid, prepare: true });
+    H.toast(`✓ „${H.esc(plain(x.title) || 'Lernpaket')}“ liegt startklar in ${H.esc(P.c.name)}${P.c.fach ? ' ' + H.esc(P.c.fach) : ''}${m.ch ? ' – mit Challenge für Schnellere' : ''}`, 6000);
+  } catch (er) { H.toast('⚠ Nicht in den Kurs gelegt: ' + H.esc(er.message), 6000); }
+}
 /** pathfinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
@@ -665,17 +698,19 @@ async function editLp(H, id, doc, start = {}) {
   let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
   let kiPrompt = '', kiNow = null, kiT = null; // KI-Dialog: letzter Stand der Eingaben (auch ohne Prompt) → Kachel „In Bearbeitung“
   if (doc?.draft === 'ki') { isDraft = true; kiPrompt = doc.prompt || ''; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: doc.prompt ? 4 : Math.min(3, Math.max(1, +doc.kiStep || 1)) } }; doc = null; }
+  // erst laden, dann den Rahmen anlegen: sonst kann seine Meldung „ready“ kommen, bevor jemand zuhört (der Editor bliebe ohne probe)
+  let kurse = []; try { kurse = ((await H.api('ut_classes', { schuljahr: H.S.sj })).items || []).map(c => ({ id: c.id, name: c.name + (c.fach ? ' ' + c.fach : '') })); } catch (e) { }
+  let VST = {}; try { VST = await PL.vorstundeHost(H, { notId: id || 0 }); } catch (e) { }
+  let PFMT = () => '16:9'; try { PFMT = (await import('./lppresi.js')).presiFmt; } catch (e) { } // Format der Presi (16:9 / 4:3), zuletzt gewählt
   const keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); // angemeldet bleiben, solange der Editor offen ist (z. B. beim Warten auf die KI)
   const { esc, toast } = H, w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad bearbeiten"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w); let timer = null, pending = null, saving = Promise.resolve();
   let blankD = null; // leerer neuer Lernpfad („Leerer Lernpfad“ bzw. Startdialog): bei „Fertig“ trotzdem als Kachel „In Bearbeitung“ anlegen
   let extras = null; // KI-Dialog: Challenge für Schnellere und Präsentation fürs Plenum – werden angelegt, sobald der Lernpfad gespeichert ist
-  let kurse = []; try { kurse = ((await H.api('ut_classes', { schuljahr: H.S.sj })).items || []).map(c => ({ id: c.id, name: c.name + (c.fach ? ' ' + c.fach : '') })); } catch (e) { }
-  let VST = {}; try { VST = await PL.vorstundeHost(H, { notId: id || 0 }); } catch (e) { }
-  let PFMT = () => '16:9'; try { PFMT = (await import('./lppresi.js')).presiFmt; } catch (e) { } // Format der Presi (16:9 / 4:3), zuletzt gewählt
   const leerMark = d => { const { leer, ...m } = d.meta || {}; return { ...d, meta: blankDoc(d) ? { ...m, leer: 1 } : m }; };
-  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; saving = saving.then(async () => { id = await saveLp(H, id, d);
+  let lastSaved = null; // zuletzt gespeicherter Stand (＋ in der Kursleiste: danach startklar in den Kurs)
+  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; lastSaved = d; saving = saving.then(async () => { id = await saveLp(H, id, d);
     if (extras && !isDraft && d.form === 'lernpfad') { const x = extras; extras = null; await PL.applyKiExtras(H, id, x, saveLp); } }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   /** Eingaben des KI-Dialogs als Entwurf sichern (nur neuer Unterricht bzw. Entwurf; ein echter Lernpfad wird nie überschrieben) */
   const kiDraft = () => { clearTimeout(kiT); const x = kiNow; if (!x) return saving; kiNow = null;
@@ -686,7 +721,9 @@ async function editLp(H, id, doc, start = {}) {
   const kiStop = () => { clearTimeout(kiT); kiNow = null; }; // weiter in JPad bzw. als App-Lernpfad: kein Entwurf mehr
   const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); if (!pending) await kiDraft(); else kiStop(); await saving;
     if (!id && !pending && !start.imp) pending = blankD || { form: start.art === 'challenge' ? 'challenge' : 'lernpfad', title: '', stations: [] }; // nichts gespeichert: trotzdem Kachel „In Bearbeitung“
-    await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal(); if (location.hash === '#/unterricht') viewUnterricht(H); };
+    await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal();
+    if (start.kurs && id && !isDraft && lastSaved && !blankDoc(lastSaved) && ['lernpfad', 'challenge'].includes(lastSaved.form)) await prepInKurs(H, start.kurs.P, id);
+    if (location.hash === '#/unterricht') viewUnterricht(H); };
   addEventListener('hashchange', close); // Ansicht gewechselt (z. B. Zurück-Geste): Editor speichern und schließen, statt die Seite zu überdecken
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
@@ -695,7 +732,8 @@ async function editLp(H, id, doc, start = {}) {
       // „JPad-Lernumgebung“ (Informatik): weiter in JPad – Startcode und Lernpfad nebeneinander
       kiApps: KIAPPS,
       // Präsentation fürs Plenum und Challenge für Schnellere (KI-Dialog, nur Lernpfade); Wiederholung aus der letzten Einheit eines Kurses
-      plenum: { kurse, vorher: cid => PL.vorherOf(H, cid), presi: true, presiFmt: PFMT(), setFmt: v => PFMT(v), ...VST }, // Presi (Etappe 4) und Vorstunde aus den Lernpaketen
+      plenum: { kurse, vorher: cid => PL.vorherOf(H, cid), presi: true, presiFmt: PFMT(), setFmt: v => PFMT(v), ...VST, ...(start.kurs ? { verlauf: start.kurs.verlauf } : {}) }, // Presi (Etappe 4), Vorstunde aus den Lernpaketen bzw. „Bisher in diesem Kurs“ (＋ in der Kursleiste)
+      ...(start.kurs ? { kiCtx: { fresh: true, ...(start.kurs.lb ? { lb: start.kurs.lb } : {}) } } : {}), // neue Lernzeit aus einem Kurs: Thema usw. nicht vom letzten Mal, Lernbereich der jüngsten Lernzeit
       // ⚙ „App dauerhaft einblenden“: denselben Lernpfad (gleiche Kachel) als Lernpfad mit fester App weiterbauen
       appFix: { on: async (appId, d) => { pending = null; clearTimeout(timer); kiStop(); await saving; const mat = await fixApp(H, appId, d); if (!mat) return;
         removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);

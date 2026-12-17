@@ -73,7 +73,7 @@ function tileHtml(H, x, g) {
 /** Leiste eines Kurses: ＋, geplant/startklar, heute, laufend und beendet (neueste links) */
 function stripHtml(H, x) {
   const { g } = x, C = [], col = (a, b, cls = '') => C.push(`<div class="es-t ${cls}">${a}</div><div class="es-l ${cls}">${b}</div>`);
-  const add = `<button type="button" class="tile et et-add" data-ovadd="${x.c.id}" title="Neues Lernpaket für diesen Kurs vorbereiten">${ic('plus')}<span> Lernzeit</span></button>`;
+  const add = `<button type="button" class="tile et et-add" data-ovadd="${x.c.id}" title="Neues Lernpaket mit KI – knüpft an die letzten Lernzeiten dieses Kurses an und liegt danach startklar hier">${ic('plus')}<span> Lernzeit</span></button>`;
   const fut = [...g.ready].sort((a, b) => (b.plan || 0) - (a.plan || 0) || b.t - a.t), past = [...(g.lz ? [g.lz] : []), ...g.past].sort((a, b) => b.t - a.t);
   if (!fut.length && !past.length) return `<div class="es-empty">${add}<p class="help">Noch keine Lernzeit in diesem Kurs.</p></div>`;
   col(add, '', 'es-add');
@@ -184,7 +184,7 @@ export async function ovMount(H) {
   el.addEventListener('click', async ev => {
     const s = ev.target.closest('[data-uovsort]'); if (s) { ev.stopPropagation(); try { localStorage.setItem('probe-uovsort', s.dataset.uovsort); } catch (e) { } OV.order = null; OV.sel = null; draw(H); return; }
     const c = ev.target.closest('[data-ovclose]'); if (c) { ev.stopPropagation(); close(H); return; }
-    const a = ev.target.closest('[data-ovadd]'); if (a) { ev.stopPropagation(); try { const P = await ensureP(H, +a.dataset.ovadd); X.startDialog(H, P); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } return; }
+    const a = ev.target.closest('[data-ovadd]'); if (a) { ev.stopPropagation(); try { const P = await ensureP(H, +a.dataset.ovadd); await X.newFromCourse(H, P); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } return; }
     const t = ev.target.closest('[data-ovsel]'); if (t) { ev.stopPropagation(); const [cid, key] = t.dataset.ovsel.split('|'); select(H, +cid, key); return; }
     const P = Pof(ev.target); if (P) { ev.stopPropagation(); await X.onClick(H, P, ev); }
   });
