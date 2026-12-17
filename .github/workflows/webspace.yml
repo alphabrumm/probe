@@ -68,6 +68,15 @@ jobs:
           printf '%s\n' '# FlowPad-Kopie für probe-Prüfungen: läuft abgeschottet (Ursprung „null“) – Skripte, Schriften und JSON brauchen CORS' \
             '<IfModule mod_headers.c>' '  Header set Access-Control-Allow-Origin "*"' '</IfModule>' > fp-dist/.htaccess
           git -C fp-src rev-parse --short HEAD > fp-dist/VERSION.txt
+          # nginx liefert statische Dateien beim Hoster direkt aus – ohne die CORS-Kopfzeile der .htaccess. Die Seite selbst darf statisch
+          # kommen (Aufruf im Rahmen braucht kein CORS), alles Nachgeladene holt sie über lokal.php (setzt die Kopfzeile immer).
+          python3 - <<'PY'
+          import re
+          p = 'fp-dist/index.html'; s = open(p, encoding='utf-8').read()
+          s, n = re.subn(r'(<head[^>]*>)', r'\1<base href="../lokal.php/flowpad/">', s, count=1)
+          assert n == 1, 'kein <head> in FlowPad/index.html'
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
           rm -rf out/flowpad && mv fp-dist out/flowpad
           echo "FlowPad-Kopie: Zweig $REF, Stand $(cat out/flowpad/VERSION.txt), $(du -sh out/flowpad | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: lftp installieren
@@ -111,7 +120,11 @@ jobs:
         env:
           U: ${{ steps.ziel.outputs.ziel == 'test' && (vars.TEST_URL || 'https://coach.pandapy.de/') || 'https://probe.pandapy.de/' }}
         run: |
-          H=$(curl -sI "${U%/}/flowpad/js/probeapp.js" | tr -d '\r')
-          echo "$H" | head -1
-          if echo "$H" | grep -qi '^access-control-allow-origin: \*'; then echo "FlowPad-Kopie erreichbar, CORS ok" >> "$GITHUB_STEP_SUMMARY"
-          else echo "::warning::FlowPad-Kopie ohne Access-Control-Allow-Origin – FlowPad startet in Prüfungen nicht."; echo "⚠ FlowPad-Kopie ohne CORS-Kopfzeile" >> "$GITHUB_STEP_SUMMARY"; fi
+          # wie der abgeschottete Rahmen: GET mit Origin: null (HEAD ginge beim Hoster an Apache und sähe die Kopfzeile, GET kommt von nginx)
+          B=$(curl -s "${U%/}/flowpad/index.html" | grep -o '<base href="[^"]*"' | head -1); echo "FlowPad-Seite: ${B:-ohne <base>}"
+          ok=1; for f in js/probeapp.js js/main.js probe-app.json fonts/PixelifySans.ttf; do
+            H=$(curl -s -D - -o /dev/null -H 'Origin: null' "${U%/}/lokal.php/flowpad/$f" | tr -d '\r'); echo "$f: $(echo "$H" | head -1)"
+            echo "$H" | grep -qi '^HTTP/[0-9.]* 200' && echo "$H" | grep -qi '^access-control-allow-origin: \*' || ok=0
+          done
+          if [ $ok = 1 ] && [ -n "$B" ]; then echo "FlowPad-Kopie erreichbar, CORS ok (über lokal.php)" >> "$GITHUB_STEP_SUMMARY"
+          else echo "::warning::FlowPad-Kopie ohne CORS – FlowPad startet in Prüfungen nicht."; echo "⚠ FlowPad-Kopie ohne CORS (lokal.php oder <base> fehlt)" >> "$GITHUB_STEP_SUMMARY"; fi
