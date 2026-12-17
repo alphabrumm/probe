@@ -370,7 +370,8 @@ function jpadFromProject(p, fname = '') {
 }
 /** JPad-Lernumgebung bauen bzw. bearbeiten: JPad (Modus „autor“) mit Startcode und Lernpfad nebeneinander; der Lernpfad-Editor
     (pathfinder mit Programmier-Aufgaben) läuft in JPad. Jeder Stand – Code, Lernpfad (HTML), Titel – wird verschlüsselt gespeichert. */
-async function authorJPad(H, id, m, lernpfadDoc = null) {
+/** after(id): nach dem Schließen (gespeichert) – z. B. Presi/Challenge aus der KI-Antwort anlegen und startklar in den Kurs legen (＋ Lernzeit) */
+async function authorJPad(H, id, m, lernpfadDoc = null, after = null) {
   const { esc, toast } = H, A = await import('../vendor/pathfinder/core/pfapp.js');
   let t = null, saving = Promise.resolve(), dirty = !id; // neu: sofort speichern
   const save = () => { clearTimeout(t); if (!dirty) return saving; dirty = false; const snap = JSON.parse(JSON.stringify(m)); saving = saving.then(async () => { id = await saveLp(H, id, snap); }).catch(er => { dirty = true; toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000); }); return saving; };
@@ -384,7 +385,7 @@ async function authorJPad(H, id, m, lernpfadDoc = null) {
       if (st.lernpfadTitle && plain(st.lernpfadTitle)) m.title = m.project.name = plain(st.lernpfadTitle).slice(0, 120);
       dirty = true; clearTimeout(t); t = setTimeout(save, 2000);
     },
-    onClose: async () => { await save(); toast(`✓ „${esc(m.title || 'JPad-Lernumgebung')}“ gespeichert`); if (location.hash === '#/unterricht') viewUnterricht(H); } });
+    onClose: async () => { await save(); toast(`✓ „${esc(m.title || 'JPad-Lernumgebung')}“ gespeichert`); if (after && id) { const f = after; after = null; try { await f(id); } catch (er) { toast('⚠ ' + esc(er.message), 6000); } } if (location.hash === '#/unterricht') viewUnterricht(H); } });
   A.appStatus('wird automatisch gespeichert');
 }
 /** Material „JPad“: Projekt über einen JCode (JPad lädt es selbst), aus einer Projektdatei oder leer */
@@ -741,7 +742,9 @@ async function editLp(H, id, doc, start = {}) {
       appCreate: async (appId, d) => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const mat = await fixApp(H, appId, d); if (mat) authorApp(H, null, mat); },
       jpad: { create: async d => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
-        authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] }); } },
+        const x = extras, K = start.kurs; extras = null; // Presi/Challenge aus der KI-Antwort und ＋ Lernzeit: erst nach „Fertig“ in JPad (dann steht der fertige Stand fest)
+        authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] },
+          x || K ? async lpId => { if (x) await PL.applyKiExtras(H, lpId, x, saveLp); if (K) await prepInKurs(H, K.P, lpId); } : null); } },
       host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) { if (!id) blankD = d; return; } isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
         done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; else if (!id) blankD = d; close(); }, // leer und nie gespeichert: Kachel „In Bearbeitung“ (außer beim Konvertieren einer HTML-Einheit)
         // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
