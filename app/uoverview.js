@@ -41,8 +41,9 @@ async function load(H) {
   const byC = new Map(r.classes.map(c => [+c.id, { c, units: [] }]));
   for (const u of r.units) byC.get(+u.class_id)?.units.push(u);
   for (const [cid, x] of byC) x.g = courseGroups(x.units, r.lz[cid] || null);
-  // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange dort eine Einheit oder Lernzeit läuft
-  const hidden = []; for (const [cid, x] of byC) if (+x.c.hidden && !x.units.some(ACT) && !x.g.lz) { hidden.push(x.c); byC.delete(cid); }
+  // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange dort gerade eine Lernzeit läuft
+  // (laufende oder pausierte Einheiten allein reichen nicht: in einer Testklasse bleiben sie oft liegen)
+  const hidden = []; for (const [cid, x] of byC) if (+x.c.hidden && !x.g.lz) { hidden.push(x.c); byC.delete(cid); }
   return { ...r, byC, hidden };
 }
 /** Demo: wie beim Öffnen des Kurses – die vorbereitete Lernzeit „Der Elektromagnet“ in Physik 7d */
