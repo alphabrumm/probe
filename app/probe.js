@@ -232,8 +232,8 @@ function drawWho() {
         ${S.user.is_berater ? '<label class="pref fixed"><input type="checkbox" checked disabled><span><b>Schulberatung</b><small>gehört zur Rolle Beratung – immer an</small></span></label>' : ''}
       </fieldset>
       <fieldset class="prefs"><legend>Zeitleiste der Prüfungen</legend><div class="e-sort zl-pick" role="radiogroup" aria-label="Zeitleiste der Prüfungen">
-        <button type="button" role="radio" data-zl="0" aria-checked="${!S.user.prefs?.zeit_rechts}" title="Links die neueste Prüfung und ＋, nach rechts in die Vergangenheit">Neueste links</button>
-        <button type="button" role="radio" data-zl="1" aria-checked="${!!S.user.prefs?.zeit_rechts}" title="Wie ein Zeitstrahl: links die Vergangenheit, rechts heute, das Kommende und ＋">Neueste rechts</button></div></fieldset>
+        <button type="button" role="radio" data-zl="1" aria-checked="${!S.user.prefs?.zeit_links}" title="Wie ein Zeitstrahl: links die Vergangenheit, rechts heute, das Kommende und ＋">Neueste rechts</button>
+        <button type="button" role="radio" data-zl="0" aria-checked="${!!S.user.prefs?.zeit_links}" title="Links die neueste Prüfung und ＋, nach rechts in die Vergangenheit">Neueste links</button></div></fieldset>
       <div class="pp-toggle"><label class="switch" title="PlanPad-Kopplung ein/aus"><input type="checkbox" data-pref="planpad"${S.user.prefs?.planpad ? ' checked' : ''} aria-label="PlanPad-Kopplung"><span></span></label>
         <span><b>PlanPad-Kopplung</b><small>Noten aus PlanPad (Sitzplan- und Unterrichtsmanager) automatisch in die Klassen von probe übernehmen – verschlüsselt, nur in eine Richtung</small></span></div>
       <div class="btns"><button class="btn" data-fa>Meine Fächer</button>${S.user.is_demo ? '' : '<button class="btn" data-pw>Passwort ändern</button>'}${S.user.is_demo || !S.user.rec_ok ? '' : '<button class="btn" data-rc title="Neuen Wiederherstellungscode erzeugen – dein Schlüsselpaar und alle Daten bleiben">Neuer Wiederherstellungscode</button>'}${S.user.is_demo ? '' : '<button class="btn" data-sec title="Code prüfen, Archive und Coaching-Exporte nachsehen">Sicherheits-Check</button>'}${S.user.is_demo ? '<button class="btn" data-tourgo>Tour starten</button>' : '<button class="btn" data-tour>Demo &amp; Tour</button>'}${S.user.prefs?.unterricht ? `<button class="btn" data-bspapps${(S.user.prefs.apps_aus || []).length ? '' : ' disabled title="Es sind keine Beispiel-Apps ausgeblendet."'}>Beispiel-Apps einblenden</button>` : ''}<button class="btn" data-out>Abmelden</button></div>`);
@@ -241,9 +241,9 @@ function drawWho() {
       const k = b.dataset.theme, old = S.user.prefs?.theme || 'gelb'; applyTheme(k); d.el.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       try { S.user.prefs = (await api('set_prefs', { prefs: { theme: k } })).prefs; } catch (er) { applyTheme(old); toast('⚠ ' + esc(er.message)); }
     });
-    d.el.querySelectorAll('[data-zl]').forEach(b => b.onclick = async () => { // Zeitleiste: neueste links (Standard) oder rechts wie ein Zeitstrahl
-      const on = b.dataset.zl === '1'; d.el.querySelectorAll('[data-zl]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-      try { S.user.prefs = (await api('set_prefs', { prefs: { zeit_rechts: on } })).prefs; if ($('.e-head')) viewDashboard(); /* „Meine Prüfungen“ ist offen: gleich neu zeichnen */ } catch (er) { toast('⚠ ' + esc(er.message)); }
+    d.el.querySelectorAll('[data-zl]').forEach(b => b.onclick = async () => { // Zeitleiste: neueste rechts wie ein Zeitstrahl (Standard) oder links
+      const links = b.dataset.zl === '0'; d.el.querySelectorAll('[data-zl]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      try { S.user.prefs = (await api('set_prefs', { prefs: { zeit_links: links } })).prefs; if ($('.e-head')) viewDashboard(); /* „Meine Prüfungen“ ist offen: gleich neu zeichnen */ } catch (er) { toast('⚠ ' + esc(er.message)); }
     });
     d.el.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => {
       try { S.user.prefs = (await api('set_prefs', { prefs: { [c.dataset.pref]: c.checked } })).prefs; drawNav(); if (c.dataset.pref === 'planpad' && /^#\/k\//.test(location.hash)) route(); }
@@ -592,8 +592,8 @@ async function viewDashboard() {
   // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange eine ihrer Prüfungen läuft
   const HID = CL.filter(c => c.hidden && !inC.get(c.id).some(e => e.status === 'offen' || e.status === 'geschlossen')); CL = CL.filter(c => !HID.includes(c));
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
-  // Je Kurs eine waagerechte Reihe gleicher Kacheln: links die neueste (auch geplante), nach rechts in die Vergangenheit; darunter ein Zeitstrahl
-  // (Konto-Menü „Neueste rechts“, prefs.zeit_rechts: umgekehrt wie ein Kalender – links die Vergangenheit, rechts heute, Kommendes und ＋; die Reihe steht anfangs ganz rechts)
+  // Je Kurs eine waagerechte Reihe gleicher Kacheln wie ein Zeitstrahl: links die Vergangenheit, rechts heute, Kommendes und ＋ (die Reihe steht anfangs ganz rechts);
+  // darunter Monatsstriche und „heute“. Konto-Menü „Neueste links“ (prefs.zeit_links): umgekehrt, links die neueste und ＋, nach rechts in die Vergangenheit
   // mit Monatsstrichen und „heute“ (gleichmäßige Abstände, nicht maßstabsgetreu). Der Zustand steckt in Farbkante und Schildchen.
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date());
   const days = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
@@ -617,7 +617,7 @@ async function viewDashboard() {
   const dm = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
   const strip = (list, cid) => {
     const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
-    const R = !!S.user.prefs?.zeit_rechts, top = list.filter(x => !(x.nach_of && ids.has(x.nach_of))).sort((a, b) => (R ? -1 : 1) * (b.datum.localeCompare(a.datum) || b.id - a.id));
+    const R = !S.user.prefs?.zeit_links, top = list.filter(x => !(x.nach_of && ids.has(x.nach_of))).sort((a, b) => (R ? -1 : 1) * (b.datum.localeCompare(a.datum) || b.id - a.id));
     const C = []; let mon = null, tod = false, first = true; const col = (a, b, cls = '') => C.push(`<div class="es-t ${cls}">${a}</div><div class="es-l ${cls}">${b}</div>`);
     const add = cid ? `<button type="button" class="tile et et-add" data-cx="${cid}" title="Neue Prüfung in diesem Kurs">${ic('plus')}<span> Prüfung</span></button>` : '';
     if (!list.length) return `<div class="es-empty">${add}<p class="help">Noch keine Prüfung in diesem Kurs.</p></div>`;

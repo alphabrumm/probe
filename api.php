@@ -234,7 +234,7 @@ function ufields(array $u): array {
         'rec_ok' => !empty($u['rec_at']), 'sec_due' => (int)($u['sec_due'] ?? 0), 'sec_n' => (int)($u['sec_n'] ?? 0)];
 }
 const SEC_FIRST = 7 * 86400; // erster Sicherheits-Check eine Woche nach dem Anlegen der Schlüssel
-const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus', 'start_c', 'presi', 'zeit_rechts']; // start_c: im Coaching-Zeitraum registriert (nur Coaching, Start im Coaching) // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
+const PREFS = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'coaching', 'planpad', 'willkommen', 'hk_rechts', 'hk_rot', 'fokus_ton_aus', 'start_c', 'presi', 'zeit_links']; // start_c: im Coaching-Zeitraum registriert (nur Coaching, Start im Coaching) // hk_rechts: Erwartungshorizont bei Hochkant-Fotos rechts (Linkshänder); hk_rot: Korrekturfarbe Rot statt Grün // willkommen: Einführung schon gesehen // Module (und PlanPad-Kopplung) im Konto-Menü
 const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl an (auch im Demomodus): Kurse, Prüfungen, Unterricht, Coaching (3.12.2026) – der Rest ist zunächst aus; eigene Wahl bleibt gespeichert
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
 const PRESI_THEMES = ['album', 'notiz', 'karte', 'hack', 'zeitung', 'modern']; // Stile der Baukasten-Presi (app/presithemes.js)
