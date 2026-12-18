@@ -806,7 +806,7 @@ function flatFrac(x) {
   return sg < 0 ? neg(out) : out;
 }
 
-return { R, rNum, rParse, rFloat, N, V, U, neg, frac, pow, sqrt, add, mul, qty, kids, clone, pack, unpack, getAt, setAt, walk, varsOf, hasUnits, mapTree, substitute, UNITS, UNIT_LIST, parseUnit, unitText, unitBase, unitsLike, toQ, fromQ, simplify, isZero, evalNum, sameExpr, relate, EQ, applyOp, opNote, moveInfo, moveAcross, solvedFor, solvedSide, resultOf, unitTrace, convert, tokenize, parseTokens, parseLine, parseEq, parseExpr, parseQuantity, toTokens, toSrc, eqSrc, srcTokens, fromSrc, numText, toHtml, eqHtml, toText, eqText, FORMELN, KONSTANTEN, MINT, formelnFuer, fracView, fracBuild, facKey, primes, splits, isComposite, splitAt, canCancel, cancelPairs, dropAt, tidy, reduceBy, expandBy, isReduced, denomCoef, termChainText, termOf, hasNestedFrac, flatFrac };
+return { R, rNum, rParse, rFloat, N, V, U, neg, frac, pow, sqrt, add, mul, qty, kids, withKids, clone, pack, unpack, getAt, setAt, walk, varsOf, hasUnits, mapTree, substitute, UNITS, UNIT_LIST, parseUnit, unitText, unitBase, unitsLike, toQ, fromQ, simplify, isZero, evalNum, sameExpr, relate, EQ, applyOp, opNote, moveInfo, moveAcross, solvedFor, solvedSide, resultOf, unitTrace, convert, tokenize, parseTokens, parseLine, parseEq, parseExpr, parseQuantity, toTokens, toSrc, eqSrc, srcTokens, fromSrc, numText, toHtml, eqHtml, toText, eqText, FORMELN, KONSTANTEN, MINT, formelnFuer, fracView, fracBuild, facKey, primes, splits, isComposite, splitAt, canCancel, cancelPairs, dropAt, tidy, reduceBy, expandBy, isReduced, denomCoef, termChainText, termOf, hasNestedFrac, flatFrac };
 })();
 const RW = (() => {
 'use strict';
@@ -873,6 +873,10 @@ const RW_CSS = `
 .rw-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 8px 0 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-gg.one { grid-template-columns: 1fr; }
+.rw .rw-ul.rw-xmark { background: transparent !important; border: 2.5px solid; border-radius: 8px; pointer-events: none; }
+.rw-xq { text-align: center; margin: 2px 0 10px; } .rw-xch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rw-xc { justify-content: center; min-height: 64px; } .rw-xc.no { opacity: .5; border-color: var(--rbad); text-decoration: line-through; }
+.rw-xwhy { min-height: 20px; margin-top: 8px; font-size: 14px; color: var(--rbad); }
 .rw .rw-b.cancel { position: relative; margin-left: 12px; background: color-mix(in srgb, #f43f5e 13%, var(--rcard)); border-color: color-mix(in srgb, #f43f5e 38%, var(--rline)); color: color-mix(in srgb, #be123c 70%, var(--rink)); }
 .rw .rw-b.both { background: color-mix(in srgb, #22c55e 13%, var(--rcard)); border-color: color-mix(in srgb, #16a34a 38%, var(--rline)); color: color-mix(in srgb, #15803d 70%, var(--rink)); }
 .rw .rw-b.cancel::before { content: ''; position: absolute; left: -9px; top: 18%; bottom: 18%; width: 1.5px; border-radius: 1px; background: var(--rline); pointer-events: none; }
@@ -1071,7 +1075,7 @@ const RW_CSS = `
 .rw-vsep { flex: none; align-self: stretch; width: 2px; margin: 4px 6px; border-radius: 2px; background: var(--rline); }
 .rw-vars .rw-k.ru { border-radius: 999px; min-width: 44px; height: 44px; padding: 0 10px; font: 500 15px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; } /* Einheiten als Kreise (lange als Kapsel) */
 .rw-k.w3 { grid-column: span 3; }
-.rw-pop { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 76%; z-index: 5; background: var(--rcard); border: 1.5px solid var(--rline); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
+.rw-pop { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 76%; z-index: 9; background: var(--rcard); border: 1.5px solid var(--rline); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
 .rw-pop .ph { display: flex; align-items: center; padding: 4px 4px 4px 12px; font-weight: 750; border-bottom: 1.5px solid var(--rline); } .rw-pop .ph span { flex: 1; } .rw-pop .ph .rw-hb { color: var(--rink); }
 .rw-pop .pb { overflow-y: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
 .rw-fl { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--rline); background: transparent; cursor: pointer; min-height: 52px; }
@@ -1723,6 +1727,8 @@ function openRechenweg(o = {}) {
       const b = g.btn; b.dataset.len = Math.round(gy - g.b); b.dataset.ax = g.x; b.dataset.ay = g.b + 2; b.style.left = g.gx + 'px'; b.style.top = gy + 'px'; b.style.visibility = '';
     }
     stage.insertBefore(svg, stage.firstChild); svg.setAttribute('height', stage.scrollHeight);
+    // Kreuz-Kopplung: die gekoppelten Teile in der Formel in der Farbe ihrer Kugel umrahmen (sie liegen nicht nebeneinander)
+    for (const g of G) { if (g.gi == null || !groups[g.gi] || !groups[g.gi].x) continue; for (const k of g.el) { const n = nodeEl(stage, k); if (!n) continue; const r = n.getBoundingClientRect(), m = document.createElement('span'); m.className = 'rw-ul rw-xmark'; m.style.cssText = `left:${r.left - sb.left - 4}px;top:${r.top - sb.top - 2}px;width:${r.width + 8}px;height:${r.height + 4}px;border-color:${g.col}`; stage.appendChild(m); } }
     if (openG >= 0 && !factorM) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
   }
   const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
@@ -1755,6 +1761,10 @@ function openRechenweg(o = {}) {
         h += `<button class="rw-b cancel" data-a="fx">Abbrechen</button>`;
         h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh eine Kugel an die Stelle, wo sie hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
         }
+      } else if (openG >= 0 && groups[openG] && groups[openG].x) { // Kreuz-Kopplung: nur Zusammenfassen
+        const R = crossCalc(crossParts(eq, groups[openG]));
+        h += R ? `<button class="rw-b pri" data-a="xfold">${ic('sum')} Zusammenfassen</button><span class="rw-hint">${GEF ? 'Die App fasst nur die gekoppelten Teile zusammen – an ihrer Stelle.' : 'Du wählst, was übrig bleibt – nur die gekoppelten Teile ändern sich.'}</span>`
+          : `<span class="rw-hint">Diese Faktoren haben nichts gemeinsam – entkoppeln und andere Kugeln aufeinanderziehen.</span>`;
       } else if (sel.length) {
         const T = selTarget(eq), x = T && T.target, many = sel.length > 1 || openG >= 0;
         if (x && !FREI && canExpand(x)) h += `<button class="rw-b pri" data-a="expand">${ic('sum')} Vereinfachen</button>`;
@@ -1807,10 +1817,10 @@ function openRechenweg(o = {}) {
   const pre = (a, b) => a.length <= b.length && a.every((v, i) => v === b[i]);
   /** Grund-Griffe: in „frei“ jedes Element, sonst die Teile (Summanden, Faktoren, Zähler/Nenner) */
   const baseUnits = eq => ['l', 'r'].flatMap(s2 => atomsOf(eq[s2]).map(p => ({ s: s2, p, kids: [] })));
-  const covers = (g, s2, p) => g.s === s2 && pre(g.pp, p) && (!g.idx || (p.length > g.pp.length && g.idx.includes(p[g.pp.length])));
-  const gAtoms = (eq, g) => baseUnits(eq).filter(b => covers(g, b.s, b.p)).map(b => b.p);
-  const gNode = (eq, g) => { const par = K.getAt(eq[g.s], g.pp); if (!g.idx) return par; const L = g.idx.map(i => par.a[i]); return L.length === 1 ? L[0] : par.t === '+' ? K.add(L) : K.mul(L); };
-  const gSrc = g => (g.idx ? g.idx.map(i => pkey(g.s, [...g.pp, i])) : [pkey(g.s, g.pp)]);
+  const covers = (g, s2, p) => g.s === s2 && pre(g.pp, p) && (g.x ? g.x.some(r => pre([...g.pp, ...r], p)) : !g.idx || (p.length > g.pp.length && g.idx.includes(p[g.pp.length])));
+  const gAtoms = (eq, g) => (g.x ? g.x.map(r => [...g.pp, ...r]) : baseUnits(eq).filter(b => covers(g, b.s, b.p)).map(b => b.p));
+  const gNode = (eq, g) => { if (g.x) return crossNode(eq, g); const par = K.getAt(eq[g.s], g.pp); if (!g.idx) return par; const L = g.idx.map(i => par.a[i]); return L.length === 1 ? L[0] : par.t === '+' ? K.add(L) : K.mul(L); };
+  const gSrc = g => (g.x ? g.x.map(r => pkey(g.s, [...g.pp, ...r])) : g.idx ? g.idx.map(i => pkey(g.s, [...g.pp, i])) : [pkey(g.s, g.pp)]);
   /** Griffe in „frei“: freie Elemente und Gruppen → { key, s, node, src: [Pfade], el: [Pfade für die Lage], atoms } */
   function freiHandles(eq) {
     const out = [];
@@ -1826,14 +1836,93 @@ function openRechenweg(o = {}) {
     let node = K.getAt(eq[s2], lca), g;
     if ((node.t === '+' || (node.t === '*' && !node.q)) && atoms.every(a => a.length > lca.length)) { const ix = atoms.map(a => a[lca.length]), lo = Math.min(...ix), hi = Math.max(...ix), idx = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k); g = { s: s2, pp: lca, idx: idx.length === node.a.length ? null : idx }; }
     else g = { s: s2, pp: lca, idx: null };
+    { const rel = atoms.map(a => a.slice(lca.length)), pos = rel.map(r => facPos(node, r)), wide = baseUnits(eq).filter(b => covers(g, b.s, b.p)).length > atoms.length;
+      if (wide && rel.every(r => r.length) && pos.every(v => v != null) && (node.t === '/' || (node.t === '*' && !node.q)) && crossCalc(crossParts(eq, { s: s2, pp: lca, x: rel }))) g = { s: s2, pp: lca, x: rel }; }
     if (dry) return g;
     const mine = gAtoms(eq, g).map(a => a.join('.'));
     groups = groups.filter(o => !(o.s === s2 && gAtoms(eq, o).every(a => mine.includes(a.join('.'))))); groups.push(g); openG = -1; sel = []; saveG(); return groups.length - 1;
   }
+  /* ---------- Kreuz-Kopplung: nur die Faktoren, die aufeinandergezogen wurden – auch über den Bruchstrich (Δt⁷ oben, Δt⁸ unten).
+     Die Gleichung bleibt stehen; „Zusammenfassen“ ersetzt jeden Teil an seiner Stelle (wie Durchstreichen im Heft). ---------- */
+  /** Lage eines Faktors unter dem gemeinsamen Knoten: +1 Zähler, −1 Nenner; null, wenn Summen, Wurzeln … dazwischen liegen */
+  function facPos(root, rel) { let x = root, sg = 1; for (let i = 0; i < rel.length; i++) { const k = rel[i];
+      if (x.t === '/') { if (k === 1) sg = -sg; } else if (!((x.t === '*' && !x.q) || x.t === 'neg')) return null; x = K.kids(x)[k]; } return sg; }
+  const intN = x => x.t === 'n' && x.r.q === 1n;
+  /** Bestandteile einer Kreuz-Kopplung: je Faktor Lage, Zahl, Basis/Hochzahl */
+  function crossParts(eq, g) { const root = K.getAt(eq[g.s], g.pp); return g.x.map(r => { const n = K.getAt(root, r), B = powBase(n); return { r, n, pos: facPos(root, r), num: intN(n) ? n.r.p : null, b: B ? B.b : null, e: B ? B.e : 0 }; }); }
+  const prodN = L => L.reduce((a, b) => a * b, 1n), absB = v => (v < 0n ? -v : v);
+  const pw = (b, e) => (e === 1 ? K.V(b) : K.pow(K.V(b), K.N(e)));
+  const fracOf = (U, D) => (D.length ? K.frac(mulOf(U), mulOf(D)) : mulOf(U));
+  /** gekoppelter Teil als Bruch (Anzeige und Kugel) */
+  function crossNode(eq, g) { const P = crossParts(eq, g); return fracOf(P.filter(q => q.pos > 0).map(q => q.n), P.filter(q => q.pos < 0).map(q => q.n)); }
+  /** richtiges Ergebnis: { up: [Knoten im Zähler], dn: [Knoten im Nenner] } oder null (nichts zusammenzufassen) */
+  function crossCalc(P) {
+    const U = P.filter(q => q.pos > 0), D = P.filter(q => q.pos < 0);
+    const nu = U.filter(q => q.num != null), nd = D.filter(q => q.num != null);
+    let a = prodN(nu.map(q => q.num)), b = prodN(nd.map(q => q.num)); const gg = gcdI(a, b) || 1n; if (nu.length || nd.length) { a /= gg; b /= gg; }
+    const E = new Map(); for (const q of P) if (q.num == null && q.b) E.set(q.b, (E.get(q.b) || 0) + q.pos * q.e);
+    const rest = q => q.num == null && !q.b;
+    const up = [], dn = []; if ((nu.length || nd.length) && a !== 1n) up.push(K.N(Number(a))); if ((nu.length || nd.length) && b !== 1n) dn.push(K.N(Number(b)));
+    [...E].forEach(([bb, e]) => { if (e > 0) up.push(pw(bb, e)); else if (e < 0) dn.push(pw(bb, -e)); });
+    U.filter(rest).forEach(q => up.push(q.n)); D.filter(rest).forEach(q => dn.push(q.n));
+    const before = K.toSrc(fracOf(U.map(q => q.n), D.map(q => q.n))), after = K.toSrc(fracOf(up, dn));
+    return before === after ? null : { up, dn, a, b, E, nums: nu.length + nd.length };
+  }
+  /** typische Kürzungsfehler als Auswahl (in „halb“ und „frei“): { node, ok, why } */
+  function crossChoices(P, R) {
+    const right = fracOf(R.up, R.dn), out = [{ node: right, ok: true }], seen = new Set([K.toSrc(right)]);
+    const add = (node, why) => { const k = K.toSrc(node); if (seen.has(k) || out.length >= 4) return; seen.add(k); out.push({ node, ok: false, why }); };
+    const U = P.filter(q => q.pos > 0), D = P.filter(q => q.pos < 0);
+    if (!D.length) { // nur Malnehmen (kein Bruchstrich dazwischen): typische Fehler beim Zusammenfassen
+      const rep2 = (bb, n) => fracOf(R.up.map(x => ((x.t === 'v' && x.n === bb) || (x.t === '^' && x.b.n === bb) ? n : x)), []);
+      [...R.E].forEach(([bb, e]) => { const L = P.filter(q => q.b === bb); add(rep2(bb, K.mul([K.N(e), K.V(bb)])), L.every(q => q.e === 1) ? `Gleiche Faktoren ergeben eine Potenz: ${bb} · ${bb} = ${bb}², nicht 2${bb}.` : 'Bei gleicher Basis werden die Hochzahlen addiert – sie kommen nicht als Zahl davor.');
+        const pr = L.reduce((x, q) => x * q.e, 1); if (L.some(q => q.e > 1) && pr !== e) add(rep2(bb, pw(bb, pr)), 'Beim Malnehmen werden die Hochzahlen addiert, nicht multipliziert.');
+        add(rep2(bb, K.V(bb)), `${bb} kommt mehrmals vor – das muss in der Hochzahl stehen.`); });
+      const nn = U.filter(q => q.num != null).map(q => q.num); if (nn.length > 1) { const sm = nn.reduce((x, y) => x + y, 0n); add(fracOf(R.up.map(x => (intN(x) ? K.N(Number(sm)) : x)), []), 'Zahlen werden hier malgenommen, nicht addiert.'); }
+      return out.sort(() => Math.random() - .5); }
+    if (R.dn.length || R.up.length) add(fracOf(R.dn, R.up), 'Falsch herum: Was im Nenner stärker vorkommt, bleibt auch im Nenner stehen.');
+    const sumE = []; [...R.E.keys()].forEach(bb => { const t = P.filter(q => q.b === bb && q.num == null).reduce((x, q) => x + q.e, 0); if (t) sumE.push(pw(bb, t)); });
+    if (sumE.length && U.some(q => q.b) && D.some(q => q.b)) add(fracOf(sumE, []), 'Beim Teilen werden die Hochzahlen abgezogen, nicht addiert.');
+    if (R.up.length || R.dn.length) add(K.N(1), 'Es kürzt sich nicht alles weg – zähle die Faktoren in Zähler und Nenner genau.');
+    if (R.nums) { const a0 = prodN(U.filter(q => q.num != null).map(q => q.num)), b0 = prodN(D.filter(q => q.num != null).map(q => q.num)), g0 = gcdI(a0, b0);
+      if (g0 > 1n) { let p = 2n; while (g0 % p) p++; if (p < g0) { const up = R.up.map(n => (intN(n) ? K.N(Number(a0 / p)) : n)), dn = R.dn.map(n => (intN(n) ? K.N(Number(b0 / p)) : n));
+        if (!R.up.some(intN) && a0 / p !== 1n) up.unshift(K.N(Number(a0 / p))); if (!R.dn.some(intN) && b0 / p !== 1n) dn.unshift(K.N(Number(b0 / p)));
+        add(fracOf(up, dn), `Noch nicht fertig gekürzt: ${a0 / p} und ${b0 / p} haben noch einen gemeinsamen Teiler.`); } }
+      if (a0 > b0 && b0 > 0n) add(K.N(Number(a0 - b0)), 'Kürzen heißt teilen, nicht abziehen.'); }
+    [[...R.E.keys()][0]].filter(Boolean).forEach(bb => { if (out.length < 4) add(fracOf(R.up.filter(n => !(n.t === 'v' && n.n === bb) && !(n.t === '^' && n.b.n === bb)), R.dn.filter(n => !(n.t === 'v' && n.n === bb) && !(n.t === '^' && n.b.n === bb))), `${bb} kürzt sich nicht ganz weg – die Hochzahlen sind verschieden.`); });
+    return out.sort(() => Math.random() - .5);
+  }
+  /** neue Seite: erster Faktor im Zähler/Nenner bekommt das Ergebnis, die anderen fallen weg; danach „· 1“ und „/1“ aufräumen */
+  function crossApply(eq, g, R) {
+    const P = crossParts(eq, g), U = P.filter(q => q.pos > 0), D = P.filter(q => q.pos < 0); let side = eq[g.s];
+    const put = (L, res) => L.forEach((q, i) => { side = K.setAt(side, [...g.pp, ...q.r], i === 0 && res.length ? mulOf(res) : K.N(1)); });
+    put(U, R.up); put(D, R.dn);
+    const one = x => x.t === 'n' && x.r.p === 1n && x.r.q === 1n;
+    const clean = x => { const k = K.kids(x).map(clean); let y = k.length ? K.withKids(x, k) : x;
+      if (y.t === '*' && !y.q) { const L = y.a.filter(z => !one(z)); y = !L.length ? K.N(1) : L.length === 1 ? L[0] : K.mul(L); }
+      if (y.t === '/' && one(y.d)) y = y.n; return y; };
+    side = clean(side);
+    return g.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side);
+  }
+  /** Stellen des Ergebnisses in der neuen Zeile (für den Lavendel-Rahmen) */
+  function findKeys(eq, s2, nodes) { const out = [], used = new Set(); for (const n of nodes) { const t = K.toSrc(n); let hit = null; const walk = (x, p) => { if (hit) return; const k = p.join('.'); if (!used.has(k) && K.toSrc(x) === t) { hit = p; return; } K.kids(x).forEach((c, i) => walk(c, [...p, i])); }; walk(eq[s2], []); if (hit) { used.add(hit.join('.')); out.push(pkey(s2, hit)); } } return out; }
+  /** Zusammenfassen einer Kreuz-Kopplung: geführt sofort, sonst Auswahl mit typischen Fehlern */
+  function crossFold() {
+    const A = actLine(), eq = eqOf(A), g = groups[openG]; if (!eq || !g || !g.x) return;
+    const P = crossParts(eq, g), R = crossCalc(P); if (!R) { say('Hier lässt sich nichts zusammenfassen – diese Faktoren haben nichts gemeinsam. Entkoppeln und andere Kugeln aufeinanderziehen.', 'warn'); return; }
+    const go = () => { const n = crossApply(eq, g, R), from = gSrc(g), side = g.s; groups.splice(openG, 1); openG = -1; sel = []; saveG(); closePop(); snap();
+      const to = findKeys(n, side, [...R.up, ...R.dn]); powFlow(eq, { eq: n, from, to }, P.some(q => q.pos < 0) ? 'gekürzt' : 'zusammengefasst', FREI ? 'frei' : 'op', null, feedback ? 'ok' : null); ev('kreuz-zusammengefasst'); };
+    if (GEF) return go();
+    const C = crossChoices(P, R), part = `<span class="rw-eqn" style="font-size:22px">${K.toHtml(crossNode(eq, g))}</span>`;
+    popup('Was bleibt übrig?', `<div class="rw-xq">${part} <span class="rw-o">=</span> ?</div><div class="rw-xch">${C.map((c, i) => `<button class="rw-b rw-xc" data-xc="${i}"><span class="rw-eqn" style="font-size:22px">${K.toHtml(c.node)}</span></button>`).join('')}</div><div class="rw-xwhy" aria-live="polite"></div>`, e => {
+      const b = e.target.closest('[data-xc]'); if (!b || b.disabled) return; const c = C[+b.dataset.xc];
+      if (c.ok) return go();
+      b.disabled = true; b.classList.add('no'); const w = popEl && popEl.querySelector('.rw-xwhy'); if (w) w.textContent = c.why; ev('kuerzen-fehler'); });
+  }
   /* Kopplungen gehören zur Zeile (L.g) und bleiben bestehen, bis sie entkoppelt werden */
-  const validG = (eq, g) => { const X = eq && eq[g.s], n = X && K.getAt(X, g.pp); if (!n) return false; if (g.idx && !((n.t === '+' || (n.t === '*' && !n.q)) && g.idx.every(i => i < n.a.length) && g.idx.length >= 2)) return false; return gAtoms(eq, g).length >= 2; };
-  function saveG() { const A = actLine(); if (!A || draft) return; if (groups.length) A.g = groups.map(g => ({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null })); else delete A.g; changed(); }
-  function loadG() { const A = actLine(), eq = A && eqOf(A); groups = []; openG = -1; if (!eq || !Array.isArray(A.g)) return; for (const g of A.g) if (g && validG(eq, g) && !groups.some(o => o.s === g.s && gAtoms(eq, o).some(a => covers(g, g.s, a)))) groups.push({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null }); }
+  const validG = (eq, g) => { const X = eq && eq[g.s], n = X && K.getAt(X, g.pp); if (!n) return false; if (g.x) { try { return g.x.length >= 2 && g.x.every(r => { const a = K.getAt(n, r); return a && atomsOf(a).length === 1 && facPos(n, r) != null; }); } catch (e) { return false; } } if (g.idx && !((n.t === '+' || (n.t === '*' && !n.q)) && g.idx.every(i => i < n.a.length) && g.idx.length >= 2)) return false; return gAtoms(eq, g).length >= 2; };
+  function saveG() { const A = actLine(); if (!A || draft) return; if (groups.length) A.g = groups.map(g => ({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null, ...(g.x ? { x: g.x.map(r => r.slice()) } : {}) })); else delete A.g; changed(); }
+  function loadG() { const A = actLine(), eq = A && eqOf(A); groups = []; openG = -1; if (!eq || !Array.isArray(A.g)) return; for (const g of A.g) if (g && validG(eq, g) && !groups.some(o => o.s === g.s && gAtoms(eq, o).some(a => covers(g, g.s, a)))) groups.push({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null, ...(g.x ? { x: g.x.map(r => r.slice()) } : {}) }); }
   const normT = x => K.toText(x && x.t === 'neg' ? x.x : x);
   /** Kopplungen der alten Zeile in der neuen wiederfinden (gleicher Inhalt); mv: { gi, to } = gezogene Kopplung und Zielseite */
   function remapG(e0, gs, e1, mv) {
@@ -1843,7 +1932,7 @@ function openRechenweg(o = {}) {
       K.kids(x).forEach((k, i) => walk(s2, k, [...p, i])); };
     walk('l', e1.l, []); walk('r', e1.r, []);
     const out = [];
-    gs.forEach((g, i) => { let t; try { t = normT(gNode(e0, g)); } catch (e) { return; }
+    gs.forEach((g, i) => { if (g.x) return; /* Kreuz-Kopplung gilt nur für ihre Zeile */ let t; try { t = normT(gNode(e0, g)); } catch (e) { return; }
       const side = mv && mv.gi === i && mv.to ? mv.to : g.s, same = c => c.pp.join('.') === g.pp.join('.') && String(c.idx) === String(g.idx);
       const ok = cand.filter(c => c.t === t && validG(e1, c) && !out.some(o => o.s === c.s && gAtoms(e1, o).some(a => covers(c, c.s, a))));
       const best = ok.find(c => c.s === side && same(c)) || ok.find(c => c.s === side) || ok[0];
@@ -2075,6 +2164,7 @@ function openRechenweg(o = {}) {
         const h2 = freiHandles(base).find(x => x.key === h.key) || h, n0 = h2.node || (h2.gi != null ? gNode(base, h2.gi) : null); if (!n0) return;
         const op = fop, t = n0.t === 'neg' ? n0.x : n0; fReset(); draw(); const msg = bothApply(op, K.clone(t)); if (typeof msg === 'string') say(msg); return; }
       if (fop === 'sq' || fop === 'sqrt') { // ² und √: antippen wählt aus, noch einmal = mehr dazunehmen
+        if (h.gi != null && groups[h.gi].x) { say('Erst zusammenfassen – oder entkoppeln.'); return; }
         if (h.gi != null && groups[h.gi].idx) { say('Diese Kopplung ist kein ganzer Term – koppele so, dass ein ganzer Summand oder eine ganze Seite entsteht.'); return; }
         const k = h.src[0], q = splitP(k);
         const hit = usel.find(x => x === k || k.startsWith(x + '.')); 
@@ -2320,7 +2410,7 @@ function openRechenweg(o = {}) {
 
   /* ----- „geführt“: nächster Schritt als Vorschlag (Kopplung angelegt, Rechenart vorgewählt, Kugel pulsiert) ----- */
   let sugDone = '', sugKey = null;
-  const sameG = (g, c) => g.s === c.s && g.pp.join('.') === c.pp.join('.') && String(g.idx) === String(c.idx);
+  const sameG = (g, c) => g.s === c.s && g.pp.join('.') === c.pp.join('.') && String(g.idx) === String(c.idx) && JSON.stringify(g.x || null) === JSON.stringify(c.x || null);
   /** Teil (Pfad) als Kugel: einzelnes Element → sein Schlüssel; sonst Kopplung nötig */
   function ballFor(eq, s2, path) { let p = path, n = K.getAt(eq[s2], p); if (n && n.t === 'neg') { p = [...p, 0]; n = n.x; } const at = atomsOf(n, p); return at.length === 1 ? { key: pkey(s2, at[0]) } : { couple: { s: s2, pp: p, idx: null } }; }
   function suggestion() {
@@ -2553,6 +2643,7 @@ function openRechenweg(o = {}) {
     if (a === 'waage') { pref.waage = !WAAGE; savePref(); setWaage(pref.waage); say(WAAGE ? 'Rechenwaage: Rechnungen kommen in beide Schalen.' : 'Rechenweg: Kugeln über das „=“ ziehen.', ''); return; }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
+    if (a === 'xfold') return crossFold();
     if (a === 'weg') { const P = selPairs(eq); if (!P.length) return; sel = []; openG = -1; wegFlow(eq, P, 'weggehoben', FREI ? 'frei' : 'op', null, true); return; }
     if (a === 'combine') return combine();
     if (a === 'expand') return expandSel();
@@ -2815,7 +2906,7 @@ function openRechenweg(o = {}) {
       // gekoppelte Kugel: als Ganzes; sonst: was lässt sich bewegen? vom angefassten Knoten aus nach oben suchen
       let info = null, path, msg = '', q;
       const gh = /^g\d+$/.test(drag.p) ? freiHandles(eq).find(x => x.key === drag.p) : null; drag.h = gh || (drag.kid ? null : handleOf(eq, drag.p));
-      if (gh) { const g = groups[gh.gi]; q = { s: g.s, path: g.pp }; path = g.pp; if (g.idx) { drag.multi = g.idx.map(i => [...g.pp, i]); info = { term: gh.node }; } else { const m = K.moveInfo(eq, g.s, g.pp); if (m.err === undefined) info = m; else msg = m.err; } }
+      if (gh) { const g = groups[gh.gi]; q = { s: g.s, path: g.pp }; path = g.pp; if (g.x) msg = 'Gekoppelte Faktoren aus Zähler und Nenner: erst zusammenfassen oder entkoppeln.'; else if (g.idx) { drag.multi = g.idx.map(i => [...g.pp, i]); info = { term: gh.node }; } else { const m = K.moveInfo(eq, g.s, g.pp); if (m.err === undefined) info = m; else msg = m.err; } }
       else { q = splitP(drag.p); path = q.path;
         for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; } }
       drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
