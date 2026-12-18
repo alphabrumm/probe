@@ -1321,3 +1321,13 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .wd-q { padding: 4px 0; border-top: 1px dashed var(--line); } .wd-q:first-of-type { border-top: 0; }
 .wd-prev { margin: 10px 0 4px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
 .bad-t { color: var(--bad); }
+/* ＋ Lernzeit: Auswahl neu mit KI / aus den Lernpaketen / selbst – und Kurswahl für „In Kurs legen …“ */
+.lzn { display: grid; gap: 8px; margin: 4px 0 10px; }
+.lzn-k { max-height: 50vh; overflow: auto; }
+.lzn-o { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lzn-o:hover:not(:disabled) { border-color: var(--a1); background: var(--a1s); }
+.lzn-o:disabled { opacity: .5; cursor: default; }
+.lzn-o > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lzn-o small { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
+.lzn-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--a1s); color: var(--a1); }
+.lzn-ic svg { width: 18px; height: 18px; }

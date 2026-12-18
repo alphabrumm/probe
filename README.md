@@ -211,7 +211,7 @@ Führungsstufen an Beispielen. Die Datei wird aus den pathfinder-Quellen erzeugt
 
 ## Modul Unterricht (Variante Lernpfad/Challenge)
 
-* **Ablauf einer Einheit:** „Unterricht vorbereiten“ legt ein Lernpaket **startklar** an (lavendel, die Geräte sehen nichts; `ut_start` mit `prepare`).
+* **Ablauf einer Einheit:** „＋ Lernzeit“ (Zeitstrahl und Kursansicht, ein gemeinsamer Dialog: neu mit KI, aus den Lernpaketen, selbst) bzw. „In Kurs legen …“ an der Kachel eines Lernpakets legt eine Lernzeit **startklar** an (lavendel, die Geräte sehen nichts; `ut_start` mit `prepare`).
   „▶ Starten“ an der Karte schickt es los (grün, `ut_unit` op `start`; eine angehängte Challenge startet mit, ein vorhandener Fahrplan öffnet sich).
   „⏸ Pausieren“ (gelb, op `pause`/`resume`): pathfinder zeigt die Einheit nur zum Ansehen, `ut_save` antwortet 423; Abgaben erst beim Beenden. „■ Beenden“ (rot) wie bisher.
   „▶ Gleich starten“ im Dialog überspringt das Vorbereiten. Eine Challenge für Schnellere hängt in der Liste unter ihrem Lernpfad.

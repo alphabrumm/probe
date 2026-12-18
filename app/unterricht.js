@@ -24,7 +24,8 @@ const plain = s => String(s || '').replace(/<[^>]*>/g, '').trim();
 const FORM = { lernpfad: 'Lernpfad', challenge: 'Challenge', jpad: '☕ JPad', papp: 'Lernpfad mit App', html: 'HTML-Seite (fremd)', board: 'KollaBoard' };
 /** läuft in pathfinder als App: Lernpfad + App, fremde HTML-Seite */
 const appForm = f => f === 'papp' || f === 'html';
-OVM.ovWire({ makeCourse: async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); }, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), newFromCourse: (H, P) => newFromCourse(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
+const makeCourse = async (H, cid) => { const [D, R] = await Promise.all([loadClass(H, cid), H.api('ut_class', { id: cid })]); return makeP(H, cid, D, R); };
+OVM.ovWire({ makeCourse, pull: (H, P) => pull(H, P), onClick: (H, P, ev) => onClick(H, P, ev), startDialog: (H, P) => startDialog(H, P), newFromCourse: (H, P) => lzNew(H, P), setPoll: iv => { clearInterval(POLL); POLL = iv; } });
 LZ.lzWire({ qrSlide: (H, P, o) => qrSlide(H, P, o), tafel: (H, P) => tafelOn(P)?.pin ? showBoard(H, P) : openTafel(H, P), startLp, reload, schedT: t => schedT(t), redraw: (H, P) => drawLive(H, P), unitParts: (H, P, u) => unitCard(H, P, u, { parts: true }), uStat, rosterOf: (P, u) => rosterOf(P, u), forSid: (u, sid) => forSid(u, sid), unitLp: async (H, P, uid) => (await H.K.openExamDoc(await classKey(H, P), (await H.api('ut_unit', { unit: uid, op: 'doc' })).doc_enc))?.srcLp || null }); // Lernzeit (app/lernzeit.js)
 const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad anlegen“): Kachel pulsiert bis zum ersten Antippen – nur in dieser Sitzung
 /** Einordnung als kurze Zeile: „Physik · 8. Jgst. · 2 Optik“ */
@@ -66,8 +67,8 @@ function lpMenu(H, x) {
   const { esc } = H, mi = (attr, icon, label, title = '', cls = '') => `<button type="button" role="menuitem" ${attr}${cls ? ` class="${cls}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${ic(icon)} ${label}</button>`;
   const arch = mi(`data-arch="${x.id}"`, 'box', x.meta?.arch ? 'Aus dem Archiv holen' : 'Archivieren', x.meta?.arch ? 'Wieder unter den Lernpaketen anzeigen' : 'Aus der Liste nehmen – bleibt unter „Archiv anzeigen“ erhalten'), del = mi(`data-del="${x.id}"`, 'trash', 'Löschen', 'Löschen – schon gestartete Einheiten bleiben erhalten', 'danger');
   if (x.meta?.ki || x.meta?.leer) return mi(`data-ed="${x.id}"`, 'edit', 'Weiter bearbeiten') + `<hr>${del}`;
-  if (x.form === 'html') return mi(`data-frview="${x.id}"`, 'eye', 'Ansehen', 'Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)') + mi(`data-frconv="${x.id}"`, 'swap', x.meta?.conv ? 'Antwort der KI einsetzen' : 'Konvertieren', 'Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt') + mi(`data-ed="${x.id}"`, 'info', 'Infos, Titel, Einordnung') + mi(`data-share="${x.id}"`, 'share', 'Teilen') + `<hr>${arch}${del}`;
-  return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') + mi(`data-presi="${x.id}"`, 'play', `Presi${x.meta?.pr ? ' ✓' : ''}`, x.meta?.pr ? 'Präsentation zeigen (Eröffnung, Abschluss, ab Folie …) oder ersetzen' : 'HTML-Präsentation für Eröffnung und Abschluss der Stunde anhängen') : '')
+  if (x.form === 'html') return mi(`data-inkurs="${x.id}"`, 'plus', 'In Kurs legen …', 'Als Lernzeit in einen deiner Kurse legen') + mi(`data-frview="${x.id}"`, 'eye', 'Ansehen', 'Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)') + mi(`data-frconv="${x.id}"`, 'swap', x.meta?.conv ? 'Antwort der KI einsetzen' : 'Konvertieren', 'Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt') + mi(`data-ed="${x.id}"`, 'info', 'Infos, Titel, Einordnung') + mi(`data-share="${x.id}"`, 'share', 'Teilen') + `<hr>${arch}${del}`;
+  return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + mi(`data-inkurs="${x.id}"`, 'plus', 'In Kurs legen …', 'Als Lernzeit in einen deiner Kurse legen – startklar, geplant oder gleich gestartet') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') + mi(`data-presi="${x.id}"`, 'play', `Presi${x.meta?.pr ? ' ✓' : ''}`, x.meta?.pr ? 'Präsentation zeigen (Eröffnung, Abschluss, ab Folie …) oder ersetzen' : 'HTML-Präsentation für Eröffnung und Abschluss der Stunde anhängen') : '')
     + ((x.form === 'lernpfad' || x.form === 'challenge') && x.meta?.apps?.length ? mi(`data-appupd="${x.id}"`, 'refresh', 'Apps aktualisieren …', 'Das Lernpaket läuft mit der Fassung seiner Apps, mit der es gebaut wurde – hier auf neue Fassungen umstellen (mit Prüfung)') : '')
     + mi(`data-share="${x.id}"`, 'share', 'Teilen', 'Mit einer Lehrkraft, der Fachschaft oder allen teilen') + mi(`data-dl="${x.id}"`, 'download', 'Als Datei sichern', 'Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar') + `<hr>${arch}${del}`;
 }
@@ -122,7 +123,7 @@ export async function viewUnterricht(H) {
       <select id="lfP" aria-label="App" hidden><option value="">alle Apps</option></select></div>
     <div id="lpBody">${lpBody(H, L)}</div>`
       : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus pathfinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
-    <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. Gestartet wird ein Lernpfad in einem Kurs (Kurs öffnen → „Unterricht vorbereiten“).</p>
+    <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. In einen Kurs kommt ein Lernpaket als Lernzeit: „In Kurs legen …“ an der Kachel oder „＋ Lernzeit“ im Kurs.</p>
     <section id="paSec" class="pa-sec" aria-labelledby="paH" hidden><div class="bar pa-head"><h2 id="paH">Deine Apps</h2><span class="help">aus deinen Lernpaketen und angeheftet</span><span class="sp"></span>
       <button class="btn" id="paOwn" title="Eine eigene kleine Lern-App mit KI bauen lassen">＋ Eigene probe-App</button></div>
     <p class="help" id="paOwnHint" hidden>Eigene probe-Apps bauen: Das gibt dir der Admin frei (Admin-Bereich → Lehrkräfte → „Apps für ausgewählte“, Eintrag „Eigene Apps“).</p>
@@ -176,6 +177,7 @@ export async function viewUnterricht(H) {
     const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);
     const tk = ev.target.closest('[data-take]'), hd = ev.target.closest('[data-hide]'); if (tk) return takeShare(H, +tk.dataset.take); if (hd) { await api('lps_state', { id: +hd.dataset.hide, state: 'ausgeblendet' }); return drawInbox(H); }
     if (del) return delLp(H, +del.dataset.del);
+    const ik = ev.target.closest('[data-inkurs]'); if (ik) return lpToKurs(H, +ik.dataset.inkurs);
   };
 }
 /** Lernpaket löschen; liegt davon noch etwas startklar in einem Kurs (vorbereitete Lernzeit), fragen, ob es dort mit weg soll – gestartete Einheiten bleiben immer */
@@ -737,6 +739,33 @@ async function courseVerlauf(H, P, n = 5) {
   }
   return out;
 }
+/** ＋ Lernzeit (Zeitstrahl und Kursansicht, derselbe Dialog): neu mit KI, aus den Lernpaketen oder selbst – danach liegt sie startklar im Kurs */
+const LPOK = x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer; // Lernpakete, die sich in einen Kurs legen lassen (keine Entwürfe)
+async function lzNew(H, P) {
+  const { esc, dialog } = H, k = `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`;
+  let n = 0; try { n = (await H.api('lp_list')).items.filter(LPOK).length; } catch (e) { }
+  const o = (w, icon, t, sub, off = false) => `<button type="button" class="lzn-o" data-lzn="${w}"${off ? ' disabled' : ''}><span class="lzn-ic">${ic(icon)}</span><span><b>${t}</b><small>${sub}</small></span></button>`;
+  const d = dialog(`Neue Lernzeit · ${esc(k)}`, `<div class="lzn">${o('ki', 'bolt', 'Neu mit KI', `Presi, Lernpfad und Challenge für Schnellere – die KI knüpft an die letzten Lernzeiten in ${esc(k)} an`)}
+    ${o('lp', 'box', 'Aus meinen Lernpaketen', n ? `${n} ${n === 1 ? 'Lernpaket' : 'Lernpakete'} – passende zuerst; mit Dauer, Challenge für Schnellere, Zielgruppe und Termin` : 'Noch keine Lernpakete – erstelle eins neu', !n)}
+    ${o('self', 'edit', 'Selbst erstellen', 'Leerer Lernpfad im Editor')}</div>
+    <p class="help">Danach liegt die Lernzeit startklar im Kurs. Die Kinder sehen sie erst, wenn du sie an der Karte mit „▶ Starten“ losschickst.</p>`);
+  d.el.addEventListener('click', ev => { const b = ev.target.closest('[data-lzn]'); if (!b || b.disabled) return; d.close();
+    const w = b.dataset.lzn; if (w === 'ki') newFromCourse(H, P); else if (w === 'lp') startDialog(H, P); else editLp(H, null, null, { art: 'lernpfad', kurs: { P } }); });
+}
+/** „In Kurs legen …“ (Kachel eines Lernpakets, Rückfrage nach „Fertig“): Kurs wählen, dann dieselben Optionen wie bei ＋ Lernzeit */
+async function lpToKurs(H, lpId, { ask = false } = {}) {
+  const { esc, dialog, toast, api } = H;
+  let x, C; try { [x, C] = await Promise.all([api('lp_list').then(r => r.items.find(y => y.id === lpId)), api('ut_classes', { schuljahr: H.S.sj }).then(r => (r.items || []).filter(c => c.kind !== 'sol'))]); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  if (!x || !LPOK(x)) return; if (!C.length) { if (!ask) toast('Noch keine Kurse – lege unter „Kurse“ einen an.', 6000); return; }
+  const m = x.meta || {}, fit = c => (m.fach && c.fach && m.fach.toLowerCase() === String(c.fach).toLowerCase() ? 2 : 0) + (m.jg && jgOf(c.name) === +m.jg ? 1 : 0);
+  const L = [...C].sort((a, b) => fit(b) - fit(a) || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
+  const d = dialog(ask ? 'In einen Kurs legen?' : 'In Kurs legen', `<p class="help" style="margin-top:0">„${esc(plain(x.title) || 'ohne Titel')}“ als Lernzeit in einen Kurs legen – startklar, geplant oder gleich gestartet.</p>
+    <div class="lzn lzn-k">${L.map(c => `<button type="button" class="lzn-o" data-lzk="${c.id}"><span class="lzn-ic">${ic('users')}</span><span><b>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</b>${fit(c) === 3 ? '<small>passt (Fach und Jahrgangsstufe)</small>' : ''}</span></button>`).join('')}</div>
+    <div class="btns"><button class="btn" data-close>${ask ? 'Nur in der Sammlung lassen' : 'Abbrechen'}</button></div>`);
+  d.el.addEventListener('click', async ev => { const b = ev.target.closest('[data-lzk]'); if (!b) return; d.close();
+    try { const P = await H.withBusy('Kurs wird geladen …', () => makeCourse(H, +b.dataset.lzk)); P.ov = () => { }; // außerhalb des Kurses: nichts neu zeichnen
+      await startDialog(H, P, lpId, () => { if (location.hash === '#/unterricht') viewUnterricht(H); }); } catch (er) { toast('⚠ ' + esc(er.message)); } });
+}
 /** ＋ in der Kursleiste: KI-Dialog mit Fach, Jahrgangsstufe, Dauer des Kurses und „Bisher in diesem Kurs“ */
 async function newFromCourse(H, P) {
   let verlauf = []; try { verlauf = await H.withBusy('Rückblick auf die letzten Lernzeiten …', () => courseVerlauf(H, P)); } catch (e) { }
@@ -755,6 +784,7 @@ async function prepInKurs(H, P, lpId) {
 }
 /** pathfinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
 async function editLp(H, id, doc, start = {}) {
+  const wasNew = (!id || doc?.draft === 'ki') && !start.kurs && !start.imp; // neues Lernpaket in der Sammlung: nach „Fertig“ fragen, ob es gleich in einen Kurs soll
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
   { const U = paUsed(), pin = H.S.user?.prefs?.apps_pin || PAPREF.pin, weg = H.S.user?.prefs?.apps_weg || PAPREF.weg; // KI-Dialog (Lernpfad): zuerst die Apps aus „Deine Apps“, der Rest hinter „Mehr Apps …“
     KIAPPS = KIAPPS.map(a => ({ ...a, dock: pin.includes(a.id) || (!!U[a.id] && !weg.includes(a.id)) })); }
@@ -789,8 +819,10 @@ async function editLp(H, id, doc, start = {}) {
   const close = async () => { removeEventListener('hashchange', close); clearInterval(keepAlive); if (!pending) await kiDraft(); else kiStop(); await saving;
     if (!id && !pending && !start.imp) pending = blankD || { form: start.art === 'challenge' ? 'challenge' : 'lernpfad', title: '', stations: [] }; // nichts gespeichert: trotzdem Kachel „In Bearbeitung“
     await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal();
-    if (start.kurs && id && !isDraft && lastSaved && !blankDoc(lastSaved) && ['lernpfad', 'challenge'].includes(lastSaved.form)) await prepInKurs(H, start.kurs.P, id);
-    if (location.hash === '#/unterricht') viewUnterricht(H); };
+    const real = id && !isDraft && lastSaved && !blankDoc(lastSaved) && ['lernpfad', 'challenge'].includes(lastSaved.form);
+    if (start.kurs && real) await prepInKurs(H, start.kurs.P, id);
+    if (location.hash === '#/unterricht') viewUnterricht(H);
+    if (wasNew && real) lpToKurs(H, id, { ask: true }); };
   addEventListener('hashchange', close); // Ansicht gewechselt (z. B. Zurück-Geste): Editor speichern und schließen, statt die Seite zu überdecken
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
@@ -810,7 +842,7 @@ async function editLp(H, id, doc, start = {}) {
       jpad: { create: async d => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const x = extras, K = start.kurs; extras = null; // Presi/Challenge aus der KI-Antwort und ＋ Lernzeit: erst nach „Fertig“ in JPad (dann steht der fertige Stand fest)
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] },
-          x || K ? async lpId => { if (x) await PL.applyKiExtras(H, lpId, x, saveLp); if (K) await prepInKurs(H, K.P, lpId); } : null); } },
+          x || K || wasNew ? async lpId => { if (x) await PL.applyKiExtras(H, lpId, x, saveLp); if (K) await prepInKurs(H, K.P, lpId); else if (wasNew) lpToKurs(H, lpId, { ask: true }); } : null); } },
       host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) { if (!id) blankD = d; return; } isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
         done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; else if (!id) blankD = d; close(); }, // leer und nie gespeichert: Kachel „In Bearbeitung“ (außer beim Konvertieren einer HTML-Einheit)
         // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
@@ -1176,7 +1208,7 @@ function draw(H, P) {
   main.innerHTML = `${SOL ? `<a class="back" href="#/sol/${P.cid}">‹ Lernplan ${esc(P.c.name)}</a>
     <h1>Lernplan ${esc(P.c.name)} · Kinder koppeln</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Kinder${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} gekoppelt <span class="c-lock">🔒 verschlüsselt</span></p>` : `<a class="back" href="#/unterricht">‹ Unterricht</a>
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
-    ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Lernpaket für diese Klasse anlegen – in der Stunde startest du es mit „▶ Starten“">${ic('plus')} Unterricht vorbereiten</button><button class="btn" id="uPlay" title="pathfinder als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} pathfinder-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
+    ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Neue Lernzeit: neu mit KI, aus deinen Lernpaketen oder selbst – in der Stunde startest du sie mit „▶ Starten“">${ic('plus')} Lernzeit</button><button class="btn" id="uPlay" title="pathfinder als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} pathfinder-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
       <div class="ev-more u-more"><button class="btn" id="uMore" aria-haspopup="menu" aria-expanded="false">Mehr ${ic('down')}</button>
       <div class="ev-menu u-menu" id="uMenu" role="menu" hidden>${darfMitteilen(H) ? `<button role="menuitem" id="uMsg" title="Kurze Textmitteilung in den Briefkasten von pathfinder – an alle Kinder des Kurses oder an einzelne (vorerst nur für Lehrkräfte mit Admin-Benachrichtigungen)">${ic('mail')} Mitteilung in den Briefkasten …</button>` : ''}<button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
       <span class="sp"></span><button class="btn u-reqtop" id="uReqTop" title="Kopien zum Übernehmen und mit dir geteilte Projekte"${shareN(P) ? '' : ' hidden'}>${ic('inbox')} Anfragen${shareBadge(P)}</button></div>`}
@@ -1197,7 +1229,7 @@ function draw(H, P) {
   // KollaBoard-Knopf ausgeblendet (12.12.2026, Wunsch des Nutzers): soll später als probe-App mit gemeinsamem Kanal wiederkommen.
   // Bestehende Boards lassen sich weiter öffnen und beenden; boardDialog bleibt dafür im Code.
   if (!SOL && $('#uBoard')) $('#uBoard').onclick = () => boardDialog(H, P);
-  if (!SOL) { $('#uStart').onclick = () => startDialog(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uReq').onclick = () => sharesDialog(H, P); $('#uReqTop').onclick = () => sharesDialog(H, P); menuWire($('#uMore'), $('#uMenu')); }
+  if (!SOL) { $('#uStart').onclick = () => lzNew(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uReq').onclick = () => sharesDialog(H, P); $('#uReqTop').onclick = () => sharesDialog(H, P); menuWire($('#uMore'), $('#uMenu')); }
   $('#uQr') && ($('#uQr').onclick = () => qrDialog(H, P, P.base.filter(r => !P.dev.get(r.sid)?.paired).map(r => r.sid)));
   $('#uPlay') && ($('#uPlay').onclick = () => playPreview(H, P));
   $('#uTafel').onclick = () => tafelOn(P)?.pin ? showBoard(H, P) : openTafel(H, P);
@@ -1276,7 +1308,7 @@ function runHtml(H, P, part = '') {
   const readyH = RG.length ? fold('ready', ready.some(u => u.start_at) ? 'Vorbereitet und geplant' : 'Vorbereitet', `${RG.length} ${RG.length === 1 ? 'Lernzeit' : 'Lernzeiten'}`, nextPlan ? `„${H.esc(nextPlan.title || 'ohne Titel')}“ startet ${H.esc(schedT(nextPlan.start_at))}` : '', cards(RG, 'ready')) : '';
   if (part === 'ready') return readyH;
   return ('' )
-    + (run.length ? cards(run, 'run') : LZU ? '' : `<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. ${ready.length ? '„▶ Starten“ an einer vorbereiteten Lernzeit schickt sie auf die gekoppelten iPads.' : '„Unterricht vorbereiten“ legt ein Lernpaket an; in der Stunde startest du es mit „▶ Starten“ – es erscheint dann auf den gekoppelten iPads von selbst.'}</p></section>`)
+    + (run.length ? cards(run, 'run') : LZU ? '' : `<section class="card"><p class="help" style="margin:0">Gerade läuft nichts. ${ready.length ? '„▶ Starten“ an einer vorbereiteten Lernzeit schickt sie auf die gekoppelten iPads.' : '„＋ Lernzeit“ legt eine Lernzeit an (neu mit KI, aus deinen Lernpaketen oder selbst); in der Stunde startest du sie mit „▶ Starten“ – sie erscheint dann auf den gekoppelten iPads von selbst.'}</p></section>`)
     + (done.length ? fold('done', 'Beendet', `${done.length} ${done.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${nU(done)} ${nU(done) === 1 ? 'Einheit' : 'Einheiten'}`, '', `${cards(shown, 'done')}
       ${done.length > UDONE_MAX ? `<button class="btn sm ghost" data-uold="1">${P.showOld ? 'Nur die neuesten anzeigen' : `Ältere anzeigen (${done.length - UDONE_MAX})`}</button>` : ''}`) : '');
 }
@@ -1921,15 +1953,15 @@ async function schedDialog(H, P, id) {
     catch (er) { $('#err', d.el).textContent = er.message; $('#scOk', d.el).disabled = false; }
   };
 }
-async function startDialog(H, P) {
+async function startDialog(H, P, preId = 0, after = null) {
   const { api, esc, dialog, toast, S, K, withBusy } = H;
-  let L; try { L = (await api('lp_list')).items.filter(x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
+  let L; try { L = (await api('lp_list')).items.filter(LPOK); } catch (er) { toast('⚠ ' + esc(er.message)); return; }
   if (!L.length) { toast('Noch keine Lernpakete – lege unter „Unterricht“ → „Lernpakete“ eins an.', 6000); return; }
   // passende zuerst: gleiches Fach und gleiche Jahrgangsstufe wie die Klasse
   const jg = jgOf(P.c.name), fit2 = x => (x.meta?.fach && P.c.fach && x.meta.fach.toLowerCase() === P.c.fach.toLowerCase() ? 2 : 0) + (jg && +x.meta?.jg === jg ? 1 : 0);
   const best = L.filter(x => fit2(x) === 3), rest = L.filter(x => fit2(x) !== 3).sort((a, b) => fit2(b) - fit2(a));
-  const opt = x => `<option value="${x.id}">${esc(x.title || 'ohne Titel')} (${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''})</option>`;
-  const d = dialog('Unterricht vorbereiten', `<label class="f">Lernpfad<select id="lp">${best.length ? `<optgroup label="Passend für ${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}">${best.map(opt).join('')}</optgroup><optgroup label="Weitere">${rest.map(opt).join('')}</optgroup>` : L.map(opt).join('')}</select></label>
+  const opt = x => `<option value="${x.id}"${x.id === preId ? ' selected' : ''}>${esc(x.title || 'ohne Titel')} (${esc(FORM[x.form] || 'Lernpfad')}${metaLine(x.meta) ? ' · ' + esc(metaLine(x.meta)) : ''})</option>`;
+  const d = dialog(`Lernzeit · ${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}`, `<label class="f">Lernpaket<select id="lp">${best.length ? `<optgroup label="Passend für ${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}">${best.map(opt).join('')}</optgroup><optgroup label="Weitere">${rest.map(opt).join('')}</optgroup>` : L.map(opt).join('')}</select></label>
     <fieldset class="prefs"><legend>Für wen?</legend><label class="pref"><input type="radio" name="tg" value="all" checked><span><b>ganze Klasse</b></span></label>
       <label class="pref"><input type="radio" name="tg" value="sel"><span><b>nur ausgewählte Schüler</b><small>z. B. zum Nachholen oder als Zusatzaufgabe</small></span></label>
       <div id="tgl" hidden class="u-sel">${P.roster.map(r => `<label><input type="checkbox" value="${esc(r.sid)}"> ${esc(r.n)}, ${esc(r.v)}</label>`).join('')}</div></fieldset>
@@ -1958,7 +1990,7 @@ async function startDialog(H, P) {
       toast(sch.start_at ? `Geplant – startet ${schedT(sch.start_at)} von selbst` : prepare ? `Startklar – in der Stunde mit „▶ Starten“ an der Karte losschicken${lz ? ' (die Lernzeit beginnt dann)' : ''}` : lz ? '▶ Lernzeit gestartet' : chId ? '▶ Gestartet – die Challenge erscheint nach der Abgabe des Lernpfads' : '▶ Gestartet', 5000); await reload(H, P);
       if (!prepare && !sch.start_at && !(lz && await LZ.lzOpenPresi(H, P)) && P.units.find(x => x.id === uid)?.form === 'lernpfad') unitPlenum(H, P, uid, { quiet: true }); }; // mit Lernzeit und Presi: Eröffnung statt Fahrplan
     $('#go', d.el).disabled = $('#goNow', d.el).disabled = true;
-    try { await go(); d.close(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = $('#goNow', d.el).disabled = false; }
+    try { await go(); d.close(); after?.(); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = $('#goNow', d.el).disabled = false; }
   };
   $('#go', d.el).onclick = () => run(false); $('#goNow', d.el).onclick = () => run(true);
 }

@@ -76,7 +76,7 @@ function tileHtml(H, x, g) {
 /** Leiste eines Kurses: ＋, geplant/startklar, heute, laufend und beendet (neueste links) */
 function stripHtml(H, x) {
   const { g } = x, C = [], col = (a, b, cls = '') => C.push(`<div class="es-t ${cls}">${a}</div><div class="es-l ${cls}">${b}</div>`);
-  const add = `<button type="button" class="tile et et-add" data-ovadd="${x.c.id}" title="Neues Lernpaket mit KI – knüpft an die letzten Lernzeiten dieses Kurses an und liegt danach startklar hier">${ic('plus')}<span> Lernzeit</span></button>`;
+  const add = `<button type="button" class="tile et et-add" data-ovadd="${x.c.id}" title="Neue Lernzeit – neu mit KI, aus deinen Lernpaketen oder selbst; liegt danach startklar hier">${ic('plus')}<span> Lernzeit</span></button>`;
   const fut = [...g.ready].sort((a, b) => (b.plan || 0) - (a.plan || 0) || b.t - a.t), past = [...(g.lz ? [g.lz] : []), ...g.past].sort((a, b) => b.t - a.t);
   if (!fut.length && !past.length) return `<div class="es-empty">${add}<p class="help">Noch keine Lernzeit in diesem Kurs.</p></div>`;
   // Standard wie ein Zeitstrahl: links die Vergangenheit, rechts heute, Vorbereitetes und ＋ (Konto-Menü „Neueste links“, prefs.zeit_links: umgekehrt)
