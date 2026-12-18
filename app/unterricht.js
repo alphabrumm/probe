@@ -68,6 +68,7 @@ function lpMenu(H, x) {
   if (x.meta?.ki || x.meta?.leer) return mi(`data-ed="${x.id}"`, 'edit', 'Weiter bearbeiten') + `<hr>${del}`;
   if (x.form === 'html') return mi(`data-frview="${x.id}"`, 'eye', 'Ansehen', 'Ansehen, wie die Schüler die Seite sehen (abgeschottet, nichts wird gespeichert)') + mi(`data-frconv="${x.id}"`, 'swap', x.meta?.conv ? 'Antwort der KI einsetzen' : 'Konvertieren', 'Mit einer KI in einen probe-Lernpfad umwandeln oder an probe anbinden – das Original bleibt') + mi(`data-ed="${x.id}"`, 'info', 'Infos, Titel, Einordnung') + mi(`data-share="${x.id}"`, 'share', 'Teilen') + `<hr>${arch}${del}`;
   return mi(`data-ed="${x.id}"`, 'edit', 'Bearbeiten') + (x.form === 'lernpfad' || x.form === 'challenge' ? mi(`data-plenum="${x.id}"`, 'board', `Fahrplan${x.meta?.pl ? ' ✓' : ''}`, x.meta?.pl ? 'Plenumstafel ansehen und bearbeiten' : 'Plenumstafel (Einstieg in die Stunde) anlegen') + mi(`data-presi="${x.id}"`, 'play', `Presi${x.meta?.pr ? ' ✓' : ''}`, x.meta?.pr ? 'Präsentation zeigen (Eröffnung, Abschluss, ab Folie …) oder ersetzen' : 'HTML-Präsentation für Eröffnung und Abschluss der Stunde anhängen') : '')
+    + ((x.form === 'lernpfad' || x.form === 'challenge') && x.meta?.apps?.length ? mi(`data-appupd="${x.id}"`, 'refresh', 'Apps aktualisieren …', 'Das Lernpaket läuft mit der Fassung seiner Apps, mit der es gebaut wurde – hier auf neue Fassungen umstellen (mit Prüfung)') : '')
     + mi(`data-share="${x.id}"`, 'share', 'Teilen', 'Mit einer Lehrkraft, der Fachschaft oder allen teilen') + mi(`data-dl="${x.id}"`, 'download', 'Als Datei sichern', 'Als Datei sichern (.probe.json) – mit Fach, Jahrgangsstufe und Apps; über „Datei einlesen“ wieder einlesbar') + `<hr>${arch}${del}`;
 }
 const lpMoreBtn = (H, x, cls = 'btn sm ghost') => `<div class="ev-more lp-more"><button type="button" class="${cls}" data-lmore="${x.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${H.esc(x.title || 'ohne Titel')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${lpMenu(H, x)}</div></div>`;
@@ -155,6 +156,7 @@ export async function viewUnterricht(H) {
     if (ev.target.closest('[data-archoff]')) { LPF.arch = false; return viewUnterricht(H); }
     const ar = ev.target.closest('[data-arch]'); if (ar) { const x = L.items.find(y => y.id === +ar.dataset.arch); if (!x) return; const on = !x.meta?.arch;
       try { await api('lp_arch', { id: x.id, on: on ? 1 : 0 }); H.toast(on ? `„${esc(x.title || 'ohne Titel')}“ liegt jetzt im Archiv` : `„${esc(x.title || 'ohne Titel')}“ ist wieder unter den Lernpaketen`, 4000); } catch (er) { H.toast('⚠ ' + esc(er.message)); } return viewUnterricht(H); }
+    const au = ev.target.closest('[data-appupd]'); if (au) { const x = L.items.find(y => y.id === +au.dataset.appupd); if (x) appUpdateDialog(H, x); return; }
     const dl = ev.target.closest('[data-dl]'); if (dl) { const x = L.items.find(y => y.id === +dl.dataset.dl); if (x) { dl.disabled = true; try { const f = await lpFile(H, x); dlFile(new Blob([f.data], { type: 'application/json' }), f.name); H.toast('⤓ ' + esc(f.name) + ' gespeichert'); } catch (er) { H.toast('⚠ ' + esc(er.message), 6000); } dl.disabled = false; } return; }
     const lt = ev.target.closest('[data-lp]'); if (lt && PULSE.delete(+lt.dataset.lp)) lt.classList.remove('lp-puls');
     const ed = ev.target.closest('[data-ed]'), del = ev.target.closest('[data-del]'), kp = ev.target.closest('[data-kiprompt]');
@@ -187,6 +189,8 @@ async function shareLp(H, id, { app = false } = {}) {
   // eine App hat für alle Freigaben denselben Schlüssel – so können App-Admins alle Freigaben auf einmal neu verschlüsseln
   const appShares = app ? mine.filter(x => x.form === 'app').sort((p, q) => p.created - q.created || p.id - q.id) : [];
   let ADM = []; if (app) try { ADM = (await api('lps_admins', { lp_id: id })).admins; } catch (e) { }
+  // Lernpaket mit App-Aufgaben: Apps reisen als Kopie mit; eigene Apps zusätzlich teilen (dann stehen sie auch in der App-Liste der anderen)
+  let OWN = [], OTH = []; if (!app && !['papp', 'jpad', 'html', 'app'].includes(d.form)) try { const C = await PA.loadApps(H); for (const aid of PA.usedAppIds(d)) { const a = C.apps.find(x => x.id === aid); if (a?.own) OWN.push(a); else if (a?.shared || !a) OTH.push(a?.name || d.apps?.[aid]?.name || aid); } } catch (e) { }
   const dl = dialog(`„${esc(item.title || 'ohne Titel')}“ teilen`, (app ? `<p class="help">Die anderen können die App <b>nutzen</b> – Lernpfade und Challenges damit bauen, die Demo ansehen –, aber <b>nicht bearbeiten</b> (außer App-Admins, siehe unten).
       Speicherst du eine neue Fassung, bekommen sie sie automatisch. Verschlüsselt – nur die Empfänger können die App öffnen.</p>` : `<p class="help">Geteilt wird eine <b>Kopie</b>: Die anderen übernehmen sie in ihre Lernpfade und können sie dort ändern, ohne dass sich deiner ändert.
       Verschlüsselt – nur die Empfänger können den Lernpfad öffnen. Änderst du ihn später, teilst du ihn einfach noch einmal (die Kopie wird ersetzt).</p>`) + `
@@ -198,6 +202,9 @@ async function shareLp(H, id, { app = false } = {}) {
       <label class="sh-o"><input type="radio" name="sc" value="alle"${U.length ? '' : ' disabled'}><span><b>${ic('school')} Für alle teilen</b><span class="help">${U.length === 1 ? 'die eine weitere Lehrkraft' : `alle ${U.length} Lehrkräfte`} mit Konto – wer später dazukommt, bekommt ${app ? 'sie' : 'ihn'} auch</span></span></label>
       <label class="sh-o"><input type="radio" name="sc" value="datei"${U.length || F.length ? '' : ' checked'}><span><b>${ic('download')} Als Datei exportieren</b><span class="help">${app ? 'die HTML-Datei der App samt Steckbrief – zum Weitergeben, Sichern oder Hochladen in einer anderen probe-Instanz (unverschlüsselt)' : 'als .probe.json – zum Sichern oder Weitergeben (unverschlüsselt); einlesen mit „Datei einlesen“'}</span></span></label>
     </div>
+    ${OWN.length || OTH.length ? `<div class="sh-apps" id="shApps"><h3 style="margin:14px 0 4px">Apps in diesem Lernpaket</h3><p class="help" style="margin:0 0 6px">Die Apps reisen in der Fassung des Lernpakets mit – es läuft bei den anderen genau wie bei dir.</p>
+      ${OWN.map(a => `<label class="pref"><input type="checkbox" data-shapp="${a.lpid}" checked><span>Die App „${esc(a.name)}“ auch teilen – die anderen können sie dann für eigene Lernpakete nutzen (nicht bearbeiten) und bekommen deine Änderungen</span></label>`).join('')}
+      ${OTH.length ? `<p class="help" style="margin:4px 0 0">${OTH.map(n => '„' + esc(n) + '“').join(', ')} ${OTH.length === 1 ? 'reist' : 'reisen'} nur im Lernpaket mit – weiterteilen kann nur, wem die App gehört.</p>` : ''}</div>` : ''}
     ${mine.length ? `<h3 style="margin:16px 0 6px">Schon geteilt</h3>${mine.map(x => `<div class="sh-row"><span>${esc(shWho(x))} · ${app ? `${+x.n} Lehrkr${+x.n === 1 ? 'aft' : 'äfte'}` : `${+x.taken} von ${+x.n} übernommen`} · ${esc(new Date(x.updated * 1000).toLocaleDateString('de-DE'))}</span><button class="btn sm ghost danger" data-unshare="${x.id}">zurückziehen</button></div>`).join('')}` : ''}
     ${app && U.length ? `<details class="sh-adm"${ADM.length ? ' open' : ''}><summary><b>${ic('shield')} App-Admins</b> (${ADM.length}) – dürfen Code, Steckbrief, Demo und Design für alle ändern</summary>
       <p class="help">App-Admins bekommen die App geteilt (falls noch nicht) und sehen bei ihr „✎ Bearbeiten“. Ihre Änderungen erreichen alle Empfänger und kommen auch in deine Fassung (deine bisherige bleibt unter „Versionen“). Teilen und App-Admins ernennen kannst nur du.</p>
@@ -228,17 +235,51 @@ async function shareLp(H, id, { app = false } = {}) {
     E('#go').disabled = true; E('#err').textContent = '';
     try {
       const dd = { ...d }; delete dd.versions; if (dd.lernpfad) { dd.lernpfad = { ...dd.lernpfad }; delete dd.lernpfad.versions; } // geteilt wird nur die aktuelle Fassung
+      if (!app && !['papp', 'jpad', 'html', 'app'].includes(dd.form)) { const { miss } = await PA.pinApps(H, dd); if (miss.length) throw new Error(`Diese Apps fehlen in deiner App-Liste und im Lernpaket: ${miss.join(', ')}`); await PA.inlineApps(H, dd); } // Apps reisen gepackt mit (die Empfänger haben meine Ablage nicht)
       const k = appShares.length ? (await K.open(S.priv, appShares[0].owner_key)).k : K.newExamKey(), doc_enc = await K.sealExamDoc(k, dd);
       const keys = await Promise.all(rec.map(async u => ({ user_id: +u.id, key_enc: await K.seal(u.pub_key, { k }) })));
       let meta; try { meta = item.meta ? JSON.parse(item.meta) : undefined; } catch (e) { }
       const r = await api('lps_save', { lp_id: id, scope: sc, target, title: item.title, form: item.form, meta, doc_enc, owner_key: await K.seal(S.keys.pub_key, { k }), keys });
-      dl.close(); toast(`✓ Geteilt ${esc(sc === 'lk' ? 'mit ' + rec[0].kuerzel : sc === 'fs' ? 'mit der Fachschaft ' + f.name : 'mit allen')} (${r.n} Lehrkr${r.n === 1 ? 'aft' : 'äfte'})`);
+      const apps = [...dl.el.querySelectorAll('[data-shapp]')].filter(c => c.checked).map(c => +c.dataset.shapp); let nA = 0;
+      for (const lpid of apps) try { await shareAppTo(H, lpid, sc, target, rec); nA++; } catch (er) { toast('⚠ Die App ließ sich nicht teilen: ' + esc(er.message), 6000); }
+      if (nA) PA.dropCache();
+      dl.close(); toast(`✓ Geteilt ${esc(sc === 'lk' ? 'mit ' + rec[0].kuerzel : sc === 'fs' ? 'mit der Fachschaft ' + f.name : 'mit allen')} (${r.n} Lehrkr${r.n === 1 ? 'aft' : 'äfte'})${nA ? ` – samt ${nA === 1 ? 'App' : nA + ' Apps'}` : ''}`);
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
   if (E('#admGo')) E('#admGo').onclick = async () => {
     const want = [...dl.el.querySelectorAll('[data-adm]')].filter(c => c.checked).map(c => +c.dataset.adm); E('#admGo').disabled = true; E('#err').textContent = '';
     try { await withBusy('App-Admins werden eingerichtet …', () => setAppAdmins(H, id, item, d, want, U)); dl.close(); toast(want.length ? `✓ ${want.length} App-Admin${want.length === 1 ? '' : 's'}` : '✓ Keine App-Admins mehr'); }
     catch (er) { E('#err').textContent = er.message; E('#admGo').disabled = false; }
+  };
+}
+/** eigene App mit denselben Empfängern teilen wie ein Lernpaket (gleicher Schlüssel wie ihre übrigen Freigaben) */
+async function shareAppTo(H, lpid, sc, target, rec) {
+  const { api, S, K } = H, [{ item }, M] = await Promise.all([api('lp_get', { id: lpid }), api('lps_mine')]), d = await K.open(S.priv, item.doc_enc);
+  const sh = M.items.filter(x => +x.lp_id === lpid && x.form === 'app').sort((p, q) => p.created - q.created || p.id - q.id);
+  const k = sh.length ? (await K.open(S.priv, sh[0].owner_key)).k : K.newExamKey(), dd = { ...d }; delete dd.versions;
+  let meta; try { meta = item.meta ? (typeof item.meta === 'string' ? JSON.parse(item.meta) : item.meta) : undefined; } catch (e) { }
+  const keys = await Promise.all(rec.map(async u => ({ user_id: +u.id, key_enc: await K.seal(u.pub_key, { k }) })));
+  await api('lps_save', { lp_id: lpid, scope: sc, target, title: item.title, form: 'app', meta, doc_enc: await K.sealExamDoc(k, dd), owner_key: await K.seal(S.keys.pub_key, { k }), keys });
+}
+/** „Apps aktualisieren“: neue Fassungen der Apps eines Lernpakets prüfen und übernehmen – was nicht passt, bleibt bei der alten Fassung */
+async function appUpdateDialog(H, x) {
+  const { api, esc, toast, dialog, S, K } = H;
+  let item, d; try { ({ item } = await api('lp_get', { id: x.id })); d = await K.open(S.priv, item.doc_enc); await pinLp(H, item, d); } catch (er) { return toast('⚠ ' + esc(er.message), 6000); }
+  const L = await PA.appUpdates(H, d).catch(() => []), dat = t => t ? new Date(t).toLocaleDateString('de-DE') : '';
+  const used = PA.usedAppIds(d).map(aid => d.apps?.[aid]).filter(Boolean);
+  const dl = dialog(`Apps in „${esc(x.title || 'ohne Titel')}“`, `<p class="help">Das Lernpaket läuft mit der Fassung seiner Apps, mit der es gebaut wurde – auch wenn die App später geändert wird. So startet es in Jahren noch genauso.</p>
+    <div class="stack" style="gap:6px">${used.map(e => { const u = L.find(y => y.id === e.id); return `<div class="sh-row" style="flex-direction:column;align-items:stretch;gap:2px"><span>${esc(e.icon || '')} <b>${esc(e.name || e.id)}</b> · Fassung ${esc(e.v || '–')}${e.at ? ' vom ' + dat(e.at) : ''}${u ? '' : ' · <span class="help">aktuell</span>'}</span>${u ? `<label class="pref" style="margin:0"><input type="checkbox" data-up="${esc(e.id)}" checked><span>Neue Fassung ${esc(String(u.a.m?.version ?? ''))} übernehmen</span></label>` : ''}</div>`; }).join('')}</div>
+    <div id="upOut" class="stack" style="gap:4px;margin-top:8px"></div><div class="err" id="err"></div>
+    <div class="btns"><button class="btn" data-close>Schließen</button>${L.length ? '<button class="btn pri" id="upGo">Prüfen und umstellen</button>' : ''}</div>`);
+  const E = q => dl.el.querySelector(q);
+  if (E('#upGo')) E('#upGo').onclick = async () => {
+    const want = L.filter(u => dl.el.querySelector(`[data-up="${CSS.escape(u.id)}"]`)?.checked); if (!want.length) return dl.close();
+    E('#upGo').disabled = true; E('#err').textContent = ''; const ok = [], out = E('#upOut'); out.innerHTML = '';
+    for (const u of want) { out.insertAdjacentHTML('beforeend', `<p class="help" data-st="${esc(u.id)}">⏳ „${esc(u.a.name)}“ wird geprüft …</p>`);
+      const P = await PA.checkUpdate(d, u.id, u.a).catch(er => [er.message]), row = out.querySelector(`[data-st="${CSS.escape(u.id)}"]`);
+      if (P.length) row.innerHTML = `⚠ „${esc(u.a.name)}“ bleibt bei der alten Fassung:<br>${P.map(p => '· ' + esc(p)).join('<br>')}`; else { ok.push(u); row.textContent = `✓ „${u.a.name}“ passt`; } }
+    if (ok.length) { try { await PA.takeUpdates(H, d, ok); await saveLp(H, x.id, d); toast(`✓ ${ok.length === 1 ? 'Eine App' : ok.length + ' Apps'} umgestellt – ab dem nächsten Start im Kurs`); } catch (er) { E('#err').textContent = er.message; } }
+    E('#upGo').remove();
   };
 }
 /** App-Admins festlegen: wer die App noch nicht hat, bekommt sie geteilt; Freigaben mit eigenem Schlüssel (von früher) werden auf den gemeinsamen umgeschlüsselt */
@@ -271,6 +312,7 @@ async function takeShare(H, sid) {
   const { api, esc, toast, S, K } = H;
   try {
     const { item } = await api('lps_get', { id: sid }), { k } = await K.open(S.priv, item.key_enc), d = await K.openExamDoc(k, item.doc_enc);
+    if (!['papp', 'jpad', 'html', 'app'].includes(d.form)) { PA.dropCache(); await PA.remapApps(H, d).catch(() => 0); } // geteilte Apps heißen bei mir anders – Fassung aus dem Lernpaket bleibt
     await saveLp(H, null, d); await api('lps_state', { id: sid, state: 'uebernommen' });
     toast(`✓ „${esc(item.title || 'Lernpfad')}“ liegt jetzt unter deinen Lernpaketen`); viewUnterricht(H);
   } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
@@ -454,7 +496,7 @@ async function drawAppList(H, { focus = null } = {}) {
   const meta = a => [a.fach, a.jg ? `Jgst. ${a.jg}` : ''].filter(Boolean).join(' · ');
   const sym = (a, cls = '') => `<span class="pa-sym${cls}" aria-hidden="true">${esc(a.icon || '🧩')}</span>`;
   const btns = a => a.ready === false ? '<span class="chip">in Vorbereitung</span>'
-    : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${a.kind !== 'jpad' ? `<button class="btn sm pri" data-pa="build" data-app="${esc(a.id)}" title="Lernpfad oder Challenge mit dieser App – die App ist im KI-Dialog schon gewählt">＋ Lernpaket mit dieser App</button>` : ''}${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.builtin && C.admin && !a.url && a.html ? `<button class="btn sm" data-pa="dl" data-app="${esc(a.id)}" title="Admin: die App als HTML-Datei herunterladen (mit Steckbrief, in der für alle geltenden Fassung)">⇩ Als Datei</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen" aria-label="App löschen">🗑</button>` : ''}`;
+    : `${ch(a) ? '<span class="chip warn" title="Mit „✎ Bearbeiten“ geht es weiter; bis zum Speichern gilt die bisherige Fassung">✎ Änderung in Bearbeitung</span>' : ''}<button class="btn sm" data-pa="demo" data-app="${esc(a.id)}" title="Die App mit einem kleinen Lernpfad ausprobieren, der zeigt, was sie kann (nichts wird gespeichert)">▶ Demo</button>${a.kind !== 'jpad' ? `<button class="btn sm pri" data-pa="build" data-app="${esc(a.id)}" title="Lernpfad oder Challenge mit dieser App – die App ist im KI-Dialog schon gewählt">＋ Lernpaket mit dieser App</button>` : ''}${((a.kind === 'html' || a.own || a.file) && !a.shared) || a.appAdmin ? `<button class="btn sm" data-pa="edit" data-app="${esc(a.id)}" title="${a.own ? 'App anpassen' : a.appAdmin ? 'Als App-Admin für alle ändern, mit denen die App geteilt ist' : a.builtin && C.admin ? 'Admin: die App für alle Lehrkräfte ändern (oder eine eigene Kopie)' : 'Als eigene Kopie anpassen'}">✎ Bearbeiten</button>${a.editedBy ? `<span class="chip" title="Ein App-Admin hat die App geändert – deine vorige Fassung steht unter „✎ Bearbeiten → Versionen“">✎ geändert von ${esc(a.editedBy)}</span>` : ''}${a.builtin && C.admin && a.newBase ? '<span class="chip warn" title="Mitgeliefert wurde eine neue Fassung – unter „✎ Bearbeiten“ übernehmen oder deine behalten">🆕 neue Original-Fassung</span>' : ''}` : ''}${a.builtin && C.admin && !a.url && a.html ? `<button class="btn sm" data-pa="dl" data-app="${esc(a.id)}" title="Admin: die App als HTML-Datei herunterladen (mit Steckbrief, in der für alle geltenden Fassung)">⇩ Als Datei</button>` : ''}${a.shared ? `<button class="btn sm" data-pa="kopie" data-app="${esc(a.id)}" title="Eine eigene Kopie anlegen, die du bearbeiten kannst – Änderungen der Besitzerin kommen dort nicht mehr an">${ic('copy')} Als eigene App kopieren</button>` : ''}${a.own ? `<button class="btn sm" data-pa="share" data-app="${esc(a.id)}" title="Die App Kolleg:innen zum Nutzen freigeben (sie können sie nicht bearbeiten)">📤 Teilen</button><button class="btn sm ghost danger" data-pa="del" data-app="${esc(a.id)}" title="App löschen" aria-label="App löschen">🗑</button>` : ''}`;
   const det = a => { const n = U[a.id] || 0, inD = paInDock(a, U);
     return `<div class="pa-det" role="region" aria-label="Steckbrief ${esc(a.name)}">${sym(a, ' lg')}<div class="pa-det-t"><div class="pa-det-k"><b>${esc(a.name)}</b><span class="help">${esc(kindOf(a))}${meta(a) ? ' · ' + esc(meta(a)) : ''}</span></div>
       ${a.beschreibung ? `<p class="help">${esc(a.beschreibung)}</p>` : ''}${n ? `<button type="button" class="linkbtn" data-pafilt="${esc(a.id)}">${nUse(n)} – in der Liste zeigen ↑</button>` : ''}</div>
@@ -541,6 +583,12 @@ async function appAction(H, what, appId, art = 'lernpfad') {
   const { esc, toast } = H;
   const C = await PA.loadApps(H), a = C.apps.find(x => x.id === appId); if (!a) return;
   if (what === 'share') return shareLp(H, a.lpid, { app: true });
+  if (what === 'kopie') { // geteilte App als eigene App: bearbeitbar, bekommt aber keine Änderungen der Besitzerin mehr
+    if (!confirm(`„${a.name}“ als eigene App kopieren?\n\nDie Kopie kannst du bearbeiten. Änderungen von ${a.from || 'der Besitzerin'} kommen bei ihr nicht mehr an – die geteilte App bleibt daneben bestehen.`)) return;
+    try { const nm = `${a.name} (Kopie)`, html = PA.renameApp(a.html, nm); await H.api('lp_save', { id: 0, title: nm, form: 'app', meta: a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {}, doc_enc: await H.K.seal(H.S.keys.pub_key, { form: 'app', title: nm, html, meta: a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {} }) }); }
+    catch (er) { toast('⚠ ' + esc(er.message), 6000); return; }
+    PA.dropCache(); toast(`✓ „${esc(a.name)} (Kopie)“ steht jetzt unter deinen Apps`); return drawAppList(H);
+  }
   if (what === 'dl') { // Admin: eingebaute App als HTML-Datei (die für alle geltende Fassung)
     try { const html = await PA.fullHtml(a.html), name = fileSafe(a.name || a.id) + '.html'; dlFile(new Blob([html], { type: 'text/html' }), name); toast('⤓ ' + esc(name) + ' gespeichert'); } catch (er) { toast('⚠ ' + esc(er.message), 6000); } return;
   }
@@ -630,6 +678,7 @@ async function fixApp(H, appId, d) {
   return PA.material(a, lp);
 }
 async function saveLp(H, id, d) {
+  if (!d.draft && !['papp', 'jpad', 'html', 'app'].includes(d.form)) await PA.pinApps(H, d).catch(e => console.warn('Apps festhalten:', e)); // Lernpaket hält die Fassung seiner Apps fest
   const meta = d.form === 'app' ? (d.meta || {}) : { ...(d.meta || {}), apps: appIdsOf(d) }; // Apps des Pakets für Leiste und Filter (eigene App-Entwürfe: keine)
   return (await H.api('lp_save', { id: id || 0, title: plain(d.title), form: ['challenge', 'jpad', 'papp', 'app', 'html'].includes(d.form) ? d.form : 'lernpfad', meta, doc_enc: await H.K.seal(H.S.keys.pub_key, d) })).id;
 }
@@ -695,7 +744,10 @@ async function editLp(H, id, doc, start = {}) {
   try { KIAPPS = await PA.kiApps(H); } catch (e) { KIAPPS = []; }
   { const U = paUsed(), pin = H.S.user?.prefs?.apps_pin || PAPREF.pin, weg = H.S.user?.prefs?.apps_weg || PAPREF.weg; // KI-Dialog (Lernpfad): zuerst die Apps aus „Deine Apps“, der Rest hinter „Mehr Apps …“
     KIAPPS = KIAPPS.map(a => ({ ...a, dock: pin.includes(a.id) || (!!U[a.id] && !weg.includes(a.id)) })); }
-  window.probeAppHtml = appHtmlFor(H);
+  let PINS = doc?.apps || null; // festgehaltene App-Fassungen des Lernpakets – bleiben beim Speichern, auch wenn der Editor sie nicht zurückgibt
+  { const have = new Set(KIAPPS.map(a => a.id)); for (const [aid, e] of Object.entries(PINS || {})) if (!have.has(aid) && e?.m) KIAPPS.push({ id: aid, name: e.name || aid, icon: e.icon || '', fach: '', jg: '', ready: true, label: `Mit der App „${e.name || aid}“`, hint: e.m?.beschreibung || '', loesungsansicht: !!e.m?.loesungsansicht, loesung: e.m?.loesung || '', rules: PA.appRules(e.m), rulesBlock: PA.appRules(e.m, { block: true, id: aid }), m: e.m, dock: false, ausPaket: true }); } // App nur im Lernpaket (z. B. übernommen, aber nicht geteilt): Editor kennt sie trotzdem
+  { const cur = appHtmlFor(H); window.probeAppHtml = async aid => (PINS?.[aid] ? await PA.snapHtml(PINS[aid], H) : '') || await cur(aid); } // Vorschau: die Fassung, mit der das Lernpaket läuft
+  if (id && PINS) PA.appUpdates(H, { ...doc, apps: PINS }).then(L => { if (L.length) toast(`Neue Fassung von ${L.map(u => '„' + esc(u.a.name) + '“').join(', ')} – dieses Lernpaket bleibt bei seiner. Umstellen: ⋯ → „Apps aktualisieren“`, 9000); }).catch(() => { });
   let isDraft = false; // Entwurf „wartet auf die KI-Antwort“: KI-Dialog bei „Antwort einfügen“ fortsetzen; überschrieben erst vom echten Lernpfad
   let kiPrompt = '', kiNow = null, kiT = null; // KI-Dialog: letzter Stand der Eingaben (auch ohne Prompt) → Kachel „In Bearbeitung“
   if (doc?.draft === 'ki') { isDraft = true; kiPrompt = doc.prompt || ''; start = { art: doc.form, ki: { art: doc.form, info: doc.kiInfo || {}, step: doc.prompt ? 4 : Math.min(3, Math.max(1, +doc.kiStep || 1)) } }; doc = null; }
@@ -711,7 +763,7 @@ async function editLp(H, id, doc, start = {}) {
   let extras = null; // KI-Dialog: Challenge für Schnellere und Präsentation fürs Plenum – werden angelegt, sobald der Lernpfad gespeichert ist
   const leerMark = d => { const { leer, ...m } = d.meta || {}; return { ...d, meta: blankDoc(d) ? { ...m, leer: 1 } : m }; };
   let lastSaved = null; // zuletzt gespeicherter Stand (＋ in der Kursleiste: danach startklar in den Kurs)
-  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; lastSaved = d; saving = saving.then(async () => { id = await saveLp(H, id, d);
+  const flush = () => { clearTimeout(timer); if (!pending) return saving; const d = leerMark(pending); pending = null; lastSaved = d; saving = saving.then(async () => { if (PINS) d.apps = { ...PINS, ...(d.apps || {}) }; id = await saveLp(H, id, d); if (d.apps) PINS = d.apps;
     if (extras && !isDraft && d.form === 'lernpfad') { const x = extras; extras = null; await PL.applyKiExtras(H, id, x, saveLp); } }).catch(er => toast('⚠ Speichern fehlgeschlagen: ' + esc(er.message), 5000)); return saving; };
   /** Eingaben des KI-Dialogs als Entwurf sichern (nur neuer Unterricht bzw. Entwurf; ein echter Lernpfad wird nie überschrieben) */
   const kiDraft = () => { clearTimeout(kiT); const x = kiNow; if (!x) return saving; kiNow = null;
@@ -810,7 +862,7 @@ async function fixUnit(H, P, uid) {
 async function editUnitDoc(H, doc, onDone) {
   // App-Aufgaben auch beim Korrigieren: ohne die App-Liste lädt der Editor die App-Erweiterung nicht („Braucht own4“, App-Aufgaben aus KI-Antworten abgelehnt)
   let kiApps = []; try { kiApps = await PA.kiApps(H); } catch (e) { }
-  window.probeAppHtml = appHtmlFor(H); // Vorschau: App-Aufgaben öffnen ihre App
+  { const cur = appHtmlFor(H); window.probeAppHtml = async aid => (doc?.apps?.[aid] ? await PA.snapHtml(doc.apps[aid], H) : '') || await cur(aid); } // Vorschau: die Fassung der laufenden Einheit
   const w = document.createElement('div'); w.className = 'editor';
   w.innerHTML = '<iframe src="editor.html" title="Lernpfad für die Klasse korrigieren"></iframe>'; document.body.appendChild(w); document.body.style.overflow = 'hidden';
   const fr = $('iframe', w), keepAlive = setInterval(() => H.api('status').catch(() => { }), 10 * 60 * 1000); let last = doc;
@@ -1952,10 +2004,20 @@ async function boardView(H, P, uid) {
   $('#bdLock', ov).onclick = async () => { const op = status === 'pausiert' ? 'resume' : 'pause';
     try { await api('ut_unit', { unit: uid, op }); toast(op === 'pause' ? '🔒 Gesperrt – die Kinder sehen das Board, können aber nichts ändern' : '🔓 Die Kinder können wieder anheften', 4000); await sync(); } catch (er) { toast('⚠ ' + esc(er.message)); } };
 }
+/** Lernpaket (Lernpfad/Challenge) ohne festgehaltene App-Fassungen: festhalten und speichern – Titel, Art und Angaben der Kachel bleiben */
+async function pinLp(H, item, doc) {
+  if (doc.draft || ['papp', 'jpad', 'html', 'app'].includes(doc.form) || !PA.usedAppIds(doc).length) return false;
+  if (PA.usedAppIds(doc).every(aid => doc.apps?.[aid]?.h && !doc.apps[aid].html && !doc.apps[aid].gz)) return false; // schon festgehalten (Verweis auf die Ablage)
+  await PA.pinApps(H, doc);
+  let meta; try { meta = typeof item.meta === 'string' ? JSON.parse(item.meta || 'null') : item.meta; } catch (e) { }
+  await H.api('lp_save', { id: item.id, title: item.title, form: item.form, meta: { ...(meta || {}), apps: PA.usedAppIds(doc) }, doc_enc: await H.K.seal(H.S.keys.pub_key, doc) });
+  return true;
+}
 /** Lernpfad bzw. Challenge der Lehrkraft im Kurs starten (after: Einheit, nach deren Abgabe sie erscheint) → Kennung der Einheit */
 async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch = null, lz = null, with: withId = 0 } = {}) {
   const { api, esc, toast, S, K } = H;
   const { item } = await api('lp_get', { id: lpId }), doc = await K.open(S.priv, item.doc_enc);
+  await pinLp(H, item, doc); // ältere Lernpakete: Fassung der Apps jetzt festhalten – ab dann startet es immer so
   doc.id = 'u-' + b64u(crypto.getRandomValues(new Uint8Array(9))); // eigener Fortschritt je Einheit auf den Schüler-Geräten
   doc.srcLp = item.id; // Herkunft unter „Lernpakete“ (Korrektur für die Klasse auch dort übernehmen)
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft

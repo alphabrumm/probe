@@ -82,7 +82,7 @@ export async function loadApps(H, force = false) {
           d = { ...d, title: sd.title || nm.name || d.title, html: sd.html, versions: [{ html: d.html, at: Date.now(), v: om.version, note: 'vor der Änderung von ' + (s.by_kuerzel || 'App-Admin') }, ...(d.versions || [])].slice(0, 5) };
           await H.api('lp_save', { id: x.id, title: plain(d.title), form: 'app', meta: x.meta || {}, doc_enc: await H.K.seal(H.S.keys.pub_key, d) }); by = s.by_kuerzel || 'App-Admin';
         } } catch (e) { }
-      const { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true, ...(by ? { editedBy: by } : {}) }); }
+      const { m } = readManifest(d.html); if (m) out.push({ id: 'own' + x.id, lpid: x.id, lp: x.id, kind: 'html', own: true, name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html, ready: true, ...(by ? { editedBy: by } : {}) }); }
     catch (e) { }
   }
   // mit mir geteilte Apps: nur nutzbar (Lernpfade damit bauen, Demo) – bearbeiten nur App-Admins (von der Besitzerin ernannt); Änderungen kommen automatisch
@@ -92,7 +92,7 @@ export async function loadApps(H, force = false) {
     for (const x of (I.items || []).filter(x => x.form === 'app')) {
       if (x.lp_id && seen.has(+x.lp_id)) continue; if (x.lp_id) seen.add(+x.lp_id);
       try { const { item } = await H.api('lps_get', { id: x.id }), { k } = await H.K.open(H.S.priv, item.key_enc), d = await H.K.openExamDoc(k, item.doc_enc), { m } = readManifest(d.html);
-        if (m) out.push({ id: 'sh' + x.id, sid: x.id, kind: 'html', shared: true, from: x.kuerzel + (x.name ? ` (${x.name})` : ''), name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html,
+        if (m) out.push({ id: 'sh' + x.id, sid: x.id, ...(x.lp_id ? { lp: +x.lp_id } : {}), kind: 'html', shared: true, from: x.kuerzel + (x.name ? ` (${x.name})` : ''), name: m.name, icon: m.icon, beschreibung: m.beschreibung, fach: m.fach, jg: m.jg, m, html: d.html,
           ...(+x.app_admin ? { appAdmin: true, appLp: +x.lp_id, appKey: k, appDoc: d } : {}) }); }
       catch (e) { }
     }
@@ -142,15 +142,113 @@ const slim = m => { const { lernpfad, lernpfadText, ...rest } = m || {}; return 
 export function material(a, lernpfad) {
   return { form: 'papp', title: plain(lernpfad?.title) || a.name, app: { id: a.id, m: slim(a.m), html: a.html }, lernpfad: lernpfad || null, meta: lernpfad?.meta || (a.fach ? { fach: String(a.fach).split(',')[0].trim() } : {}) };
 }
-/** normaler Lernpfad/Challenge: Apps, die App-Aufgaben öffnen (b.app), für die Schüler mit einpacken → doc.apps; fehlende Kennungen zurückgeben */
+/* ---------- App-Fassungen im Lernpaket ----------
+   Ein Lernpaket hält die Fassung der Apps seiner App-Aufgaben fest: doc.apps[id] = { id, name, icon, m, v, h, lp, at } – h ist das Kennzeichen der Fassung.
+   Die App selbst liegt einmal je Lehrkraft und Fassung in der Ablage (Tabelle lp_appsnaps, gepackt und mit ihrem Schlüssel verschlüsselt) – so bleibt
+   das Lernpaket klein (Speichern im Editor lädt sie nicht jedes Mal mit hoch), startet aber in Jahren noch genau so. Neue Fassungen übernimmt es nur über
+   „Apps aktualisieren“ (mit Prüfung). Geteilte Lernpakete tragen die App gepackt in sich (gz), gestartete Einheiten und Dateien offen (html). */
+const isFileApp = html => /<meta\s+name=["']probe-app-file["']/i.test(String(html || '').slice(0, 600));
+const b64e = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
+const b64d = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function gzPack(text) { if (typeof CompressionStream === 'undefined') return null; try { return b64e(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())); } catch (e) { return null; } }
+async function gzUnpack(t) { return new Response(new Blob([b64d(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+/** Kennzeichen einer Fassung (die ersten 16 Zeichen des SHA-256 über das HTML) */
+export async function appHash(html) { return b64e(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(html || ''))))).slice(0, 16); }
+const SNAPS = new Map(), HAVE = new Set(); // in dieser Sitzung: Kennzeichen → HTML; Kennzeichen, die in meiner Ablage liegen
+/** Fassung in meine Ablage legen (falls noch nicht da) */
+async function storeSnap(H, h, html) {
+  SNAPS.set(h, html); if (HAVE.has(h)) return;
+  const r = await H.api('snap_has', { hs: [h] }); if ((r.has || []).includes(h)) { HAVE.add(h); return; }
+  const z = await gzPack(html); await H.api('snap_put', { h, enc: await H.K.seal(H.S.keys.pub_key, z ? { gz: z } : { html }) }); HAVE.add(h);
+}
+/** HTML einer festgehaltenen bzw. mitgelieferten App: offen, gepackt oder aus meiner Ablage */
+export async function snapHtml(e, H) {
+  if (!e) return ''; if (typeof e.html === 'string' && e.html) return e.html;
+  if (e.gz) try { return await gzUnpack(e.gz); } catch (err) { }
+  if (e.h && SNAPS.has(e.h)) return SNAPS.get(e.h);
+  if (e.h && H) try { const enc = (await H.api('snap_get', { hs: [e.h] })).snaps?.[e.h]; if (enc) { const o = await H.K.open(H.S.priv, enc), html = o?.html || (o?.gz ? await gzUnpack(o.gz) : ''); if (html) { SNAPS.set(e.h, html); HAVE.add(e.h); return html; } } } catch (err) { }
+  return '';
+}
+const light = e => { const { html, gz, ...r } = e || {}; return r; };
+/** Kennungen der Apps, die App-Aufgaben öffnen (auch die zweite App daneben) */
+export const usedAppIds = doc => [...new Set((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.app).flatMap(b => [String(b.app), ...(b.app2 && b.app2 !== b.app ? [String(b.app2)] : [])]))];
+/** App-Fassung festhalten: in die Ablage, im Lernpaket nur der Verweis */
+async function pinOf(H, a, html = a.html) {
+  if (isFileApp(html)) html = await appFullHtml(html); // eingebaute App (Datei auf dem Server): die ganze Datei, nicht den Verweis
+  const h = await appHash(html); await storeSnap(H, h, html);
+  return { id: a.id, name: a.name, icon: a.icon || '', m: slim(a.m), v: String(a.m?.version ?? ''), h, ...(a.lp ? { lp: a.lp } : {}), at: Date.now() };
+}
+/** Lernpaket speichern: jede genutzte App festhalten – vorhandene Fassungen bleiben, neu genutzte kommen in der aktuellen Fassung dazu; mitgelieferte (geteilt, Datei, alte Stände) wandern in die Ablage */
+export async function pinApps(H, doc) {
+  const ids = usedAppIds(doc); if (!ids.length) { delete doc.apps; return { miss: [], neu: [] }; }
+  let C = null; const out = {}, miss = [], neu = [];
+  for (const id of ids) {
+    const e = doc.apps?.[id];
+    if (e && (e.html || e.gz)) { let html = e.html ? e.html : await gzUnpack(e.gz); if (isFileApp(html)) html = await appFullHtml(html).catch(() => html);
+      const h = await appHash(html); await storeSnap(H, h, html); out[id] = { ...light(e), v: e.v ?? String(e.m?.version ?? ''), h, at: e.at || Date.now() }; continue; }
+    if (e?.h) { out[id] = light(e); continue; }
+    C = C || await loadApps(H); const a = C.apps.find(x => x.id === id && x.html); if (!a) { miss.push(id); continue; }
+    out[id] = await pinOf(H, a); neu.push(id);
+  }
+  doc.apps = out; return { miss, neu };
+}
+/** zum Teilen: die festgehaltenen Apps gepackt ins Lernpaket legen (die Empfänger haben meine Ablage nicht) */
+export async function inlineApps(H, doc) {
+  for (const id of usedAppIds(doc)) { const e = doc.apps?.[id]; if (!e || e.gz) continue; const html = await snapHtml(e, H); if (!html) continue; const z = await gzPack(html); doc.apps[id] = { ...light(e), ...(z ? { gz: z } : { html }) }; }
+}
+/** normaler Lernpfad/Challenge zum Starten, als Datei oder zum Korrigieren: Apps offen (html) mitgeben – die festgehaltene Fassung, sonst die aktuelle; fehlende Kennungen zurück */
 export async function bundleApps(H, doc) {
-  const ids = [...new Set((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.app).flatMap(b => [String(b.app), ...(b.app2 && b.app2 !== b.app ? [String(b.app2)] : [])]))]; // auch die zweite App daneben
+  const ids = usedAppIds(doc);
   if (!ids.length) { delete doc.apps; return []; }
-  const C = await loadApps(H), out = {}, miss = [];
-  for (const id of ids) { const a = C.apps.find(x => x.id === id && x.html); if (!a) { if (doc.apps?.[id]?.html) out[id] = doc.apps[id]; else miss.push(id); continue; }
-    out[id] = { id, name: a.name, icon: a.icon || '', m: slim(a.m), html: a.html }; }
+  let C = null; const out = {}, miss = [];
+  for (const id of ids) {
+    const e = doc.apps?.[id], html = await snapHtml(e, H);
+    if (html) { out[id] = { ...light(e), html }; continue; }
+    C = C || await loadApps(H); const a = C.apps.find(x => x.id === id && x.html); if (!a) { miss.push(id); continue; }
+    out[id] = { id, name: a.name, icon: a.icon || '', m: slim(a.m), v: String(a.m?.version ?? ''), ...(a.lp ? { lp: a.lp } : {}), html: a.html };
+  }
   doc.apps = out; return miss;
 }
+/** übernommenes Lernpaket: App-Aufgaben auf die eigene Kennung derselben App umstellen (geteilte Apps heißen bei jeder Lehrkraft anders) – die Fassung bleibt */
+export async function remapApps(H, doc) {
+  const ids = usedAppIds(doc); if (!ids.length || !doc.apps) return 0;
+  const C = await loadApps(H), map = {};
+  for (const id of ids) { if (C.apps.some(a => a.id === id)) continue; const lp = doc.apps[id]?.lp; const a = lp && C.apps.find(x => x.lp === lp); if (a && !doc.apps[a.id]) map[id] = a.id; }
+  for (const [o, n] of Object.entries(map)) { doc.apps[n] = { ...doc.apps[o], id: n }; delete doc.apps[o]; }
+  if (Object.keys(map).length) for (const s of doc.stations || []) for (const b of s.blocks || []) if (b.type === 'apptask') { if (map[b.app]) b.app = map[b.app]; if (map[b.app2]) b.app2 = map[b.app2]; }
+  return Object.keys(map).length;
+}
+/** Apps des Lernpakets mit neuerer Fassung in der App-Liste → [{ id, alt, a }] */
+export async function appUpdates(H, doc) {
+  const out = []; if (!doc?.apps) return out; const C = await loadApps(H);
+  for (const id of usedAppIds(doc)) { const e = doc.apps[id], a = C.apps.find(x => x.id === id && x.html); if (!e || !a) continue;
+    const same = isFileApp(a.html) ? (e.v || '') === String(a.m?.version ?? '') : (e.h || '') === await appHash(a.html);   // eingebaute Datei-Apps: Versionsnummer im Steckbrief (ohne die ganze Datei zu laden)
+    if (!same) out.push({ id, alt: e, a }); }
+  return out;
+}
+/** passt die neue Fassung zu den App-Aufgaben? → Liste der Probleme (leer = passt) */
+export async function checkUpdate(doc, id, a) {
+  const P = [], T = (doc.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && (b.app === id || b.app2 === id)), ev = (a.m?.events || []).map(e => e.name);
+  for (const b of T) if (b.app === id && b.event && !ev.includes(b.event)) P.push(`„${plain(b.title) || 'App-Aufgabe'}“: das Ereignis „${b.event}“ gibt es in der neuen Fassung nicht mehr`);
+  const html = isFileApp(a.html) ? await appFullHtml(a.html) : a.html;
+  const r = await checkApp(html).catch(er => ({ ok: false, errors: [er.message] })); if (!r.ok) P.push('Der probe-Check meldet Fehler: ' + (r.errors || []).slice(0, 2).join(' · '));
+  const V = T.map(b => b.app === id ? { id: b.id, title: plain(b.title) || 'App-Aufgabe', vorlage: b.vorlage || '', pruefung: b.pruefung || '' } : { id: b.id + '~2', title: plain(b.title) || 'App-Aufgabe', vorlage: b.vorlage2 || '', pruefung: '' }).filter(t => t.vorlage || t.pruefung);
+  if (r.ok && V.length) P.push(...await probeVorlagen(html, V));
+  return P;
+}
+/** neue Fassung unsichtbar laden und jede Vorlage der Aufgaben schicken – Fehlermeldungen der App sammeln */
+function probeVorlagen(html, V) {
+  return new Promise(res => {
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;opacity:0;pointer-events:none'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box);
+    const errs = []; let cur = null, app = null, done = false;
+    const end = () => { if (done) return; done = true; clearTimeout(tt); try { app?.destroy(); } catch (e) { } box.remove(); res([...new Set(errs)]); };
+    const tt = setTimeout(() => { if (!app?.ready) errs.push('Die neue Fassung startet nicht.'); end(); }, 12000);
+    app = mountApp(box, { html, state: null, onError: msg => errs.push(`${cur ? '„' + cur.title + '“: ' : ''}die App meldet einen Fehler (${String(msg).slice(0, 120)})`),
+      onReady: async () => { for (const t of V) { cur = t; try { app.task(t); } catch (e) { errs.push(`„${t.title}“: ${e.message}`); } await new Promise(r => setTimeout(r, 900)); } end(); } });
+  });
+}
+/** Apps eines Lernpakets auf neue Fassungen umstellen (nur die übergebenen Kennungen) */
+export async function takeUpdates(H, doc, list) { for (const u of list) doc.apps[u.id] = await pinOf(H, u.a); }
 /** eingelesene Datei: mitgebrachte Apps (doc.apps) wie eigene Apps prüfen – was den probe-Check nicht besteht, fliegt raus; Namen zurück */
 export async function checkBundled(doc) {
   const out = []; for (const [id, a] of Object.entries(doc?.apps || {})) { const ok = typeof a?.html === 'string' && readManifest(a.html).m && (await checkApp(a.html).catch(() => ({ ok: false }))).ok; if (!ok) { delete doc.apps[id]; out.push(a?.name || id); } }
@@ -590,4 +688,9 @@ export function watchLive(H, { title, live, app, apps, lernpfad, get, comments, 
       try { await onComment({ t, st, stt: st ? stName(st) : '' }); d.close(); toast('💬 gesendet'); } catch (er) { $('#err', d.el).textContent = er.message; $('#go', d.el).disabled = false; }
     };
   };
+}
+export const appRules = (m, o) => appPromptRules(m, o); // Regeln einer App für den KI-Prompt (auch für Apps, die nur in einem Lernpaket stecken)
+/** Namen einer App im Steckbrief ändern (z. B. „… (Kopie)“) – sonst bleibt alles gleich */
+export function renameApp(html, name) {
+  return String(html || '').replace(/(<script[^>]*id=["']probe-app["'][^>]*>)([\s\S]*?)(<\/script>)/i, (all, a, j, b) => { try { const m = JSON.parse(j); m.name = name; return a + JSON.stringify(m, null, 1).replace(/<\//g, '<\\/') + b; } catch (e) { return all; } });
 }

@@ -2147,6 +2147,20 @@ case 'lp_presi': { // Presi im Lernpaket: HTML-Präsentation, verschlüsselt mit
     if ($op === 'del') { unset($m['pr']); $pdo->prepare('UPDATE lpaths SET presi_enc = NULL, meta = ? WHERE id = ?')->execute([$m ? json_encode($m, JSON_UNESCAPED_UNICODE) : null, $x['id']]); out(['ok' => true]); }
     fail('Unbekannt');
 }
+case 'snap_has': { // welche App-Fassungen (Kennzeichen) liegen schon in meiner Ablage?
+    $u = teacher(); $hs = array_values(array_filter(array_map('strval', (array)($in['hs'] ?? [])), fn($h) => preg_match('/^[A-Za-z0-9+\/]{16}$/', $h))); if (!$hs || count($hs) > 50) out(['has' => []]);
+    $st = db()->prepare('SELECT h FROM lp_appsnaps WHERE owner_id = ? AND h IN (' . implode(',', array_fill(0, count($hs), '?')) . ')'); $st->execute([$u['id'], ...$hs]); out(['has' => $st->fetchAll(PDO::FETCH_COLUMN)]);
+}
+case 'snap_put': { // eine App-Fassung ablegen (gepackt, verschlüsselt; Inhalt kennt der Server nicht) – vorhandene bleibt
+    $u = teacher(); $h = (string)($in['h'] ?? ''); if (!preg_match('/^[A-Za-z0-9+\/]{16}$/', $h)) fail('Kennzeichen ungültig');
+    $enc = str($in, 'enc', 40_000_000, true);
+    db()->prepare('INSERT OR IGNORE INTO lp_appsnaps (owner_id, h, enc, created) VALUES (?,?,?,?)')->execute([$u['id'], $h, $enc, time()]); out([]);
+}
+case 'snap_get': { // App-Fassungen holen (nur eigene)
+    $u = teacher(); $hs = array_values(array_filter(array_map('strval', (array)($in['hs'] ?? [])), fn($h) => preg_match('/^[A-Za-z0-9+\/]{16}$/', $h))); if (!$hs || count($hs) > 20) out(['snaps' => (object)[]]);
+    $st = db()->prepare('SELECT h, enc FROM lp_appsnaps WHERE owner_id = ? AND h IN (' . implode(',', array_fill(0, count($hs), '?')) . ')'); $st->execute([$u['id'], ...$hs]);
+    out(['snaps' => (object)$st->fetchAll(PDO::FETCH_KEY_PAIR)]);
+}
 case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
 /* ---------- SOL: Lernplan einer Klasse (classes.kind = 'sol'), Lehrkräfte-Schlüssel, Lehrkräfte der Klasse ---------- */
 case 'sol_key': { // mein Lehrkräfte-Schlüssel (für meinen öffentlichen Schlüssel verschlüsselt) und wer ihn noch braucht

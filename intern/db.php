@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 72;
+const DB_VERSION = 73;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -942,6 +942,15 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE participants ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;
         PRAGMA user_version = 72;
+        SQL);
+    }
+    if ($v < 73) { // App-Fassungen der Lernpakete: je Lehrkraft und Fassung einmal (verschlüsselt mit ihrem Schlüssel, gepackt) – Lernpakete verweisen per Kennzeichen h
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS lp_appsnaps (
+            owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, h TEXT NOT NULL, enc TEXT NOT NULL, created INTEGER NOT NULL,
+            PRIMARY KEY (owner_id, h)
+        );
+        PRAGMA user_version = 73;
         SQL);
     }
 }
