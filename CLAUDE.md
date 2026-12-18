@@ -17,6 +17,7 @@
   in Prüfungen nur die Domain von probe freigibt. Sie läuft abgeschottet (sandbox, Ursprung „null“) und braucht `Access-Control-Allow-Origin: *`.
   Beim Hoster liefert nginx statische Dateien bei GET direkt aus (ohne .htaccess, nur HEAD geht an Apache) – deshalb setzt der Deploy in `flowpad/index.html`
   `<base href="../lokal.php/flowpad/">`, und alles Nachgeladene kommt über `lokal.php` (setzt die Kopfzeile immer). CORS nur mit GET + `Origin: null` prüfen. FlowPad-Korrekturen erreichen Prüfungen erst mit dem nächsten probe-Deploy. Bestehende Prüfungen behalten die Adresse von „Fertig“.
+- **Live-Tabelle im Unterricht** (`liveTable` in `app/unterricht.js`): eine gemeinsame Tabelle für alle Einheitenarten (Sortieren, Fokus, Testschüler, 👁, Abgabe). Braucht eine Einheitenart eigene Spalten (JPad: Code, letzter Lauf), kommen sie über `LIVE_COLS` dazu – nie wieder eine eigene Tabelle bauen.
 - Programmier-Aufgaben (Typ `app`, JPad …): Protokoll und Anbindung weiterer Apps in `vendor/pathfinder/docs/APP-AUFGABEN.md`.
 - **JPad-Prüfungen laufen immer in probe** – mit der probe-Fassung von JPad (`probe.pandapy.de/jpad/`, Build `npm run build-jpad-pruefung`
   im JPad-Repo: nur eingerahmt, mit `?pfapp`, gleicher Ursprung, ohne Glühbirne/Cheat Sheet). Jede neue JPad-Prüfung und jede Änderung am
