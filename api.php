@@ -2924,6 +2924,9 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     $have = array_map('intval', (array)($in['have'] ?? []));
     $hv = (array)($in['have_v'] ?? []); // Fassung des Lernpfads auf dem Gerät (korrigiert die Lehrkraft, kommt die neue)
     $hb = (array)($in['have_b'] ?? []); // Fassung des Fahrplans auf dem Gerät
+    // lazy (pathfinder-App ab 18.12.2026): beendete Einheiten nur als Liste – den Lernpfad holt das Gerät erst beim Öffnen (ut_doc) und behält ihn.
+    // Ausnahme Challenges: ihre Zuteilung (wer sie sieht) steht verschlüsselt im Lernpfad. Ältere App-Fassungen bekommen alles wie bisher.
+    $lazy = !empty($in['lazy']);
     $n = $pdo->prepare("SELECT n.id, n.title, n.form, n.targets, n.started, n.status, n.end_at, n.doc_enc, n.doc_v, n.stats, n.board_enc, n.board_v, (SELECT pub_key FROM users WHERE id = n.author_id) AS apub, p.submitted,
         n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st, (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub, e.lock AS e_lock, e.v AS e_v, e.files_enc AS e_files, e.comments_enc AS e_cm, e.cupd AS e_cupd
         FROM units n LEFT JOIN uprogress p ON p.unit_id = n.id AND p.sid = ? LEFT JOIN uedit e ON e.unit_id = n.id AND e.sid = ? WHERE n.class_id = ? AND n.status IN ('laeuft', 'pausiert') ORDER BY n.started DESC");
@@ -2945,13 +2948,13 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     unset($lu);
     $o = $pdo->prepare('SELECT u.pub_key, u.kuerzel FROM users u WHERE u.id = ?'); $o->execute([$k['owner_id']]); $ow = $o->fetch();
     // beendete Einheiten (dieses Schuljahr): auf dem Gerät nur ansehen bzw. als eigenes Projekt übernehmen
-    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc, after_id, board_enc, board_v FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");
+    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc, doc_v, after_id, board_enc, board_v FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");
     $e->execute([$k['class_id'], time() - 300 * 86400]); $E = [];
     foreach ($e->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
-        $E[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'ended' => (int)$x['ended'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v']]
+        $E[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'ended' => (int)$x['ended'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v'], 'doc_v' => (int)$x['doc_v']]
             + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
-            + (in_array((int)$x['id'], $have, true) ? [] : ['doc_enc' => $x['doc_enc']]);
+            + (in_array((int)$x['id'], $have, true) || ($lazy && $x['form'] !== 'challenge') ? [] : ['doc_enc' => $x['doc_enc']]);
     }
     $w = $pdo->prepare('SELECT MAX(watch_until) FROM ucouplings WHERE class_id = ? AND sid = ?'); $w->execute([$k['class_id'], $k['sid']]);
     // Apps, die die Lehrkraft für diese Klasse freigegeben hat (gesperrt, solange in der Klasse eine Prüfung läuft)
@@ -3029,6 +3032,17 @@ case 'ut_lockcheck': { // pathfinder: Ist eine meiner Kopplungen gerade für ein
         if ($L = play_lock($k)) out(['lock' => $L]);
     }
     out(['lock' => null]);
+}
+case 'ut_doc': { // pathfinder-App (lazy): den Lernpfad einer Einheit erst beim Öffnen holen – nur, was ut_poll diesem Kind auch zeigt
+    $pdo = db(); $k = ucoupling($in);
+    $st = $pdo->prepare("SELECT n.targets, n.status, n.ended, n.form, n.doc_enc, n.doc_v, n.after_id, (SELECT a.status FROM units a WHERE a.id = n.after_id) AS after_st,
+        (SELECT ap.submitted FROM uprogress ap WHERE ap.unit_id = n.after_id AND ap.sid = ?) AS after_sub FROM units n WHERE n.id = ? AND n.class_id = ?");
+    $st->execute([$k['sid'], (int)($in['unit'] ?? 0), $k['class_id']]); $r = $st->fetch() ?: fail('Einheit nicht gefunden', 404);
+    if ($r['targets'] !== null && !in_array($k['sid'], json_decode($r['targets'], true) ?: [], true)) fail('Diese Einheit ist nicht für dich.', 403);
+    $ok = in_array($r['status'], ['laeuft', 'pausiert'], true) ? !($r['after_id'] && !$r['after_sub'] && in_array($r['after_st'], ['laeuft', 'pausiert', 'bereit'], true))
+        : ($r['status'] === 'beendet' && (int)$r['ended'] > time() - 300 * 86400);
+    if (!$ok) fail('Diese Einheit ist gerade nicht freigegeben.', 403);
+    out(['doc_enc' => $r['doc_enc'], 'doc_v' => (int)$r['doc_v']]);
 }
 case 'ut_mine': { // Gerät ohne eigenen Stand (z. B. nach einer neuen Kopplung): eigene Sicherung zurückholen – laufende und beendete Einheiten
     $pdo = db(); $k = ucoupling($in);

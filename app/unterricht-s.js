@@ -125,8 +125,8 @@ async function demoClean() {
 // k = Kopplungen (je Klasse) · u = eigener Stand in Einheiten, Schlüssel „Klasse:Einheit“ · p = private Kopien und eigene App-Projekte
 const DB = () => new Promise((res, rej) => {
   if (LEIH_DONE) return; // Leih-iPad abgemeldet: nichts mehr lesen oder schreiben (ein Nachzügler legte den gelöschten Speicher sonst neu an)
-  const q = indexedDB.open(DBN, 5);
-  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id'], ['n', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
+  const q = indexedDB.open(DBN, 6);
+  q.onupgradeneeded = () => { const d = q.result; for (const [n, kp] of [['k', 'c'], ['u', 'id'], ['p', 'id'], ['s', 'id'], ['n', 'id'], ['d', 'id'], ['dv', 'id'], ['a', 'id']]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: kp }); };
   q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); res(q.result); }; q.onerror = () => rej(q.error); // Löschen (Leih-iPad, Demo) nicht blockieren
 });
 async function store(mode, fn, name = 'k') { const db = await DB(); return new Promise((res, rej) => { const t = db.transaction(name, mode), s = t.objectStore(name), q = fn(s); t.oncomplete = () => { db.close(); res(q?.result); }; t.onerror = () => { db.close(); rej(t.error); }; }); } // schließen: sonst blockiert ein offenes Handle das Löschen der Demo-Datenbank
@@ -137,6 +137,12 @@ const getS = id => store('readonly', s => s.get(id), 's'), putS = x => store('re
 /* ByCS-Start (lti.php → play.html#lti=…): Sitzung merken; beim Einlösen eines QR-Codes mitschicken, damit probe das Kind wiedererkennt */
 async function ltiFromHash() { const m = location.hash.match(/^#lti=([A-Za-z0-9_-]{30,60})$/); if (!m) return false; history.replaceState(null, '', location.pathname + TESTQ); if (!DEMO) await putS({ id: 'lti', t: m[1], at: Date.now() }).catch(() => { }); return true; }
 const ltiTok = async () => DEMO ? undefined : ((await getS('lti').catch(() => null))?.t || undefined);
+/* d = Lernpfade der Einheiten, a = freigegebene Apps – verschlüsselt mit dem Kursschlüssel, so wie sie vom Server kommen (Inhalte der Lehrkraft);
+   dv = nur die Fassungen der Lernpfade (klein, für „habe ich schon“). Der Server schickt dann nur Neues; beendete Einheiten erst beim Öffnen (ut_doc).
+   Leih-iPads: liegt in der Datenbank der Sitzung und geht mit ihr. */
+const getD = id => store('readonly', s => s.get(id), 'd'), putD = x => store('readwrite', s => s.put(x), 'd'), delD = id => store('readwrite', s => s.delete(id), 'd');
+const allDV = () => store('readonly', s => s.getAll(), 'dv'), putDV = x => store('readwrite', s => s.put(x), 'dv'), delDV = id => store('readwrite', s => s.delete(id), 'dv');
+const allA = () => store('readonly', s => s.getAll(), 'a'), putA = x => store('readwrite', s => s.put(x), 'a'), delA = id => store('readwrite', s => s.delete(id), 'a');
 const allP = () => store('readonly', s => s.getAll(), 'p'), putP = x => store('readwrite', s => s.put(x), 'p'), delP = id => store('readwrite', s => s.delete(id), 'p');
 if (!DEMO) try { navigator.storage?.persist?.(); } catch (e) { }
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
@@ -389,6 +395,27 @@ function leihFirst(v, n) {
 const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
+let DVER = null; const ALOAD = new Set(); // DVER: „Klasse:Einheit“ → Fassung der Lernpfade auf dem Gerät; ALOAD: Kurse, deren gespeicherte Apps schon geladen sind
+async function dver() { if (!DVER) { const m = new Map(); for (const x of await allDV().catch(() => [])) m.set(x.id, x.v); DVER = DVER || m; } return DVER; }
+/** Lernpfad merken (Arbeitsspeicher und Gerät) */
+async function saveDoc(key, enc, v) { DOCS.set(key, { enc, v }); (await dver()).set(key, v); await putD({ id: key, enc, v }).catch(() => { }); await putDV({ id: key, v }).catch(() => { }); }
+async function dropDoc(key) { DOCS.delete(key); (await dver()).delete(key); await delD(key).catch(() => { }); await delDV(key).catch(() => { }); }
+/** Lernpfad einer Einheit: aus dem Arbeitsspeicher, vom Gerät oder (net) vom Server – immer in der Fassung, die die Liste nennt */
+async function docOf(k, u, net = true) {
+  const key = `${k.c}:${u.id}`, want = u.doc_v, fits = x => x && (want == null || x.v === want);
+  let D = DOCS.get(key); if (fits(D)) return D;
+  const s = await getD(key).catch(() => null); if (fits(s)) { D = { enc: s.enc, v: s.v }; DOCS.set(key, D); return D; }
+  if (!net) return null;
+  const r = await api('ut_doc', { token: k.token, unit: u.id }); if (!r?.doc_enc) return null;
+  await saveDoc(key, r.doc_enc, r.doc_v || 0); return DOCS.get(key);
+}
+/** „habe ich schon“ für ut_poll: alle Lernpfade dieses Kurses auf dem Gerät mit ihrer Fassung */
+async function haveOf(c) {
+  const m = new Map([...(await dver())].filter(([x]) => x.startsWith(c + ':')));
+  for (const [x, d] of DOCS) if (x.startsWith(c + ':')) m.set(x, d.v || 0);
+  const have = [...m.keys()].map(x => +x.split(':')[1]);
+  return { have, have_v: Object.fromEntries(have.map(id => [id, m.get(`${c}:${id}`) || 0])) };
+}
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone || !!window.pfNative; // iPad-App: eigener Speicher wie beim Symbol auf dem Home-Bildschirm
 const LEGEND = '<p class="u-legend"><i class="u-dot d-on"></i> läuft – deine Lehrkraft sieht deinen Stand · <i class="u-dot d-pause"></i> pausiert – nur ansehen, weiter geht es später · <i class="u-dot d-end"></i> beendet – nur ansehen · <i class="u-dot d-copy"></i> private Kopie – deine Lehrkraft sieht deine Änderungen nicht</p>';
 const isSol = k => INFO.get(k.c)?.class?.kind === 'sol'; // Lernplan der Klasse (SOL): steht oben, keine Kachel
@@ -664,19 +691,24 @@ function projRow(k, I, p) {
     ${cm.length ? `<div class="u-cm">${cm.map(c => `<div>💬 ${esc(c.t)}</div>`).join('')}</div>` : ''}</div>`;
 }
 async function pollAll(again = false) {
-  PL = await allP().catch(() => []); let relinked = false;
-  for (const k of await allK()) {
+  PL = await allP().catch(() => []);
+  const res = await Promise.all((await allK()).map(k => pollOne(k, again))); // alle Kurse gleichzeitig
+  if (res.includes(true) && !again) return pollAll(true);
+}
+async function pollOne(k, again) {
     try {
-      const have = [...DOCS.keys()].filter(x => x.startsWith(k.c + ':')).map(x => +x.split(':')[1]);
+      if (!ALOAD.has(k.c)) { ALOAD.add(k.c); for (const a of await allA().catch(() => [])) if (a.id.startsWith(k.c + ':') && !APPD.has(a.id)) try { APPD.set(a.id, { ...(await K.openExamDoc(k.k, a.enc)), id: a.app, v: a.v }); } catch (er) { } }
+      const { have, have_v } = await haveOf(k.c); // korrigiert die Lehrkraft eine Einheit, kommt die neue Fassung
       const haveApps = [...APPD.entries()].filter(([x]) => x.startsWith(k.c + ':')).map(([, a]) => `${a.id}:${a.v}`);
-      const have_v = Object.fromEntries(have.map(id => [id, DOCS.get(`${k.c}:${id}`)?.v || 0])); // korrigiert die Lehrkraft eine Einheit, kommt die neue Fassung
       const have_b = Object.fromEntries([...BOARD.entries()].filter(([x]) => x.startsWith(k.c + ':')).map(([x, b]) => [x.split(':')[1], b.v]));
-      const r = await api('ut_poll', { token: k.token, have, have_v, have_b, have_apps: haveApps });
-      for (const u of [...r.units, ...(r.ended || [])]) { if (u.doc_enc) DOCS.set(`${k.c}:${u.id}`, { enc: u.doc_enc, v: u.doc_v || 0 }); if (u.board_enc) BOARD.set(`${k.c}:${u.id}`, { v: u.board_v, enc: u.board_enc }); }
+      const r = await api('ut_poll', { token: k.token, lazy: 1, have, have_v, have_b, have_apps: haveApps });
+      const listed = new Set();
+      for (const u of [...r.units, ...(r.ended || [])]) { listed.add(`${k.c}:${u.id}`); if (u.doc_enc) { await saveDoc(`${k.c}:${u.id}`, u.doc_enc, u.doc_v || 0); delete u.doc_enc; } if (u.board_enc) BOARD.set(`${k.c}:${u.id}`, { v: u.board_v, enc: u.board_enc }); }
+      for (const key of [...(await dver()).keys()]) if (key.startsWith(k.c + ':') && !listed.has(key)) await dropDoc(key); // Einheit nicht mehr in der Liste: Lernpfad vom Gerät nehmen
       // freigegebene Apps (mit dem Klassenschlüssel verschlüsselt); bei laufender Prüfung liefert der Server keine
       const ids = new Set((r.capps || []).map(a => a.id));
-      for (const key of [...APPD.keys()]) if (key.startsWith(k.c + ':') && !ids.has(key.split(':')[1])) APPD.delete(key);
-      for (const a of r.capps || []) if (a.doc_enc) try { APPD.set(`${k.c}:${a.id}`, { ...(await K.openExamDoc(k.k, a.doc_enc)), id: a.id, v: a.v }); } catch (er) { }
+      for (const key of [...APPD.keys()]) if (key.startsWith(k.c + ':') && !ids.has(key.split(':')[1])) { APPD.delete(key); await delA(key).catch(() => { }); }
+      for (const a of r.capps || []) if (a.doc_enc) try { APPD.set(`${k.c}:${a.id}`, { ...(await K.openExamDoc(k.k, a.doc_enc)), id: a.id, v: a.v }); await putA({ id: `${k.c}:${a.id}`, app: a.id, v: a.v, enc: a.doc_enc }).catch(() => { }); } catch (er) { }
       for (const s of r.shares || []) if (s.reply_enc && !REPLY.has(+s.id)) try { REPLY.set(+s.id, (await K.openExamDoc(k.k, s.reply_enc)).list || []); } catch (er) { }
       for (const t of r.sol || []) { const key = `${k.c}:${t.id}:${t.updated}`; if (!SOLD.has(key)) try { SOLD.set(key, await K.openExamDoc(k.k, t.data_enc)); } catch (er) { SOLD.set(key, { t: '(nicht lesbar)' }); } }
       if (r.sol) r.skew = (r.now || 0) * 1000 - Date.now(); // Uhr des iPads kann abweichen: Fälligkeit nach der Serverzeit
@@ -688,11 +720,10 @@ async function pollAll(again = false) {
       INFO.set(k.c, r);
       await mergeTaken(k, r);
     } catch (er) {
-      if (er.moved && !standalone && !LEIH && !again && await relink(k)) { relinked = true; continue; }
+      if (er.moved && !standalone && !LEIH && !again && await relink(k)) return true;
       if (!er.offline) INFO.set(k.c, { error: er.message, gone: er.status === 401, moved: !!er.moved, units: [] });
     }
-  }
-  if (relinked && !again) return pollAll(true);
+  return false;
 }
 /** Safari über ByCS, nachdem das Symbol „pathfinder“ die Kopplung übernommen hat: mit der ByCS-Sitzung einen eigenen, zweiten Zugang holen.
    Der Stand der Einheiten kommt vom Server (der neuere gewinnt); Notizblätter und eigene Projekte bleiben dort, wo sie angelegt wurden. */
@@ -743,7 +774,7 @@ let cur = null, sendT = null, last = null, dirty = false, sending = false, subWa
 async function hideUnassigned(k, r) {
   r.indiv = false; // gibt es hier gerade eine individuelle Challenge (egal für wen)?
   const keep = async u => {
-    if (u.form !== 'challenge') return true; const D = DOCS.get(`${k.c}:${u.id}`); if (!D) return true;
+    if (u.form !== 'challenge') return true; const D = await docOf(k, u, false).catch(() => null); if (!D) return true;
     try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { return true; }
     if (D.doc.assign && !u.ended && !u.paused) r.indiv = true;
     return !D.doc.assign || !!(D.doc.assign[r.me] || []).length;
@@ -758,8 +789,8 @@ async function leihInUnit(o, r) {
   const b = $('#sbCh'); if (!LEIH || !b || !cur) return; let ch = null, indiv = false;
   for (const u of r.units || []) {
     if (u.form !== 'challenge' || u.paused) continue; const key = `${o.k.c}:${u.id}`;
-    if (u.doc_enc && DOCS.get(key)?.v !== (u.doc_v || 0)) DOCS.set(key, { enc: u.doc_enc, v: u.doc_v || 0 });
-    const D = DOCS.get(key); if (!D) continue; try { if (!D.doc) { D.doc = await K.openExamDoc(o.k.k, D.enc); D.id = D.doc.id; } } catch (er) { continue; }
+    if (u.doc_enc && DOCS.get(key)?.v !== (u.doc_v || 0)) await saveDoc(key, u.doc_enc, u.doc_v || 0);
+    const D = await docOf(o.k, u, false).catch(() => null); if (!D) continue; try { if (!D.doc) { D.doc = await K.openExamDoc(o.k.k, D.enc); D.id = D.doc.id; } } catch (er) { continue; }
     if (!D.doc.assign) continue; indiv = true; if (u.id !== o.u.id && !u.submitted && (D.doc.assign[r.me] || []).length) ch = ch || u;
   }
   const neu = ch && b.hidden; b.hidden = !ch; b.dataset.u = ch ? `${o.k.c}:${ch.id}` : '';
@@ -771,8 +802,10 @@ function mineOnly(doc, me) {
   return { ...doc, stations: (doc.stations || []).filter(s => mine.has(s.id)) };
 }
 async function unitCtx(c, id) {
-  const k = KL.find(x => x.c === c), I = INFO.get(c), u = I?.units?.find(x => x.id === id) || I?.ended?.find(x => x.id === id), D = DOCS.get(`${c}:${id}`);
-  if (!k || !u || !D) return null;
+  const k = KL.find(x => x.c === c), I = INFO.get(c), u = I?.units?.find(x => x.id === id) || I?.ended?.find(x => x.id === id);
+  if (!k || !u) return null;
+  let D = null; try { D = await docOf(k, u); } catch (er) { alert(er.offline ? 'Diese Einheit ist noch nicht auf deinem iPad. Verbinde dich mit dem Internet und versuche es noch einmal.' : (er.message || 'Die Einheit lässt sich gerade nicht laden.')); return null; }
+  if (!D) return null;
   try { if (!D.doc) { D.doc = await K.openExamDoc(k.k, D.enc); D.id = D.doc.id; } } catch (er) { alert('Die Einheit lässt sich mit deiner Kopplung nicht öffnen. Bitte deine Lehrkraft um einen neuen QR-Code.'); return null; }
   return { k, I, u, doc: mineOnly(D.doc, I.me) };
 }
@@ -852,12 +885,14 @@ function liveCheck(o) {
     try {
       const key = `${o.k.c}:${o.u.id}`, D = DOCS.get(key);
       const have_b = Object.fromEntries([...BOARD.entries()].filter(([x]) => x.startsWith(o.k.c + ':')).map(([x, b]) => [x.split(':')[1], b.v]));
-      const r = await api('ut_poll', { token: o.k.token, have: [o.u.id], have_v: { [o.u.id]: D?.v || 0 }, have_b }), uu = r.units.find(x => x.id === o.u.id);
+      const hv = await haveOf(o.k.c); if (!hv.have.includes(o.u.id)) { hv.have.push(o.u.id); hv.have_v[o.u.id] = D?.v || 0; } // alle Lernpfade auf dem Gerät nennen – sonst käme alle 8 s jede andere Einheit mit
+      const r = await api('ut_poll', { token: o.k.token, lazy: 1, ...hv, have_b }), uu = r.units.find(x => x.id === o.u.id);
+      for (const x of r.units) if (x.doc_enc && !(x.id === o.u.id && (o.u.form === 'lernpfad' || o.u.form === 'challenge'))) await saveDoc(`${o.k.c}:${x.id}`, x.doc_enc, x.doc_v || 0);
       let nb = false; for (const x of r.units) if (x.board_enc) { BOARD.set(`${o.k.c}:${x.id}`, { v: x.board_v, enc: x.board_enc }); nb = true; } if (nb) toolsUpd(true);
       if (!uu) { setWatch(false); ended(null, true); return; }
       if (uu.paused) { pausedNow(o.k, o.u.id); return; }
       if (uu.doc_enc && (o.u.form === 'lernpfad' || o.u.form === 'challenge')) try { // die Lehrkraft hat den Lernpfad für die Klasse korrigiert – Stand bleibt
-        const nd = await K.openExamDoc(o.k.k, uu.doc_enc); DOCS.set(key, { enc: uu.doc_enc, v: uu.doc_v || 0, doc: nd, id: nd.id });
+        const nd = await K.openExamDoc(o.k.k, uu.doc_enc); await saveDoc(key, uu.doc_enc, uu.doc_v || 0); Object.assign(DOCS.get(key), { doc: nd, id: nd.id });
         PF?.replaceDoc?.(mineOnly(nd, o.I.me)); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
       setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now); await leihInUnit(o, r); STATS = uu.stats || null; drawP();
