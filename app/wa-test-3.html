@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WA solide">
+<link rel="apple-touch-icon" href="pf-icon-180.png?v=2">
+<title>WA solide</title>
+<!-- Testseite für die Statusleiste von Web-Apps unter iPadOS 26 (Liquid Glass). Nur zum Ausprobieren, keine Daten. -->
+<style>
+html,body{margin:0;background:#18203a}
+body{font:16px/1.45 -apple-system,system-ui,sans-serif;color:#18203a;color-scheme:light}
+.top{position:fixed;left:0;right:0;top:0;z-index:10;background:#18203a;color:#fff;padding:max(10px,env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;font-weight:700}
+.top small{font-weight:400;opacity:.8}
+main{background:#f4f5fa;min-height:100vh;padding:calc(max(10px,env(safe-area-inset-top)) + 64px) 16px 40px}
+.card{border-radius:14px;padding:14px 16px;margin:0 0 12px;color:#18203a}
+.card p{margin:.3em 0 0}
+.info{background:#fff;border:2px solid #18203a;border-radius:14px;padding:12px 16px;margin:0 0 16px;color:#18203a}
+.info code{font-size:14px}
+a{color:#1f4f9e}
+#probe{position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden}
+
+</style>
+</head>
+<body>
+<div class="sb"></div>
+<div class="top">WA solide <small>Variante 3</small></div>
+<div id="probe"></div>
+<main>
+<div class="info"><b>Variante 3: WA solide</b><br>Ohne durchscheinende Statusleiste (Standard-Stil, ohne viewport-fit=cover): iPadOS reserviert der Statusleiste einen eigenen Bereich, nichts liegt darunter.
+<p><b>So testen:</b> Teilen → „Zum Home-Bildschirm“ → als Web-App öffnen. Dann langsam nach unten scrollen und ein Bildschirmfoto machen, einmal ganz oben und einmal beim Scrollen.</p>
+<p id="diag">…</p>
+<p style="margin:0">Andere Varianten (jede einzeln zum Home-Bildschirm hinzufügen): <a href="wa-test-1.html">WA aktuell</a> · <a href="wa-test-2.html">WA Streifen</a></p></div>
+<div class="card" style="background:hsl(0 70% 88%)"><b>Karte 1</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(37 70% 88%)"><b>Karte 2</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(74 70% 88%)"><b>Karte 3</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(111 70% 88%)"><b>Karte 4</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(148 70% 88%)"><b>Karte 5</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(185 70% 88%)"><b>Karte 6</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(222 70% 88%)"><b>Karte 7</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(259 70% 88%)"><b>Karte 8</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(296 70% 88%)"><b>Karte 9</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(333 70% 88%)"><b>Karte 10</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(10 70% 88%)"><b>Karte 11</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(47 70% 88%)"><b>Karte 12</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(84 70% 88%)"><b>Karte 13</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(121 70% 88%)"><b>Karte 14</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(158 70% 88%)"><b>Karte 15</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(195 70% 88%)"><b>Karte 16</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(232 70% 88%)"><b>Karte 17</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div><div class="card" style="background:hsl(269 70% 88%)"><b>Karte 18</b><p>Bunter Inhalt zum Scrollen – er soll unter der Statusleiste durchlaufen. Achte oben auf Uhrzeit und Akku: gut lesbar oder milchig?</p></div>
+</main>
+<script>
+const d = document.getElementById('diag'), pr = document.getElementById('probe');
+const show = () => {
+  const sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const v = (navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/) || []).slice(1).filter(Boolean).join('.');
+  d.innerHTML = `<code>Web-App: ${sa ? 'ja' : 'nein (noch in Safari)'} · iPadOS ${v || '?'} · safe-area-inset-top: ${pr.offsetHeight} px · innerHeight ${innerHeight} · Bildschirm ${screen.width}×${screen.height}</code>`;
+};
+show(); addEventListener('resize', show); addEventListener('orientationchange', () => setTimeout(show, 300));
+</script>
+</body>
+</html>
