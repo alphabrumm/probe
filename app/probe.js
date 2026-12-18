@@ -985,7 +985,7 @@ async function saveRoster(e, L) {
 
 /* ---------- Inhalt: pathfinder eingebettet ---------- */
 const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']);
-const countTasks = d => { const t = (d.stations || []).flatMap(s => s.blocks || []).filter(b => EXAM_TYPES.has(b.type)); return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
+const countTasks = d => { const t = (d.stations || []).filter(s => !s.hide).flatMap(s => s.blocks || []).filter(b => !b.hide && EXAM_TYPES.has(b.type)); /* ausgeblendet zählt nicht */ return { aufgaben: t.length, punkte: t.reduce((a, b) => a + Math.max(0, +(b.pts ?? 1) || 0), 0) }; };
 let lastFremd = [];
 async function saveDraft(e, d, fertig = false, EA = []) {
   if (fertig) (await import('./operatoren.js')).pfadiOperatoren(d, e); // Jgst. 5–10: „Pfadi sagt“ mit den Operatoren der Aufgaben oben in der Prüfung

@@ -143,9 +143,11 @@ function examSection(F, pdf, doc, imgs, fmtPts) {
   const sol = (t, o = {}) => F.para(t, { size: 9.5, x: 6, col: SOL, after: 2, ...o });
   const txt = (t, o = {}) => { const p = plain(t); if (p) F.para(p, { size: 10, x: 6, col: INK, after: 3, ...o }); };
   let n = 0;
-  for (const st of doc.stations || []) {
-    if (st.title && (doc.stations.length > 1 || plain(st.title))) { F.need(40); F.gap(6); F.para(plain(st.title), { size: 12.5, bold: true, col: INK, after: 4 }); }
+  const SV = (doc.stations || []).filter(s => !s.hide); // ausgeblendete Teile gehören nicht zur Prüfung
+  for (const st of SV) {
+    if (st.title && (SV.length > 1 || plain(st.title))) { F.need(40); F.gap(6); F.para(plain(st.title), { size: 12.5, bold: true, col: INK, after: 4 }); }
     for (const b of st.blocks || []) {
+      if (b.hide) continue;
       if (!TASKS.has(b.type)) {
         if (b.type === 'text') txt(b.html, /^h[34]$/.test(b.tag || '') ? { bold: true, size: 11 } : {});
         else if (b.type === 'info') txt((b.title ? plain(b.title) + ': ' : '') + plain(b.html));

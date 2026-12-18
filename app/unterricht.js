@@ -893,7 +893,7 @@ const blocksOf = d => new Map((d?.stations || []).flatMap(s => (s.blocks || []).
 async function confirmFix(H, P, u, ck, old, d, edit) {
   const { api, esc, toast, dialog, K, S } = H, A = blocksOf(old), B = blocksOf(d);
   const ch = [...B].filter(([id, j]) => A.has(id) && A.get(id) !== j).length, neu = [...B.keys()].filter(id => !A.has(id)).length, weg = [...A.keys()].filter(id => !B.has(id));
-  const other = JSON.stringify({ ...old, stations: [] }) !== JSON.stringify({ ...d, stations: [] }) || JSON.stringify(old.stations.map(s => [s.id, s.title])) !== JSON.stringify(d.stations.map(s => [s.id, s.title]));
+  const other = JSON.stringify({ ...old, stations: [] }) !== JSON.stringify({ ...d, stations: [] }) || JSON.stringify(old.stations.map(s => [s.id, s.title, !!s.hide])) !== JSON.stringify(d.stations.map(s => [s.id, s.title, !!s.hide])); // auch eine Station aus- oder eingeblendet
   const M = P.prog.get(u.id) || new Map(), hit = weg.length ? [...M.values()].filter(x => weg.some(id => x.prog?.solved?.[id])).length : 0;
   // gleicher Lernpfad unter „Lernpakete“ (gleiche Kennung des Dokuments)
   let lp = null; try { // Herkunft (srcLp), bei älteren Einheiten derselbe Titel

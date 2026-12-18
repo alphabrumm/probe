@@ -85,7 +85,7 @@ export async function vorstundeHost(H, { notId = 0 } = {}) {
 
 /** Entwurf ohne KI: Tafel mit Ablauf aus den Stationen – Wiederholung und Ausblick ergänzt die Lehrkraft */
 export function draftVorlage(doc, { min = 45, challenge = '' } = {}) {
-  const st = (doc?.stations || []).map(s => plain(s.title)).filter(Boolean), ch = doc?.form === 'challenge';
+  const st = (doc?.stations || []).filter(s => !s.hide).map(s => plain(s.title)).filter(Boolean), ch = doc?.form === 'challenge';
   const pl = ch ? 5 : min >= 60 ? 10 : min >= 40 ? 7 : 5, rest = min - pl - (ch ? 0 : 3), per = st.length ? Math.max(5, Math.round(rest / st.length)) : rest;
   return ['art: tafel', `titel: ${plain(doc?.title) || 'Unsere Stunde'}`, '---',
     '## Wo sind wir stehen geblieben?', '- …', '## Das erwartet dich heute', '- Du lernst …', '- Du kannst danach …',
