@@ -394,7 +394,7 @@ function leihFirst(v, n) {
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
 const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
-let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null };
+let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null, j: false };
 let DVER = null; const ALOAD = new Set(); // DVER: „Klasse:Einheit“ → Fassung der Lernpfade auf dem Gerät; ALOAD: Kurse, deren gespeicherte Apps schon geladen sind
 async function dver() { if (!DVER) { const m = new Map(); for (const x of await allDV().catch(() => [])) m.set(x.id, x.v); DVER = DVER || m; } return DVER; }
 /** Lernpfad merken (Arbeitsspeicher und Gerät) */
@@ -622,6 +622,8 @@ async function drawHome(msg = '') {
   if (INSTALL_ON() && KL.length !== MOVEN) await prepMove(); // neu gekoppelt (in Safari): Übergabe ans Symbol gleich mit vorbereiten
   // In Safari: Kurse, die das Symbol „pathfinder“ übernommen hat, erscheinen hier nicht mehr – nur ein Hinweis, wo sie sind
   const MV = !standalone ? KL.filter(x => INFO.get(x.c)?.moved) : []; if (MV.length) { KL = KL.filter(x => !MV.includes(x)); msg = MOVED_HINT(!KL.length) + msg; }
+  if (VIEW.j) return drawJAll(msg);
+  delete home.dataset.v;
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
   home.innerHTML = `${TITLE}${LEIH_OUT()}${msg}${MV.length ? '' : INSTALL()}
@@ -632,7 +634,7 @@ async function drawHome(msg = '') {
       return `<div class="u-tilew"><button class="u-tile" data-class="${k.c}"><span class="u-tk">${I?.class?.fach ? esc(I.class.fach) : 'Unterricht'}</span><b>${I?.class ? esc(I.class.name) : '…'}${I?.class?.fach ? ' ' + esc(I.class.fach) : ''}</b>
         <span class="help">${I?.teacher ? 'Lehrkraft ' + esc(I.teacher) : esc(k.v + ' ' + k.n)}</span>
         <span class="u-dots">${I?.error ? `<span class="u-err">⚠ ${esc(I.error)}</span>` : `${run ? `<span><i class="u-dot d-on"></i> ${run} läuft</span>` : ''}${pz ? `<span><i class="u-dot d-pause"></i> ${pz} pausiert</span>` : ''}${cp ? `<span><i class="u-dot d-copy"></i> ${cp}</span>` : ''}${I?.exam ? '<span>🔒 Prüfung</span>' : ''}${NOTE.get(k.c) ? '<span>✓ Neu</span>' : ''}`}</span></button>${tileLinks(k.c)}</div>`; }).join('')}</div>
-    ${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}`;
+    ${jAllBtn()}${KL.length ? '<button class="btn alt u-scan" data-scan>▦ Neuer Unterricht: QR-Code scannen</button>' : ''}`;
   const ps = home.querySelector('[data-postslot]'); if (ps) { postDraw(); ps.replaceWith(postEl); }
   zoomLabel();
 }
@@ -668,7 +670,7 @@ function drawClass(k, msg = '') {
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">☁ Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden verschlüsselt gesichert und sind auf allen deinen Geräten da. Alles andere liegt nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
     ${ended.length ? `<div class="u-cl"><h2>Beendet</h2>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
-    ${LEGEND}`;
+    ${jAllBtn()}${LEGEND}`;
 }
 /** geplantes Ende einer Einheit: „endet heute 23:59“, „endet morgen 12:00“ oder „noch 5 Tage“ */
 function dueTxt(t) {
@@ -689,6 +691,92 @@ function projRow(k, I, p) {
   return `<div class="u-pr"><button class="u-un" data-p="${esc(p.id)}"${lock ? ' disabled' : ''}><span class="u-st">${what}</span><b>${esc(p.title)}</b><span class="help">${esc(st)}</span></button>
     <span class="u-pb"><button class="alt" data-psend="${esc(p.id)}" title="${p.kind === 'copy' ? 'An Lehrkraft schicken (bitte übernehmen)' : 'Mit Lehrkraft teilen'}"${lock || (s && !changed && s.status === 'offen') ? ' disabled' : ''}>📤</button><button class="alt" data-pdel="${esc(p.id)}" title="Löschen">🗑</button></span>
     ${cm.length ? `<div class="u-cm">${cm.map(c => `<div>💬 ${esc(c.t)}</div>`).join('')}</div>` : ''}</div>`;
+}
+/* ---------- Alle meine JPad-Projekte: Code aus allen JPad-Einheiten (laufend, beendet bis 300 Tage) und eigene Projekte, alle Kurse ----------
+   Nur eine Ansicht auf Vorhandenes: Stände kommen vom Gerät oder (verschlüsselt, Kursschlüssel) per ut_mine, Lernpfade erst beim Öffnen. */
+const isJProj = p => (p.kind === 'copy' && p.form === 'jpad') || (p.kind === 'own' && (p.app === 'jpad' || APPD.get(`${p.c}:${p.app}`)?.kind === 'jpad'));
+function jEntries() {
+  const E = [];
+  for (const k of KL) {
+    if (isSol(k)) continue; const I = INFO.get(k.c); if (!I || I.error) continue;
+    const cn = I.class ? I.class.name + (I.class.fach ? ' · ' + I.class.fach : '') : 'Unterricht';
+    for (const u of I.units || []) if (u.form === 'jpad') E.push({ id: `u${k.c}:${u.id}`, k, I, cn, u, live: !u.paused, title: u.title || 'JPad', at: (u.started || u.created || 0) * 1000 || Date.now() });
+    for (const u of I.ended || []) if (u.form === 'jpad') E.push({ id: `u${k.c}:${u.id}`, k, I, cn, u, ended: true, title: u.title || 'JPad', at: u.ended * 1000 });
+    for (const p of PL) if (p.c === k.c && isJProj(p)) E.push({ id: 'p' + p.id, k, I, cn, p, title: p.title || 'Projekt', at: p.updated || p.created || 0 });
+  }
+  return E;
+}
+const jAllBtn = () => !VIEW.j && jEntries().length ? `<button class="btn alt u-jallb" data-jall>${ic('jpad')} Alle meine JPad-Projekte</button>` : '';
+let JE = [], JSIG = '';
+function drawJAll(msg = '') {
+  JE = jEntries(); const sig = JE.map(e => e.id + (e.ended ? 'e' : '') + (e.p?.updated || '')).join('|') + msg;
+  if (home.dataset.v === 'j' && sig === JSIG) return; // regelmäßiges Neuzeichnen: Suche und Scrollen bleiben
+  JSIG = sig; const q = home.querySelector('[data-jq]')?.value || '';
+  const G = new Map(); for (const e of JE) { if (!G.has(e.k.c)) G.set(e.k.c, []); G.get(e.k.c).push(e); }
+  const row = e => {
+    const lock = !!e.I.exam, st = e.p ? (e.p.kind === 'copy' ? 'private Kopie – nur auf diesem iPad' : projSt(e.p)) : e.ended ? 'beendet ' + new Date(e.at).toLocaleDateString('de-DE') : e.live ? 'läuft gerade' : 'pausiert';
+    const dot = e.p ? `<span class="u-st">${ic(e.p.kind === 'copy' ? 'copy' : 'folder')}</span>` : `<span class="u-st"><i class="u-dot ${e.ended ? 'd-end' : e.live ? 'd-on' : 'd-pause'}"></i></span>`;
+    return `<div class="u-pr u-jr" data-q="${esc((e.title + ' ' + e.cn).toLowerCase())}"><button class="u-un" data-jopen="${esc(e.id)}"${lock ? ' disabled' : ''}>${dot}<b>${esc(e.title)}</b><span class="help">${esc(lock ? 'gesperrt – in diesem Kurs läuft eine Prüfung' : st)}</span></button>
+      <span class="u-pb">${e.u ? `<button class="alt" data-jgo="${esc(e.id)}" title="Als eigenes Projekt weiterarbeiten" aria-label="Als eigenes Projekt weiterarbeiten"${lock ? ' disabled' : ''}>${ic('edit')}</button>` : ''}<button class="alt" data-jdl="${esc(e.id)}" title="Herunterladen" aria-label="Herunterladen"${lock ? ' disabled' : ''}>${ic('download')}</button></span></div>`;
+  };
+  home.dataset.v = 'j';
+  home.innerHTML = `<button class="u-back" data-home>‹ Zurück</button>${LEIH_OUT()}${msg}<h1>Alle meine JPad-Projekte</h1>
+    <p class="help">Dein Code aus allen JPad-Einheiten und deine eigenen JPad-Projekte – aus allen Kursen. Antippen zum Ansehen; mit ${ic('edit')} arbeitest du als eigenes Projekt weiter (wird gesichert), mit ${ic('download')} lädst du die Projektdatei für JPad herunter.</p>
+    <div class="u-jtools"><label class="u-jq">${ic('search')}<input type="search" data-jq placeholder="Suchen …" value="${esc(q)}" aria-label="Projekte durchsuchen"></label><button class="btn alt" data-jzip>${ic('download')} Alle herunterladen (ZIP)</button></div>
+    ${[...G.values()].map(L => `<div class="u-cl" data-jg><h2>${esc(L[0].cn)}</h2>${L.sort((a, b) => b.at - a.at).map(row).join('')}</div>`).join('') || '<p class="help">Noch keine JPad-Projekte.</p>'}
+    <p class="help" data-jnone hidden>Nichts gefunden.</p>`;
+  const inp = home.querySelector('[data-jq]'); inp.oninput = jFilter; if (q) jFilter();
+}
+function jFilter() {
+  const q = (home.querySelector('[data-jq]')?.value || '').trim().toLowerCase(); let n = 0;
+  for (const g of home.querySelectorAll('[data-jg]')) { let m = 0; for (const r of g.querySelectorAll('.u-jr')) { const ok = !q || r.dataset.q.includes(q); r.hidden = !ok; if (ok) m++; } g.hidden = !m; n += m; }
+  const no = home.querySelector('[data-jnone]'); if (no) no.hidden = n > 0;
+}
+/** Dateien eines Eintrags: eigener Stand vom Gerät oder (ohne Hinweis) vom Server; Lernpfad nur, wenn net oder schon auf dem Gerät */
+async function jProject(e, net) {
+  if (e.p) { const p = (await allP()).find(x => x.id === e.p.id) || e.p; return projectOf(p.title, p.data?.files || [], null); }
+  const key = `${e.k.c}:${e.u.id}`, U = (await getU(key).catch(() => null)) || await restoreU(e.k, e.u.id, key, undefined, true);
+  if (!U?.files?.length) return null;
+  let doc = null; try { const D = await docOf(e.k, e.u, net); if (D) doc = D.doc || await K.openExamDoc(e.k.k, D.enc); } catch (er) { }
+  return projectOf(e.title, U.files, doc);
+}
+function dlBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+const jName = t => String(t || 'Projekt').replace(/[^\wÄÖÜäöüß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'Projekt';
+async function jClick(ev) {
+  const b = ev.target.closest('[data-jall],[data-jopen],[data-jdl],[data-jgo],[data-jzip]'); if (!b) return false;
+  const D = b.dataset, e = JE.find(x => x.id === (D.jopen || D.jdl || D.jgo));
+  if (D.jall != null) { VIEW.j = true; history.pushState({ c: VIEW.c, j: 1 }, '', here()); drawHome(); scrollTo(0, 0); return true; }
+  if (D.jopen && e) { if (e.p) openProject(e.p.id); else openUnit(e.k.c, e.u.id, e.ended ? 'ro' : 'live'); return true; }
+  if (D.jdl && e) {
+    b.disabled = true; try { const p = await jProject(e, true); if (!p) { alert('Zu dieser Einheit gibt es noch keinen eigenen Code.'); return true; } saveFile(p); }
+    catch (er) { alert(er.offline ? 'Keine Verbindung – bitte später noch einmal.' : 'Herunterladen hat nicht geklappt.'); } finally { b.disabled = false; }
+    return true;
+  }
+  if (D.jgo && e) {
+    const a = [...APPD.entries()].find(([x, v]) => x.startsWith(e.k.c + ':') && v.kind === 'jpad')?.[1];
+    if (!a) { alert('In diesem Kurs hat deine Lehrkraft JPad gerade nicht freigegeben. Du kannst das Projekt herunterladen oder beim Ansehen eine private Kopie anlegen.'); return true; }
+    const p0 = await jProject(e, false).catch(() => null); if (!p0) { alert('Zu dieser Einheit gibt es noch keinen eigenen Code.'); return true; }
+    const p = { id: 'p' + rid(), c: e.k.c, kind: 'own', app: a.id, title: String(e.title).slice(0, 80), data: { files: p0.files }, created: Date.now() };
+    await saveP(p); openProject(p.id); return true;
+  }
+  if (D.jzip != null) {
+    const L = JE.filter(x => !x.I.exam); if (!L.length) return true;
+    const old = b.innerHTML; b.disabled = true; const F = [], seen = new Set(); let i = 0, miss = 0;
+    try {
+      for (const x of L) {
+        b.textContent = `Wird gepackt … ${++i}/${L.length}`;
+        const p = await jProject(x, false).catch(er => { if (er?.offline) throw er; return null; }); if (!p) { miss++; continue; }
+        let n = `JPad-Projekte/${jName(x.cn)}/${jName(x.title)}`, m = n, j = 2; while (seen.has(m)) m = `${n}-${j++}`; seen.add(m);
+        F.push({ name: m + '.json', data: JSON.stringify({ name: p.name, modules: (p.files || []).map((f, ix) => ({ name: String(f.name).replace(/\.java$/, '') + '.java', text: f.text || '', id: ix, isFolder: false })), ...(p.lernpfadHtml ? { lernpfadHtml: p.lernpfadHtml } : {}), ...(p.spritesheetBase64 ? { spritesheetBase64: p.spritesheetBase64 } : {}) }) });
+      }
+      if (!F.length) { alert('Es gibt noch keinen eigenen Code zum Herunterladen.'); return true; }
+      const { zipBlob } = await import('./zip.js'); dlBlob(zipBlob(F), `JPad-Projekte-${new Date().toISOString().slice(0, 10)}.zip`);
+      if (miss) alert(`${F.length} Projekte heruntergeladen. ${miss === 1 ? 'Eine Einheit hat' : miss + ' Einheiten haben'} noch keinen eigenen Code.`);
+    } catch (er) { alert(er?.offline ? 'Keine Verbindung – bitte später noch einmal.' : 'Herunterladen hat nicht geklappt.'); }
+    finally { b.disabled = false; b.innerHTML = old; }
+    return true;
+  }
+  return true;
 }
 async function pollAll(again = false) {
   PL = await allP().catch(() => []);
@@ -750,6 +838,7 @@ home.onclick = async ev => {
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
   const mp = ev.target.closest('[data-mappe]'); if (mp) { const [c, id] = mp.dataset.mappe.split(':'); mappeDialog(+c, +id, false); return; }
+  if (await jClick(ev)) return;
   const t = ev.target.closest('[data-class],[data-home],[data-open],[data-forget],[data-p],[data-psend],[data-pdel],[data-newp],[data-scan]'); if (!t) return;
   const D = t.dataset;
   if (D.scan != null) { scan(); return; }
@@ -762,9 +851,9 @@ home.onclick = async ev => {
   if (D.pdel) { const p = PL.find(x => x.id === D.pdel); if (p && confirm(projOk(p) ? `„${p.title}“ löschen?\n\nDas Projekt wird auch aus der Sicherung gelöscht – auf allen deinen Geräten.` : `„${p.title}“ von diesem iPad löschen?${p.kind === 'copy' ? ' Dein Stand in der Einheit bleibt.' : ''}`)) { await delP(p.id); if (projOk(p)) await projGone(p).catch(() => { }); drawHome(); } return; }
   if (D.newp) { const [c, app] = D.newp.split(':'); newProject(+c, app); }
 };
-addEventListener('popstate', () => { if (cur || J || !$('#app').hidden) { location.reload(); return; } VIEW.c = history.state?.c ?? null; drawHome(); });
+addEventListener('popstate', () => { if (cur || J || !$('#app').hidden) { location.reload(); return; } VIEW.c = history.state?.c ?? null; VIEW.j = !!history.state?.j; drawHome(); });
 /** nach dem Neuladen (z. B. „Private Kopie“) gleich das Richtige öffnen bzw. in die Klasse zurück */
-const goNext = x => { try { sessionStorage.setItem('pfp-next', JSON.stringify(x)); } catch (e) { } location.hash = ''; location.reload(); };
+const goNext = x => { if (VIEW.j && x && x.p == null && x.u == null) x = { ...x, j: 1 }; try { sessionStorage.setItem('pfp-next', JSON.stringify(x)); } catch (e) { } location.hash = ''; location.reload(); };
 const backHome = () => goNext({ c: VIEW.c ?? cur?.k?.c ?? J?.k?.c ?? null });
 
 /* ---------- Einheit öffnen: live (grün), nur ansehen (rot) oder private Kopie (gelb) ---------- */
@@ -811,12 +900,13 @@ async function unitCtx(c, id) {
 }
 /** Stand vom Server: ohne eigenen Stand auf diesem iPad (Symbol gelöscht, neu gekoppelt, Leih-iPad) die Sicherung; mit since nur, wenn ein anderer
    Zugang derselben Person (Symbol und Safari, anderes Leih-iPad) später gesichert hat. Freitext-Antworten kommen getrennt (mine_hand). */
-async function restoreU(k, uid, key, since) {
+async function restoreU(k, uid, key, since, quiet = false) {
   try {
     const r = await api('ut_mine', { token: k.token, unit: uid, ...(since != null ? { since } : {}) }); if (!r.mine_enc) return null;
     const x = { ...(await K.openExamDoc(k.k, r.mine_enc)), id: key }; delete x.at; if (!x.prog && !x.app && !x.files) return null;
     if (r.mine_hand && x.prog) try { const h = await K.openExamDoc(k.k, r.mine_hand); if (h?.ans) x.prog = { ...x.prog, ans: h.ans }; } catch (er) { }
     await putU(x); if (r.mine_at) await putS({ id: 'srv:' + key, t: r.mine_at }).catch(() => { });
+    if (quiet) return x;
     const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = since != null ? '✓ Neuerer Stand von deinem anderen Zugang geladen.' : '✓ Dein Stand wurde wiederhergestellt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 5000);
     return x;
   } catch (er) { return null; }
@@ -1655,6 +1745,7 @@ try { if ('serviceWorker' in navigator && isSecureContext) addEventListener('loa
   await prepMove();
   if (next?.c != null) { VIEW.c = next.c; history.replaceState(null, '', here()); history.pushState({ c: next.c }, '', here()); }
   else if ((await allK()).length === 1 && !isSol((await allK())[0])) { /* eine Klasse: gleich hinein */ VIEW.c = (await allK())[0].c; history.replaceState(null, '', here()); history.pushState({ c: VIEW.c }, '', here()); }
+  if (next?.j) { VIEW.j = true; history.pushState({ c: VIEW.c, j: 1 }, '', here()); } // zurück aus „Alle meine JPad-Projekte“
   await drawHome(msg); await pollAll(); await drawHome(msg); startPoll();
   projSyncAll(true).then(ch => { if (ch && !home.hidden) drawHome(msg); }).catch(() => { }); // Projekt-Sicherung: auf diesem Gerät fehlende Projekte holen
   if (next?.p) openProject(next.p);

@@ -2948,10 +2948,11 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     unset($lu);
     $o = $pdo->prepare('SELECT u.pub_key, u.kuerzel FROM users u WHERE u.id = ?'); $o->execute([$k['owner_id']]); $ow = $o->fetch();
     // beendete Einheiten (dieses Schuljahr): auf dem Gerät nur ansehen bzw. als eigenes Projekt übernehmen
-    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc, doc_v, after_id, board_enc, board_v FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT 30");
+    $e = $pdo->prepare("SELECT id, title, form, targets, ended, doc_enc, doc_v, after_id, board_enc, board_v FROM units WHERE class_id = ? AND status = 'beendet' AND ended > ? ORDER BY ended DESC LIMIT " . ($lazy ? 150 : 30)); // neue App-Fassungen: nur Liste (Lernpfad beim Öffnen) – auch für „Alle meine JPad-Projekte“
     $e->execute([$k['class_id'], time() - 300 * 86400]); $E = [];
     foreach ($e->fetchAll() as $x) {
         if ($x['targets'] !== null && !in_array($k['sid'], json_decode($x['targets'], true) ?: [], true)) continue;
+        if ($lazy && count($E) >= 30 && $x['form'] === 'challenge') continue; // ältere Challenges wie bisher nicht (Zuteilung steckt im Lernpfad)
         $E[] = ['id' => (int)$x['id'], 'title' => $x['title'], 'form' => $x['form'], 'ended' => (int)$x['ended'], 'after' => $x['after_id'] ? (int)$x['after_id'] : null, 'board_v' => (int)$x['board_v'], 'doc_v' => (int)$x['doc_v']]
             + ($x['board_v'] && (int)($hb[$x['id']] ?? 0) !== (int)$x['board_v'] ? ['board_enc' => $x['board_enc']] : [])
             + (in_array((int)$x['id'], $have, true) || ($lazy && $x['form'] !== 'challenge') ? [] : ['doc_enc' => $x['doc_enc']]);
