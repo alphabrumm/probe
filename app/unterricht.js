@@ -17,6 +17,8 @@ import * as PL from './plenum.js';
 import * as LZ from './lernzeit.js';
 import * as OVM from './uoverview.js';
 
+/** selbst eingetragene Namen (Tafel-Code): der Server kann sie nicht prüfen (verschlüsselt) – hier wie beim Eintragen säubern, höchstens 20 Zeichen je Teil */
+const nameCut = s => { const a = String(s || '').normalize('NFC'), t = a.replace(/[^\p{L}\p{M}'’ -]/gu, '').replace(/ {2,}/g, ' ').trim(); return (t || a.replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, 20); };
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -1038,7 +1040,7 @@ async function loadSelfs(H, P, R, auto = true) {
   for (const k of R.couplings) {
     if (!k.name_enc || k.sid[0] !== 'T' || seen.has(k.sid) || P.base.some(r => r.sid === k.sid)) continue; seen.add(k.sid);
     if (R.couplings.filter(x => x.sid === k.sid).every(x => +x.revoked && !x.out_reason)) continue; // abgemeldet (von der Lehrkraft; Leih-iPads: nach dem Abmelden bleibt die Person)
-    try { const x = await H.K.open(H.S.priv, k.name_enc); S.push({ sid: k.sid, v: String(x?.v || '').trim().slice(0, 40), n: String(x?.n || '').trim().slice(0, 40), self: true, at: +k.paired || 0 }); } catch (er) { }
+    try { const x = await H.K.open(H.S.priv, k.name_enc); S.push({ sid: k.sid, v: nameCut(x?.v), n: nameCut(x?.n), self: true, at: +k.paired || 0 }); } catch (er) { }
   }
   if (auto && S.length && P.base.length) {
     const { matchRoster } = await import('./names.js'), M = matchRoster(P.base, S.map((x, i) => ({ id: i, v: x.v, n: x.n })));

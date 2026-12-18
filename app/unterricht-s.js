@@ -14,6 +14,8 @@ import { fachTag } from './fach.js';
 import * as PS from './playstyle.js';
 import * as PP from './pplan.js';
 
+/** Namen beim Eintragen (Tafel-Code, Leih-iPads): nur Buchstaben, Bindestrich, Apostroph und Leerzeichen, höchstens 20 Zeichen je Feld */
+const NAME_MAX = 20, nameClean = (s, fertig = true) => { let t = String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}'’ -]/gu, '').replace(/ {2,}/g, ' ').replace(/^ /, ''); if (fertig) t = t.trim(); return t.slice(0, NAME_MAX); };
 const $ = s => document.querySelector(s), home = $('#home');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
@@ -350,14 +352,15 @@ async function joinFromHash() {
   home.innerHTML = `${TITLE}
     <form class="u-cl u-join" id="join" autocomplete="off"><h2>${esc(I.class.name)}${I.class.fach ? ' · ' + esc(I.class.fach) : ''}</h2><div class="help">Lehrkraft ${esc(I.teacher)}</div>
       <label>PIN von der Tafel<input id="jPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus></label>
-      ${I.known ? '<p class="help">Du bist über ByCS angemeldet und in diesem Unterricht schon bekannt – nur noch die PIN.</p>' : `<label>Vorname<input id="jV" maxlength="40" required autocapitalize="words"></label>
-      <label>Nachname<input id="jN" maxlength="40" required autocapitalize="words"></label>`}
+      ${I.known ? '<p class="help">Du bist über ByCS angemeldet und in diesem Unterricht schon bekannt – nur noch die PIN.</p>' : `<label>Vorname<input id="jV" maxlength="20" required autocapitalize="words" autocorrect="off" spellcheck="false"></label>
+      <label>Nachname<input id="jN" maxlength="20" required autocapitalize="words" autocorrect="off" spellcheck="false"></label>`}
       <p class="u-err" id="jErr"></p><button class="btn" id="jGo">Eintragen</button>
       ${leih ? '<p class="help">Leih-iPad: Gib deinen Namen jedes Mal genau gleich ein – dann ist deine Arbeit wieder da. Auf dem iPad bleibt nichts.</p>' : ''}
       ${I.known ? '' : '<p class="help">Dein Name geht verschlüsselt an deine Lehrkraft – nur sie kann ihn lesen.</p>'}</form>`;
+  for (const el of [$('#jV'), $('#jN')]) if (el) el.addEventListener('input', () => { const c = nameClean(el.value, false); if (c !== el.value) el.value = c; }); // schon beim Tippen
   return new Promise(res => {
     $('#join').onsubmit = async ev => {
-      ev.preventDefault(); const pin = $('#jPin').value.trim(), v = I.known ? '' : $('#jV').value.trim(), n = I.known ? '' : $('#jN').value.trim();
+      ev.preventDefault(); const pin = $('#jPin').value.trim(), v = I.known ? '' : nameClean($('#jV').value), n = I.known ? '' : nameClean($('#jN').value);
       if (!/^\d{4,6}$/.test(pin) || (!I.known && (!v || !n))) { $('#jErr').textContent = I.known ? 'Bitte die PIN eintragen.' : 'Bitte PIN, Vor- und Nachnamen eintragen.'; return; }
       $('#jGo').disabled = true; $('#jErr').textContent = '';
       try {
@@ -882,7 +885,7 @@ function annNext() {
    verschlüsselt beim Server, ohne Platz – andere sehen ihn unter „Hilfe“, bis die Lernzeit endet. Gemerkt wird nur in der Sitzung. */
 const LZD = { z: null, k: null, off: 0 };
 const lzOnce = x => { const key = `probe-lz-${LZD.z.id}-${x}`; try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch (e) { } return true; };
-const lzMe = k => [String(k.v || '').trim(), String(k.n || '').trim().slice(0, 1) + (k.n ? '.' : '')].filter(Boolean).join(' ') || 'ohne Namen';
+const lzMe = k => [nameClean(k.v), nameClean(k.n).slice(0, 1) + (k.n ? '.' : '')].filter(Boolean).join(' ') || 'ohne Namen';
 function lzNote(html, ms, big = false) {
   document.querySelectorAll('.u-lznote').forEach(n => n.remove()); const n = document.createElement('div'); n.className = 'u-lznote' + (big ? ' big' : ''); n.setAttribute('role', 'status'); n.innerHTML = html;
   n.onclick = () => n.remove(); document.body.appendChild(n); setTimeout(() => n.remove(), ms); if (navigator.vibrate) try { navigator.vibrate(big ? [80, 60, 80] : 60); } catch (e) { }
