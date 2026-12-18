@@ -1597,6 +1597,8 @@ async function pushOff() {
 try { navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.t === 'post' && !LEIH && !DEMO && !TEST) inboxRun(true).then(() => drawHome()); }); } catch (e) { }
 
 /* ---------- Start ---------- */
+/* Programmdateien zwischenspeichern (play-sw.js): Zurück zur Übersicht lädt die Seite neu – ohne Nachfragen beim Server für jede Datei */
+try { if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('play-sw.js', { scope: './play' }).catch(() => { })); } catch (e) { }
 (async () => {
   let msg = '', next = null;
   try { next = JSON.parse(sessionStorage.getItem('pfp-next') || 'null'); sessionStorage.removeItem('pfp-next'); } catch (e) { }
