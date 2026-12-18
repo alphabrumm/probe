@@ -21,6 +21,7 @@ concurrency:
 jobs:
   webspace:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
@@ -99,7 +100,8 @@ jobs:
           HOST="${S#ftp://}"; HOST="${HOST#ftps://}"; HOST="${HOST%/}"
           if [ "$PROTO" = "ftp" ]; then SSL="set ftp:ssl-allow false;"; else SSL="set ftp:ssl-force true; set ftp:ssl-protect-data true;"; fi
           OPT="set net:timeout 30; set net:max-retries 3; set net:reconnect-interval-base 5; set ftp:passive-mode true; $SSL"
-          lf() { lftp -u "$U","$P" "$HOST" -e "set cmd:fail-exit true; $OPT $1; bye"; }
+          # Hängt der Hoster mitten in einer Verbindung (FTPS-Datenkanal), greift net:timeout nicht immer – nach 5 min abbrechen, zweiter Versuch
+          lf() { timeout -k 10 300 lftp -u "$U","$P" "$HOST" -e "set cmd:fail-exit true; $OPT $1; bye"; }
           zweimal() { lf "$1" && return 0; echo "::warning::Übertragung fehlgeschlagen – zweiter Versuch in 60 s"; sleep 60; lf "$1"; }
           ALT=-; lf "cd \"$D\"; get .deploy-stand.json -o stand-alt.json" > /dev/null 2>&1 && ALT=stand-alt.json
           V=; if [ "$VOLL" = "true" ]; then V=--voll; fi
@@ -110,7 +112,7 @@ jobs:
             zweimal "cd \"$D\"; source befehle.lftp"
           else echo "Nichts zu übertragen."; fi
           if [ -s pruefen.lftp ]; then
-            lftp -u "$U","$P" "$HOST" -e "$OPT cd \"$D\"; source pruefen.lftp; bye" > vorhanden.txt 2> /dev/null || true
+            timeout -k 10 300 lftp -u "$U","$P" "$HOST" -e "$OPT cd \"$D\"; source pruefen.lftp; bye" > vorhanden.txt 2> /dev/null || true
             python3 tools/ftpsync.py --uebrig stand-neu.json vorhanden.txt | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           zweimal "cd \"$D\"; put stand-neu.json -o .deploy-stand.json"
