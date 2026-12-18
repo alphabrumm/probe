@@ -1267,6 +1267,9 @@ function unitCard(H, P, u, { parts = false } = {}) {
   const schM = u.after_id ? '' : mi(`data-usched="${u.id}"`, 'alarm', ready ? 'Zeitplan' : st === 'beendet' ? 'Verlängern' : endAt ? 'Ende ändern' : 'Ende planen', ready ? 'Start und Ende festlegen – die Einheit startet und endet dann von selbst' : st === 'beendet' ? 'Mit neuem Ende wieder öffnen' : 'Ende festlegen oder verlängern – die Einheit endet dann von selbst')
     + (endAt ? mi(`data-uext="${u.id}"`, 'redo', 'Ende +1 Tag', `Ende um einen Tag verschieben (${schedT(endAt + 86400)})`) : '');
   const vwM = u.form === 'board' ? '' : mi(`data-uview="${u.id}"`, 'eye', 'Vorlage ansehen', u.form === 'html' ? 'Die Seite so ansehen, wie die Schüler sie bekommen haben' : 'Die Fassung ansehen, die die Schüler bearbeiten – mit allen Lösungen, Tipps und Musterantworten (nur ansehen)');
+  // Musterlösung schnell: Lernpfad bzw. Challenge mit „Alles gelöst“ (nur ansehen) – immer sichtbar, solange die Einheit läuft oder pausiert
+  // (in der Lernzeit-Karte steht „Lösungen“ in der Zeile selbst)
+  const solB = !parts && !ready && ['lernpfad', 'challenge', 'papp'].includes(u.form) ? `<button class="btn sm" data-usol="${u.id}" title="Musterlösung: die Fassung der Klasse mit allen Aufgaben gelöst ansehen – nur ansehen">${ic('check')} Lösungen</button>` : '';
   const vwB = u.form === 'board' ? `<button class="btn sm pri" data-uboard="${u.id}" title="Board ansehen, selbst Kärtchen anheften, Kärtchen entfernen, sperren">${ic('pin')} Board öffnen</button>` : '';
   const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgM = u.after_id || st === 'beendet' ? '' : mi(`data-utg="${u.id}"`, 'users', `Für wen: ${nT ? `${nT} von ${P.roster.length}` : 'ganze Klasse'}`, 'Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand');
   const fixM = live && (u.form === 'lernpfad' || u.form === 'challenge') ? mi(`data-ufix="${u.id}"`, 'edit', 'Für die Klasse korrigieren', 'Die Kopie der Klasse im Editor korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt') + (+u.has_prev ? mi(`data-uundo="${u.id}"`, 'undo', 'Vorige Fassung', 'Die vorige Fassung wiederherstellen') : '') : '';
@@ -1275,9 +1278,9 @@ function unitCard(H, P, u, { parts = false } = {}) {
   const endB = `<button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">${ic('stop')} Beenden</button>`;
   const withParent = ready && u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'bereit'); // Challenge startet mit ihrem Lernpfad
   const vis = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">${ic('play')} ${planned ? 'Jetzt' : 'Starten'}</button>`}${vwB}`
-    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">${ic('play')} Fortsetzen</button>${vwB}${annB}${endB}`
-    : live ? `${vwB}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}${annB}${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">${ic('pause')} Pausieren</button>`}${endB}`
-    : `${vwB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">${ic('play')} Wieder aufnehmen</button>`;
+    : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">${ic('play')} Fortsetzen</button>${vwB}${solB}${annB}${endB}`
+    : live ? `${vwB}${solB}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}${annB}${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">${ic('pause')} Pausieren</button>`}${endB}`
+    : `${vwB}${solB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">${ic('play')} Wieder aufnehmen</button>`;
   const lzM = ACTIVE(u) && !u.after_id && !u.with_id && !u.sol && (u.form === 'lernpfad' || u.form === 'challenge') && P.lz?.unit !== u.id ? mi(`data-ulz="${u.id}"`, 'timer', 'Neue Lernzeit', 'Lernzeit für diese Stunde starten: Eröffnung mit der Presi, Eigenarbeit ohne Rückfragen, Abschluss – der Lernpfad läuft weiter') : '';
   const menu = (ready ? schM + vwM + tgM : live ? lzM + schM + vwM + tgM + fixM : vwM + schM) + delM, mo = P.umore === u.id;
   const btns = vis + (menu ? `<div class="ev-more u-umore"><button type="button" class="btn sm" data-umore="${u.id}" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen für „${esc(u.title || 'Einheit')}“" title="Weitere Aktionen">${ic('dots')}</button>${mo ? `<div class="ev-menu u-umenu" role="menu">${menu}</div>` : ''}</div>` : '');
@@ -1552,7 +1555,7 @@ async function unitDoc(H, P, u) {
 }
 /** „Vorlage ansehen“: die Fassung der Klasse, schreibgeschützt – Lernpfad und Challenge in pathfinder mit Lösungen; mit App links die App;
     fremde HTML-Seite als Vorschau; JPad mit Startcode und Lernpfad (nichts wird gespeichert) */
-async function viewUnit(H, P, uid) {
+async function viewUnit(H, P, uid, { solved = false } = {}) {
   const { esc, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
   let d; try { d = await unitDoc(H, P, u); } catch (er) { return toast('⚠ ' + esc(er.message)); }
   if (u.form === 'html') return FR.preview(H, d);
@@ -1577,7 +1580,7 @@ async function viewUnit(H, P, uid) {
   const onMsg = ev => {
     if (ev.source !== fr.contentWindow || ev.data?.probeEditor !== 'ready') return; removeEventListener('message', onMsg);
     const apps = Object.entries(d.apps || {}).map(([id, a]) => ({ id, name: a.name || 'App', icon: a.icon || '', ready: true }));
-    fr.contentWindow.probeEdit({ doc: JSON.parse(JSON.stringify(lp)), readOnly: true, roExport: true, forms: [lp.form === 'challenge' ? 'challenge' : 'lernpfad'], readOnlyLabel: label,
+    fr.contentWindow.probeEdit({ doc: JSON.parse(JSON.stringify(lp)), readOnly: true, roExport: true, ...(solved ? { startSolved: true } : {}), forms: [lp.form === 'challenge' ? 'challenge' : 'lernpfad'], readOnlyLabel: label,
       readOnlyTitle: '„Ansicht“ zeigt alles mit Lösungen, Tipps und Musterantworten, „Vorschau“ lässt dich die Aufgaben selbst lösen. Ändern: „Für die Klasse korrigieren“.',
       ...(papp ? { papp: { events: d.app?.m?.events || [], name: d.app?.m?.name, icon: d.app?.m?.icon, vorlagen: d.app?.m?.vorlagen || '' } } : apps.length ? { kiApps: apps } : {}),
       host: papp ? { onStation: (info, o) => o?.editing ? false : sp.station(info), done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } : { done: close, doneLabel: 'Schließen', doneTitle: 'Zurück zur Klasse' } });
@@ -1669,8 +1672,8 @@ async function onClick(H, P, ev) {
   const upl = ev.target.closest('[data-uplenum]'); if (upl) return unitPlenum(H, P, +upl.dataset.uplenum);
   if (!ev.target.closest('#uWhat,#uTip') && $('#uTip') && !$('#uTip').hidden) { $('#uTip').hidden = true; $('#uWhat').setAttribute('aria-expanded', 'false'); }
   const tg = ev.target.closest('[data-utog],[data-uold]');
-  if (tg && !ev.target.closest('.u-uhead .btn')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
-  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext],[data-ib],[data-lseen],[data-ltafel],[data-lnote],[data-fold],[data-lseenall],[data-lnoteall],[data-iball]'); if (!b) return;
+  if (tg && !ev.target.closest('.u-uhead .btn, .lz-sol')) { if (tg.dataset.uold) P.showOld = !P.showOld; else { const u = P.units.find(x => x.id === +tg.dataset.utog); if (u) uToggle(u, P); } drawLive(H, P); return; }
+  const { api, esc, toast, dialog } = H, b = ev.target.closest('[data-ustart],[data-upause],[data-uresume],[data-uend],[data-uqr],[data-urev],[data-ureopen],[data-udel],[data-usort],[data-uann],[data-uview],[data-usol],[data-ufix],[data-uundo],[data-tshow],[data-tend],[data-uwatch],[data-pwatch],[data-utg],[data-selfdel],[data-uboard],[data-usched],[data-uext],[data-ib],[data-lseen],[data-ltafel],[data-lnote],[data-fold],[data-lseenall],[data-lnoteall],[data-iball]'); if (!b) return;
   if (b.dataset.fold) { P.fold = P.fold || {}; P.fold[b.dataset.fold] = !b.parentElement.open; return; } // Auf-/Zuklappen merken (übersteht das Neuzeichnen)
   if (b.dataset.lseenall) { const S2 = LEIH_SEEN(P.cid); (P.outs || []).forEach(o => S2.add(o.sid + ':' + o.out_at)); try { sessionStorage.setItem('probe-leihseen-' + P.cid, JSON.stringify([...S2])); } catch (er) { } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); return; }
   if (b.dataset.lnoteall) { b.disabled = true; let n = 0; for (const x of [...(P.notes || [])]) { try { await api('ut_note', { id: P.cid, coupling: +x.id, op: 'ok' }); P.notes = P.notes.filter(y => +y.id !== +x.id); n++; } catch (er) { toast('⚠ ' + esc(er.message)); break; } } $('#uLeih').innerHTML = P.leihH = leihHtml(H, P); if (n) toast(`✓ ${n} gesehen`); return; }
@@ -1699,6 +1702,7 @@ async function onClick(H, P, ev) {
   if (b.dataset.selfdel) { const x = P.selfs.find(y => y.sid === b.dataset.selfdel); if (!x || !confirm(`„${x.v} ${x.n}“ aus dem Kurs entfernen?\n\nDie Person hat sich über den Tafel-QR-Code selbst eingetragen. Ihre iPads werden abgemeldet; ihr Stand verschwindet aus der Übersicht.`)) return;
     try { await api('ut_revoke', { id: P.cid, sid: x.sid }); toast(`✕ ${esc(x.v)} ${esc(x.n)} entfernt`); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);
+  if (b.dataset.usol) return viewUnit(H, P, +b.dataset.usol, { solved: true });
   if (b.dataset.ufix) return fixUnit(H, P, +b.dataset.ufix);
   if (b.dataset.uundo) { if (!confirm('Die vorige Fassung für die Klasse wiederherstellen?\n\nDie Kinder bekommen sie beim nächsten Abgleich, ihr Stand bleibt.')) return;
     try { await api('ut_unit', { unit: +b.dataset.uundo, op: 'docundo' }); DOCC.delete(+b.dataset.uundo); toast('↶ Vorige Fassung gilt wieder'); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }

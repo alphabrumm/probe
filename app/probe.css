@@ -1331,3 +1331,7 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .lzn-o small { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
 .lzn-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--a1s); color: var(--a1); }
 .lzn-ic svg { width: 18px; height: 18px; }
+/* Lösungen an einer laufenden Einheit (Lernzeit-Karte): Musterlösung mit „Alles gelöst“ */
+.lz-sol { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.lz-sol:hover { border-color: var(--a1); color: var(--a1); }
+.lz-sol svg { width: 15px; height: 15px; }

@@ -80,7 +80,7 @@ function partRow(H, P, u, kind) {
   return `<div class="lz-part${bonus ? ' lz-bonus' : ''}${pt.open ? ' open' : ''}">
     <div class="lz-pr" data-utog="${u.id}" role="button" tabindex="0" aria-expanded="${pt.open}" title="${pt.open ? 'Tabelle zuklappen' : 'Antippen: jede Station, jedes Kind'}">
       <span class="lz-pi">${ic(icon)}</span><b class="lz-pt">${esc(lab)}${u.form === 'challenge' && bonus ? '' : ': ' + esc(u.title || '')}</b>${bonus ? `<span class="help lz-pn">${esc(u.title || '')}</span>` : ''}
-      <span class="lz-sp"></span>${u.status === 'pausiert' ? '<span class="lz-badge lz-pause">pausiert</span>' : ''}${lpc ? `<span class="lz-badge ${bonus ? 'lz-bo' : 'lz-pf'}">${bonus ? 'Bonus' : 'Pflicht'}</span>` : ''}<span class="lz-chev" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span></div>
+      <span class="lz-sp"></span>${!ready && (lpc || u.form === 'papp') ? `<button type="button" class="lz-sol" data-usol="${u.id}" title="Musterlösung: alle Aufgaben gelöst ansehen – nur ansehen">${ic('check')}<span>Lösungen</span></button>` : ''}${u.status === 'pausiert' ? '<span class="lz-badge lz-pause">pausiert</span>' : ''}${lpc ? `<span class="lz-badge ${bonus ? 'lz-bo' : 'lz-pf'}">${bonus ? 'Bonus' : 'Pflicht'}</span>` : ''}<span class="lz-chev" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span></div>
     ${ready ? '' : s ? `<div class="lz-prog"><span class="lz-track"><i style="width:${pct}%"></i></span><span class="help">${txt}</span></div>` : pt.info ? `<div class="lz-prog"><span class="help">${pt.info}</span></div>` : ''}
     ${pt.open ? `<div class="lz-ubtns u-btns">${pt.btns}</div>${pt.body}` : ''}</div>`;
 }
