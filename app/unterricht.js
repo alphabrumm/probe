@@ -175,8 +175,22 @@ export async function viewUnterricht(H) {
     const pd = ev.target.closest('[data-pad]'); if (pd) return draftAction(H, pd.dataset.pad, +pd.dataset.id);
     const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);
     const tk = ev.target.closest('[data-take]'), hd = ev.target.closest('[data-hide]'); if (tk) return takeShare(H, +tk.dataset.take); if (hd) { await api('lps_state', { id: +hd.dataset.hide, state: 'ausgeblendet' }); return drawInbox(H); }
-    if (del && confirm('Diesen Lernpfad löschen? Schon gestartete Einheiten bleiben erhalten.')) { await api('lp_del', { id: +del.dataset.del }); viewUnterricht(H); }
+    if (del) return delLp(H, +del.dataset.del);
   };
+}
+/** Lernpaket löschen; liegt davon noch etwas startklar in einem Kurs (vorbereitete Lernzeit), fragen, ob es dort mit weg soll – gestartete Einheiten bleiben immer */
+async function delLp(H, id) {
+  const { api, esc, toast, dialog } = H, done = () => viewUnterricht(H);
+  let R = []; try { R = (await api('lp_ready', { id })).ready || []; } catch { }
+  if (!R.length) { if (confirm('Dieses Lernpaket löschen? Schon gestartete Einheiten bleiben erhalten.')) { await api('lp_del', { id }); done(); } return; }
+  const d = dialog('Lernpaket löschen', `<p>Davon liegt noch etwas <b>startklar</b> in deinen Kursen:</p>
+    <ul class="u-lpready">${R.map(r => `<li><b>${esc(r.kurs)}</b> · „${esc(r.title || 'ohne Titel')}“</li>`).join('')}</ul>
+    ${R.some(r => r.presi) ? '<p class="help">Bleibt die Lernzeit im Kurs, fehlt ihr danach die Einstiegs-Presi – sie gehört zum Lernpaket.</p>' : ''}
+    <p class="help">Schon gestartete oder beendete Einheiten bleiben in jedem Fall erhalten – mit allen Ständen der Schüler.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Abbrechen</button><button class="btn" data-lpd="lp">Nur das Lernpaket</button><button class="btn danger" data-lpd="all">Auch aus ${R.length === 1 ? 'dem Kurs' : 'den Kursen'} entfernen</button></div>`);
+  d.el.addEventListener('click', async ev => { const b = ev.target.closest('[data-lpd]'); if (!b) return; d.el.querySelectorAll('button').forEach(x => x.disabled = true);
+    try { if (b.dataset.lpd === 'all') for (const r of R) await api('ut_unit', { unit: r.unit, op: 'del' }); await api('lp_del', { id }); toast(b.dataset.lpd === 'all' ? `🗑 Lernpaket gelöscht, ${R.length === 1 ? 'auch die startklare Lernzeit' : `auch ${R.length} startklare Lernzeiten`}` : '🗑 Lernpaket gelöscht'); }
+    catch (er) { toast('⚠ ' + esc(er.message)); } d.close(); done(); });
 }
 /* ---------- Lernpfade teilen: eine Kopie, mit eigenem Schlüssel verschlüsselt; der Schlüssel je Empfänger mit dessen öffentlichem Schlüssel.
    Der Server sieht nur Titel, Art und wer mit wem teilt. Lehrkräfte sehen voneinander nur Kürzel und Namen. ---------- */
@@ -1137,11 +1151,11 @@ export function menuWire(b, m) {
   b.onclick = () => { if (!m.hidden) return close(); m.hidden = false; b.setAttribute('aria-expanded', 'true'); setTimeout(() => { document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', esc_); }); };
   m.addEventListener('click', ev => { if (ev.target.closest('button')) close(); });
 }
-/** offen oder zu: Kopplung offen, solange noch niemand gekoppelt ist; Startklar offen, solange nichts läuft; Beendet und Statistik zu */
+/** offen oder zu: Kopplung offen, solange noch niemand gekoppelt ist; Vorbereitet immer offen; Beendet und Statistik zu */
 function secOpen(P, k) {
   if (P.sec && k in P.sec) return P.sec[k];
   if (k === 'cpl') return P.c.kind === 'sol' || !P.roster.some(r => P.dev.get(r.sid)?.paired && !isTest(P, r.sid)); // beim SOL-Lernplan ist die Kopplung der ganze Inhalt
-  if (k === 'ready') return !P.units.some(ACTIVE);
+  if (k === 'ready') return true; // steht ganz oben und ist das, was als Nächstes startet – immer offen (zuklappen bleibt möglich)
   return false;
 }
 const pairedN = P => P.roster.filter(r => P.dev.get(r.sid)?.paired && !isTest(P, r.sid)).length; // ohne Testschüler, wie die Größe des Kurses

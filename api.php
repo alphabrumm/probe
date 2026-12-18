@@ -2161,6 +2161,10 @@ case 'snap_get': { // App-Fassungen holen (nur eigene)
     $st = db()->prepare('SELECT h, enc FROM lp_appsnaps WHERE owner_id = ? AND h IN (' . implode(',', array_fill(0, count($hs), '?')) . ')'); $st->execute([$u['id'], ...$hs]);
     out(['snaps' => (object)$st->fetchAll(PDO::FETCH_KEY_PAIR)]);
 }
+case 'lp_ready': { // vor dem Löschen eines Lernpakets: was davon liegt noch startklar in eigenen Kursen (vorbereitete Lernzeit mit diesem Lernpaket)
+    $u = teacher(); $st = db()->prepare("SELECT n.id, n.title, c.name AS kurs, c.fach, z.presi FROM lzeit z JOIN units n ON n.id = z.unit_id JOIN classes c ON c.id = z.class_id
+      WHERE z.lp_id = ? AND z.started IS NULL AND z.ended IS NULL AND n.status = 'bereit' AND c.owner_id = ? ORDER BY c.name, n.id"); $st->execute([(int)($in['id'] ?? 0), $u['id']]);
+    out(['ready' => array_map(fn($r) => ['unit' => (int)$r['id'], 'title' => (string)$r['title'], 'kurs' => trim($r['kurs'] . ' ' . $r['fach']), 'presi' => (bool)$r['presi']], $st->fetchAll())]); }
 case 'lp_del': { $u = teacher(); db()->prepare("DELETE FROM lpshares WHERE lp_id = ? AND owner_id = ? AND form = 'app'")->execute([(int)($in['id'] ?? 0), $u['id']]); /* geteilte App verschwindet mit ihr */ db()->prepare('DELETE FROM lpaths WHERE id = ? AND owner_id = ?')->execute([(int)($in['id'] ?? 0), $u['id']]); out([]); }
 /* ---------- SOL: Lernplan einer Klasse (classes.kind = 'sol'), Lehrkräfte-Schlüssel, Lehrkräfte der Klasse ---------- */
 case 'sol_key': { // mein Lehrkräfte-Schlüssel (für meinen öffentlichen Schlüssel verschlüsselt) und wer ihn noch braucht
@@ -2770,7 +2774,10 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
         elseif ($n['status'] === 'beendet') { if ($ea === null) fail('Bitte ein neues Ende angeben.'); $pdo->prepare("UPDATE units SET status = 'laeuft', ended = NULL, end_at = ? WHERE id = ?")->execute([$ea, $n['id']]); }
         else $pdo->prepare('UPDATE units SET end_at = ? WHERE id = ?')->execute([$ea, $n['id']]);
     }
-    elseif ($op === 'del') $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$n['id']]);
+    elseif ($op === 'del') { if ($n['status'] === 'bereit') { // vorbereitet: ihre startklaren Challenges und die vorbereitete Lernzeit gehen mit
+            $pdo->prepare("DELETE FROM units WHERE (after_id = ? OR with_id = ?) AND status = 'bereit'")->execute([$n['id'], $n['id']]);
+            $pdo->prepare('DELETE FROM lzeit WHERE unit_id = ? AND started IS NULL')->execute([$n['id']]); }
+        $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$n['id']]); }
     elseif ($op === 'doc') out(['doc_enc' => $n['doc_enc'], 'doc_v' => (int)$n['doc_v'], 'has_prev' => $n['prev_doc_enc'] !== null]); // Material der Einheit (mit dem Klassenschlüssel verschlüsselt), z. B. für die Live-Ansicht
     elseif ($op === 'docupd' || $op === 'docundo') { // laufende Einheit für die Klasse korrigieren – nur Lernpfad/Challenge, nie Prüfungen; die Geräte holen die neue Fassung beim nächsten Abgleich
         if ($n['status'] !== 'laeuft' || !in_array($n['form'], ['lernpfad', 'challenge'], true)) fail('Nur laufende Lernpfade und Challenges lassen sich korrigieren.');
