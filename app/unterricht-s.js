@@ -1092,7 +1092,10 @@ async function openLp(o) {
   const host = { onProgress: (sum, prog) => { D.sum = sum; D.prog = prog; push(); }, ...(mode === 'live' ? { lpSubmit: askSubmit, lpSubmitted: () => !!cur?.u?.submitted } : {}) };
   let plugins = [];
   if (d.stations?.some(st => st.blocks?.some(b => b.type === 'apptask'))) { const PP = await import('../vendor/pathfinder/core/pfpapp.js'); plugins = [PP.pappPlugin]; Object.assign(host, sideApps(PP, d, D, push, mode)); }
+  // Programmier-Aufgaben (JPad) in Lernpfad/Challenge: „In JPad lösen“ öffnet JPad im eigenen Fenster (pathfinder prüft jeden Lauf)
+  if (d.stations?.some(st => st.blocks?.some(b => b.type === 'jtask'))) { const JP = await import('../vendor/pathfinder/core/pfjpad.js'); plugins = [...plugins, JP.jpadPlugin]; }
   PF = startPathFinder({ player: true, doc: d, plugins, storage: STO, appName: 'probe', logo: 'app/themes/gelb.svg', heroLogo: false, readonly: mode === 'ro', fach: o.I?.class?.fach || '', // Fach des Kurses: Rechenweg-Werkzeug in MINT-Fächern
+    ...(o.I?.apps?.jpad ? { apps: { jpad: o.I.apps.jpad } } : {}), // JPad-Aufgaben im eigenen Fenster
     ...(data.prog || LEIH ? { progress: data.prog || {} } : {}), host }); // Leih-iPad: nie einen Stand aus dem Speicher des Browsers (vom Kind davor)
   liveCheck(o);
 }
