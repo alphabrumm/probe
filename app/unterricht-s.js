@@ -627,7 +627,9 @@ async function drawHome(msg = '') {
   const k = VIEW.c != null && KL.find(x => x.c === VIEW.c);
   if (k && !isSol(k)) return drawClass(k, msg);
   home.innerHTML = `${TITLE}${LEIH_OUT()}${msg}${MV.length ? '' : INSTALL()}
-    ${!KL.length && !MV.length ? `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>` : ''}
+    ${!KL.length && !MV.length ? (INBOX_OK ? `<div class="u-cl"><h2>Deine Kurse kommen von selbst</h2><p>Du bist über ByCS erkannt. Sobald sich deine Lehrkraft das nächste Mal bei probe anmeldet, erscheint ihr Kurs hier – du musst nichts weiter tun.</p>
+      <p class="help">Hast du einen QR-Code für einen Kurs bekommen (persönlich oder an der Tafel)? Den kannst du wie bisher scannen.</p><button class="btn alt u-scan" data-scan>▦ QR-Code scannen</button></div>`
+      : `<div class="u-cl"><h2>Noch nicht gekoppelt</h2><p>Scanne den QR-Code, den du von deiner Lehrkraft bekommen hast (oder den Tafel-QR-Code).</p><button class="btn u-scan" data-scan>▦ QR-Code scannen</button></div>`) : ''}
     <div data-postslot></div>
     ${KL.filter(isSol).map(k => solBoard(k)).join('')}
     <div class="u-tiles">${KL.filter(k => !isSol(k)).map(k => { const I = INFO.get(k.c), run = I?.units?.filter(u => !u.paused).length || 0, pz = I?.units?.filter(u => u.paused).length || 0, cp = PL.filter(p => p.c === k.c && p.kind === 'copy').length;
@@ -653,7 +655,7 @@ const INSTALL = () => !INSTALL_ON() ? '' : `<section class="u-inst" aria-label="
   <ol class="u-inst-s">
     <li><span class="u-inst-i">${SHARE_I}</span><span>Tippe in Safari auf <b>Teilen</b><small>oben neben der Adresszeile – je nach Ansicht hinter „…“</small></span></li>
     <li><span class="u-inst-i">${ADD_I}</span><span>Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>Hinzufügen</b></span></li>
-    <li><span class="u-inst-i">${PLAY_I}</span><span>Öffne pathfinder ab jetzt nur noch über das neue Symbol <b>pathfinder</b><small>${KL.length ? 'Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).' : 'Dort scannst du dann den QR-Code deiner Lehrkraft.'}</small></span></li>
+    <li><span class="u-inst-i">${PLAY_I}</span><span>Öffne pathfinder ab jetzt nur noch über das neue Symbol <b>pathfinder</b><small>${KL.length ? 'Deine Kopplung wird dabei übernommen (innerhalb einer Stunde).' : INBOX_OK ? 'Dort erscheinen deine Kurse von selbst, sobald sich deine Lehrkraft bei probe anmeldet.' : 'Dort scannst du dann den QR-Code deiner Lehrkraft.'}</small></span></li>
   </ol></section>`;
 function drawClass(k, msg = '') {
   const I = INFO.get(k.c) || {}, run = I.units || [], ended = I.ended || [], P = PL.filter(p => p.c === k.c).sort((a, b) => b.updated - a.updated);
@@ -1569,7 +1571,8 @@ async function stCardFlow() {
     return `<section class="u-card err"><div class="u-card-h">Das hat nicht geklappt</div><p>${esc(er.message || 'Fehler')}</p></section>`;
   }
 }
-const stCardOk = kl => `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${kl ? ` (Klasse ${esc(kl)})` : ''}. Das Kärtchen brauchst du nicht mehr – gib es deiner Lehrkraft zurück.</p></section>`;
+const stCardOk = kl => `<section class="u-card ok"><div class="u-card-h">✓ Verknüpft</div><p>Du bist jetzt mit deinem ByCS-Konto erkannt${kl ? ` (Klasse ${esc(kl)})` : ''}. Das Kärtchen brauchst du nicht mehr – gib es deiner Lehrkraft zurück.</p>
+  ${/^0?[5-7](\D|$)/.test(String(kl || '').trim()) ? '<p class="u-card-n">In deinen Kurs kommst du wie bisher mit dem QR-Code deiner Lehrkraft.</p>' : '<p class="u-card-n">Deine Kurse erscheinen hier von selbst, sobald sich deine Lehrkraft das nächste Mal bei probe anmeldet. QR-Codes für Kurse kannst du weiterhin scannen.</p>'}</section>`;
 /* Wartet die Karte auf ByCS, schaut pathfinder alle 3 s und beim Zurückkommen nach: Die ByCS-Anmeldung öffnet probe oft in einem neuen
    Fenster; dort wird verknüpft. Dieses Fenster zeigt dann ebenfalls „Verknüpft“, statt den Hinweis still verschwinden zu lassen. */
 async function stCardCheck() {
@@ -1587,13 +1590,14 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'v
    Schüler-ID und holt Päckchen ab, die der Browser einer Lehrkraft dafür verschlossen hat. TRENNUNG: Ein Päckchen darf nur ein
    Kopplungs-Code für einen Unterrichtskurs sein (t === 'kurs', wie ein persönlicher QR-Code) – alles andere wird verworfen.
    Prüfungen und Coaching kommen nie über diesen Weg. */
-let INBOX_AT = 0;
+let INBOX_AT = 0, INBOX_OK = false; // INBOX_OK: über ByCS mit dem Schülerverzeichnis verknüpft, Kurse kommen über die Inbox (nicht Jahrgang 5–7)
 async function inboxRun(force = false) {
   if (DEMO || TEST || LEIH || (!force && Date.now() - INBOX_AT < 60e3)) return 0; INBOX_AT = Date.now();
   const tok = await ltiTok(); if (!tok) return 0;
   try {
     let dk = await getS('devkey').catch(() => null), r = await api('st_dev', { lti: tok, ...(dk ? { kid: dk.kid } : {}) });
-    if (!r.linked || !r.allowed || r.revoked) return 0;
+    const ok = !!(r.linked && r.allowed && !r.revoked); if (ok !== INBOX_OK) { INBOX_OK = ok; putS({ id: 'inboxok', on: ok }).catch(() => { }); }
+    if (!ok) return 0;
     if (r.vapid) POST.push = { vapid: r.vapid, on: !!r.push };
     if (!dk) { // privater Schlüssel: nicht exportierbar
       const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
@@ -1733,7 +1737,7 @@ try { if ('serviceWorker' in navigator && isSecureContext) addEventListener('loa
   if (location.hash.startsWith('#demo=')) msg = await demoStart();
   else if (!DEMO) { try { if (localStorage.getItem(DEMO_LS) || (await indexedDB.databases?.())?.some(d => d.name === 'probe-unterricht-demo')) await demoClean(); } catch (e) { } }
   if (DEMO) demoBand();
-  if (!DEMO && !TEST) { await leihSweepLocal().catch(() => { }); HASICON = !standalone && !!(await getS('hasicon').catch(() => null)); }
+  if (!DEMO && !TEST) { await leihSweepLocal().catch(() => { }); HASICON = !standalone && !!(await getS('hasicon').catch(() => null)); INBOX_OK = !!(await getS('inboxok').catch(() => null))?.on; }
   if (LEIH) { if ((await allK()).length) leihWatch(); else { await leihWipe(LEIH).catch(() => { }); try { sessionStorage.removeItem(LEIH_SS); } catch (e) { } location.reload(); return; } } // Leih-Sitzung ohne Anmeldung: weg damit
   if (location.hash.startsWith('#st=')) await stCardFromHash();
   if (location.hash.startsWith('#lti=') && await ltiFromHash() && !(await allK()).length) msg = standalone ? '<div class="u-hint">Willkommen! Scanne jetzt den QR-Code, den deine Lehrkraft zeigt – dann ist dein Unterricht hier.</div>' : '';

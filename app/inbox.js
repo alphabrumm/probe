@@ -77,14 +77,14 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
       const s = b64u(crypto.getRandomValues(new Uint8Array(16)));
       add.push({ sid: r.sid, qr_hash: await hex(s) });
       put.push({ key: key.id, tag, box: await K.seal(key.pub, kursPaket({ c: cid, s, k: ck, v: r.v, n: r.n })) }); // die einzige Stelle, die etwas für die Inbox versiegelt
-      if (!known) { r.dev.push({ k: key.id, at: key.created, ok: r.dev.length ? 0 : 1 }); ch = true; } // das erste Gerät gilt als gesehen
+      if (!known) { r.dev.push({ k: key.id, at: key.created, ok: 0, ...(r.dev.length ? {} : { first: 1 }) }); ch = true; } // auch das erste Gerät erscheint im Kurs („neu gekoppelt“), bis die Lehrkraft es gesehen hat
     }
     if (!r.dev.length) delete r.dev;
   }
   if (put.length) { await api('ut_qr_add', { id: cid, items: add }); await anon('stx_put', { gate: g, items: put }); }
   if (ch) await saveRoster(H, cid, R);
   const jung = L.filter(r => SH.has(r.st)).map(r => `${r.v} ${r.n}`);
-  return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at }))) };
+  return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at, first: !!d.first }))) };
 }
 /** „In Ordnung“ (ok), „Freigeben“ trotz Bremse (frei), „Ablehnen“ (ablehnen) oder „Gerät sperren“ (sperren: Schlüssel ungültig, alle Geräte des Kindes im Kurs abgemeldet) */
 /** mehrere neue Geräte auf einmal „in Ordnung“: alle markieren, die Namensliste nur einmal speichern */
@@ -153,6 +153,7 @@ export async function inboxMitteilung(H, cid, text, sids = null) {
 }
 /** Im Hintergrund alle eigenen Kurse des Schuljahres versorgen (höchstens alle 10 Minuten je Sitzung) – neue Geräte, geleerter Safari-Speicher */
 export async function inboxAll(H) {
-  const now = Date.now(); if (H.S.inboxAt && now - H.S.inboxAt < 600e3) return; H.S.inboxAt = now;
+  // gleich nach der Anmeldung bzw. dem Entsperren, danach alle 5 Minuten, solange probe offen ist – ohne dass die Lehrkraft einen Kurs öffnet
+  const now = Date.now(), me = H.S.user?.id; if (H.S.inboxFor === me && now - H.S.inboxAt < 300e3) return; H.S.inboxAt = now; H.S.inboxFor = me;
   try { for (const c of (await H.api('ut_classes', { schuljahr: H.S.sj })).items || []) try { await inboxSync(H, c.id); } catch (e) { } } catch (e) { }
 }

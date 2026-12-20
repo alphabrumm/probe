@@ -263,7 +263,7 @@ function drawWho() {
 }
 addEventListener('hashchange', () => { if (S.user && S.priv) { drawNav(); route(); } });
 // Inbox: beim Arbeiten in probe im Hintergrund die Geräte verbundener Kinder versorgen (neues Gerät, geleerter Safari-Speicher) – höchstens alle 10 Minuten
-setInterval(() => { if (S.user && S.priv && document.visibilityState === 'visible') import('./inbox.js').then(M => M.inboxAll(helpers())).catch(() => { }); }, 45000);
+setInterval(() => { if (S.user && S.priv && document.visibilityState === 'visible') import('./inbox.js').then(M => M.inboxAll(helpers())).catch(() => { }); }, 10000); // Inbox: wenige Sekunden nach der Anmeldung, danach alle 5 Minuten (Takt in inboxAll)
 /** Sicherheits-Check, wenn fällig – einmal je Sitzung, nicht über einen anderen Dialog */
 function secMaybe() {
   const u = S.user; if (!u || u.is_demo || !S.priv || S.secFor === u.id || !u.sec_due || Date.now() / 1000 < u.sec_due) return;
