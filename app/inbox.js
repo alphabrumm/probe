@@ -19,7 +19,7 @@ import { teacherKey } from './sol.js';
 const hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), x => x.toString(16).padStart(2, '0')).join('');
 const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const KEY_RE = /^[A-Za-z0-9_-]{22}$/;
-export const WOCHE = 7 * 86400, BREMSE = 2; // mehr als 2 neue Geräte eines Kindes in 7 Tagen: erst nach Freigabe durch die Lehrkraft
+export const WOCHE = 7 * 86400, BREMSE = 2; // mehr als 2 neue Geräte eines Kindes in 7 Tagen: auffällig – das Gerät wird trotzdem versorgt, die Lehrkraft bekommt eine Warnung (Entscheidung 20.12.2026)
 
 /** Das einzige, was je in ein Päckchen kommt: Kopplungs-Code eines Unterrichtskurses (wie der persönliche QR-Code) */
 export function kursPaket({ c, s, k, v, n }) {
@@ -56,7 +56,7 @@ const saveRoster = (H, cid, R) => H.K.seal(H.S.keys.pub_key, R).then(roster_enc 
 /**
  * Geräte der verbundenen Kinder eines Kurses versorgen. D (optional): schon geladener Kurs (wird aktualisiert).
  * Merkt je Kind in der verschlüsselten Namensliste, welche Geräte versorgt sind (r.dev: [{ k: Schlüssel-Nr., at, ok, x }]).
- * → { sent, neu: [{ sid, name, k, at }] (weitere Geräte, noch nicht gesehen), held: [{ … }] (Bremse), n: verbundene Kinder }
+ * → { sent, neu: [{ sid, name, k, at, first, sus }] (noch nicht gesehen; sus = auffällig viele neue Geräte), held: [] (früher: Bremse), n: verbundene Kinder }
  */
 export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   const { api, K, S } = H; D = D || await loadClass(H, cid);
@@ -73,18 +73,18 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
       const tag = (await hex(`probe-inbox-tag|${ck}|${key.id}`)).slice(0, 40), known = r.dev.find(d => d.k === key.id);
       if (known?.x || key.tags.includes(tag)) continue; // gesperrt bzw. schon eingeworfen
       const recent = KS.filter(x => x.created <= key.created && key.created - x.created < WOCHE).length;
-      if (recent > BREMSE && !(r.devok || []).includes(key.id)) { held.push({ sid: r.sid, name: `${r.v} ${r.n}`, k: key.id, at: key.created }); continue; }
+      const sus = recent > BREMSE && !(r.devok || []).includes(key.id) ? { sus: recent } : {}; // auffällig: versorgen, aber im Kurs warnen
       const s = b64u(crypto.getRandomValues(new Uint8Array(16)));
       add.push({ sid: r.sid, qr_hash: await hex(s) });
       put.push({ key: key.id, tag, box: await K.seal(key.pub, kursPaket({ c: cid, s, k: ck, v: r.v, n: r.n })) }); // die einzige Stelle, die etwas für die Inbox versiegelt
-      if (!known) { r.dev.push({ k: key.id, at: key.created, ok: 0, ...(r.dev.length ? {} : { first: 1 }) }); ch = true; } // auch das erste Gerät erscheint im Kurs („neu gekoppelt“), bis die Lehrkraft es gesehen hat
+      if (!known) { r.dev.push({ k: key.id, at: key.created, ok: 0, ...(r.dev.length ? {} : { first: 1 }), ...sus }); ch = true; } // auch das erste Gerät erscheint im Kurs („neu gekoppelt“), bis die Lehrkraft es gesehen hat
     }
     if (!r.dev.length) delete r.dev;
   }
   if (put.length) { await api('ut_qr_add', { id: cid, items: add }); await anon('stx_put', { gate: g, items: put }); }
   if (ch) await saveRoster(H, cid, R);
   const jung = L.filter(r => SH.has(r.st)).map(r => `${r.v} ${r.n}`);
-  return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at, first: !!d.first }))) };
+  return { sent: put.length, held, n: L.length, jung, neu: L.flatMap(r => (r.dev || []).filter(d => !d.ok && !d.x).map(d => ({ sid: r.sid, name: `${r.v} ${r.n}`, k: d.k, at: d.at, first: !!d.first, sus: +d.sus || 0 }))) };
 }
 /** „In Ordnung“ (ok), „Freigeben“ trotz Bremse (frei), „Ablehnen“ (ablehnen) oder „Gerät sperren“ (sperren: Schlüssel ungültig, alle Geräte des Kindes im Kurs abgemeldet) */
 /** mehrere neue Geräte auf einmal „in Ordnung“: alle markieren, die Namensliste nur einmal speichern */

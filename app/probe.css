@@ -1335,3 +1335,8 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .lz-sol { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .lz-sol:hover { border-color: var(--a1); color: var(--a1); }
 .lz-sol svg { width: 15px; height: 15px; }
+/* Inbox: auffällig viele neue Geräte – schon versorgt, Warnung an die Lehrkraft */
+.u-inbrow.u-inbsus { border-left: 4px solid #c0392b; padding: 6px 0 6px 10px; background: rgba(192, 57, 43, .08); border-radius: 0 8px 8px 0; }
+.u-inbrow.u-inbsus svg { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .u-inbrow.u-inbsus { background: rgba(255, 120, 100, .12); border-left-color: #ff7a66; } .u-inbrow.u-inbsus svg { color: #ff7a66; } }
+:root[data-theme=dark] .u-inbrow.u-inbsus { background: rgba(255, 120, 100, .12); border-left-color: #ff7a66; }
