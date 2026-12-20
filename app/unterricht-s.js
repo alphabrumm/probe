@@ -232,6 +232,7 @@ async function leihEnd(text, why) {
   if (why) for (const k of await allK().catch(() => [])) try { await api('ut_leave', { token: k.token, why }); } catch (er) { }
   LEIH_DONE = true;
   const id = LEIH; try { sessionStorage.removeItem(LEIH_SS); } catch (e) { }
+  try { LZD.team = null; LZD.z = null; document.querySelectorAll('.u-lznote, .u-lzbox').forEach(n => n.remove()); } catch (e) { } // Team (Namen der anderen) auch aus dem Speicher
   for (const el of document.body.children) el.hidden = true; try { $('#app').innerHTML = ''; } catch (e) { } // Inhalte weg; die Gerüste bleiben (laufende Abfragen finden sie noch)
   const box = document.createElement('main'); box.className = 'u-leihend';
   box.innerHTML = `<h1>Abgemeldet</h1><p>${esc(text)}</p><p class="help">Auf diesem iPad ist nichts von dir geblieben.</p><button class="btn u-scan" id="lScan">▦ Tafel-QR-Code scannen</button>`; document.body.appendChild(box);
@@ -938,7 +939,7 @@ function bar(title, mode, extra = '') {
   const m = mode === 'ro' && PAUSED ? 'pause' : mode;
   $('#sbT').textContent = title; $('#sbSt').innerHTML = { live: '<i class="u-dot d-on"></i>', ro: '<i class="u-dot d-end"></i> nur ansehen', pause: '<i class="u-dot d-pause"></i> pausiert', copy: '<i class="u-dot d-copy"></i> private Kopie', own: '' }[m] || '';
   $('#sbSt').title = { live: 'läuft – deine Lehrkraft sieht deinen Stand', ro: 'beendet – nur ansehen', pause: 'pausiert – nur ansehen, weiter geht es, wenn deine Lehrkraft fortsetzt', copy: 'deine Lehrkraft sieht deine Änderungen nicht' }[m] || '';
-  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; if ($('#sbHelp')) $('#sbHelp').hidden = true; if ($('#sbCh')) $('#sbCh').hidden = true; toolsUpd(); // „Hilfe“ (Lernzeit) zeigt liveCheck wieder
+  $('#sbX').innerHTML = extra; $('#sbSub').hidden = mode !== 'live'; if ($('#sbHelp')) $('#sbHelp').hidden = true; if ($('#sbTeam')) $('#sbTeam').hidden = true; if ($('#sbCh')) $('#sbCh').hidden = true; toolsUpd(); // „Hilfe“ (Lernzeit) zeigt liveCheck wieder
   history.pushState({ u: 1 }, '', here());
 }
 $('#sbX').onclick = ev => { const b = ev.target.closest('[data-x]'); if (b) X[b.dataset.x]?.(); };
@@ -1010,21 +1011,41 @@ function annNext() {
 /* ---------- Lernzeit: kurze Meldungen (nichts wird angehalten) und Helfer:innen ----------
    Zeiten kommen mit ut_poll (lz). Helfer:innen melden sich freiwillig nach der Abgabe; ihr Name („Vorname N.“) liegt mit dem Kursschlüssel
    verschlüsselt beim Server, ohne Platz – andere sehen ihn unter „Hilfe“, bis die Lernzeit endet. Gemerkt wird nur in der Sitzung. */
-const LZD = { z: null, k: null, off: 0 };
+const LZD = { z: null, k: null, off: 0, team: null };
 const lzOnce = x => { const key = `probe-lz-${LZD.z.id}-${x}`; try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch (e) { } return true; };
 const lzMe = k => [nameClean(k.v), nameClean(k.n).slice(0, 1) + (k.n ? '.' : '')].filter(Boolean).join(' ') || 'ohne Namen';
 function lzNote(html, ms, big = false) {
   document.querySelectorAll('.u-lznote').forEach(n => n.remove()); const n = document.createElement('div'); n.className = 'u-lznote' + (big ? ' big' : ''); n.setAttribute('role', 'status'); n.innerHTML = html;
   n.onclick = () => n.remove(); document.body.appendChild(n); setTimeout(() => n.remove(), ms); if (navigator.vibrate) try { navigator.vibrate(big ? [80, 60, 80] : 60); } catch (e) { }
 }
+/** Mein Team in der Lernzeit: eigene Zeile vom Server (Teamname und „Vorname N.“ der anderen), mit dem Kursschlüssel verschlüsselt – nur im Speicher.
+ *  Sichtbar von Anfang an (Eigenarbeit im Team) bzw. erst nach der Eigenarbeit (Stillarbeit allein). */
+function lzTeamLoad(k, z) {
+  const src = z?.tm ? z.team || null : null; if (!src) { LZD.team = null; return; } if (LZD.team?.src === src) return;
+  LZD.team = { src, t: '', m: [], wait: true };
+  K.openExamDoc(k.k, src).then(d => { if (LZD.team?.src !== src) return; LZD.team = { src, t: String(d?.t || '').slice(0, 40), m: (Array.isArray(d?.m) ? d.m : []).slice(0, 8).map(x => String(x).slice(0, 40)) }; if (LZD.z && LZD.k === k) lzUpd(k, LZD.z); })
+    .catch(() => { if (LZD.team?.src === src) LZD.team = null; });
+}
+const lzHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }; // nur zum Merken „schon angesagt“ (kein Name im Speicher)
+const lzTeamOn = (z, t) => !!(LZD.team && !LZD.team.wait && LZD.team.t && (z.sm === 'team' || !z.still || z.ab_at || (z.work_at && t >= z.work_at + z.still * 60)));
+const lzMates = () => { const m = LZD.team?.m || []; return m.length ? m.length === 1 ? m[0] : m.slice(0, -1).join(', ') + ' und ' + m[m.length - 1] : ''; };
+function lzTeamDlg() {
+  const T = LZD.team; if (!T?.t) return;
+  lzBox(`<h2>${ic('users')} Team ${esc(T.t)}</h2>${T.m.length ? `<p>In dieser Lernzeit arbeitest du zusammen mit:</p><ul class="u-lzh">${T.m.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>Heute bist du allein in deinem Team.</p>'}
+    <p class="help">Die Teams werden für jede Lernzeit neu ausgelost.</p><div class="u-endbtns"><button class="u-go" data-h="x">OK</button></div>`, (box, close) => { box.querySelector('[data-h="x"]').onclick = close; });
+}
 function lzUpd(k, z, now) {
-  LZD.k = k; LZD.z = z || null; if (typeof now === 'number') LZD.off = now - Date.now() / 1000;
+  LZD.k = k; LZD.z = z || null; if (typeof now === 'number') LZD.off = now - Date.now() / 1000; lzTeamLoad(k, z);
+  { const tb = $('#sbTeam'), on = !!z && !!cur && lzTeamOn(z, Date.now() / 1000 + LZD.off); if (tb) { tb.hidden = !on; if (on) { tb.innerHTML = `${ic('users')}<span class="t"> ${esc(LZD.team.t)}</span>`; tb.title = `Dein Team: ${LZD.team.t}${lzMates() ? ' – mit ' + lzMates() : ''}`; } } }
   const b = $('#sbHelp'); if (b) { b.hidden = !z || !cur; if (z) { const n = z.helfer?.length || 0; b.innerHTML = `${ic('hand')}<span class="t"> Hilfe${n ? ` · ${n}` : ''}</span>`; b.title = n ? `${n} aus deinem Kurs ${n === 1 ? 'hilft' : 'helfen'} gerade – antippen` : 'Hilfe holen'; } }
   if (!z) return; const t = Date.now() / 1000 + LZD.off;
   if (z.ab_at) { if (t - z.ab_at < 900 && lzOnce('ab')) lzNote('<b>Deine Lernzeit endet so langsam.</b><br>Lass uns gemeinsam besprechen, was wir gelernt haben!', 15000, true); return; }
+  // Team: einmal ansagen, sobald es sichtbar ist (neu ausgelost: noch einmal) – zusammen mit der Meldung zur Eigenarbeit, damit sich nichts überdeckt
+  const tOn = !!cur && lzTeamOn(z, t), tNew = tOn && lzOnce('team-' + lzHash(LZD.team.t + '|' + LZD.team.m.join('|'))), tTxt = tOn ? `<b>Dein Team: ${esc(LZD.team.t)}</b>${lzMates() ? ' – mit ' + esc(lzMates()) : ''}` : '';
   if (z.work_at && z.still) { const e = z.work_at + z.still * 60;
-    if (t < e) { if (lzOnce('still')) lzNote('<b>Eigenarbeit:</b> Bei Fragen hilft dir erst einmal dein Nachbar.', 10000); }
-    else if (t - e < 600 && lzOnce('frei')) lzNote('Deine Lehrkraft ist jetzt für Fragen da.', 9000); }
+    if (t < e) { if (lzOnce('still') || tNew) lzNote(z.tm && z.sm === 'team' ? `${tNew ? tTxt + '<br>' : ''}<b>Eigenarbeit im Team:</b> Bei Fragen hilft dir erst einmal dein Team.` : z.tm ? '<b>Eigenarbeit:</b> Arbeite erst einmal für dich. Danach geht es im Team weiter.' : '<b>Eigenarbeit:</b> Bei Fragen hilft dir erst einmal dein Nachbar.', tNew ? 14000 : 10000, tNew); return; }
+    if (t - e < 600 && lzOnce('frei')) { lzNote(`${tNew ? tTxt.replace('Dein Team:', 'Weiter mit deinem Team:') + '<br>' : ''}Deine Lehrkraft ist jetzt für Fragen da.`, tNew ? 14000 : 9000, tNew); return; } }
+  if (tNew) lzNote(tTxt, 12000, true);
 }
 /** freiwillig helfen (on) oder austragen */
 async function lzSet(on) {
@@ -1050,10 +1071,10 @@ function lzOffer() {
 async function lzHelpDlg() {
   const z = LZD.z, k = LZD.k; if (!z || !k) return; const names = [];
   for (const e of z.helfer || []) try { const n = String((await K.openExamDoc(k.k, e))?.n || '').trim().slice(0, 40); if (n) names.push(n); } catch (er) { }
-  const t = Date.now() / 1000 + LZD.off, still = z.work_at && z.still && t < z.work_at + z.still * 60, done = cur?.u?.id === z.unit && !!cur.u.submitted;
+  const t = Date.now() / 1000 + LZD.off, still = z.work_at && z.still && t < z.work_at + z.still * 60, done = cur?.u?.id === z.unit && !!cur.u.submitted, teamOn = lzTeamOn(z, t);
   lzBox(`<h2>${ic('hand')} Hilfe holen</h2>${names.length ? `<p>Diese Mitschüler:innen sind fertig und helfen gern – geh einfach hin:</p><ul class="u-lzh">${names.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`
-      : `<p>Gerade hat sich noch niemand als Helfer:in gemeldet. Frag deinen Nachbarn${still ? '' : ' – oder deine Lehrkraft'}.</p>`}
-    ${still ? '<p class="help">Gerade ist Eigenarbeit: Bei Fragen hilft dir erst einmal dein Nachbar.</p>' : ''}
+      : `<p>Gerade hat sich noch niemand als Helfer:in gemeldet. Frag ${teamOn ? 'dein Team' : 'deinen Nachbarn'}${still ? '' : ' – oder deine Lehrkraft'}.</p>`}
+    ${still ? `<p class="help">Gerade ist Eigenarbeit: ${z.tm && z.sm !== 'team' ? 'Arbeite erst einmal für dich.' : `Bei Fragen hilft dir erst einmal ${teamOn ? 'dein Team' : 'dein Nachbar'}.`}</p>` : ''}
     ${z.ich ? '<p class="help">Du bist als Helfer:in eingetragen.</p>' : ''}
     <div class="u-endbtns">${z.ich ? '<button data-h="0">Nicht mehr helfen</button>' : done ? '<button data-h="1">Ich helfe auch</button>' : ''}<button class="u-go" data-h="x">OK</button></div>`, (box, close) => {
     box.querySelector('[data-h="x"]').onclick = close;
@@ -1061,6 +1082,7 @@ async function lzHelpDlg() {
     box.querySelector('[data-h="1"]')?.addEventListener('click', async () => { if (await lzSet(true)) close(); }); });
 }
 $('#sbHelp') && ($('#sbHelp').onclick = () => lzHelpDlg());
+$('#sbTeam') && ($('#sbTeam').onclick = () => lzTeamDlg());
 /** kurzer Hinweis: der Lernpfad wurde von der Lehrkraft korrigiert */
 function updNote() { const n = document.createElement('div'); n.className = 'u-updnote'; n.textContent = '✎ Deine Lehrkraft hat den Lernpfad aktualisiert – dein Stand bleibt.'; document.body.appendChild(n); setTimeout(() => n.remove(), 6000); }
 function setWatch(on) { WATCH = on; $('#sbW').hidden = !on; if (on && dirty) { clearTimeout(sendT); sendT = setTimeout(() => send(false), 300); } }

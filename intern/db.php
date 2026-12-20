@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 73;
+const DB_VERSION = 74;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -951,6 +951,22 @@ function migrate_steps(PDO $pdo, int $v): void {
             PRIMARY KEY (owner_id, h)
         );
         PRAGMA user_version = 73;
+        SQL);
+    }
+    if ($v < 74) { // Teams in der Lernzeit. lzeit.cfg = Schalter dieser Lernzeit (Eigenarbeit allein/im Team, Teams, Teamgröße, Pflichtpause – nur Zahlen).
+                   // lzeit.teams_enc = Auslosung (wer mit wem, Teamnamen) nur für die Lehrkraft (ihr öffentlicher Schlüssel); bleibt für die Abwechslung,
+                   // höchstens die letzten 10 je Kurs. lz_team = je Kind sein eigenes Team („Vorname N.“ der anderen, Teamname) mit dem Kursschlüssel –
+                   // das Gerät bekommt nur die eigene Zeile; weg, sobald die Lernzeit endet. classes.sep_enc = Separationen (wer nie zusammen),
+                   // nur für die Lehrkraft (ihr öffentlicher Schlüssel) – der Kursschlüssel liegt auch auf den Schüler-Geräten und taugt dafür nicht.
+        $pdo->exec(<<<SQL
+        ALTER TABLE lzeit ADD COLUMN cfg TEXT;
+        ALTER TABLE lzeit ADD COLUMN teams_enc TEXT;
+        ALTER TABLE lzeit ADD COLUMN teams_v INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS lz_team (
+            lz_id INTEGER NOT NULL REFERENCES lzeit(id) ON DELETE CASCADE, sid TEXT NOT NULL, data_enc TEXT NOT NULL,
+            PRIMARY KEY (lz_id, sid));
+        ALTER TABLE classes ADD COLUMN sep_enc TEXT;
+        PRAGMA user_version = 74;
         SQL);
     }
 }

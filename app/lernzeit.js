@@ -3,43 +3,39 @@
 // ersten Abschlussfolie). Der Server kennt nur Zeiten und Kennungen (Tabelle lzeit). Die Geräte zeigen kurze Meldungen, nichts wird angehalten.
 // Helfer:innen: Kinder, die abgegeben haben, melden sich freiwillig; die Lehrkraft sieht die Namen nur hier im Browser (Klassenliste).
 import { ic } from './icons.js';
+import { kcfg, kcfgFields, kcfgWire, kcfgRead } from './kcfg.js';
+import * as TM from './teamsui.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let X = {}; // aus unterricht.js: startLp, reload, unitLp
 export const lzWire = o => { X = o; };
 
-const DAUER = [45, 60, 90];
-const stillFor = d => d >= 90 ? 20 : 10; // Vorschlag: Doppelstunde 20 min, sonst 10 min
-/** Standard des Kurses (zuletzt benutzt) */
-export function lzDefaults(P) {
-  const c = P.c?.lz_cfg || null, d = DAUER.includes(+c?.d) ? +c.d : 45;
-  return { d, s: c && Number.isFinite(+c.s) ? +c.s : stillFor(d) };
-}
+/** Vorgabe des Kurses (Erweiterte Einstellungen): Dauer, Eigenarbeit, Teams, Pflichtpause */
+export function lzDefaults(P) { return kcfg(P.c); }
 const nowS = P => Date.now() / 1000 + (P.lzOff || 0);
 const hm = t => new Date(t * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-/** Felder „Lernzeit“ (Start-Dialog und „Neue Lernzeit“); x = Lernpaket (meta.pr: hat eine Presi) */
+/** Felder „Lernzeit“ (Start-Dialog und „Neue Lernzeit“): die Vorgaben des Kurses, änderbar nur für diese Lernzeit; x = Lernpaket (meta.pr: hat eine Presi) */
 export function lzFields(H, P, x, { toggle = true } = {}) {
-  const { d, s } = lzDefaults(P), pr = !!x?.meta?.pr;
+  const k = lzDefaults(P), pr = !!x?.meta?.pr;
   return `<fieldset class="prefs lz-f"><legend>Lernzeit</legend>
     ${toggle ? `<label class="pref"><input type="checkbox" id="lzOn" checked><span><b>Als Lernzeit starten</b><small>Eröffnung – Eigenarbeit – Abschluss, mit Uhr im Kurs</small></span></label>` : ''}
-    <div class="lz-fs"><label class="f">Dauer<select id="lzD">${DAUER.map(v => `<option value="${v}"${v === d ? ' selected' : ''}>${v === 45 ? 'Einzelstunde · 45 min' : v === 90 ? 'Doppelstunde · 90 min' : v + ' min'}</option>`).join('')}</select></label>
-      <label class="f">Eigenarbeit ohne Rückfragen<span class="lz-min"><input type="number" id="lzS" min="0" max="60" step="5" value="${s}" inputmode="numeric"> min</span></label></div>
-    <p class="help" id="lzHint">${pr ? 'Die Presi des Lernpakets öffnet sich beim Start mit der Eröffnung. Schließt du sie, beginnt die Eigenarbeit.' : 'Ohne Presi beginnt die Eigenarbeit gleich mit dem Start.'} In der Eigenarbeit sehen die Kinder: „Bei Fragen hilft dir erst einmal dein Nachbar.“ Danach: „Deine Lehrkraft ist jetzt für Fragen da.“ Dauer und Eigenarbeit merkt sich probe für diesen Kurs.</p></fieldset>`;
+    <div class="lz-fsw">${kcfgFields(k)}</div>
+    <p class="help" id="lzHint">${pr ? 'Die Presi des Lernpakets öffnet sich beim Start mit der Eröffnung. Schließt du sie, beginnt die Eigenarbeit.' : 'Ohne Presi beginnt die Eigenarbeit gleich mit dem Start.'} Eingetragen sind die Vorgaben des Kurses – was du hier änderst, gilt nur für diese Lernzeit.</p></fieldset>`;
 }
 /** Felder verdrahten: neue Dauer → Vorschlag für die Eigenarbeit, solange sie nicht von Hand geändert wurde */
-export function lzFieldsWire(el) {
-  const D = $('#lzD', el), S = $('#lzS', el); if (!D || !S) return; let own = false;
-  S.addEventListener('input', () => { own = true; });
-  D.addEventListener('change', () => { if (!own) S.value = stillFor(+D.value); });
-  const on = $('#lzOn', el); if (on) { const upd = () => { $('.lz-fs', el).hidden = !on.checked || on.disabled; }; on.addEventListener('change', upd); upd(); }
+export function lzFieldsWire(el, P) {
+  if (!$('#lzD', el) || el._lzW === $('#lzD', el)) return; el._lzW = $('#lzD', el); kcfgWire($('.lz-fsw', el) || el, P ? lzDefaults(P) : null);
+  const on = $('#lzOn', el); if (on) { const upd = () => { $('.lz-fsw', el).hidden = !on.checked || on.disabled; }; on.addEventListener('change', upd); upd(); }
 }
 /** gelesene Lernzeit oder null (ausgeschaltet) */
 export function lzRead(el, x) {
   const on = $('#lzOn', el); if (on && (!on.checked || on.disabled)) return null; if (!$('#lzD', el)) return null;
-  const d = +$('#lzD', el).value || 45, s = Math.max(0, Math.min(d, Math.round(+$('#lzS', el).value || 0)));
-  return { dauer: d, still: s, lp: x?.id || null, presi: x?.meta?.pr ? 1 : 0 };
+  const k = kcfgRead($('.lz-fsw', el) || el);
+  return { dauer: k.d, still: k.s, lp: x?.id || null, presi: x?.meta?.pr ? 1 : 0, sm: k.sm, tm: k.tm, tg: k.tg, pp: k.pp, pa: k.pa, pl: k.pl };
 }
+/** Lernzeit aus den Vorgaben des Kurses (ohne Dialog: „In Kurs legen“ nach dem Erstellen) */
+export function lzFromDefaults(P, lpId, presi) { const k = lzDefaults(P); return { dauer: k.d, still: k.s, lp: lpId, presi: presi ? 1 : 0, sm: k.sm, tm: k.tm, tg: k.tg, pp: k.pp, pa: k.pa, pl: k.pl }; }
 
 /* ---------- Karte „Lernzeit“ im Kurs ----------
    Kopf (Titel, Datum, Zeit, Phase) mit schmalem Zeitstrahl; darunter die Schritte Eröffnung → Lernpfad (Pflicht) mit eingerückter
@@ -145,7 +141,7 @@ export function lzHtml(H, P) {
   const opDone = !!z.work_at, opMin = opDone ? Math.max(1, Math.round((z.work_at - z.started) / 60)) : 0;
   const H2 = P.lzHelp || [], mo = !!P.lzMore;
   const menu = `<div class="ev-more lz-more"><button type="button" class="btn sm ghost" data-lzmore="1" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen der Lernzeit">${ic('dots')}</button>${mo ? `<div class="ev-menu" role="menu">
-    <button type="button" role="menuitem" data-lzcfg="1">${ic('sliders')} Dauer und Eigenarbeit</button><button type="button" role="menuitem" data-lzend="1">${ic('stop')} Lernzeit beenden</button></div>` : ''}</div>`;
+    <button type="button" role="menuitem" data-lzcfg="1">${ic('sliders')} Dauer und Eigenarbeit</button>${z.tm ? '' : `<button type="button" role="menuitem" data-tmstart="1">${ic('users')} Teams auslosen</button>`}<button type="button" role="menuitem" data-lzend="1">${ic('stop')} Lernzeit beenden</button></div>` : ''}</div>`;
   return `<section class="card lz-card" aria-label="Lernzeit">
     <div class="lz-head"><div class="lz-tt" data-lzall="1" role="button" tabindex="0" aria-expanded="${!!P.lzAll}" title="${P.lzAll ? 'Überblick zuklappen' : 'Antippen: alle Teile, eine Zeile je Kind'}"><b>${esc(U.main.title || 'Lernzeit')}</b><span class="help">${esc(new Date(z.started * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }))} · ${hm(z.started)}–${hm(z.started + T)} · ${dauerT(z.dauer)}</span></div>
       <span class="lz-phase lz-ph-${pc}">${esc(pt)}</span>${menu}</div>
@@ -158,7 +154,8 @@ export function lzHtml(H, P) {
       <li class="lz-s${opDone && !z.ab_at ? ' now' : z.ab_at ? ' done' : ''}"><span class="lz-dot">${ic(z.ab_at ? 'check' : 'play')}</span><div class="lz-sb">
         ${U.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
         ${U.bonus.length ? `<div class="lz-kids">${U.bonus.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : ''}
-        ${z.work_at && z.still && !z.ab_at && now < z.work_at + z.still * 60 ? `<p class="help lz-still">${ic('hand')} Eigenarbeit ohne Rückfragen bis ${hm(z.work_at + z.still * 60)} Uhr – Zeit für Einzelgespräche und Notizen.</p>` : ''}
+        ${z.work_at && z.still && !z.ab_at && now < z.work_at + z.still * 60 ? `<p class="help lz-still">${ic('hand')} Eigenarbeit ${z.sm === 'team' ? 'im Team' : 'allein'}, ohne Rückfragen bis ${hm(z.work_at + z.still * 60)} Uhr – Zeit für Einzelgespräche und Notizen.</p>` : ''}
+        ${TM.teamsRow(H, P)}
         ${H2.length ? `<p class="lz-help">${ic('hand')} <b>Helfer:innen</b> ${H2.map(s => esc(who(P, s))).join(', ')}</p>` : ''}
         <button type="button" class="lz-add" data-lzch="1">${ic('plus')} Challenge ergänzen</button></div></li>
       <li class="lz-s${z.ab_at ? ' now' : ''}"><span class="lz-dot">${ic('flag')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Abschluss</b><span class="lz-sp"></span>
@@ -187,6 +184,8 @@ export async function lzOpenPresi(H, P, start = 1) {
 /** Klicks auf der Karte und am „⋯“ einer Einheit („Neue Lernzeit“) – true, wenn erledigt */
 export async function lzClick(H, P, ev) {
   if (P.lzMore && !ev.target.closest('.lz-more')) { P.lzMore = false; X.redraw?.(H, P); }
+  if (ev.target.closest('[data-tmstart]')) { P.lzMore = false; TM.teamsStart(H, P); X.redraw?.(H, P); return true; }
+  if (await TM.teamsClick(H, P, ev)) return true;
   const pp = ev.target.closest('[data-lzpp]');
   if (pp) { const [lp, ...t] = pp.dataset.lzpp.split('|'); const { presiDialog } = await import('./lppresi.js'); const r = await H.api('lp_list').catch(() => ({ items: [] })), x = r.items.find(y => y.id === +lp);
     if (!x) { H.toast('Das Lernpaket mit der Presi gibt es nicht mehr.'); return true; }
@@ -217,11 +216,12 @@ function endDialog(H, P) {
   $('#lzE', d.el).onclick = () => go(false); $('#lzP', d.el).onclick = () => go(true);
 }
 function cfgDialog(H, P) {
-  const { dialog, api, toast } = H, z = P.lz;
-  const d = dialog(`${ic('sliders')} Lernzeit anpassen`, `<div class="lz-fs"><label class="f">Dauer<select id="lzD">${[...new Set([...DAUER, z.dauer])].sort((a, b) => a - b).map(v => `<option value="${v}"${v === z.dauer ? ' selected' : ''}>${v === 45 ? 'Einzelstunde · 45 min' : v === 90 ? 'Doppelstunde · 90 min' : v + ' min'}</option>`).join('')}</select></label>
-    <label class="f">Eigenarbeit ohne Rückfragen<span class="lz-min"><input type="number" id="lzS" min="0" max="60" step="5" value="${z.still}" inputmode="numeric"> min</span></label></div>
-    <p class="help">Gilt ab jetzt für diese Lernzeit und als Standard für diesen Kurs.</p><div class="err" id="err"></div><div class="btns"><button class="btn pri" id="lzOk">Übernehmen</button></div>`);
-  $('#lzOk', d.el).onclick = async () => { try { const r = await api('ut_lz', { id: P.cid, op: 'cfg', dauer: +$('#lzD', d.el).value, still: +$('#lzS', d.el).value || 0 }); P.lz = r.lz; P.c.lz_cfg = { d: r.lz?.dauer, s: r.lz?.still }; d.close(); toast('Lernzeit angepasst'); await X.reload(H, P); } catch (er) { $('#err', d.el).textContent = er.message; } };
+  const { dialog, api, toast } = H, z = P.lz, k = { d: z.dauer, s: z.still, sAuto: false, sm: z.sm, tm: !!z.tm, tg: z.tg || 2, pp: !!z.pp, pa: z.pa || 30, pl: z.pl || 2 };
+  const d = dialog(`${ic('sliders')} Lernzeit anpassen`, `<div class="lz-fsw">${kcfgFields(k)}</div>
+    <p class="help">Gilt ab jetzt für diese Lernzeit. Die Vorgaben des Kurses bleiben, wie sie sind. Teams lost du an der Karte der Lernzeit aus.</p><div class="err" id="err"></div><div class="btns"><button class="btn pri" id="lzOk">Übernehmen</button></div>`);
+  kcfgWire(d.el, k); $('#kcTm', d.el).closest('.kc-g').hidden = true; // Teams: an der Karte (Auslosen, Tauschen, „heute ohne Teams“)
+  $('#lzOk', d.el).onclick = async () => { const r0 = kcfgRead(d.el, { k0: k });
+    try { const r = await api('ut_lz', { id: P.cid, op: 'cfg', dauer: r0.d, still: r0.s, sm: r0.sm, pp: r0.pp, pa: r0.pa, pl: r0.pl }); P.lz = r.lz; d.close(); toast('Lernzeit angepasst'); await X.reload(H, P); } catch (er) { $('#err', d.el).textContent = er.message; } };
 }
 async function challengeDialog(H, P) {
   const { dialog, api, toast, esc, withBusy } = H, z = P.lz, u = P.units.find(x => x.id === z.unit);
@@ -247,7 +247,7 @@ async function newDialog(H, P, uid) {
   if (lp) try { x = (await api('lp_list')).items.find(y => y.id === lp) || null; if (x) x.meta = typeof x.meta === 'string' ? JSON.parse(x.meta || 'null') || {} : x.meta || {}; } catch (er) { }
   const d = dialog(`${ic('timer')} Neue Lernzeit · ${esc(u.title || '')}`, `${lzFields(H, P, x, { toggle: false })}${P.lz ? '<p class="help">Die laufende Lernzeit endet damit.</p>' : ''}${u.status === 'pausiert' ? '<p class="help">Der pausierte Lernpfad geht damit weiter.</p>' : ''}
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="lzGo">${ic('play')} Lernzeit starten</button></div>`);
-  lzFieldsWire(d.el);
+  lzFieldsWire(d.el, P);
   $('#lzGo', d.el).onclick = async () => { const lz = lzRead(d.el, x); $('#lzGo', d.el).disabled = true;
     try { await withBusy('Lernzeit startet …', async () => { P.lz = (await api('ut_lz', { id: P.cid, op: 'new', unit: uid, lz })).lz; }); d.close(); toast(`${ic('play')} Lernzeit gestartet`, 4000); await X.reload(H, P); lzOpenPresi(H, P); }
     catch (er) { $('#err', d.el).textContent = er.message; $('#lzGo', d.el).disabled = false; } };

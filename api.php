@@ -457,8 +457,23 @@ function pp_put(int $cid, array $in, ?string $sid, ?int $uid): array {
 function lz_sweep(int $cid): void {
     $pdo = db(); $t = time();
     $pdo->prepare("UPDATE lzeit SET ended = ? WHERE class_id = ? AND ended IS NULL AND ((started IS NOT NULL AND started < ? - dauer * 60 - 7200) OR unit_id IN (SELECT id FROM units WHERE class_id = ? AND status = 'beendet'))")->execute([$t, $cid, $t, $cid]);
-    $pdo->prepare('DELETE FROM lz_help WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+    lz_wipe($cid);
 }
+/** beendete Lernzeiten des Kurses: Helfer:innen und die Team-Zeilen der Kinder löschen (die Auslosung für die Lehrkraft bleibt für die Abwechslung) */
+function lz_wipe(int $cid): void {
+    $pdo = db();
+    $pdo->prepare('DELETE FROM lz_help WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+    $pdo->prepare('DELETE FROM lz_team WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+}
+/** Vorgaben für Lernzeiten – nur Zahlen und Schalter, kein Personenbezug. $kurs: Vorgabe des Kurses (Dauer, Eigenarbeit; tm/s dürfen „automatisch“ = null sein),
+ *  sonst die Schalter einer Lernzeit. sm = Eigenarbeit allein (still) oder im Team, tm = Teams, tg = Teamgröße, pp = Pflichtpause nach pa Minuten für pl Minuten */
+function lzcfg_in(array $x, bool $kurs): array {
+    $o = ['sm' => ($x['sm'] ?? '') === 'team' ? 'team' : 'still', 'tg' => max(2, min(8, (int)($x['tg'] ?? 2))), 'pp' => !empty($x['pp']), 'pa' => max(5, min(120, (int)($x['pa'] ?? 30))), 'pl' => max(1, min(15, (int)($x['pl'] ?? 2)))];
+    if (!$kurs) return $o + ['tm' => !empty($x['tm'])];
+    $d = max(10, min(240, (int)($x['d'] ?? 45)));
+    return ['v' => 2, 'd' => $d, 's' => isset($x['s']) && is_numeric($x['s']) ? max(0, min($d, (int)$x['s'])) : null, 'tm' => isset($x['tm']) ? !empty($x['tm']) : null] + $o;
+}
+function lzcfg_of(array $z): array { return lzcfg_in(json_decode((string)($z['cfg'] ?? ''), true) ?: [], false); }
 /** laufende Lernzeit des Kurses (gestartet, nicht beendet, höchstens 2 Stunden über der geplanten Dauer) */
 function lz_active(int $cid): ?array {
     $st = db()->prepare('SELECT * FROM lzeit WHERE class_id = ? AND ended IS NULL AND started IS NOT NULL AND started >= ? - dauer * 60 - 7200 ORDER BY id DESC LIMIT 1');
@@ -466,7 +481,8 @@ function lz_active(int $cid): ?array {
 }
 function lz_out(?array $z): ?array {
     if (!$z) return null; $i = fn($k) => $z[$k] !== null ? (int)$z[$k] : null;
-    return ['id' => (int)$z['id'], 'unit' => (int)$z['unit_id'], 'lp' => $i('lp_id'), 'presi' => (bool)$z['presi'], 'dauer' => (int)$z['dauer'], 'still' => (int)$z['still'], 'started' => $i('started'), 'work_at' => $i('work_at'), 'ab_at' => $i('ab_at')];
+    return ['id' => (int)$z['id'], 'unit' => (int)$z['unit_id'], 'lp' => $i('lp_id'), 'presi' => (bool)$z['presi'], 'dauer' => (int)$z['dauer'], 'still' => (int)$z['still'], 'started' => $i('started'), 'work_at' => $i('work_at'), 'ab_at' => $i('ab_at')]
+        + lzcfg_of($z) + ['teams_v' => (int)($z['teams_v'] ?? 0)];
 }
 /** für die Lehrkraft: laufende Lernzeit und wer gerade hilft (Plätze; Namen nur im Browser über die Klassenliste) */
 function lz_teacher(int $cid): array {
@@ -477,15 +493,14 @@ function lz_teacher(int $cid): array {
 /** offene Lernzeiten des Kurses beenden (außer der vorbereiteten zu $keepUnit), ihre Helfer:innen löschen */
 function lz_close_others(int $cid, int $keepUnit): void {
     $pdo = db(); $pdo->prepare('UPDATE lzeit SET ended = ? WHERE class_id = ? AND ended IS NULL AND started IS NOT NULL AND unit_id != ?')->execute([time(), $cid, $keepUnit]);
-    $pdo->prepare('DELETE FROM lz_help WHERE lz_id IN (SELECT id FROM lzeit WHERE class_id = ? AND ended IS NOT NULL)')->execute([$cid]);
+    lz_wipe($cid);
 }
 /** neue Lernzeit zu einer Einheit; eine noch offene des Kurses endet (Helfer:innen weg). $start: gleich los (sonst beim Starten der vorbereiteten Einheit) */
 function lz_new(int $cid, int $unit, array $z, bool $start): int {
     $pdo = db(); $t = time(); $d = max(10, min(240, (int)($z['dauer'] ?? 45))); $s = max(0, min($d, (int)($z['still'] ?? 0))); $pr = !empty($z['presi']) ? 1 : 0;
     if ($start) lz_close_others($cid, 0); else $pdo->prepare('UPDATE lzeit SET ended = ? WHERE unit_id = ? AND started IS NULL AND ended IS NULL')->execute([$t, $unit]); // vorbereitet: nur eine je Einheit
-    $pdo->prepare('INSERT INTO lzeit (class_id, unit_id, lp_id, presi, dauer, still, started, work_at) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$cid, $unit, ($z['lp'] ?? null) !== null ? (int)$z['lp'] : null, $pr, $d, $s, $start ? $t : null, $start && !$pr ? $t : null]); // ohne Presi beginnt die Eigenarbeit gleich
-    $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(['d' => $d, 's' => $s]), $cid]); // Standard für den nächsten Start in diesem Kurs
+    $pdo->prepare('INSERT INTO lzeit (class_id, unit_id, lp_id, presi, dauer, still, started, work_at, cfg) VALUES (?,?,?,?,?,?,?,?,?)')
+        ->execute([$cid, $unit, ($z['lp'] ?? null) !== null ? (int)$z['lp'] : null, $pr, $d, $s, $start ? $t : null, $start && !$pr ? $t : null, json_encode(lzcfg_in($z, false))]); // ohne Presi beginnt die Eigenarbeit gleich
     return (int)$pdo->lastInsertId();
 }
 function own_class(array $u, int $id): array { $st = db()->prepare('SELECT * FROM classes WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); return $st->fetch() ?: fail('Klasse nicht gefunden', 404); }
@@ -520,6 +535,7 @@ function class_meta(array $c): array {
     $n = db()->prepare('SELECT COUNT(*) FROM exams WHERE class_id = ?'); $n->execute([$c['id']]);
     return ['id' => (int)$c['id'], 'schuljahr' => $c['schuljahr'], 'name' => $c['name'], 'fach_id' => $c['fach_id'] ? (int)$c['fach_id'] : null, 'fach' => $c['fach'],
         'oberstufe' => !empty($c['oberstufe']), 'leih' => !empty($c['leih']), 'hidden' => !empty($c['hidden']), 'has_roster' => !empty($c['roster_enc']),
+        'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null,
         'roster_n' => (int)$c['roster_n'], 'gewicht' => (int)$c['gewicht'], 'n_exams' => (int)$n->fetchColumn(), 'link_enc' => $c['link_enc'] ?? null, 'ukey_enc' => $c['ukey_enc'] ?? null, 'created' => (int)$c['created'], 'updated' => (int)$c['updated']];
 }
 const STATES = ['entwurf', 'offen', 'geschlossen', 'beendet', 'veroeffentlicht'];
@@ -1300,6 +1316,7 @@ case 'cl_save': { // Klasse: Name, Fach, Namensliste, Gewichtung, Oberstufenkurs
         $pdo->prepare('UPDATE exams SET class_id = ? WHERE owner_id = ? AND class_id IS NULL AND schuljahr = ? AND klasse = ? COLLATE NOCASE' . ($fid ? ' AND fach_id = ?' : ''))
             ->execute($fid ? [$id, $u['id'], $sj, $name, $fid] : [$id, $u['id'], $sj, $name]);
     }
+    if (is_array($in['lz_cfg'] ?? null)) $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(lzcfg_in($in['lz_cfg'], true)), $id]); // Vorgaben für Lernzeiten (erweiterte Einstellungen)
     out(['class' => class_meta(own_class($u, $id))]);
 }
 case 'cl_overview': { // Modul „Klassen“: alle Klassen des Schuljahres mit Prüfungen, Unterrichtseinheiten und Coachings
@@ -2492,7 +2509,7 @@ case 'ut_class': {
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
     $lp = $pdo->prepare('SELECT unit_id, lp_id FROM lzeit WHERE class_id = ? AND presi = 1 AND started IS NOT NULL AND lp_id IS NOT NULL'); $lp->execute([$c['id']]); // frühere Lernzeiten mit Presi (Karten im Lernzeit-Look)
     $LP = array_map(fn($x) => ['unit' => (int)$x['unit_id'], 'lp' => (int)$x['lp_id']], $lp->fetchAll());
-    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
+    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null, 'oberstufe' => !empty($c['oberstufe']), 'sep_enc' => $c['sep_enc'] ?? null], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -2743,16 +2760,45 @@ case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden 
         lz_new((int)$c['id'], $uid, is_array($in['lz'] ?? null) ? $in['lz'] : [], true);
         out(['lz' => lz_out(lz_active((int)$c['id']))]);
     }
+    if ($op === 'teams_hist') { // frühere Auslosungen des Kurses (nur für die Lehrkraft lesbar) – damit nicht immer dieselben zusammenarbeiten
+        $q = $pdo->prepare('SELECT id, started, teams_enc FROM lzeit WHERE class_id = ? AND teams_enc IS NOT NULL ORDER BY id DESC LIMIT 10'); $q->execute([$c['id']]);
+        out(['hist' => array_map(fn($x) => ['id' => (int)$x['id'], 'started' => (int)$x['started'], 'teams_enc' => $x['teams_enc']], $q->fetchAll())]);
+    }
     $z = lz_active((int)$c['id']) ?: fail('Gerade läuft keine Lernzeit.', 404);
-    if ($op === 'work') $pdo->prepare('UPDATE lzeit SET work_at = COALESCE(work_at, ?) WHERE id = ?')->execute([$t, $z['id']]);
+    if ($op === 'teams_get') out(['teams_enc' => $z['teams_enc'], 'teams_v' => (int)$z['teams_v']]);
+    if ($op === 'teams') { // Auslosung speichern: teams_enc für die Lehrkraft, kids = je Kennung die eigene Zeile (Kursschlüssel). only_new: nur, wenn es noch keine gibt
+        if (!empty($in['only_new']) && (int)$z['teams_v'] > 0) out(['lz' => lz_out($z), 'kept' => 1]);
+        $te = blob($in, 'teams_enc', 120_000) ?: fail('Auslosung fehlt'); $kids = is_array($in['kids'] ?? null) ? $in['kids'] : []; if (count($kids) > 400) fail('Zu viele Einträge');
+        $cf = lzcfg_of($z); $cf['tm'] = true; if (isset($in['tg'])) $cf['tg'] = max(2, min(8, (int)$in['tg']));
+        $pdo->exec('BEGIN IMMEDIATE');
+        $pdo->prepare('DELETE FROM lz_team WHERE lz_id = ?')->execute([$z['id']]); $ins = $pdo->prepare('INSERT OR REPLACE INTO lz_team (lz_id, sid, data_enc) VALUES (?,?,?)');
+        foreach ($kids as $sid => $enc) { $sid = (string)$sid; $enc = (string)$enc; if ($sid === '' || strlen($sid) > 60 || $enc === '' || strlen($enc) > 4000) { $pdo->exec('ROLLBACK'); fail('Eintrag ungültig'); } $ins->execute([$z['id'], $sid, $enc]); }
+        $pdo->prepare('UPDATE lzeit SET teams_enc = ?, teams_v = teams_v + 1, cfg = ? WHERE id = ?')->execute([$te, json_encode($cf), $z['id']]);
+        // für die Abwechslung reichen die letzten 10 Auslosungen des Kurses – ältere werden gelöscht
+        $pdo->prepare('UPDATE lzeit SET teams_enc = NULL WHERE class_id = ? AND teams_enc IS NOT NULL AND id NOT IN (SELECT id FROM lzeit WHERE class_id = ? AND teams_enc IS NOT NULL ORDER BY id DESC LIMIT 10)')->execute([$c['id'], $c['id']]);
+        $pdo->exec('COMMIT');
+    }
+    elseif ($op === 'teams_off') { // heute doch ohne Teams: Zeilen der Kinder und die Auslosung dieser Lernzeit löschen
+        $cf = lzcfg_of($z); $cf['tm'] = false; $pdo->prepare('DELETE FROM lz_team WHERE lz_id = ?')->execute([$z['id']]);
+        $pdo->prepare('UPDATE lzeit SET teams_enc = NULL, teams_v = teams_v + 1, cfg = ? WHERE id = ?')->execute([json_encode($cf), $z['id']]); }
+    elseif ($op === 'work') $pdo->prepare('UPDATE lzeit SET work_at = COALESCE(work_at, ?) WHERE id = ?')->execute([$t, $z['id']]);
     elseif ($op === 'ab') $pdo->prepare('UPDATE lzeit SET work_at = COALESCE(work_at, ?), ab_at = COALESCE(ab_at, ?) WHERE id = ?')->execute([$t, $t, $z['id']]);
     elseif ($op === 'cfg') { $d = max(10, min(240, (int)($in['dauer'] ?? $z['dauer']))); $s = max(0, min($d, (int)($in['still'] ?? $z['still'])));
-        $pdo->prepare('UPDATE lzeit SET dauer = ?, still = ? WHERE id = ?')->execute([$d, $s, $z['id']]); $pdo->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode(['d' => $d, 's' => $s]), $c['id']]); }
-    elseif ($op === 'end') { $pdo->prepare('UPDATE lzeit SET ended = ? WHERE id = ?')->execute([$t, $z['id']]); $pdo->prepare('DELETE FROM lz_help WHERE lz_id = ?')->execute([$z['id']]);
+        $cf = lzcfg_of($z); foreach (['sm', 'pp', 'pa', 'pl'] as $kk) if (array_key_exists($kk, $in)) $cf[$kk] = $in[$kk]; $cf = lzcfg_in($cf, false); // nur diese Lernzeit – die Vorgabe des Kurses bleibt
+        $pdo->prepare('UPDATE lzeit SET dauer = ?, still = ?, cfg = ? WHERE id = ?')->execute([$d, $s, json_encode($cf), $z['id']]); }
+    elseif ($op === 'end') { $pdo->prepare('UPDATE lzeit SET ended = ? WHERE id = ?')->execute([$t, $z['id']]); $pdo->prepare('DELETE FROM lz_help WHERE lz_id = ?')->execute([$z['id']]); $pdo->prepare('DELETE FROM lz_team WHERE lz_id = ?')->execute([$z['id']]);
         if (!empty($in['pause'])) $pdo->prepare("UPDATE units SET status = 'pausiert' WHERE (id = ? OR after_id = ? OR with_id = ?) AND status = 'laeuft'")->execute([$z['unit_id'], $z['unit_id'], $z['unit_id']]); // bis zur nächsten Lernzeit
         out(['lz' => null]); }
     else fail('Unbekannt');
     out(['lz' => lz_out(lz_active((int)$c['id']))]);
+}
+case 'ut_kcfg': { // Kurs: Vorgaben für Lernzeiten (Dauer, Eigenarbeit, Teams, Pflichtpause – nur Zahlen und Schalter)
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $cf = lzcfg_in(is_array($in['cfg'] ?? null) ? $in['cfg'] : [], true);
+    db()->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode($cf), $c['id']]); out(['lz_cfg' => $cf]);
+}
+case 'ut_sep': { // Kurs: Separationen (wer auf keinen Fall zusammenarbeitet) – nur verschlüsselt für die Lehrkraft; leer = löschen
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $s = blob($in, 'sep_enc', 60_000);
+    db()->prepare('UPDATE classes SET sep_enc = ? WHERE id = ?')->execute([$s !== null && $s !== '' ? $s : null, $c['id']]); out([]);
 }
 case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wieder öffnen, Empfänger ändern, löschen
     $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2973,7 +3019,8 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
         $q = $pdo->prepare('SELECT targets FROM units WHERE id = ?'); $q->execute([$z['unit_id']]); $tg = $q->fetchColumn();
         if ($tg === null || $tg === false || in_array($k['sid'], json_decode((string)$tg, true) ?: [], true)) {
             $q = $pdo->prepare('SELECT sid, name_enc FROM lz_help WHERE lz_id = ? ORDER BY at LIMIT 40'); $q->execute([$z['id']]); $HL = $q->fetchAll();
-            $LZ = array_diff_key(lz_out($z), ['lp' => 1, 'presi' => 1]) + ['helfer' => array_map(fn($x) => $x['name_enc'], $HL), 'ich' => in_array($k['sid'], array_column($HL, 'sid'), true)];
+            $q = $pdo->prepare('SELECT data_enc FROM lz_team WHERE lz_id = ? AND sid = ?'); $q->execute([$z['id'], $k['sid']]); // nur die eigene Zeile: mein Team (Kursschlüssel)
+            $LZ = array_diff_key(lz_out($z), ['lp' => 1, 'presi' => 1, 'teams_v' => 1, 'tg' => 1]) + ['helfer' => array_map(fn($x) => $x['name_enc'], $HL), 'ich' => in_array($k['sid'], array_column($HL, 'sid'), true), 'team' => $q->fetchColumn() ?: null];
         } }
     // Leih-iPads: Person steht (noch) nicht auf der Namensliste – nach 20 Sekunden, vorher ordnet probe genaue Treffer von selbst zu.
     // In die Liste aufgenommene behalten ihre Kennung „T…“, haben aber eine Anmeldung ohne name_enc (ut_merge).

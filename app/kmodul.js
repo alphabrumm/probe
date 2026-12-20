@@ -1,6 +1,7 @@
 // probe – Modul „Kurse“ (früher „Klassen“): Kurse der Lehrkraft (Name + Fach + Namensliste), gruppiert nach Namen (8a Physik und 8a Mathe in einer Zeile),
 // Oberstufenkurse als eigene Rubrik. Prüfungen, Unterrichtseinheiten und Coachings auf einen Blick. Klassen entstehen nur hier.
 // Namenslisten sind mit dem Schlüssel der Lehrkraft verschlüsselt. Namen einlesen (Datei oder andere Klasse) ergänzt die Liste – alle oder ausgewählte.
+import { kcfg, kcfgFields, kcfgWire, kcfgRead, kcfgLine, teamsDefault } from './kcfg.js';
 import { keepSids, loadClass, ntaClean, NTA_Z, rosterN, newSid } from './klassen.js';
 import { stKlassen, stKinder, stMatch, stKey } from './stammkurs.js';
 import { ic } from './icons.js';
@@ -139,6 +140,7 @@ export async function classForm(H, D, preset = {}) {
   const fid = c?.fach_id ?? preset.fach_id ?? ''; if (fid && !F.some(f => +f.id === +fid)) F.push({ id: fid, name: c?.fach || preset.fach || '?' });
   const names = (D?.roster || preset.roster || []).filter(r => !r.test).map(r => `${r.n}, ${r.v}`).join('\n'), ob = c ? c.oberstufe : !!preset.oberstufe;
   const lp = esc(S.user.links?.lp || 'Lernplattform');
+  const K0 = kcfg({ name: c?.name || preset.name || '', oberstufe: ob, lz_cfg: c?.lz_cfg || null }); // Vorgaben für Lernzeiten (zugeklappt – wer nichts ändert, bekommt die passenden)
   const d = dialog(c ? `${esc(classLabel(c))} bearbeiten` : 'Neuer Kurs', `
     <section class="kl-sec"><div class="kl-h">Kurs</div>
       <div class="kl-g3">${field('Name', `<input type="text" id="cn" value="${esc(c?.name || preset.name || '')}" placeholder="z. B. 8a oder Q11 Ph1" maxlength="20" autocapitalize="off">`)}
@@ -156,7 +158,16 @@ export async function classForm(H, D, preset = {}) {
     <section class="kl-sec nta-f"><div class="kl-h">Nachteilsausgleich ${qh('nta')}</div><div id="nta"></div><button class="linkbtn" type="button" id="ntaAdd">＋ Kind</button></section>
     <section class="kl-sec"><div class="kl-h">Lernplattform <span class="kl-opt">optional</span> ${qh('link')}</div>
       <input type="url" id="lk" aria-label="Adresse des Kurses auf der Lernplattform" placeholder="https://… (Adresse deines ${lp}-Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500"></section>
+    <details class="kl-sec kl-adv" id="adv"><summary><span class="kl-h">Erweiterte Einstellungen</span><span class="kl-opt">Lernzeit · Teams</span><span class="help kl-advl" id="advL"></span></summary>${kcfgFields(K0, { kurs: true })}</details>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
+  { // Erweiterte Einstellungen: Zeile mit dem, was gilt; „Teams“ folgt Jahrgangsstufe/Oberstufe, solange niemand den Haken selbst gesetzt hat
+    const adv = $('#adv', d.el), W = kcfgWire(adv, K0); let tmOwn = !K0.tmAuto; adv._own = W.own; adv._tmOwn = () => tmOwn;
+    const cNow = () => ({ name: $('#cn', d.el).value, oberstufe: $('#ob', d.el).checked });
+    const line = () => { const r = kcfgRead(adv, { k0: K0 }); $('#advL', d.el).textContent = kcfgLine(r); };
+    $('#kcTm', adv).addEventListener('change', () => { tmOwn = true; });
+    const auto = () => { if (!tmOwn) { $('#kcTm', adv).checked = teamsDefault(cNow()); $('#kcTm', adv).dispatchEvent(new Event('input', { bubbles: true })); } line(); };
+    $('#cn', d.el).addEventListener('input', auto); $('#ob', d.el).addEventListener('change', auto); adv.addEventListener('input', line); adv.addEventListener('change', line); line();
+  }
   const clN = () => { const n = parseNames($('#cl', d.el).value).length; $('#clN', d.el).textContent = n ? `${n} ${n === 1 ? 'Name' : 'Namen'}` : ''; };
   $('#cl', d.el).addEventListener('input', clN); clN();
   { // Haken „Leih-iPads“ entfernt (war gesetzt oder ist für 5–7 vorgeschlagen): deutlicher Datenschutz-Hinweis
@@ -227,8 +238,9 @@ export async function classForm(H, D, preset = {}) {
     R.forEach(r => { const nta = NM.get(nkey(r)); if (nta) r.nta = nta; else delete r.nta; });
     R.forEach(r => { const st = STM.get(stKey(r)); if (st) r.st = st; }); // Schülerverzeichnis: Schüler-ID je Kind (nur in der verschlüsselten Liste)
     const seen = new Set(R.map(nkey)); for (const t of TS) { if (!t.n && !t.v) continue; const x = { n: t.n || 'Test', v: t.v || 'Schüler', sid: t.sid || newSid(), test: true }; if (seen.has(nkey(x))) { $('#err', d.el).textContent = `„${x.n}, ${x.v}“ steht schon in der Namensliste – gib dem Testschüler einen anderen Namen.`; return; } seen.add(nkey(x)); R.push(x); }
+    const adv = $('#adv', d.el), lz_cfg = { ...kcfgRead(adv, { kurs: true, k0: K0, own: adv._own }) }; if (!adv._tmOwn()) lz_cfg.tm = null; // Teams weiter nach Jahrgangsstufe, solange nicht selbst gewählt
     try {
-      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, leih: $('#leih', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R) , ...lx}));
+      const r = await withBusy('verschlüsselt …', async () => api('cl_save', { id: c?.id, name, fach_id: +$('#cf', d.el).value || 0, gewicht: +$('#gw', d.el).value, oberstufe: $('#ob', d.el).checked, leih: $('#leih', d.el).checked, schuljahr: c ? undefined : (preset.schuljahr || S.sj), roster_enc: await K.seal(S.keys.pub_key, R), roster_n: rosterN(R), lz_cfg, ...lx }));
       if (R.some(x => x.st)) import('./inbox.js').then(M => M.inboxSync(H, r.class.id)).catch(() => { }); // Inbox: Geräte der verbundenen Kinder gleich versorgen
       d.close(); done(H, r, preset, c ? '✓ gespeichert' : `✓ ${esc(classLabel(r.class))} angelegt${r.class.n_exams ? ` – ${plural(r.class.n_exams, 'vorhandene Prüfung', 'vorhandene Prüfungen')} zugeordnet` : ''}`);
     } catch (er) { $('#err', d.el).textContent = er.message; }

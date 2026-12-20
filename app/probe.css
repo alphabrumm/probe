@@ -1340,3 +1340,55 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .u-inbrow.u-inbsus svg { color: #c0392b; }
 @media (prefers-color-scheme: dark) { .u-inbrow.u-inbsus { background: rgba(255, 120, 100, .12); border-left-color: #ff7a66; } .u-inbrow.u-inbsus svg { color: #ff7a66; } }
 :root[data-theme=dark] .u-inbrow.u-inbsus { background: rgba(255, 120, 100, .12); border-left-color: #ff7a66; }
+/* ---------- Vorgaben für Lernzeiten (Erweiterte Einstellungen des Kurses, Lernzeit vorbereiten) ---------- */
+.kc { display: grid; gap: 12px; }
+.kc-g { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; background: var(--surface); color: var(--ink); }
+.kc-h { font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; }
+.kc-g .pref { margin: 0; }
+.kc-in { margin-top: 10px; }
+.kc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.kc-seg label { display: flex; gap: 8px; align-items: flex-start; min-height: 48px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface); color: var(--ink); }
+.kc-seg label:has(input:checked) { border-color: var(--a1); background: var(--a1s); }
+.kc-seg input { margin-top: 3px; flex: none; }
+.kc-seg span { display: flex; flex-direction: column; gap: 1px; } .kc-seg small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; }
+@media (max-width: 520px) { .kc-seg { grid-template-columns: 1fr; } }
+.lz-f .kc-g { border: 0; padding: 0; background: transparent; } .lz-f .kc { gap: 14px; margin-top: 8px; }
+.kl-adv > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.kl-adv > summary::-webkit-details-marker { display: none; }
+.kl-adv > summary::before { content: ''; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.kl-adv[open] > summary::before { transform: rotate(45deg); }
+.kl-adv > summary .kl-h { margin: 0; }
+.kl-advl { flex: 1 1 100%; padding-left: 20px; }
+.kl-adv[open] > summary { margin-bottom: 8px; }
+/* ---------- Teams der Lernzeit ---------- */
+.lz-teams { flex-wrap: wrap; margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.tm-less { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; min-height: 32px; }
+.u-team { white-space: nowrap; font-weight: 600; }
+.tm-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 10px; } .tm-bar .sp { flex: 1; }
+.tm-size { margin: 0; } .tm-size input { width: 4.2em; }
+.tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.tm-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 6px 8px 8px; }
+.tm-card.bad { border-color: var(--bad); background: var(--bads); }
+.tm-card.test { border-style: dashed; }
+.tm-name { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 2px 4px; border: 0; background: transparent; color: var(--a1); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.tm-name small { font-weight: 600; color: var(--ink-2); } .tm-name small:last-child { margin-left: auto; }
+.tm-kids, .tm-off, .tm-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-kid { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.tm-kid.sel { border-color: var(--a1); background: var(--a1); color: var(--surface); }
+.tm-kid.test { border-style: dashed; }
+.tm-offbox { margin-top: 12px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink); } .tm-offbox > b { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.tm-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--bads); color: var(--ink); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+.tm-warn svg { flex: none; width: 18px; height: 18px; color: var(--bad); margin-top: 2px; }
+.tm-seps { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.tm-seps li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); } .tm-seps li > span { flex: 1; }
+.tm-x { color: var(--bad); font-weight: 800; }
+/* Übersicht für die Tafel: immer hell (Beamer), eigene Farben */
+.tm-board { position: fixed; inset: 0; z-index: 1000; background: #fff; color: #111; display: flex; flex-direction: column; padding: 16px 24px 24px; overflow: auto; }
+.tm-btop { display: flex; align-items: center; gap: 10px; font-size: 20px; margin-bottom: 14px; } .tm-btop .sp { flex: 1; }
+.tm-board .btn { background: #fff; color: #111; border-color: #c9cede; }
+.tm-bgrid { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; align-content: start; }
+.tm-bcard { border: 2px solid #c9cede; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: #f6f7fc; color: #111; font-size: clamp(15px, 1.7vw, 24px); }
+.tm-bcard b { color: #2b46b5; font-size: 1.05em; margin-bottom: 4px; }
+@media (max-width: 700px) { .tm-bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.lz-fsw .kc-g:first-child > .kc-h { display: none; } /* im Dialog „Lernzeit“ steht die Überschrift schon darüber */
