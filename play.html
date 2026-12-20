@@ -6,7 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="pathfinder">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- iPadOS 26: Statusleiste durchsichtig über unserer dunklen Kopfleiste (Abstand env(safe-area-inset-top)) – kein Unschärfe-Streifen -->
+<!-- Statusleiste: iPad durchsichtig über unserer dunklen Kopfleiste (Abstand env(safe-area-inset-top), dunkler Streifen body::before).
+     iPhone (iOS 27): die Unschärfe reicht dort ~40 pt unter die Statusleiste bis in die Kopfleiste → deckende Leiste („solide“, wie app/wa-test-3.html);
+     safe-area-inset-top ist dann 0, alle Abstände mit env() passen von selbst. Muss beim Parsen feststehen. -->
+<script>document.write('<meta name="apple-mobile-web-app-status-bar-style" content="' + (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 ? 'default' : 'black-translucent') + '">');</script>
 <meta name="theme-color" content="#18203a">
 <link rel="icon" href="app/pf-icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/pf-icon-180.png?v=2">

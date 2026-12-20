@@ -393,7 +393,7 @@ function leihFirst(v, n) {
 }
 
 /* ---------- Übersicht: Kacheln je Klasse, darin Einheiten, Apps und eigene Projekte ---------- */
-const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
+const TITLE = '<div class="u-top"><h1 class="u-sr">pathfinder</h1><span class="u-zoom" role="group" aria-label="Größe"><button data-zoom="-1" aria-label="Kleiner">A−</button><button data-zoom="0" title="Normalgröße">100 %</button><button data-zoom="1" aria-label="Größer">A+</button></span><button class="u-style u-reload" data-reload title="Seite neu laden" aria-label="Seite neu laden">' + ic('refresh') + '</button><button class="u-style" data-style title="Gestalte deinen Player selbst">🎨 Style</button></div>'; // kein sichtbarer Titel – nur für Vorlesehilfen
 const ICON = { lernpfad: '📘', challenge: '⚡', jpad: '☕', papp: '🧩', html: '📄', board: '📌' };
 let KL = [], INFO = new Map(), DOCS = new Map(), APPD = new Map(), PL = [], REPLY = new Map(), NOTE = new Map(), homeT = null, VIEW = { c: null, j: false };
 let DVER = null; const ALOAD = new Set(); // DVER: „Klasse:Einheit“ → Fassung der Lernpfade auf dem Gerät; ALOAD: Kurse, deren gespeicherte Apps schon geladen sind
@@ -838,6 +838,7 @@ async function mergeTaken(k, r) {
 }
 home.onclick = async ev => {
   if (ev.target.closest('[data-leihout]')) { if (confirm('Fertig? Du wirst abgemeldet – deine Arbeit ist gespeichert.')) leihEnd('Du hast dich abgemeldet. Deine Arbeit ist gespeichert – beim nächsten Mal mit dem Tafel-QR-Code und demselben Namen geht es weiter.', 'fertig'); return; }
+  if (ev.target.closest('[data-reload]')) { location.reload(); return; } // Neu laden (Web-App auf dem Home-Bildschirm hat keinen Knopf dafür)
   if (ev.target.closest('[data-style]')) { styleDialog(); return; }
   const zb = ev.target.closest('[data-zoom]'); if (zb) { zoomStep(+zb.dataset.zoom); return; }
   const so = ev.target.closest('[data-sol]'); if (so) { const [c, id] = so.dataset.sol.split(':'); solOpen(+c, +id); return; }
