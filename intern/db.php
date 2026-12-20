@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 74;
+const DB_VERSION = 75;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -967,6 +967,21 @@ function migrate_steps(PDO $pdo, int $v): void {
             PRIMARY KEY (lz_id, sid));
         ALTER TABLE classes ADD COLUMN sep_enc TEXT;
         PRAGMA user_version = 74;
+        SQL);
+    }
+    if ($v < 75) { // „Mit wem klappt es nicht?“ und Pflichtpause.
+                   // classes.names_enc = Namensliste für die iPads (Kennung + „Vorname N.“, Kursschlüssel) – nur für den Dialog „Mit wem klappt es nicht?“
+                   // (ab Jgst. 8, Entscheidung des DSB vom 20.12.2026); das Gerät holt sie erst beim Öffnen des Dialogs.
+                   // sep_wish = Wunsch eines Kindes (Kennungen der genannten Kinder, auf feste Länge aufgefüllt), nur für die Lehrkraft verschlüsselt
+                   // (ihr öffentlicher Schlüssel); der Server sieht nur, dass und wann ein Platz einen Wunsch abgegeben hat und ob die Lehrkraft ihn gesehen hat.
+                   // ucouplings.pause_until = Pflichtpause dieses Geräts bis … (nur Zeitpunkt; nie in Prüfungen).
+        $pdo->exec(<<<SQL
+        ALTER TABLE classes ADD COLUMN names_enc TEXT;
+        CREATE TABLE IF NOT EXISTS sep_wish (
+            class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, sid TEXT NOT NULL, data_enc TEXT NOT NULL, at INTEGER NOT NULL, seen INTEGER,
+            PRIMARY KEY (class_id, sid));
+        ALTER TABLE ucouplings ADD COLUMN pause_until INTEGER;
+        PRAGMA user_version = 75;
         SQL);
     }
 }

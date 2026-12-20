@@ -158,7 +158,7 @@ export async function classForm(H, D, preset = {}) {
     <section class="kl-sec nta-f"><div class="kl-h">Nachteilsausgleich ${qh('nta')}</div><div id="nta"></div><button class="linkbtn" type="button" id="ntaAdd">＋ Kind</button></section>
     <section class="kl-sec"><div class="kl-h">Lernplattform <span class="kl-opt">optional</span> ${qh('link')}</div>
       <input type="url" id="lk" aria-label="Adresse des Kurses auf der Lernplattform" placeholder="https://… (Adresse deines ${lp}-Kurses)" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500"></section>
-    <details class="kl-sec kl-adv" id="adv"><summary><span class="kl-h">Erweiterte Einstellungen</span><span class="kl-opt">Lernzeit · Teams</span><span class="help kl-advl" id="advL"></span></summary>${kcfgFields(K0, { kurs: true })}</details>
+    <details class="kl-sec kl-adv" id="adv"><summary><span class="kl-h">Erweiterte Einstellungen</span><span class="kl-opt">Lernzeit · Teams · Pause</span><span class="help kl-advl" id="advL"></span></summary>${kcfgFields(K0, { kurs: true, wish: true })}</details>
     <div class="err" id="err"></div><div class="btns">${c ? '<button class="btn ghost danger" id="del">🗑 Löschen</button>' : ''}<span class="sp" style="flex:1"></span><button class="btn pri" id="go">${c ? 'Speichern' : 'Kurs anlegen'}</button></div>`, { wide: true });
   { // Erweiterte Einstellungen: Zeile mit dem, was gilt; „Teams“ folgt Jahrgangsstufe/Oberstufe, solange niemand den Haken selbst gesetzt hat
     const adv = $('#adv', d.el), W = kcfgWire(adv, K0); let tmOwn = !K0.tmAuto; adv._own = W.own; adv._tmOwn = () => tmOwn;

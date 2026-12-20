@@ -232,7 +232,7 @@ async function leihEnd(text, why) {
   if (why) for (const k of await allK().catch(() => [])) try { await api('ut_leave', { token: k.token, why }); } catch (er) { }
   LEIH_DONE = true;
   const id = LEIH; try { sessionStorage.removeItem(LEIH_SS); } catch (e) { }
-  try { LZD.team = null; LZD.z = null; document.querySelectorAll('.u-lznote, .u-lzbox').forEach(n => n.remove()); } catch (e) { } // Team (Namen der anderen) auch aus dem Speicher
+  try { LZD.team = null; LZD.z = null; document.querySelectorAll('.u-lznote, .u-lzbox').forEach(n => n.remove()); pzHide(); pzOff(); } catch (e) { } // Team (Namen der anderen) auch aus dem Speicher
   for (const el of document.body.children) el.hidden = true; try { $('#app').innerHTML = ''; } catch (e) { } // Inhalte weg; die Gerüste bleiben (laufende Abfragen finden sie noch)
   const box = document.createElement('main'); box.className = 'u-leihend';
   box.innerHTML = `<h1>Abgemeldet</h1><p>${esc(text)}</p><p class="help">Auf diesem iPad ist nichts von dir geblieben.</p><button class="btn u-scan" id="lScan">▦ Tafel-QR-Code scannen</button>`; document.body.appendChild(box);
@@ -673,6 +673,7 @@ function drawClass(k, msg = '') {
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">☁ Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden verschlüsselt gesichert und sind auf allen deinen Geräten da. Alles andere liegt nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
     ${ended.length ? `<div class="u-cl"><h2>Beendet</h2>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
       ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
+    ${I.wish?.on && !I.exam ? `<div class="u-cl u-wishrow"><button class="u-wish" data-wish="${k.c}">${ic('shield')} Mit wem klappt es nicht?${I.wish.at ? `<span class="help">${I.wish.seen ? 'gemeldet · deine Lehrkraft hat es gesehen' : 'gemeldet'}</span>` : '<span class="help">nur für deine Lehrkraft</span>'}</button></div>` : ''}
     ${jAllBtn()}${LEGEND}`;
 }
 /** geplantes Ende einer Einheit: „endet heute 23:59“, „endet morgen 12:00“ oder „noch 5 Tage“ */
@@ -970,8 +971,8 @@ function drawP(el = $('#sbP')) {
 }
 function liveCheck(o) {
   if (o.mode !== 'live') return;
-  cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id; demoNote(CM.key); // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat
-  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns); lzUpd(o.k, o.I.lz || null, o.I.now); leihInUnit(o, o.I);
+  cur = { k: o.k, u: o.u, pub: o.u.pub || o.I.pub_key, mode: o.mode }; subWanted = false; CM.key = 'pfp.kommentar.gelesen.' + o.k.c + ':' + o.u.id; demoNote(CM.key); // SOL-Einheit: Stand für die Lehrkraft, die den Auftrag gestellt hat
+  setWatch(!!o.I.watch); if (o.u.edit) applyCm(o.k, o.u.edit); if (o.u.anns) annShow(o.k, o.u.anns); lzUpd(o.k, o.I.lz || null, o.I.now, o.I); leihInUnit(o, o.I);
   STATS = o.u.stats || null; if (MYP == null) MYP = typeof o.data?.sum?.pct === 'number' ? o.data.sum.pct : 0; drawP();
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
@@ -988,7 +989,7 @@ function liveCheck(o) {
         const nd = await K.openExamDoc(o.k.k, uu.doc_enc); await saveDoc(key, uu.doc_enc, uu.doc_v || 0); Object.assign(DOCS.get(key), { doc: nd, id: nd.id });
         PF?.replaceDoc?.(mineOnly(nd, o.I.me)); dirty = true; gen++; clearTimeout(sendT); sendT = setTimeout(() => send(false), 800); updNote();
       } catch (er) { }
-      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now); await leihInUnit(o, r); STATS = uu.stats || null; drawP();
+      setWatch(!!r.watch); if (uu.edit) applyCm(o.k, uu.edit); if (uu.anns) annShow(o.k, uu.anns); lzUpd(o.k, r.lz || null, r.now, r); await leihInUnit(o, r); STATS = uu.stats || null; drawP();
     } catch (er) { if (er.status === 401) ended(er.message); }
   }, 8000);
 }
@@ -1034,8 +1035,9 @@ function lzTeamDlg() {
   lzBox(`<h2>${ic('users')} Team ${esc(T.t)}</h2>${T.m.length ? `<p>In dieser Lernzeit arbeitest du zusammen mit:</p><ul class="u-lzh">${T.m.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>Heute bist du allein in deinem Team.</p>'}
     <p class="help">Die Teams werden für jede Lernzeit neu ausgelost.</p><div class="u-endbtns"><button class="u-go" data-h="x">OK</button></div>`, (box, close) => { box.querySelector('[data-h="x"]').onclick = close; });
 }
-function lzUpd(k, z, now) {
+function lzUpd(k, z, now, R = null) {
   LZD.k = k; LZD.z = z || null; if (typeof now === 'number') LZD.off = now - Date.now() / 1000; lzTeamLoad(k, z);
+  if (R) { LZD.exam = !!R.exam; LZD.spause = +R.pause || 0; } pzTick();
   { const tb = $('#sbTeam'), on = !!z && !!cur && lzTeamOn(z, Date.now() / 1000 + LZD.off); if (tb) { tb.hidden = !on; if (on) { tb.innerHTML = `${ic('users')}<span class="t"> ${esc(LZD.team.t)}</span>`; tb.title = `Dein Team: ${LZD.team.t}${lzMates() ? ' – mit ' + lzMates() : ''}`; } } }
   const b = $('#sbHelp'); if (b) { b.hidden = !z || !cur; if (z) { const n = z.helfer?.length || 0; b.innerHTML = `${ic('hand')}<span class="t"> Hilfe${n ? ` · ${n}` : ''}</span>`; b.title = n ? `${n} aus deinem Kurs ${n === 1 ? 'hilft' : 'helfen'} gerade – antippen` : 'Hilfe holen'; } }
   if (!z) return; const t = Date.now() / 1000 + LZD.off;
@@ -1047,6 +1049,90 @@ function lzUpd(k, z, now) {
     if (t - e < 600 && lzOnce('frei')) { lzNote(`${tNew ? tTxt.replace('Dein Team:', 'Weiter mit deinem Team:') + '<br>' : ''}Deine Lehrkraft ist jetzt für Fragen da.`, tNew ? 14000 : 9000, tNew); return; } }
   if (tNew) lzNote(tTxt, 12000, true);
 }
+/* ---------- Pflichtpause in der Lernzeit ----------
+ * Nach z.pa Minuten Arbeit: Hinweis, in den nächsten 5 Minuten z.pl Minuten Pause zu machen – sonst sperrt pathfinder für die Pause.
+ * Wer mindestens so lange nichts getan hat, wie die Pause dauert, hatte sie schon. Nur in einer Lernzeit mit offener Einheit –
+ * NIE in Prüfungen (läuft im Kurs eine Prüfung, gibt es keine Pause und eine laufende Sperre endet sofort). Gemerkt wird nur im
+ * Sitzungsspeicher; an den Server geht nur „Pause bis …“ (für die Live-Ansicht der Lehrkraft und damit ein Neustart die Sperre nicht umgeht). */
+const PZ = { lz: 0, ws: 0, due: 0, lock: 0, sv: 0 }, PZ_GRACE = 300000;
+// „etwas getan“ = echte Eingabe auf dieser Seite. LACT taugt dafür nicht: pathfinder speichert bis 2 Minuten nach der letzten Eingabe weiter (aktive Zeit).
+// Arbeitet das Kind in einer App (eigener Rahmen, Eingaben hier unsichtbar), zählt deren gemeldete Änderung.
+let PACT = Date.now();
+['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { PACT = Date.now(); }, { capture: true, passive: true }));
+const pzAct = () => { if (document.activeElement?.tagName === 'IFRAME' && LACT > PACT) PACT = LACT; return PACT; };
+const pzKey = id => `probe-lz-${id}-pz`;
+const pzSave = () => { PZ.sv = Date.now(); try { sessionStorage.setItem(pzKey(PZ.lz), JSON.stringify({ ws: PZ.ws, due: PZ.due, lock: PZ.lock })); } catch (e) { } };
+function pzLoad(id) {
+  if (PZ.lz === id) return; Object.assign(PZ, { lz: id, ws: Date.now(), due: 0, lock: 0 });
+  try { const x = JSON.parse(sessionStorage.getItem(pzKey(id)) || 'null'); if (x) Object.assign(PZ, { ws: +x.ws || Date.now(), due: +x.due || 0, lock: +x.lock || 0 }); } catch (e) { }
+}
+const pzOn = () => { const z = LZD.z; return !!(z && z.pp && cur && cur.mode !== 'ro' && !LZD.exam && !z.ab_at && !LEIH_DONE); };
+const pzMs = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function pzHide() {
+  document.querySelector('.u-pause')?.remove(); document.querySelectorAll('[data-pzinert]').forEach(el => { el.inert = false; el.removeAttribute('data-pzinert'); });
+}
+function pzOff() { const b = $('#sbPause'); if (b) b.hidden = true; document.querySelector('.u-pzask')?.remove(); }
+function pzShowLock(ms, z) {
+  pzOff(); let el = document.querySelector('.u-pause');
+  if (!el) { el = document.createElement('div'); el.className = 'u-pause'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', 'Pause'); el.tabIndex = -1;
+    el.innerHTML = `<div class="u-pausein">${ic('pause')}<h2>Pause</h2><div class="u-pauset" aria-live="off"></div><p>Steh auf, streck dich, trink etwas, schau aus dem Fenster.<br>pathfinder macht danach von selbst weiter – deine Arbeit ist gespeichert.</p></div>`;
+    try { document.activeElement?.blur?.(); } catch (e) { }
+    for (const c of document.body.children) if (!c.inert && c !== el) { c.inert = true; c.setAttribute('data-pzinert', '1'); } // nichts dahinter ist bedienbar, auch keine offene App
+    document.body.appendChild(el); try { el.focus(); } catch (e) { } }
+  el.querySelector('.u-pauset').textContent = pzMs(ms);
+}
+function pzStart(z) {
+  PZ.lock = Date.now() + z.pl * 60000; PZ.due = 0; pzSave(); pzShowLock(z.pl * 60000, z);
+  if (LZD.k) api('ut_pause', { token: LZD.k.token, until: Math.round(PZ.lock / 1000 + LZD.off) }).catch(() => { });
+}
+function pzAsk(z) {
+  if (document.querySelector('.u-pzask')) return;
+  lzBox(`<h2>${ic('pause')} Zeit für eine Pause</h2><p>Du arbeitest seit ${z.pa} Minuten. Mach in den nächsten <b>5 Minuten</b> eine Pause von <b>${z.pl} ${z.pl === 1 ? 'Minute' : 'Minuten'}</b> – sonst macht pathfinder sie für dich.</p>
+    <div class="u-endbtns"><button class="u-go" data-h="1">Pause jetzt beginnen</button><button data-h="0">Gleich – erst noch fertig machen</button></div>`, (box, close) => {
+    box.classList.add('u-pzask'); box.querySelector('[data-h="1"]').onclick = () => { close(); if (pzOn() && !PZ.lock) pzStart(LZD.z); }; box.querySelector('[data-h="0"]').onclick = close; });
+}
+function pzTick() {
+  if (!pzOn()) { if (PZ.lz) { pzHide(); pzOff(); } return; }
+  const z = LZD.z, now = Date.now(), pl = z.pl * 60000, pa = z.pa * 60000; pzLoad(z.id);
+  if (!PZ.lock && LZD.spause) { const t = (LZD.spause - LZD.off) * 1000; if (t > now + 1500) { PZ.lock = Math.min(t, now + pl); PZ.due = 0; pzSave(); } } // nach einem Neustart: die Sperre gilt weiter
+  if (PZ.lock) {
+    if (now < PZ.lock) return pzShowLock(PZ.lock - now, z);
+    PZ.lock = 0; PZ.due = 0; PZ.ws = now; LACT = PACT = now; LZD.spause = 0; pzSave(); pzHide(); lzNote('<b>Weiter geht’s!</b> Die Pause ist vorbei.', 6000); return; }
+  pzHide();
+  if (now - pzAct() >= pl) { if (PZ.due) pzOff(); PZ.ws = now; PZ.due = 0; if (now - PZ.sv > 15000) pzSave(); return; } // so lange nichts getan: das war schon die Pause
+  if (!PZ.due && now - PZ.ws >= pa) { PZ.due = now; pzSave(); pzAsk(z); }
+  if (PZ.due) { const left = PZ.due + PZ_GRACE - now; if (left <= 0) return pzStart(z);
+    const b = $('#sbPause'); if (b) { b.hidden = false; b.innerHTML = `${ic('pause')}<span class="t"> Pause in ${pzMs(left)}</span>`; } }
+}
+setInterval(pzTick, 1000);
+
+/* ---------- „Mit wem klappt es nicht?“ (ab Jgst. 8, wenn die Lehrkraft in Teams arbeiten lässt) ----------
+ * Die Namensliste (nur „Vorname N.“, Kursschlüssel) holt das Gerät erst für diesen Dialog und behält sie nicht. Der Wunsch geht nur für die
+ * Lehrkraft verschlüsselt an den Server (auf feste Länge aufgefüllt – die Zahl der Genannten ist nicht ablesbar) und gilt erst, wenn sie ihn übernimmt. */
+async function wishDlg(c) {
+  const k = (await allK().catch(() => [])).find(x => x.c === c), I = INFO.get(c); if (!k || !I?.pub_key) return;
+  let r, L; try { r = await api('ut_wish', { token: k.token, op: 'names' }); L = ((await K.openExamDoc(k.k, r.names_enc))?.l || []).map(x => ({ s: String(x.s), n: String(x.n || '').slice(0, 40) })); } catch (er) { alert(er.message || 'Das geht gerade nicht.'); return; }
+  const max = Math.max(1, Math.ceil(L.length * 0.1)), others = L.filter(x => x.s !== r.me), sel = new Set(); let w = r.wish;
+  const day = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+  lzBox(`<h2>${ic('shield')} Mit wem klappt es nicht?</h2><p>Gibt es jemanden in deinem Kurs, mit dem die Zusammenarbeit im Team <b>gar nicht</b> klappt? Dann wähle hier höchstens <b>${max}</b> aus.</p>
+    <p class="help">Das sieht nur deine Lehrkraft${I.teacher ? ' (' + esc(I.teacher) + ')' : ''} – niemand aus dem Kurs. Sie entscheidet, ob sie es beim Auslosen der Teams berücksichtigt.</p>
+    <div class="u-wst" id="wSt"></div><div class="u-wpick" id="wP" role="group" aria-label="Mitschüler:innen"></div>
+    <div class="u-endbtns"><button class="u-go" id="wOk" disabled>Abschicken</button><button id="wDel" hidden>Meldung zurückziehen</button><button data-h="x">Schließen</button></div>`, (box, close) => {
+    const q = s => box.querySelector(s), draw = () => {
+      q('#wSt').innerHTML = w ? `<b>Du hast am ${day(w.at)} etwas gemeldet.</b> ${w.seen ? 'Deine Lehrkraft hat es gesehen.' : 'Deine Lehrkraft hat es noch nicht gesehen.'}<br><span class="help">Was du gemeldet hast, kann nur sie lesen. Eine neue Auswahl ersetzt die alte.</span>` : '';
+      q('#wP').innerHTML = others.map(x => `<button type="button" class="u-wk${sel.has(x.s) ? ' sel' : ''}" data-s="${esc(x.s)}" aria-pressed="${sel.has(x.s)}">${esc(x.n)}</button>`).join('');
+      q('#wOk').disabled = !sel.size; q('#wOk').textContent = sel.size ? `Abschicken (${sel.size} von ${max})` : 'Abschicken'; q('#wDel').hidden = !w; };
+    const upd = x => { w = x.wish; const J = INFO.get(c); if (J) J.wish = { on: 1, at: w ? w.at : 0, seen: w ? !!w.seen : false }; };
+    q('#wP').onclick = ev => { const b = ev.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s; if (sel.has(s)) sel.delete(s); else if (sel.size < max) sel.add(s); else lzNote(`Höchstens ${max}.`, 3000); draw(); };
+    q('#wOk').onclick = async () => { if (!sel.size) return; q('#wOk').disabled = true;
+      try { const o = { v: 1, w: [...sel], p: '' }; o.p = ' '.repeat(Math.max(0, 400 - JSON.stringify(o).length)); // feste Länge
+        upd(await api('ut_wish', { token: k.token, op: 'put', data_enc: await K.seal(I.pub_key, o) })); close(); lzNote('<b>Abgeschickt.</b> Das sieht nur deine Lehrkraft.', 7000); if (VIEW.c === c && !cur) drawHome(); }
+      catch (er) { alert(er.message); draw(); } };
+    q('#wDel').onclick = async () => { if (!confirm('Deine Meldung zurückziehen?')) return; try { upd(await api('ut_wish', { token: k.token, op: 'del' })); sel.clear(); draw(); lzNote('Zurückgezogen.', 5000); if (VIEW.c === c && !cur) drawHome(); } catch (er) { alert(er.message); } };
+    q('[data-h="x"]').onclick = close; draw(); });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-wish]'); if (b) { ev.preventDefault(); wishDlg(+b.dataset.wish); } const pb = ev.target.closest?.('#sbPause'); if (pb && pzOn() && PZ.due && !PZ.lock) pzStart(LZD.z); });
+
 /** freiwillig helfen (on) oder austragen */
 async function lzSet(on) {
   const z = LZD.z, k = LZD.k; if (!z || !k) return false;

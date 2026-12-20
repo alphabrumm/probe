@@ -1392,3 +1392,10 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 @media (max-width: 700px) { .tm-bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .lz-fsw .kc-g:first-child > .kc-h { display: none; } /* im Dialog „Lernzeit“ steht die Überschrift schon darüber */
+
+/* Wünsche der Kinder („Mit wem klappt es nicht?“) im Dialog Separationen; Pause in der Live-Tabelle */
+.tm-wish { margin: 0 0 14px; } .tm-wi { flex-wrap: wrap; } .tm-wn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tm-wn .chip.good { display: inline-flex; align-items: center; gap: 4px; } .tm-wn .chip.good svg { width: 14px; height: 14px; }
+.tm-wnone { margin: 0 0 12px; }
+.u-pausechip { display: inline-flex; align-items: center; gap: 4px; background: var(--a1); color: var(--surface); } .u-pausechip svg { width: 13px; height: 13px; }
+.u-wnew[hidden] { display: none; }

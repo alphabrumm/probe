@@ -19,8 +19,10 @@ export function kcfg(c) {
   return { d, s: sAuto ? stillFor(d) : int(x.s, 0, d, stillFor(d)), sAuto, sm: x.sm === 'team' ? 'team' : 'still', tm: tmAuto ? teamsDefault(c) : !!x.tm, tmAuto,
     tg: int(x.tg, 2, 8, 2), pp: !!x.pp, pa: int(x.pa, 5, 120, 30), pl: int(x.pl, 1, 15, 2) };
 }
-/** Pflichtpause (Schritt 4) ist noch nicht gebaut: bis dahin keine Felder dafür zeigen – eine Einstellung ohne Wirkung wäre irreführend. */
-export const PAUSE_READY = false;
+/** Pflichtpause: Felder zeigen (false blendet sie überall aus). Gilt nur in Lernzeiten – nie in Prüfungen. */
+export const PAUSE_READY = true;
+/** „Mit wem klappt es nicht?“: ab Jgst. 8 (bzw. Oberstufe) und nur in Kursen, die in Teams arbeiten */
+export const wishOn = c => teamsDefault(c) && !!kcfg(c).tm;
 /** eine Zeile: was gilt (für die zugeklappten Einstellungen) */
 export function kcfgLine(k) {
   return [`Lernzeit ${k.d} Min.`, k.s ? `Eigenarbeit ${k.s} Min. ${k.sm === 'team' ? 'im Team' : 'allein'}` : 'ohne Eigenarbeit', k.tm ? (k.tg === 2 ? 'Teams zu zweit' : `Teams zu ${k.tg}`) : 'keine Teams',
@@ -30,7 +32,7 @@ const dOpt = (d, sel) => [...new Set([...DAUER, sel])].sort((a, b) => a - b).map
 const num = (id, v, lo, hi, step = 1) => `<span class="lz-min"><input type="number" id="${id}" min="${lo}" max="${hi}" step="${step}" value="${v}" inputmode="numeric"> min</span>`;
 
 /** Felder (drei Gruppen). k = kcfg(…) bzw. die Werte einer Lernzeit; kurs: Vorgabe des Kurses (mit Dauer), sonst für eine Lernzeit (Dauer steht woanders) */
-export function kcfgFields(k, { kurs = false, dauer = true, pause = PAUSE_READY } = {}) {
+export function kcfgFields(k, { kurs = false, dauer = true, pause = PAUSE_READY, wish = false } = {}) {
   return `<div class="kc">
     <div class="kc-g"><div class="kc-h">Lernzeit</div>
       <div class="lz-fs">${dauer ? `<label class="f">Dauer<select id="lzD">${dOpt(k.d, k.d)}</select></label>` : ''}
@@ -39,9 +41,10 @@ export function kcfgFields(k, { kurs = false, dauer = true, pause = PAUSE_READY 
         <label><input type="radio" name="kcSm" value="team"${k.sm === 'team' ? ' checked' : ''}><span><b>im Team</b><small>von Anfang an zusammen</small></span></label></div></div>
     <div class="kc-g"><div class="kc-h">Teams</div>
       <label class="pref"><input type="checkbox" id="kcTm"${k.tm ? ' checked' : ''}><span><b>In Teams arbeiten</b><small>probe lost die Teams für jede Lernzeit neu aus – nicht immer dieselben, Separationen werden beachtet</small></span></label>
-      <label class="f kc-in" id="kcTgF">Teamgröße<span class="lz-min"><input type="number" id="kcTg" min="2" max="8" step="1" value="${k.tg}" inputmode="numeric"> Kinder</span><span class="help" id="kcTgH"></span></label></div>
+      <label class="f kc-in" id="kcTgF">Teamgröße<span class="lz-min"><input type="number" id="kcTg" min="2" max="8" step="1" value="${k.tg}" inputmode="numeric"> Kinder</span><span class="help" id="kcTgH"></span></label>
+      ${wish ? '<p class="help kc-in" id="kcWi" style="margin:8px 0 0">Ab Jahrgangsstufe 8 können die Kinder in pathfinder unter „Mit wem klappt es nicht?“ einzelne Mitschüler:innen nennen. Das siehst nur du (Kurs › Mehr › Separationen), und es gilt erst, wenn du es übernimmst.</p>' : ''}</div>
     ${pause ? `<div class="kc-g"><div class="kc-h">Pflichtpause</div>
-      <label class="pref"><input type="checkbox" id="kcPp"${k.pp ? ' checked' : ''}><span><b>Pause nach längerer Arbeit</b><small>pathfinder erinnert an die Pause und sperrt dann kurz – nie in Prüfungen</small></span></label>
+      <label class="pref"><input type="checkbox" id="kcPp"${k.pp ? ' checked' : ''}><span><b>Pause nach längerer Arbeit</b><small>pathfinder erinnert an die Pause; wer sie nicht in 5 Minuten beginnt, wird für die Pause gesperrt. Wer ohnehin so lange nichts getan hat, hatte sie schon. Nie in Prüfungen.</small></span></label>
       <div class="lz-fs kc-in" id="kcPpF"><label class="f">Arbeit bis zur Pause${num('kcPa', k.pa, 5, 120, 5)}</label><label class="f">Länge der Pause${num('kcPl', k.pl, 1, 15, 1)}</label></div></div>` : ''}
     ${kurs ? '<p class="help">Das sind die Vorgaben für neue Lernzeiten in diesem Kurs. Beim Vorbereiten einer Lernzeit kannst du sie für diese eine Stunde ändern.</p>' : ''}</div>`;
 }
@@ -50,7 +53,7 @@ export function kcfgWire(el, k) {
   const D = $('#lzD', el), S = $('#lzS', el); let own = k ? !k.sAuto : false;
   S?.addEventListener('input', () => { own = true; });
   D?.addEventListener('change', () => { if (!own && S) S.value = stillFor(+D.value); });
-  const upd = () => { const tm = $('#kcTm', el), pp = $('#kcPp', el); if (tm) { $('#kcTgF', el).hidden = !tm.checked; const g = int($('#kcTg', el).value, 2, 8, 2);
+  const upd = () => { const tm = $('#kcTm', el), pp = $('#kcPp', el); if (tm) { $('#kcTgF', el).hidden = !tm.checked; if ($('#kcWi', el)) $('#kcWi', el).hidden = !tm.checked; const g = int($('#kcTg', el).value, 2, 8, 2);
       $('#kcTgH', el).textContent = g === 2 ? 'Geht es nicht auf, gibt es ein Dreierteam.' : `Geht es nicht auf, gibt es einzelne Teams zu ${g - 1}.`; }
     if (pp) $('#kcPpF', el).hidden = !pp.checked; };
   el.addEventListener('change', upd); el.addEventListener('input', upd); upd();

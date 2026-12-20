@@ -473,6 +473,11 @@ function lzcfg_in(array $x, bool $kurs): array {
     $d = max(10, min(240, (int)($x['d'] ?? 45)));
     return ['v' => 2, 'd' => $d, 's' => isset($x['s']) && is_numeric($x['s']) ? max(0, min($d, (int)$x['s'])) : null, 'tm' => isset($x['tm']) ? !empty($x['tm']) : null] + $o;
 }
+/** Wünsche „Mit wem klappt es nicht?“ verfallen mit dem Schuljahr (1. August) */
+function wish_sweep(int $cid): void {
+    $y = (int)date('Y') - ((int)date('n') < 8 ? 1 : 0);
+    db()->prepare('DELETE FROM sep_wish WHERE class_id = ? AND at < ?')->execute([$cid, mktime(0, 0, 0, 8, 1, $y)]);
+}
 function lzcfg_of(array $z): array { return lzcfg_in(json_decode((string)($z['cfg'] ?? ''), true) ?: [], false); }
 /** laufende Lernzeit des Kurses (gestartet, nicht beendet, höchstens 2 Stunden über der geplanten Dauer) */
 function lz_active(int $cid): ?array {
@@ -2509,7 +2514,7 @@ case 'ut_class': {
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
     $lp = $pdo->prepare('SELECT unit_id, lp_id FROM lzeit WHERE class_id = ? AND presi = 1 AND started IS NOT NULL AND lp_id IS NOT NULL'); $lp->execute([$c['id']]); // frühere Lernzeiten mit Presi (Karten im Lernzeit-Look)
     $LP = array_map(fn($x) => ['unit' => (int)$x['unit_id'], 'lp' => (int)$x['lp_id']], $lp->fetchAll());
-    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null, 'oberstufe' => !empty($c['oberstufe']), 'sep_enc' => $c['sep_enc'] ?? null], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
+    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null, 'oberstufe' => !empty($c['oberstufe']), 'sep_enc' => $c['sep_enc'] ?? null, 'names_enc' => $c['names_enc'] ?? null, 'wishes' => (function () use ($c) { wish_sweep((int)$c['id']); $q = db()->prepare('SELECT sid, data_enc, at, seen FROM sep_wish WHERE class_id = ? ORDER BY at'); $q->execute([$c['id']]); return $q->fetchAll(); })()], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -2797,8 +2802,34 @@ case 'ut_kcfg': { // Kurs: Vorgaben für Lernzeiten (Dauer, Eigenarbeit, Teams, 
     db()->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode($cf), $c['id']]); out(['lz_cfg' => $cf]);
 }
 case 'ut_sep': { // Kurs: Separationen (wer auf keinen Fall zusammenarbeitet) – nur verschlüsselt für die Lehrkraft; leer = löschen
-    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $s = blob($in, 'sep_enc', 60_000);
-    db()->prepare('UPDATE classes SET sep_enc = ? WHERE id = ?')->execute([$s !== null && $s !== '' ? $s : null, $c['id']]); out([]);
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $op = (string)($in['op'] ?? ''); $pdo = db();
+    if ($op === 'names') { // Namensliste für „Mit wem klappt es nicht?“ (Kursschlüssel); leer = abschalten, dann auch die Wünsche löschen
+        $s = blob($in, 'names_enc', 60_000); $on = $s !== null && $s !== '';
+        $pdo->prepare('UPDATE classes SET names_enc = ? WHERE id = ?')->execute([$on ? $s : null, $c['id']]);
+        if (!$on) $pdo->prepare('DELETE FROM sep_wish WHERE class_id = ?')->execute([$c['id']]);
+        out([]); }
+    if ($op === 'wish_seen') { // Lehrkraft hat Wünsche gesehen (das Kind liest dann „Deine Lehrkraft hat es gesehen“)
+        $st = $pdo->prepare('UPDATE sep_wish SET seen = ? WHERE class_id = ? AND sid = ? AND seen IS NULL');
+        foreach (array_slice((array)($in['sids'] ?? []), 0, 400) as $sid) $st->execute([time(), $c['id'], (string)$sid]);
+        out([]); }
+    $s = blob($in, 'sep_enc', 60_000);
+    $pdo->prepare('UPDATE classes SET sep_enc = ? WHERE id = ?')->execute([$s !== null && $s !== '' ? $s : null, $c['id']]); out([]);
+}
+case 'ut_wish': { // Gerät: „Mit wem klappt es nicht?“ – Namensliste holen (nur für diesen Dialog), Wunsch abgeben (nur für die Lehrkraft verschlüsselt) oder zurückziehen
+    $pdo = db(); $k = ucoupling($in); $op = (string)($in['op'] ?? ''); wish_sweep((int)$k['class_id']);
+    $q = $pdo->prepare('SELECT names_enc FROM classes WHERE id = ?'); $q->execute([$k['class_id']]); $ne = $q->fetchColumn();
+    if (!$ne || $k['kind'] === 'sol') fail('In diesem Kurs nicht möglich.');
+    if ($op === 'put') { $d = blob($in, 'data_enc', 4000); if ($d === null || $d === '') fail('Wunsch fehlt');
+        $pdo->prepare('INSERT INTO sep_wish (class_id, sid, data_enc, at, seen) VALUES (?,?,?,?,NULL) ON CONFLICT(class_id, sid) DO UPDATE SET data_enc = excluded.data_enc, at = excluded.at, seen = NULL')->execute([$k['class_id'], $k['sid'], $d, time()]); }
+    elseif ($op === 'del') $pdo->prepare('DELETE FROM sep_wish WHERE class_id = ? AND sid = ?')->execute([$k['class_id'], $k['sid']]);
+    $q = $pdo->prepare('SELECT at, seen FROM sep_wish WHERE class_id = ? AND sid = ?'); $q->execute([$k['class_id'], $k['sid']]); $w = $q->fetch();
+    out(['wish' => $w ? ['at' => (int)$w['at'], 'seen' => !empty($w['seen'])] : null, 'me' => $k['sid']] + ($op === 'names' ? ['names_enc' => $ne] : []));
+}
+case 'ut_pause': { // Gerät: Pflichtpause beginnt (bis …) – nur in einer Lernzeit mit Pflichtpause, nie in Prüfungen; die Lehrkraft sieht „Pause“
+    $pdo = db(); $k = ucoupling($in); $z = lz_active((int)$k['class_id']); $cf = $z ? lzcfg_of($z) : null;
+    if (!$z || empty($cf['pp'])) out(['pause' => 0]);
+    $t = max(0, min((int)($in['until'] ?? 0), time() + $cf['pl'] * 60 + 10)); if ($t <= time()) $t = 0;
+    $pdo->prepare('UPDATE ucouplings SET pause_until = ? WHERE id = ?')->execute([$t ?: null, $k['id']]); out(['pause' => $t]);
 }
 case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wieder öffnen, Empfänger ändern, löschen
     $u = teacher(); $pdo = db(); $st = $pdo->prepare('SELECT n.* FROM units n JOIN classes c ON c.id = n.class_id WHERE n.id = ? AND ((c.owner_id = ? AND n.author_id IS NULL) OR n.author_id = ?)'); $st->execute([(int)($in['unit'] ?? 0), $u['id'], $u['id']]);
@@ -2871,7 +2902,7 @@ case 'ut_status': { // Dashboard: Lebenszeichen der Geräte und geänderte Bearb
     $o = $pdo->prepare("SELECT k.sid, k.out_reason, k.out_at FROM ucouplings k WHERE k.class_id = ? AND k.out_reason IN ('inaktiv', 'zeit') AND k.out_at > ? AND NOT EXISTS (SELECT 1 FROM ucouplings x WHERE x.class_id = k.class_id AND x.sid = k.sid AND x.id > k.id)"); // nur, wenn es die letzte Anmeldung der Person war
     $o->execute([$c['id'], time() - 3 * 3600]); $OUTS = $o->fetchAll();
     $o = $pdo->prepare("SELECT id, sid, note, paired FROM ucouplings WHERE class_id = ? AND note IS NOT NULL AND revoked = 0"); $o->execute([$c['id']]); $NOTES = $o->fetchAll();
-    $k = $pdo->query("SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired FROM ucouplings WHERE class_id IN ($cls) GROUP BY sid");
+    $k = $pdo->query("SELECT sid, MAX(last_seen) AS seen, MAX(token_hash IS NOT NULL AND revoked = 0) AS paired, MAX(pause_until) AS pause FROM ucouplings WHERE class_id IN ($cls) GROUP BY sid");
     $p = $pdo->prepare("SELECT p.unit_id, p.sid, p.data_enc, p.updated, p.submitted, CASE WHEN p.hand_at >= ? THEN p.hand_enc END AS hand_enc FROM uprogress p JOIN units n ON n.id = p.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND p.updated >= ?"); $p->execute([$since, $c['id'], $since]); // Fotos nur, wenn sie seit „since“ neu sind
     $a = $pdo->prepare("SELECT a.id, a.unit_id, a.text_enc, a.targets, a.created, (SELECT GROUP_CONCAT(s.sid, char(31)) FROM uannounce_seen s WHERE s.ann_id = a.id) AS seen FROM uannounce a JOIN units n ON n.id = a.unit_id WHERE (n.class_id = ? AND n.author_id IS NULL OR n.id IN ($uids)) AND n.status = 'laeuft' ORDER BY a.created DESC");
     $a->execute([$c['id']]);
@@ -3026,7 +3057,11 @@ case 'ut_poll': { // Gerät fragt nach: laufende Einheiten (Lernpfad nur, wenn n
     // In die Liste aufgenommene behalten ihre Kennung „T…“, haben aber eine Anmeldung ohne name_enc (ut_merge).
     $noname = false;
     if ((int)$k['leih'] && $k['sid'][0] === 'T' && time() - (int)$k['paired'] > 20) { $q2 = $pdo->prepare('SELECT 1 FROM ucouplings WHERE class_id = ? AND sid = ? AND name_enc IS NULL LIMIT 1'); $q2->execute([$k['class_id'], $k['sid']]); $noname = !$q2->fetchColumn(); }
-    out(($noname ? ['noname' => 1] : []) + ['lz' => $LZ, 'me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
+    // „Mit wem klappt es nicht?“: nur, wenn die Lehrkraft die Namensliste dafür bereitgestellt hat (ab Jgst. 8) – hier nur der Stand des eigenen Wunschs
+    $WI = null; if ($k['kind'] !== 'sol') { $q2 = $pdo->prepare('SELECT names_enc IS NOT NULL FROM classes WHERE id = ?'); $q2->execute([$k['class_id']]);
+        if ($q2->fetchColumn()) { $q2 = $pdo->prepare('SELECT at, seen FROM sep_wish WHERE class_id = ? AND sid = ?'); $q2->execute([$k['class_id'], $k['sid']]); $wr = $q2->fetch(); $WI = ['on' => 1, 'at' => $wr ? (int)$wr['at'] : 0, 'seen' => $wr ? !empty($wr['seen']) : false]; } }
+    $PA = $LZ && !empty($LZ['pp']) && !$exam && (int)($k['pause_until'] ?? 0) > time() ? (int)$k['pause_until'] : 0; // laufende Pflichtpause (auch nach einem Neustart der App)
+    out(($noname ? ['noname' => 1] : []) + ['wish' => $WI, 'pause' => $PA, 'lz' => $LZ, 'me' => $k['sid'], 'sol' => $SOLT, 'pp' => $PP, 'now' => time(), 'class' => ['name' => $k['name'], 'fach' => $k['fach'], 'kind' => $k['kind'], 'link_enc' => $k['link_enc']], 'links' => links_public(), 'teacher' => $ow['kuerzel'], 'pub_key' => $ow['pub_key'], 'units' => $L, 'ended' => $E, 'capps' => $A, 'exam' => $exam, 'shares' => $q->fetchAll(), 'now' => time(), 'watch' => (int)$w->fetchColumn() > time(), 'apps' => uapps()]);
 }
 case 'ut_bd': { // KollaBoard (Schüler-Gerät): Kärtchen seit „since“ holen; put = eigenes Kärtchen anlegen/ändern, del = eigenes löschen.
                 // Schreiben nur, solange das Board läuft (pausiert = von der Lehrkraft gesperrt); Inhalt kennt der Server nicht (Klassenschlüssel)

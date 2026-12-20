@@ -4,7 +4,7 @@
 // der anderen im Team, mit dem Kursschlüssel); sie wird gelöscht, sobald die Lernzeit endet. Der Server sieht nie, wer mit wem arbeitet.
 import { ic } from './icons.js';
 import { drawTeams, teamNames, addToTeams, teamsCheck, shortName, teamSizes } from './teams.js';
-import { kcfg, kcfgFields, kcfgWire, kcfgRead, kcfgLine } from './kcfg.js';
+import { kcfg, kcfgFields, kcfgWire, kcfgRead, kcfgLine, wishOn, teamsDefault } from './kcfg.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let X = {}; // aus unterricht.js: classKey, rosterOf, forSid, isTest, redraw, reload
@@ -153,16 +153,45 @@ export function teamsBoard(H, P, W = null) {
   el.addEventListener('click', ev => { if (ev.target.closest('[data-bclose]')) close(); }); document.addEventListener('keydown', key);
 }
 
+/* ---------- „Mit wem klappt es nicht?“ – Wünsche der Kinder (ab Jgst. 8) ---------- */
+/** höchstens 10 % der Kursgröße (aufgerundet), mindestens 1 – dieselbe Regel rechnet pathfinder */
+export const wishMax = n => Math.max(1, Math.ceil(n * 0.1));
+/** Namensliste für die iPads bereitstellen bzw. zurücknehmen (Kennung + „Vorname N.“, Kursschlüssel – nur für den Dialog der Kinder) und die Wünsche lesen.
+ *  Ein Wunsch ist nur für die Lehrkraft verschlüsselt; er gilt erst, wenn sie ihn als Separation übernimmt. */
+export async function wishSync(H, P) {
+  P.wishes = []; if (!P.c || P.c.kind === 'sol') return;
+  const R = (P.roster || []).filter(r => !X.isTest(P, r.sid)), on = wishOn(P.c) && R.length >= 3;
+  const want = on ? R.map(r => ({ s: r.sid, n: shortName(r) })).sort((a, b) => a.n.localeCompare(b.n, 'de') || (a.s < b.s ? -1 : 1)) : null;
+  try { const key = await X.classKey(H, P); let have = null;
+    if (P.c.names_enc) try { have = (await H.K.openExamDoc(key, P.c.names_enc))?.l || null; } catch (er) { have = null; }
+    if (JSON.stringify(have) !== JSON.stringify(want)) { const enc = want ? await H.K.sealExamDoc(key, { v: 1, l: want }) : ''; await H.api('ut_sep', { id: P.cid, op: 'names', names_enc: enc }); P.c.names_enc = enc || null; if (!want) P.c.wishes = []; }
+  } catch (er) { }
+  if (!on) return; const known = new Set(R.map(r => r.sid)), max = wishMax(R.length);
+  for (const w of P.c.wishes || []) { if (!known.has(w.sid)) continue;
+    try { const d = await H.K.open(H.S.priv, w.data_enc), L = [...new Set((Array.isArray(d?.w) ? d.w : []).map(String))].filter(x => known.has(x) && x !== w.sid).slice(0, max);
+      if (L.length) P.wishes.push({ sid: w.sid, w: L, at: +w.at || 0, seen: !!+w.seen }); } catch (er) { } }
+}
+export const wishNew = P => (P.wishes || []).filter(w => !w.seen).length;
+
 /* ---------- Separationen des Kurses ---------- */
 export async function sepDialog(H, P, after = null) {
   const { dialog, esc, toast } = H; let G = (await sepLoad(H, P)).map(g => [...g]), pick = [];
   const R = (P.roster || []).filter(r => !X.isTest(P, r.sid)), known = new Set(R.map(r => r.sid));
   const d = dialog(`${ic('shield')} Separationen · ${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}`, `<p class="help" style="margin-top:0">Wer hier zusammen steht, kommt beim Auslosen <b>nie ins selbe Team</b>. Das sehen nur du – nicht die Kinder, und der Server speichert es nur verschlüsselt mit deinem Schlüssel.</p>
-    <div id="spL"></div>
+    <div id="spW"></div><div id="spL"></div>
     <fieldset class="prefs"><legend>Neue Separation</legend><p class="help" style="margin:0 0 8px">Tippe nacheinander die Kinder an, die auf keinen Fall zusammenarbeiten sollen.</p><div class="tm-pick" id="spP"></div>
       <div class="btns" style="margin-top:10px"><span class="help" id="spN" style="flex:1"></span><button class="btn pri" id="spAdd" disabled>${ic('plus')} Separation speichern</button></div></fieldset>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Fertig</button></div>`);
-  const drawS = () => {
+  const W = P.wishes || [], sepd = (a, b) => G.some(g => g.includes(a) && g.includes(b)), day = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  const drawW = () => { const el = $('#spW', d.el); if (!W.length) { el.innerHTML = wishOn(P.c) ? '<p class="help tm-wnone">Die Kinder können in pathfinder unter „Mit wem klappt es nicht?“ einzelne Mitschüler:innen nennen. Bisher hat niemand etwas gemeldet.</p>' : ''; return; }
+    const cnt = new Map(); for (const w of W) for (const t of w.w) cnt.set(t, (cnt.get(t) || 0) + 1); const multi = [...cnt].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
+    el.innerHTML = `<fieldset class="prefs tm-wish"><legend>Von den Kindern gemeldet</legend><p class="help" style="margin:0 0 8px">„Mit wem klappt es nicht?“ – das siehst nur du. Nichts davon gilt, bevor du es übernimmst; das Kind erfährt nur, dass du es gesehen hast.</p>
+      ${multi.length ? `<div class="tm-warn">${ic('warn')}<span>Mehrfach genannt: ${multi.map(([t, n]) => `<b>${esc(fullOf(P, t))}</b> (${n}×)`).join(', ')} – vielleicht lohnt ein Gespräch.</span></div>` : ''}
+      <ul class="tm-seps">${W.map((w, i) => { const open = w.w.filter(t => !sepd(w.sid, t));
+        return `<li class="tm-wi"><span><b>${esc(fullOf(P, w.sid))}</b> <span class="help">${day(w.at)}${w.seen ? ' · gesehen' : ' · neu'}</span><span class="tm-wn">${w.w.map(t => sepd(w.sid, t) ? `<span class="chip good" title="Diese beiden kommen nie ins selbe Team">${ic('check')} ${esc(fullOf(P, t))}</span>` : `<button type="button" class="btn sm" data-wsep="${i}|${esc(t)}" title="Als Separation übernehmen: die beiden kommen nie ins selbe Team">${esc(fullOf(P, t))} · trennen</button>`).join('')}</span></span>
+          ${open.length > 1 ? `<button type="button" class="btn sm pri" data-wall="${i}">Alle trennen</button>` : ''}${w.seen ? '' : `<button type="button" class="btn sm ghost" data-wseen="${i}" title="Nicht übernehmen – das Kind sieht nur „Deine Lehrkraft hat es gesehen“">Gesehen</button>`}</li>`; }).join('')}</ul></fieldset>`; };
+  const seenW = async L => { const S = L.filter(w => !w.seen).map(w => w.sid); if (!S.length) return; try { await H.api('ut_sep', { id: P.cid, op: 'wish_seen', sids: S }); for (const w of L) w.seen = true; for (const x of P.c.wishes || []) if (S.includes(x.sid)) x.seen = 1; after?.(); X.redrawHead?.(H, P); } catch (er) { $('#err', d.el).textContent = er.message; } };
+  const drawS = () => { drawW();
     $('#spL', d.el).innerHTML = G.length ? `<ul class="tm-seps">${G.map((g, i) => `<li><span>${g.map(s => known.has(s) ? `<b>${esc(fullOf(P, s))}</b>` : '<span class="help">(nicht mehr im Kurs)</span>').join(' <span class="tm-x" aria-label="nicht mit">✕</span> ')}</span><button type="button" class="btn sm ghost" data-spdel="${i}" title="Separation löschen" aria-label="Separation löschen">${ic('trash')}</button></li>`).join('')}</ul>` : '<p class="help">Noch keine Separationen.</p>';
     $('#spP', d.el).innerHTML = R.map(r => `<button type="button" class="tm-kid${pick.includes(r.sid) ? ' sel' : ''}" data-sid="${esc(r.sid)}">${esc(r.v)} ${esc(r.n)}</button>`).join('') || '<span class="help">Die Namensliste ist leer.</span>';
     $('#spAdd', d.el).disabled = pick.length < 2; $('#spN', d.el).textContent = pick.length ? `${pick.map(s => nameOf(P, s)).join(' ✕ ')}` : '';
@@ -171,6 +200,9 @@ export async function sepDialog(H, P, after = null) {
   d.el.addEventListener('click', ev => {
     const k = ev.target.closest('#spP .tm-kid'); if (k) { const s = k.dataset.sid; pick = pick.includes(s) ? pick.filter(x => x !== s) : [...pick, s]; return drawS(); }
     const del = ev.target.closest('[data-spdel]'); if (del) { const g = G.filter((_, i) => i !== +del.dataset.spdel); return put(g); }
+    const ws = ev.target.closest('[data-wsep]'); if (ws) { const [i, t] = ws.dataset.wsep.split('|'), w = W[+i]; if (!w || sepd(w.sid, t)) return; return put([...G, [w.sid, t]]).then(() => seenW([w])).then(drawS); }
+    const wa = ev.target.closest('[data-wall]'); if (wa) { const w = W[+wa.dataset.wall]; if (!w) return; return put([...G, ...w.w.filter(t => !sepd(w.sid, t)).map(t => [w.sid, t])]).then(() => seenW([w])).then(drawS); }
+    const wn = ev.target.closest('[data-wseen]'); if (wn) { const w = W[+wn.dataset.wseen]; if (w) return seenW([w]).then(drawS); }
   });
   $('#spAdd', d.el).onclick = async () => { if (pick.length < 2) return; const g = [...G, [...pick]]; pick = []; await put(g); toast('✓ Separation gespeichert – gilt ab der nächsten Auslosung', 4000); };
   drawS();
@@ -179,12 +211,12 @@ export async function sepDialog(H, P, after = null) {
 /* ---------- Vorgaben des Kurses (Mehr › Lernzeit-Vorgaben): dieselben Felder wie in „Erweiterte Einstellungen“ beim Kurs ---------- */
 export function kcfgDialog(H, P) {
   const { dialog, api, toast } = H, k0 = kcfg(P.c);
-  const d = dialog(`${ic('sliders')} Vorgaben für Lernzeiten · ${H.esc(P.c.name)}${P.c.fach ? ' ' + H.esc(P.c.fach) : ''}`, `${kcfgFields(k0, { kurs: true })}
+  const d = dialog(`${ic('sliders')} Vorgaben für Lernzeiten · ${H.esc(P.c.name)}${P.c.fach ? ' ' + H.esc(P.c.fach) : ''}`, `${kcfgFields(k0, { kurs: true, wish: teamsDefault(P.c) })}
     <div class="kc-g"><div class="kc-h">Separationen</div><p class="help" style="margin:0 0 8px">Kinder, die auf keinen Fall zusammenarbeiten sollen.</p><button class="btn" id="kcSep">${ic('shield')} Separationen …</button></div>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="kcOk">Speichern</button></div>`);
   const W = kcfgWire(d.el, k0); let tmOwn = !k0.tmAuto; $('#kcTm', d.el).addEventListener('change', () => { tmOwn = true; });
   $('#kcSep', d.el).onclick = () => sepDialog(H, P);
   $('#kcOk', d.el).onclick = async () => { const cfg = kcfgRead(d.el, { kurs: true, k0, own: W.own }); if (!tmOwn) cfg.tm = null;
-    try { const r = await api('ut_kcfg', { id: P.cid, cfg }); P.c.lz_cfg = r.lz_cfg; d.close(); toast(`✓ Vorgaben gespeichert: ${H.esc(kcfgLine(kcfg(P.c)))}`, 6000); } catch (er) { $('#err', d.el).textContent = er.message; } };
+    try { const r = await api('ut_kcfg', { id: P.cid, cfg }); P.c.lz_cfg = r.lz_cfg; await wishSync(H, P).catch(() => { }); d.close(); toast(`✓ Vorgaben gespeichert: ${H.esc(kcfgLine(kcfg(P.c)))}`, 6000); } catch (er) { $('#err', d.el).textContent = er.message; } };
 }
 export { teamSizes };

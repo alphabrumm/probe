@@ -97,6 +97,19 @@
   .u-endbtns button[data-e="view"] { background: #2b46b5; color: #fff; border-color: #2b46b5; }
   /* Lernzeit: kurze Meldungen oben (verschwinden von selbst, antippen schließt), „Hilfe“ mit den Helfer:innen */
   .u-lznote { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 58px); transform: translateX(-50%); z-index: 2147483200; width: max-content; max-width: min(560px, calc(100vw - 24px)); background: #1f2a44; color: #fff; padding: 12px 18px; border-radius: 14px; box-shadow: 0 8px 28px #0004; font: 15px/1.45 system-ui, sans-serif; text-align: center; cursor: pointer; animation: lzin .35s ease-out; }
+  /* Pflichtpause: über allem (auch über einer offenen App und über Meldungen), nichts dahinter ist bedienbar */
+  .u-pause { position: fixed; inset: 0; z-index: 2147483400; background: #18203a; color: #fff; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; outline: none; }
+  .u-pausein { max-width: 460px; } .u-pausein svg { width: 54px; height: 54px; opacity: .85; } .u-pausein h2 { font-size: 30px; margin: 10px 0 4px; color: #fff; }
+  .u-pauset { font: 800 64px/1.1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; margin: 6px 0 14px; color: #ffd166; } .u-pausein p { font-size: 17px; line-height: 1.5; color: #dfe5f5; margin: 0; }
+  .sb-pause { background: #ffd166 !important; color: #18203a !important; border-color: #ffd166 !important; font-variant-numeric: tabular-nums; }
+  /* „Mit wem klappt es nicht?“ */
+  .u-wish { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px dashed #b9c0d4; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+  .u-wish svg { width: 18px; height: 18px; flex: none; } .u-wish .help { font-weight: 400; margin-left: auto; }
+  .u-wpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; max-height: 40vh; overflow: auto; }
+  .u-wk { min-height: 44px; padding: 8px 14px; border: 1.5px solid #cfd5e3; border-radius: 999px; background: #f1f4fb; color: #18203a; font: inherit; font-weight: 600; cursor: pointer; }
+  .u-wk.sel { background: #2b46b5; border-color: #2b46b5; color: #fff; }
+  .u-wst:not(:empty) { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #eef2ff; color: #18203a; font-size: 15px; } .u-wst .help { color: #5b6479; }
+  @media (prefers-color-scheme: dark) { .u-wk { background: #2c3450; border-color: #46507a; color: #eef; } .u-wk.sel { background: #5b7cff; border-color: #5b7cff; color: #fff; } .u-wst:not(:empty) { background: #2c3450; color: #eef; } .u-wst .help { color: #a9b0cc; } .u-wish { border-color: #4a5273; } }
   .u-lznote.big { font-size: 18px; padding: 16px 22px; background: #2b46b5; }
   @keyframes lzin { from { opacity: 0; transform: translate(-50%, -8px); } }
   @media (prefers-reduced-motion: reduce) { .u-lznote { animation: none; } }
@@ -230,7 +243,7 @@
   <span class="sb-p" id="sbP" hidden><span class="u-pbar"><i></i><b class="avg" hidden></b><b class="best" hidden></b></span><span class="sb-pt"></span></span>
   <span class="sb-w" id="sbW" hidden>👁 Deine Lehrkraft schaut zu</span>
   <span class="sb-save" id="sbSave"></span><button id="sbC" class="sb-c" hidden title="Kommentare deiner Lehrkraft">💬</button><span class="sb-x" id="sbX"></span>
-  <button id="sbCh" class="sb-help" hidden title="Deine Challenge zur Prüfung öffnen"></button><button id="sbTeam" class="sb-help sb-team" hidden title="Dein Team in dieser Lernzeit"></button><button id="sbHelp" class="sb-help" hidden title="Hilfe holen"></button><button id="sbSub" title="Bearbeitung an die Lehrkraft abgeben">✓<span class="t"> Abgeben</span></button>
+  <button id="sbCh" class="sb-help" hidden title="Deine Challenge zur Prüfung öffnen"></button><button id="sbPause" class="sb-help sb-pause" hidden title="Zeit für eine Pause – antippen, um sie jetzt zu beginnen"></button><button id="sbTeam" class="sb-help sb-team" hidden title="Dein Team in dieser Lernzeit"></button><button id="sbHelp" class="sb-help" hidden title="Hilfe holen"></button><button id="sbSub" title="Bearbeitung an die Lehrkraft abgeben">✓<span class="t"> Abgeben</span></button>
 </div>
 <div id="uEnd" class="u-end" hidden></div>
 <div class="app" id="app" hidden><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
