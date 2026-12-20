@@ -1366,7 +1366,7 @@ async function openJPad(k, u, doc, I) {
   const key = `${k.c}:${u.id}`, saved = await freshU(k, u.id, key), e0 = u.edit || null;
   J = { k, u, A, pub: I.pub_key, key, last: saved || null, dirty: false, t: null, sending: false, watch: !!I.watch, locked: !!e0?.lock, ev: saved?.ev || 0, ef: null, cupd: null };
   let comments = []; try { if (e0?.comments_enc) comments = (await K.openExamDoc(k.k, e0.comments_enc)).list || []; J.cupd = e0?.cupd ?? null; } catch (er) { }
-  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🟢 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: J.locked, closeLabel: '‹ Übersicht',
+  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🟢 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: J.locked, closeLabel: '‹ zum Kurs',
     extra: { comments, ...(J.locked ? { lockText: LOCK_TEXT } : {}), ...(doc.jcode ? { jcode: doc.jcode } : {}), ...(doc.project ? { project: doc.project, projectKey: 'u' + u.id } : {}) },
     onState: st => { if (J.locked) return; if (st.progress && typeof st.progress.pct === 'number') { MYP = st.progress.pct; drawP(J.pw); }
       J.last = { id: key, ev: J.ev, files: st.files, run: st.run || J.last?.run || null, lp: st.progress || J.last?.lp || null }; J.dirty = true; leihTouch(); putU(J.last).catch(() => { }); clearTimeout(J.t); J.t = setTimeout(sendJ, J.watch ? 1200 : 3000); },
@@ -1476,7 +1476,7 @@ async function openEnded(k, u, doc, I) {
   if (!saved?.files?.length && !confirm('Auf diesem iPad ist kein eigener Stand gespeichert. Trotzdem den Startcode ansehen?')) return;
   clearInterval(homeT);
   const A = await import('../vendor/pathfinder/core/pfapp.js'), p = projectOf(u.title, saved?.files || [], doc);
-  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🔴 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: true, closeLabel: '‹ Übersicht',
+  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: 'u' + u.id, title: '🔴 ' + (u.title || 'JPad'), files: saved?.files || [], readonly: true, closeLabel: '‹ zum Kurs',
     extra: { ...(doc.jcode ? { jcode: doc.jcode } : {}), ...(doc.project ? { project: doc.project, projectKey: 'u' + u.id } : {}) },
     onClose: () => goNext({ c: k.c }) });
   A.appStatus('beendet – nur ansehen');
@@ -1486,7 +1486,7 @@ async function openEnded(k, u, doc, I) {
 async function openJCopy(o) {
   clearInterval(homeT);
   const { k, I, p } = o, doc = o.doc, A = await import('../vendor/pathfinder/core/pfapp.js'), copy = p.kind === 'copy';
-  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: p.id, title: (copy ? '🟡 ' : '☕ ') + p.title, files: p.data?.files || [], closeLabel: '‹ Übersicht',
+  A.openApp({ app: 'jpad', url: I.apps?.jpad, mode: 'unterricht', task: p.id, title: (copy ? '🟡 ' : '☕ ') + p.title, files: p.data?.files || [], closeLabel: '‹ zum Kurs',
     extra: { ...(doc?.jcode ? { jcode: doc.jcode } : {}), ...(doc?.project ? { project: doc.project, projectKey: p.id } : {}) },
     onState: st => { p.data = { files: st.files, run: st.run || p.data?.run || null }; saveP(p).catch(() => { }); },
     onClose: async () => { await A.flushApp(600).catch(() => { }); goNext({ c: k.c }); } });
