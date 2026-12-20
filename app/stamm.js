@@ -48,18 +48,23 @@ export async function adminStamm(H, box) {
   const C = await api('catalog').catch(() => null), sjs = C?.schuljahre || [S.sj || ''], sj0 = C?.schuljahr || sjs[0];
   let P = null; // Vorschau: { sj, rows, files, skipped }
   const draw = async () => {
-    let L = []; try { L = (await api('st_list')).klassen; } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    let L = []; try { const r = await api('st_list'); L = r.klassen; L.bremse = !!r.bremse; } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
     const by = {}; for (const k of L) (by[k.schuljahr] ||= []).push(k);
     box.innerHTML = `<p>Das <b>Schülerverzeichnis</b> enthält alle Kinder der Schule, je Klasse. Aus ihm entstehen Kurse, die persönlichen Kärtchen und später die Erkennung über ByCS. Namen, Geschlecht und Nachteilsausgleich werden in deinem Browser mit dem Lehrkräfte-Schlüssel verschlüsselt – der Server sieht nur Klassen, Schuljahr und Anzahl.</p>
       <div class="card st-imp"><h3 style="margin-top:0">Klassenlisten einlesen</h3>
         <p class="help">Dateien aus der Schulverwaltung (CSV oder Text): <b>Nachname; Vorname; Klasse; Geschlecht (W/M)</b>, mit oder ohne Kopfzeile. Eine Datei für die ganze Schule oder mehrere auf einmal. Fehlt die Spalte Klasse, gilt der Dateiname (z. B. <code>8a.csv</code>). Wer schon im Verzeichnis steht, behält seine Schüler-ID.</p>
         <div class="btns"><button class="btn pri" id="stf">Dateien wählen …</button><button class="btn" id="stp">Text einfügen …</button></div>
         <div id="stv"></div></div>
+      <div class="card st-imp" id="stInb"><h3 style="margin-top:0">Neue Geräte der Kinder (Inbox)</h3>
+        <p class="help">Verknüpfte Kinder ab Jahrgang 8 bekommen ihre Kurse ohne Scan auf jedes Gerät, mit dem sie pathfinder über ByCS öffnen. Hat ein Kind mehr als 2 neue Geräte in 7 Tagen, ist das auffällig – zum Beispiel, wenn jemand ein fremdes Gerät unterschieben will.</p>
+        <label class="ck"><input type="radio" name="stbr" value="0"${L.bremse ? '' : ' checked'}> <span><b>Nur warnen</b> – das Gerät bekommt den Kurs sofort, die Lehrkraft sieht im Kurs eine Warnung und kann es sperren</span></label>
+        <label class="ck"><input type="radio" name="stbr" value="1"${L.bremse ? ' checked' : ''}> <span><b>Erst nach Freigabe</b> – das Gerät bekommt den Kurs erst, wenn die Lehrkraft es im Kurs freigibt (sicherer, aber das Kind wartet)</span></label></div>
       ${L.length ? Object.keys(by).sort().reverse().map(sj => `<h3>Schuljahr ${esc(sj)} · ${by[sj].length} Klassen · ${by[sj].reduce((a, k) => a + +k.n, 0)} Kinder</h3>
         <div class="btns"><button class="btn" data-allcards="${esc(sj)}">Kärtchen für alle Klassen ${esc(sj)} drucken</button></div>
         <div class="st-grid">${by[sj].sort((a, b) => klSort(a.name, b.name)).map(k => `<button class="st-kl" data-stk="${+k.id}"><b>${esc(k.name)}</b><span>${+k.n} Kinder${+k.nl ? ` · ${+k.nl} mit ByCS` : ''}</span><span class="help">${k.kl_kuerzel ? 'Klassleitung ' + esc(k.kl_kuerzel) : 'keine Klassleitung eingetragen'}</span></button>`).join('')}</div>`).join('')
         : '<p class="help">Noch keine Klassen im Verzeichnis.</p>'}`;
     box.querySelector('#stf').onclick = () => pickMany('.csv,.txt,text/csv,text/plain', async fs => { const all = { rows: [], skipped: 0, files: [] }; for (const f of fs) { const r = parseSchool(await readText(f), (f.name.match(/^\s*(\d{1,2}\s*[a-zA-Z]{0,3}|Q\s*1[123])\b/) || [])[1] || ''); all.rows.push(...r.rows); all.skipped += r.skipped; all.files.push(f.name); } preview(all); });
+    box.querySelectorAll('[name=stbr]').forEach(x => { x.onchange = async () => { try { const r = await api('st_cfg', { save: 1, bremse: x.value === '1' ? 1 : 0 }); toast(r.bremse ? '✓ Auffällige Geräte erst nach Freigabe' : '✓ Auffällige Geräte: nur warnen'); } catch (e) { toast('⚠ ' + esc(e.message)); } }; });
     box.querySelector('#stp').onclick = () => { const d = H.dialog('Klassenliste einfügen', `${H.field('Eine Zeile pro Kind', '<textarea id="t" rows="10" placeholder="Muster;Max;8a;M&#10;Beispiel;Erika;8a;W"></textarea>')}<div class="btns"><button class="btn pri" id="ok">Weiter</button></div>`); d.el.querySelector('#ok').onclick = () => { const r = parseSchool(d.el.querySelector('#t').value); d.close(); preview({ ...r, files: ['eingefügt'] }); }; };
     if (P) preview(P);
   };

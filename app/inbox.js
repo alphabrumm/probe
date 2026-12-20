@@ -19,7 +19,7 @@ import { teacherKey } from './sol.js';
 const hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), x => x.toString(16).padStart(2, '0')).join('');
 const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const KEY_RE = /^[A-Za-z0-9_-]{22}$/;
-export const WOCHE = 7 * 86400, BREMSE = 2; // mehr als 2 neue Geräte eines Kindes in 7 Tagen: auffällig – das Gerät wird trotzdem versorgt, die Lehrkraft bekommt eine Warnung (Entscheidung 20.12.2026)
+export const WOCHE = 7 * 86400, BREMSE = 2; // mehr als 2 neue Geräte eines Kindes in 7 Tagen: auffällig – je nach Admin-Einstellung (Schülerverzeichnis) nur Warnung (Standard, Entscheidung 20.12.2026) oder erst nach Freigabe
 
 /** Das einzige, was je in ein Päckchen kommt: Kopplungs-Code eines Unterrichtskurses (wie der persönliche QR-Code) */
 export function kursPaket({ c, s, k, v, n }) {
@@ -56,7 +56,7 @@ const saveRoster = (H, cid, R) => H.K.seal(H.S.keys.pub_key, R).then(roster_enc 
 /**
  * Geräte der verbundenen Kinder eines Kurses versorgen. D (optional): schon geladener Kurs (wird aktualisiert).
  * Merkt je Kind in der verschlüsselten Namensliste, welche Geräte versorgt sind (r.dev: [{ k: Schlüssel-Nr., at, ok, x }]).
- * → { sent, neu: [{ sid, name, k, at, first, sus }] (noch nicht gesehen; sus = auffällig viele neue Geräte), held: [] (früher: Bremse), n: verbundene Kinder }
+ * → { sent, neu: [{ sid, name, k, at, first, sus }] (noch nicht gesehen; sus = auffällig viele neue Geräte), held: [{ … }] (nur mit Admin-Einstellung „erst nach Freigabe“), n: verbundene Kinder }
  */
 export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   const { api, K, S } = H; D = D || await loadClass(H, cid);
@@ -64,7 +64,7 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
   const g = await gate(H); if (!g) return { sent: 0, neu: [], held: [], jung: [], n: L.length, nokey: true };
   if (!ukey) { const c = await api('ut_class', { id: cid }); ukey = c.ukey_enc || (await api('ut_key', { id: cid, ukey_enc: await K.seal(S.keys.pub_key, { k: K.newExamKey() }) })).ukey_enc; }
   const ck = (await K.open(S.priv, ukey)).k, now = Math.floor(Date.now() / 1000);
-  const { keys, shared = [] } = await anon('stx_keys', { gate: g, ids: L.map(r => r.st) }), SH = new Set(shared); // shared: Jahrgang 5–7 (geteilte iPads) – bekommt nie etwas über die Inbox
+  const { keys, shared = [], bremse = false } = await anon('stx_keys', { gate: g, ids: L.map(r => r.st) }), SH = new Set(shared); // shared: Jahrgang 5–7 (geteilte iPads) – bekommt nie etwas über die Inbox
   const bySt = new Map(); for (const k of keys) { if (!bySt.has(k.st)) bySt.set(k.st, []); bySt.get(k.st).push(k); }
   const add = [], put = [], held = []; let ch = false;
   for (const r of L) {
@@ -73,7 +73,9 @@ export async function inboxSync(H, cid, { D = null, ukey = null } = {}) {
       const tag = (await hex(`probe-inbox-tag|${ck}|${key.id}`)).slice(0, 40), known = r.dev.find(d => d.k === key.id);
       if (known?.x || key.tags.includes(tag)) continue; // gesperrt bzw. schon eingeworfen
       const recent = KS.filter(x => x.created <= key.created && key.created - x.created < WOCHE).length;
-      const sus = recent > BREMSE && !(r.devok || []).includes(key.id) ? { sus: recent } : {}; // auffällig: versorgen, aber im Kurs warnen
+      const auff = recent > BREMSE && !(r.devok || []).includes(key.id);
+      if (auff && bremse) { held.push({ sid: r.sid, name: `${r.v} ${r.n}`, k: key.id, at: key.created }); continue; } // Einstellung „erst nach Freigabe“
+      const sus = auff ? { sus: recent } : {}; // Standard: versorgen, aber im Kurs warnen
       const s = b64u(crypto.getRandomValues(new Uint8Array(16)));
       add.push({ sid: r.sid, qr_hash: await hex(s) });
       put.push({ key: key.id, tag, box: await K.seal(key.pub, kursPaket({ c: cid, s, k: ck, v: r.v, n: r.n })) }); // die einzige Stelle, die etwas für die Inbox versiegelt

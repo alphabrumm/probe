@@ -21,15 +21,16 @@ function stamm(string $a, array $in): never {
 
     switch ($a) {
     case 'st_cfg': // Einstellung „Nachteilsausgleich nur durch die Klassleitung“ (setzen nur Admin)
-        if (!empty($in['save'])) set_setting('st_nta_nur_kl', !empty($in['nta_nur_kl']) ? '1' : null);
-        out(['nta_nur_kl' => setting('st_nta_nur_kl') === '1']);
+        if (!empty($in['save'])) { if (array_key_exists('nta_nur_kl', $in)) set_setting('st_nta_nur_kl', !empty($in['nta_nur_kl']) ? '1' : null);
+            if (array_key_exists('bremse', $in)) set_setting('st_inbox_bremse', !empty($in['bremse']) ? '1' : null); } // Inbox: auffällig viele neue Geräte – nur warnen (Standard) oder erst nach Freigabe
+        out(['nta_nur_kl' => setting('st_nta_nur_kl') === '1', 'bremse' => setting('st_inbox_bremse') === '1']);
 
     case 'st_list': {
         $st = $pdo->prepare('SELECT k.id, k.schuljahr, k.name, k.art, k.kl_user, k.kl_since, k.created, k.updated, u.kuerzel AS kl_kuerzel, u.name AS kl_name,
             (SELECT COUNT(*) FROM st_schueler s WHERE s.klasse_id = k.id) AS n, (SELECT COUNT(*) FROM st_schueler s WHERE s.klasse_id = k.id AND s.linked IS NOT NULL) AS nl
             FROM st_klassen k LEFT JOIN users u ON u.id = k.kl_user WHERE k.scope = ? ORDER BY k.schuljahr DESC, k.name');
         $st->execute([$sc]);
-        out(['klassen' => $st->fetchAll(), 'nta_nur_kl' => $nurKl, 'me' => $me, 'admin' => (bool)$u['is_admin']]);
+        out(['klassen' => $st->fetchAll(), 'nta_nur_kl' => $nurKl, 'me' => $me, 'admin' => (bool)$u['is_admin'], 'bremse' => setting('st_inbox_bremse') === '1']);
     }
 
     case 'st_get': {
@@ -189,7 +190,7 @@ function stamm_inbox(string $a, array $in): never {
         foreach ($K as &$x) { $t->execute([$x['id']]); $x['tags'] = $t->fetchAll(PDO::FETCH_COLUMN); $x['id'] = (int)$x['id']; $x['created'] = (int)$x['created']; }
         unset($x); $j = $pdo->prepare("SELECT s.id, c.name FROM st_schueler s JOIN st_klassen c ON c.id = s.klasse_id WHERE c.scope = ? AND s.id IN ($ph)"); $j->execute([$sc, ...$ids]);
         $shared5_7 = array_values(array_map(fn($r) => $r['id'], array_filter($j->fetchAll(), fn($r) => $shared((string)$r['name'])))); // Jahrgang 5–7: bewusst keine Inbox
-        out(['keys' => $K, 'shared' => $shared5_7]);
+        out(['keys' => $K, 'shared' => $shared5_7, 'bremse' => setting('st_inbox_bremse') === '1']); // bremse: Admin-Einstellung „auffällige Geräte erst nach Freigabe“
     }
     if ($a === 'stx_put') {
         $ok = $pdo->prepare("SELECT 1 FROM ($own AND k.revoked = 0) WHERE id = ?"); $ins = $pdo->prepare('INSERT OR IGNORE INTO st_inbox (key_id, tag, box, day) VALUES (?,?,?,?)'); $n = 0; $ring = [];
