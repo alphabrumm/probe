@@ -191,6 +191,14 @@
   .pfapp-bar .sb-p { font-weight: 600; } .pfapp-bar .u-pbar { background: rgba(15, 23, 42, .14); } .pfapp-bar .u-pbar > b.avg { background: #475569; }
   .pfapp-bar .sb-pt b { color: #b45309; }
   @media (max-width: 700px) { .pfapp-bar .sb-p .sb-pt { display: none; } }
+  /* App-Fenster (JPad …): Streifen über der Statusleiste und Kopfleiste = ein Band in der Farbe der Kopfleiste der App (pfapp.js 'chrome':
+     --pfapp-bg/-fg/-fg2, html.pfapp-light); Apps ohne diese Meldung: dunkel. Akzent nur am Knopf und am Fortschritt */
+  .pfapp-ov .pfapp-bar { background: var(--pfapp-bg, #18203a); color: var(--pfapp-fg, #fff); border-bottom-color: rgba(127, 127, 127, .22); }
+  .pfapp-bar .s, .pfapp-bar .pf-prog { color: var(--pfapp-fg2, #b8c0d8); } .pfapp-bar button.alt { color: #9db0ff; }
+  .pfapp-bar .u-pbar { background: rgba(255, 255, 255, .18); } .pfapp-bar .u-pbar > b.avg { background: #cbd5e1; } .pfapp-bar .sb-pt b { color: #fbbf24; }
+  html.pfapp-light .pfapp-bar button.alt { color: var(--a1, #3157f5); } html.pfapp-light .pfapp-bar .u-pbar { background: rgba(15, 23, 42, .14); }
+  html.pfapp-light .pfapp-bar .u-pbar > b.avg { background: #475569; } html.pfapp-light .pfapp-bar .sb-pt b { color: #b45309; }
+  html body.pf-player:has(.pfapp-ov:not([hidden]))::before, html body:has(.pfapp-ov:not([hidden]))::before { background: var(--pfapp-bg, #18203a); }
   @media (max-width: 900px) { .u-pbar { width: 90px; } .sb-pt .x { display: none; } }
   .sb-st { font-size: 11.5px; white-space: nowrap; } .sb-x { display: inline-flex; gap: 6px; }
   /* QR-Scanner */
