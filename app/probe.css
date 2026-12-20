@@ -1399,3 +1399,4 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .tm-wnone { margin: 0 0 12px; }
 .u-pausechip { display: inline-flex; align-items: center; gap: 4px; background: var(--a1); color: var(--surface); } .u-pausechip svg { width: 13px; height: 13px; }
 .u-wnew[hidden] { display: none; }
+.tm-wtop { margin: 0 0 10px; align-items: center; }
