@@ -100,9 +100,9 @@ export async function teamsDialog(H, P) {
   if (teamsOn(P)) W = JSON.parse(JSON.stringify(P.teams.data)); else { W = (await fresh(H, P, { size: z.tg || 2 })).data; dirty = true; }
   W.off = W.off || []; W.size = W.size || z.tg || 2;
   const d = dialog(`${ic('users')} Teams · ${esc(mainUnit(P)?.title || 'Lernzeit')}`, `<div class="tm-bar"><label class="f tm-size">Teamgröße<span class="lz-min"><input type="number" id="tmG" min="2" max="8" step="1" value="${W.size}" inputmode="numeric"></span></label>
-      <button class="btn" id="tmNew" title="Alle Teams neu auslosen – wer zuletzt zusammen war, möglichst nicht wieder">${ic('refresh')} Neu auslosen</button><button class="btn" id="tmSep" title="Wer auf keinen Fall zusammenarbeiten soll">${ic('shield')} Separationen${sep.length ? ` (${sep.length})` : ''}</button><span class="sp"></span><button class="btn" id="tmBoard">${ic('board')} Tafel</button></div>
+      <button class="btn" id="tmNew" title="Alle Teams neu auslosen – wer zuletzt zusammen war, möglichst nicht wieder">${ic('refresh')} Neu auslosen</button><button class="btn" id="tmAbs" title="Fehlende Kinder ankreuzen – danach wird neu ausgelost">${ic('user')} Heute fehlen …</button><button class="btn" id="tmSep" title="Wer auf keinen Fall zusammenarbeiten soll">${ic('shield')} Separationen${sep.length ? ` (${sep.length})` : ''}</button><span class="sp"></span><button class="btn" id="tmBoard">${ic('board')} Tafel</button></div>
     <div id="tmWarn"></div><div class="tm-grid" id="tmGrid"></div>
-    <div class="tm-offbox"><b>Heute nicht da</b><div class="tm-off" id="tmOff"></div></div>
+    <div class="tm-offbox"><b>Heute nicht da</b><div class="tm-off" id="tmOff"></div><p class="help" style="margin:6px 0 0">Kommt ein Kind doch noch: antippen – probe setzt es in ein passendes Team, die anderen bleiben, wie sie sind.</p></div>
     <p class="help" id="tmHelp"></p><div class="err" id="err"></div>
     <div class="btns"><button class="btn ghost danger" id="tmNone" title="Diese Lernzeit ohne Teams – die Kinder sehen kein Team mehr">Heute ohne Teams</button><span class="sp" style="flex:1"></span><button class="btn" data-close>Schließen</button><button class="btn pri" id="tmSave">Speichern</button></div>`, { wide: true });
   const kid = (sid, off = false) => `<button type="button" class="tm-kid${sel === sid ? ' sel' : ''}${X.isTest(P, sid) ? ' test' : ''}" data-sid="${esc(sid)}"${off ? ' data-off="1"' : ''} title="${esc(fullOf(P, sid))}">${esc(nameOf(P, sid))}</button>`;
@@ -111,13 +111,12 @@ export async function teamsDialog(H, P) {
     $('#tmWarn', d.el).innerHTML = chk.bad.length ? `<p class="tm-warn" role="alert">${ic('warn')} Separation nicht eingehalten: ${chk.bad.map(([a, b]) => `<b>${esc(nameOf(P, a))}</b> und <b>${esc(nameOf(P, b))}</b>`).join(', ')}. Tausche eines der Kinder.</p>` : '';
     $('#tmGrid', d.el).innerHTML = W.teams.map((t, i) => `<div class="tm-card${t.s.some(s => badS.has(s)) && t.s.filter(s => badS.has(s)).length > 1 ? ' bad' : ''}${t.test ? ' test' : ''}" data-ti="${i}"><button type="button" class="tm-name" data-team="${i}" title="${sel ? 'Hierher wechseln' : 'Team'}">${esc(t.n)}${t.test ? ' <small>Test</small>' : ''}<small>${t.s.length}</small></button><div class="tm-kids">${t.s.map(s => kid(s)).join('') || '<span class="help">leer</span>'}</div></div>`).join('') || '<p class="help">Keine Kinder für Teams.</p>';
     $('#tmOff', d.el).innerHTML = W.off.map(s => kid(s, true)).join('') || '<span class="help">niemand</span>';
-    $('#tmHelp', d.el).innerHTML = sel ? `<b>${esc(nameOf(P, sel))}</b> gewählt: Tippe ein zweites Kind zum Tauschen, einen Teamnamen zum Wechseln – oder <button type="button" class="linkbtn" id="tmAway">heute nicht da</button>.` : 'Kind antippen, dann ein zweites: Die beiden tauschen. Kind antippen, dann einen Teamnamen: Es wechselt dorthin. Die Kinder sehen ihr Team auf dem iPad, sobald du speicherst.';
+    $('#tmHelp', d.el).innerHTML = sel ? `<b>${esc(nameOf(P, sel))}</b> gewählt: Tippe ein zweites Kind zum Tauschen, einen Teamnamen zum Wechseln.` : 'Kind antippen, dann ein zweites: Die beiden tauschen. Kind antippen, dann einen Teamnamen: Es wechselt dorthin. Die Kinder sehen ihr Team auf dem iPad, sobald du speicherst.';
     $('#tmSave', d.el).disabled = !dirty; $('#tmSave', d.el).textContent = teamsOn(P) ? 'Speichern' : 'Teams speichern';
-    $('#tmNone', d.el).hidden = !teamsOn(P);
+    $('#tmNone', d.el).hidden = !teamsOn(P); absBtn();
   };
   const find = sid => { for (const t of W.teams) { const i = t.s.indexOf(sid); if (i >= 0) return [t, i]; } return null; };
   d.el.addEventListener('click', async ev => {
-    const a = ev.target.closest('#tmAway'); if (a && sel) { const f = find(sel); if (f) { f[0].s.splice(f[1], 1); W.off.push(sel); W.teams = W.teams.filter(t => t.s.length); } sel = null; dirty = true; return drawD(); }
     const tn = ev.target.closest('[data-team]'); if (tn && sel) { const f = find(sel), t = W.teams[+tn.dataset.team]; if (f && t && f[0] !== t) { f[0].s.splice(f[1], 1); t.s.push(sel); W.teams = W.teams.filter(x => x.s.length); dirty = true; } sel = null; return drawD(); }
     const k = ev.target.closest('.tm-kid'); if (!k) return; const sid = k.dataset.sid;
     if (k.dataset.off) { W.off = W.off.filter(s => s !== sid); if (X.isTest(P, sid)) { let t = W.teams.find(x => x.test); if (!t) { t = { n: teamNames(1, { avoid: W.teams.map(x => x.n) })[0], s: [], test: true }; W.teams.push(t); } t.s.push(sid); }
@@ -129,6 +128,11 @@ export async function teamsDialog(H, P) {
   $('#tmNew', d.el).onclick = async () => { const g = Math.max(2, Math.min(8, Math.round(+$('#tmG', d.el).value) || 2)); $('#tmNew', d.el).disabled = true;
     try { const f = await fresh(H, P, { size: g, off: W.off }); W = f.data; sel = null; dirty = true; drawD(); } finally { $('#tmNew', d.el).disabled = false; } };
   $('#tmG', d.el).addEventListener('change', () => $('#tmNew', d.el).click());
+  const absBtn = () => { $('#tmAbs', d.el).innerHTML = `${ic('user')} Heute fehlen${W.off.filter(s => !X.isTest(P, s)).length ? ` (${W.off.filter(s => !X.isTest(P, s)).length})` : ' …'}`; };
+  $('#tmAbs', d.el).onclick = () => absDialog(H, P, W.off, async off => { // ankreuzen → neu auslosen (Separationen und Abwechslung wie immer) → speichern
+    const g = Math.max(2, Math.min(8, Math.round(+$('#tmG', d.el).value) || 2)), f = await fresh(H, P, { size: g, off: [...off, ...W.off.filter(s => X.isTest(P, s))] });
+    await H.withBusy('Teams werden neu ausgelost und verschlüsselt …', () => save(H, P, f.data)); W = JSON.parse(JSON.stringify(P.teams?.data || f.data)); W.off = W.off || []; W.size = W.size || g; sel = null; dirty = false; drawD();
+    toast(`${ic('users')} Neu ausgelost und gespeichert${off.length ? ` – ohne ${off.length === 1 ? '1 fehlendes Kind' : off.length + ' fehlende Kinder'}` : ''}`, 5000); X.redraw?.(H, P); });
   $('#tmSep', d.el).onclick = () => sepDialog(H, P, async () => { const s2 = await sepLoad(H, P); sep.length = 0; sep.push(...s2); $('#tmSep', d.el).innerHTML = `${ic('shield')} Separationen${sep.length ? ` (${sep.length})` : ''}`; drawD(); });
   $('#tmBoard', d.el).onclick = () => teamsBoard(H, P, W);
   $('#tmSave', d.el).onclick = async () => { $('#tmSave', d.el).disabled = true;
@@ -137,6 +141,17 @@ export async function teamsDialog(H, P) {
   $('#tmNone', d.el).onclick = async () => { if (!confirm('Diese Lernzeit ohne Teams? Die Kinder sehen dann kein Team mehr.')) return;
     try { const r = await H.api('ut_lz', { id: P.cid, op: 'teams_off' }); P.lz = r.lz; P.teams = null; (P.tmTried ||= new Set()).add(P.lz.id); d.close(); toast('Diese Lernzeit läuft ohne Teams.'); X.redraw?.(H, P); } catch (er) { $('#err', d.el).textContent = er.message; } };
   drawD();
+}
+/** „Heute fehlen …“: Kinder ankreuzen; „Speichern und neu auslosen“ ruft done(off) */
+function absDialog(H, P, off0, done) {
+  const { dialog, esc } = H, K = kids(P).real.slice().sort((a, b) => fullOf(P, a.sid).localeCompare(fullOf(P, b.sid), 'de')), on = new Set(off0);
+  const d = dialog(`${ic('user')} Heute fehlen …`, `<p class="help" style="margin-top:0">Kreuze an, wer heute nicht da ist. Danach lost probe die Teams neu aus – mit den Separationen des Kurses und möglichst nicht wieder dieselben wie zuletzt.</p>
+    <div class="tm-abs">${K.map(k => `<label class="tm-absk"><input type="checkbox" value="${esc(k.sid)}"${on.has(k.sid) ? ' checked' : ''}><span>${esc(fullOf(P, k.sid))}</span></label>`).join('')}</div><p class="err" id="abErr"></p>
+    <div class="btns"><span class="help" id="abN" style="flex:1"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="abOk">${ic('refresh')} Speichern und neu auslosen</button></div>`, { wide: true });
+  const n = () => { const c = d.el.querySelectorAll('.tm-abs input:checked').length; d.el.querySelector('#abN').textContent = c ? `${c} fehlen · ${K.length - c} da` : `alle ${K.length} da`; };
+  d.el.querySelector('.tm-abs').addEventListener('change', n); n();
+  d.el.querySelector('#abOk').onclick = async () => { const b = d.el.querySelector('#abOk'); b.disabled = true;
+    try { await done([...d.el.querySelectorAll('.tm-abs input:checked')].map(i => i.value)); d.close(); } catch (er) { d.el.querySelector('#abErr').textContent = er.message; b.disabled = false; } };
 }
 /** Teams ad hoc einschalten (Lernzeit ohne Teams gestartet): Dialog mit frischer Auslosung */
 export function teamsStart(H, P) { if (P.lz) { P.lz.tm = true; teamsDialog(H, P); } }

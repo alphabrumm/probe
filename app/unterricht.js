@@ -1272,8 +1272,8 @@ function moveDialog(H, P, u) {
   const day = x => new Date((+x.start_at || +x.started) * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
   const kids = P.units.filter(x => +x.with_id === u.id || +x.after_id === u.id || P.units.some(y => +y.with_id === u.id && +x.after_id === y.id));
   const d = dialog(`An andere Lernzeit hängen`, `<p class="help" style="margin-top:0">„${esc(u.title || 'Einheit')}“ kommt als <b>Pflicht</b> in die gewählte Lernzeit${kids.length ? ` – mit ${kids.map(x => `„${esc(x.title || '')}“`).join(', ')}` : ''}. ${u.status === 'bereit' ? 'Sie startet dann mit dieser Lernzeit.' : 'Bei beendeten Einheiten ändert sich nur, wie sie zusammen angezeigt werden.'}</p>
-    <div class="u-mvl">${T.map(x => `<button type="button" class="u-mvt" data-to="${x.id}"><b>${esc(x.title || 'ohne Titel')}</b><span class="help">${esc(day(x))}${P.units.filter(y => +y.with_id === x.id).length ? ` · mit ${P.units.filter(y => +y.with_id === x.id).length} weiteren` : ''}</span></button>`).join('')}</div><p class="err" id="mvErr"></p>`,
-    `<button class="btn" data-close>Abbrechen</button>`);
+    <div class="u-mvl">${T.map(x => `<button type="button" class="u-mvt" data-to="${x.id}"><b>${esc(x.title || 'ohne Titel')}</b><span class="help">${esc(day(x))}${P.units.filter(y => +y.with_id === x.id).length ? ` · mit ${P.units.filter(y => +y.with_id === x.id).length} weiteren` : ''}</span></button>`).join('')}</div><p class="err" id="mvErr"></p>
+    <div class="btns"><button class="btn" data-close>Abbrechen</button></div>`);
   d.el.addEventListener('click', async ev => { const b = ev.target.closest('[data-to]'); if (!b) return;
     try { await api('ut_unit', { unit: u.id, op: 'attach', to: +b.dataset.to }); d.close(); toast(`✓ „${esc(u.title || 'Einheit')}“ hängt jetzt an „${esc(T.find(x => x.id === +b.dataset.to)?.title || '')}“`, 5000); await reload(H, P); }
     catch (er) { d.el.querySelector('#mvErr').textContent = er.message; } });
