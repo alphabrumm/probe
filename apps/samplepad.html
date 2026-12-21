@@ -610,10 +610,10 @@
   }
   async function encodeAAC(buf, prog) {
     if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
-    const sr = buf.sampleRate, ch = buf.numberOfChannels, cfg = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 160000 };
-    try { if (!(await AudioEncoder.isConfigSupported(cfg)).supported) return null; } catch (e) { return null; }
+    const sr = buf.sampleRate, ch = buf.numberOfChannels, cfg0 = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 160000 }; let cfg = Object.assign({ aac: { format: 'aac' } }, cfg0); // rohes AAC, kein ADTS
+    try { if (!(await AudioEncoder.isConfigSupported(cfg)).supported) { cfg = cfg0; if (!(await AudioEncoder.isConfigSupported(cfg)).supported) return null; } } catch (e) { return null; }
     const frames = []; let desc = null, err = null;
-    const enc = new AudioEncoder({ output: (c, meta) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); frames.push(b); const d = meta?.decoderConfig?.description; if (d && !desc) desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : new Uint8Array(d).slice(); }, error: e => { err = e; } });
+    const enc = new AudioEncoder({ output: (c, meta) => { let b = new Uint8Array(c.byteLength); c.copyTo(b); if (b.length > 9 && b[0] === 0xFF && (b[1] & 0xF6) === 0xF0) b = b.subarray(b[1] & 1 ? 7 : 9); frames.push(b); const d = meta?.decoderConfig?.description; if (d && !desc) desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : new Uint8Array(d).slice(); }, error: e => { err = e; } });
     enc.configure(cfg); const P = [...Array(ch)].map((_, c) => buf.getChannelData(c)), N = 4096;
     for (let i = 0; i < buf.length && !err; i += N) { const n = Math.min(N, buf.length - i), part = new Float32Array(n * ch); for (let c = 0; c < ch; c++) part.set(P[c].subarray(i, i + n), c * n);
       enc.encode(new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(i / sr * 1e6), data: part }));
@@ -863,7 +863,7 @@
       <div class="row edit"><span class="seg"><button data-mixsrc="pat" aria-pressed="${S.mixSrc !== 'song'}">Pattern ${PATN[S.cp]}</button><button data-mixsrc="song" aria-pressed="${S.mixSrc === 'song'}"${S.song.length ? '' : ' disabled'}>Song</button></span>
         ${S.mixSrc !== 'song' ? `<label class="help">× <select class="sel" id="mixn">${[1, 2, 4, 8, 16].map(n => `<option${S.mixN === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
         <button class="btn" data-mix${c.schlaege ? '' : ' disabled'}>${IC.mix} Mischen</button><span class="help" id="mixinfo">${MIX ? MIX.info : ''}</span></div><div class="bar" id="mixbar" hidden><i></i></div>
-      ${MIX ? `<audio controls src="${MIX.url}"></audio>` : ''}</div>
+      ${MIX ? `<audio controls src="${MIX.url}" onerror="this.insertAdjacentHTML('afterend','<p class=help>Diese Datei kann der Browser nicht abspielen – teile sie trotzdem und schick mir die Meldung.</p>')"></audio>` : ''}</div>
       <div class="card"><h2>2. Track teilen</h2><p class="help">Sichere den fertigen Track in der Dateien-App oder teile ihn (AirDrop, Mail …).</p><button class="btn" data-share${MIX ? '' : ' disabled'}>${IC.share} Track teilen …</button></div>
       ${S.abgabe.url ? `<div class="card"><h2>3. Abgeben</h2><p>${esc(S.abgabe.text || 'Lade deinen Track auf der Abgabe-Seite deiner Lehrkraft hoch.')}</p><ol class="help"><li>Track teilen → „In Dateien sichern“.</li><li>Abgabe-Seite öffnen und die Datei dort hochladen.</li></ol><button class="btn" data-abgabe>${IC.link} Abgabe-Seite öffnen</button></div>` : ''}
       <div class="card"><h2>Projekt sichern und öffnen</h2><p class="warnbox"><b>Wichtig:</b> Deine Samples liegen nur auf diesem Gerät${SA ? ' in diesem Browser' : ''}. Sichere am Ende jeder Stunde die Projektdatei – sonst kann alles verloren gehen. Auf einem anderen Gerät öffnest du einfach die Projektdatei.</p>
@@ -871,6 +871,7 @@
       <p class="help">${S.savedAt ? 'Zuletzt gesichert: ' + new Date(S.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : 'Noch nie gesichert.'}</p></div>
       ${SA ? '<p class="sa-note">SamplePad läuft hier eigenständig. Dein Stand bleibt in diesem Browser gespeichert. Füge die Seite zum Home-Bildschirm hinzu (Teilen → Zum Home-Bildschirm), dann startet sie wie eine App.</p>' : ''}`;
   }
+  async function playable(blob, want) { try { const b = await decode(await blob.arrayBuffer()); return b.duration > want * .9 && b.duration < want * 1.1 + 1; } catch (e) { return false; } }
   async function mixdown() {
     if (MIX) { URL.revokeObjectURL(MIX.url); MIX = null; } stopSeq(); getAC(); const bar = $('#mixbar'), info = $('#mixinfo'), btn = $('[data-mix]'); bar.hidden = false; btn.disabled = true;
     const prog = p => { const i = bar.querySelector('i'); if (i) i.style.width = Math.round(p * 100) + '%'; };
@@ -878,11 +879,13 @@
     try { info.textContent = 'mische …'; prog(.05); const buf = await render(S.mixSrc === 'song' && S.song.length ? 'song' : 'pat', S.mixN || 4); prog(.5);
       stufe = 'Kodieren'; info.textContent = 'erzeuge Audiodatei …'; let blob = null, how = 'M4A';
       try { blob = await encodeAAC(buf, prog); } catch (e) { blob = null; }
-      if (!blob && buf.duration <= 180) { info.textContent = 'erzeuge Audiodatei in Echtzeit …'; try { blob = await encodeRealtime(buf, prog); } catch (e) { blob = null; } how = blob && extOf(blob.type).toUpperCase(); }
+      if (blob && !(await playable(blob, buf.duration))) blob = null; // iPad: M4A muss sich wieder abspielen lassen
+      if (!blob && buf.duration <= 180) { info.textContent = 'erzeuge Audiodatei in Echtzeit …'; try { blob = await encodeRealtime(buf, prog); } catch (e) { blob = null; } how = blob && extOf(blob.type).toUpperCase();
+        if (blob && !(await playable(blob, buf.duration))) blob = null; }
       if (!blob || blob.size < 1000) { blob = wavOut(buf); how = 'WAV'; }
       MIX = { blob, url: URL.createObjectURL(blob), info: `✓ ${fmt(buf.duration, 0)} · ${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB · ${how}` };
       S.mixedAt = Date.now(); ev('gemischt'); changed(); draw(); say('✓ Track gemischt. Hör ihn dir an und teile ihn dann.', 'ok');
-    } catch (e) { btn.disabled = false; bar.hidden = true; info.textContent = ''; say(stufe + ' hat nicht geklappt (' + (e.name || '') + ': ' + (e.message || e) + ').', 'bad'); }
+    } catch (e) { btn.disabled = false; bar.hidden = true; info.textContent = ''; const t = stufe + ' hat nicht geklappt (' + (e.name || '') + ': ' + (e.message || e) + ').'; info.textContent = t; say(t, 'bad'); }
   }
   async function shareMix() { if (!MIX) return; const r = await call('file', { cmd: 'offer', blob: MIX.blob, name: fname() + '.' + extOf(MIX.blob.type), title: 'Track teilen', text: 'Am besten „In Dateien sichern“.' }, 600000);
     if (r.event === 'shared' || r.event === 'downloaded') { ev('geteilt'); changed(); say('✓ Track geteilt.', 'ok'); } else if (r.event === 'error') say(r.msg, 'bad'); }
