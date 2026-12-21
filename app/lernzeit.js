@@ -162,10 +162,10 @@ export function lzHtml(H, P) {
       <li class="lz-s${opDone ? ' done' : ' now'}"><span class="lz-dot">${ic(opDone ? 'check' : 'play')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Eröffnung</b><span class="lz-sp"></span>
         <span class="help">${pr?.ab > 1 ? `Folie 1–${pr.ab - 1}` : z.presi ? 'Presi' : 'ohne Presi'}${opDone ? ` · ${opMin} Min.` : ''}</span>${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')}<span class="sr">Presi</span></button>` : ''}${P.c.leih ? `<button type="button" class="btn sm" data-lztafel="1" title="Tafel-QR-Code zeigen – zum Anmelden, auch für Nachzügler">${ic('qr')} QR-Code</button>` : ''}</div>
         ${!opDone ? `<div class="lz-row"><span class="help">${z.presi ? 'Schließt du die Presi, beginnt die Eigenarbeit.' : ''}</span><span class="lz-sp"></span><button type="button" class="btn sm" data-lzwork="1" title="Die Eigenarbeit ohne Rückfragen beginnt jetzt">${ic('play')} Eigenarbeit starten</button></div>` : ''}</div></li>
+      ${z.tm ? `<li class="lz-s lz-s-tm${TM.teamsOn(P) ? ' done' : ''}"><span class="lz-dot">${ic(TM.teamsOn(P) ? 'check' : 'users')}</span><div class="lz-sb">${TM.teamsRow(H, P)}</div></li>` : ''}
       <li class="lz-s${opDone && !z.ab_at ? ' now' : z.ab_at ? ' done' : ''}"><span class="lz-dot">${ic(z.ab_at ? 'check' : 'play')}</span><div class="lz-sb">
         ${partRows(H, P, U.pflicht, U.bonus)}
         ${z.work_at && z.still && !z.ab_at && now < z.work_at + z.still * 60 ? `<p class="help lz-still">${ic('hand')} Eigenarbeit ${z.sm === 'team' ? 'im Team' : 'allein'}, ohne Rückfragen bis ${hm(z.work_at + z.still * 60)} Uhr – Zeit für Einzelgespräche und Notizen.</p>` : ''}
-        ${TM.teamsRow(H, P)}
         ${H2.length ? `<p class="lz-help">${ic('hand')} <b>Helfer:innen</b> ${H2.map(s => esc(who(P, s))).join(', ')}</p>` : ''}
         <button type="button" class="lz-add" data-lzch="1">${ic('plus')} Challenge ergänzen</button></div></li>
       <li class="lz-s${z.ab_at ? ' now' : ''}"><span class="lz-dot">${ic('flag')}</span><div class="lz-sb"><div class="lz-row"><span class="lz-pi">${ic('board')}</span><b>Abschluss</b><span class="lz-sp"></span>

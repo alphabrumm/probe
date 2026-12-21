@@ -1369,7 +1369,7 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .kl-advl { flex: 1 1 100%; padding-left: 20px; }
 .kl-adv[open] > summary { margin-bottom: 8px; }
 /* ---------- Teams der Lernzeit ---------- */
-.lz-teams { flex-wrap: wrap; margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.lz-teams { flex-wrap: wrap; } /* eigener Schritt „Teams“ in der Zeitleiste der Lernzeit */
 .tm-less { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; min-height: 32px; }
 .u-team { white-space: nowrap; font-weight: 600; }
 .tm-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 10px; } .tm-bar .sp { flex: 1; }
