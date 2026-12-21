@@ -158,7 +158,7 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
           return `<tr><td>${esc(st.title || 'ohne Titel')}</td><td><select data-inr="${esc(st.id)}"><option value="">– niemand –</option>${A.tasks.map(x => x.nr).map(nr => `<option value="${nr}"${made.nr[st.id] === nr ? ' selected' : ''}>Aufgabe ${nr}</option>`).join('')}</select></td><td>${made.nr[st.id] ? `${n} ${n === 1 ? 'Kind' : 'Kinder'}` : '<span class="help">–</span>'}</td></tr>`; }).join('')}</table></div>
         ${miss.length ? `<p class="ich-warn">⚠ Keine Station für Aufgabe ${miss.join(', ')} – wer nur dort übt, bekommt nichts.</p>` : ''}
         <div class="err" id="iErr"></div>
-        <div class="btns"><button class="btn" data-istep="2">‹ Zurück</button><span class="ich-sum">${pub ? 'startet sofort, 7 Tage' : 'startet mit der Veröffentlichung, 7 Tage'}</span><span class="sp"></span><button class="btn pri" data-igo>🏆 Austeilen</button></div>`;
+        <div class="btns"><button class="btn" data-istep="2">‹ Zurück</button><span class="ich-sum">${pub ? 'startet sofort, 7 Tage' : 'startet mit der Veröffentlichung, 7 Tage'}${made.own ? '' : ' · Kopie unter „Lernpakete“'}</span><span class="sp"></span><button class="btn pri" data-igo>🏆 Austeilen</button></div>`;
     }
   };
   const drawSrc = () => {
@@ -209,11 +209,25 @@ export async function indivDialog(X, S2, RS, { save, redraw }) {
       try { const r = await X.withBusy('Challenge wird ausgeteilt …', () => austeilen(X, S2, A, made, g.indch?.title || title0));
         save(); d.close(); redraw();
         X.toast((r.started ? `🏆 Ausgeteilt an ${r.n} Kinder – läuft bis ${new Date(r.end * 1000).toLocaleDateString('de-DE')}` : `🏆 Startklar für ${r.n} Kinder – startet mit der Veröffentlichung`)
+          + (r.kopie ? '<br>Kopie mit allen Stationen unter „Lernpakete“ – „Förder-Challenge · …“' : '')
           + (r.ohnePlay && r.leih ? `<br>Leih-iPads: Öffne den Kurs unter „Unterricht“ und zeig den Tafel-QR-Code. Die Kinder melden sich mit ihrem Namen an, dann erscheint die Challenge.` : r.ohnePlay ? `<br>⚠ ${r.ohnePlay === r.n ? 'Noch kein Kind' : r.ohnePlay + ' davon noch nicht'} in pathfinder mit dem Kurs gekoppelt – unter „Unterricht“ QR-Codes austeilen, dann erscheint die Challenge.` : ''), r.ohnePlay ? 12000 : 7000);
       } catch (er) { $('#iErr', d.el).textContent = er.message; b.disabled = false; }
     }
   };
   draw();
+}
+
+/** Titel der Kopie unter „Lernpakete“: „Förder-Challenge · Kurzarbeit „Titel“ · 9a Informatik · 14.12.2026“ */
+export const foerderTitel = (e, fmtDate) => ['Förder-Challenge', [e.art, e.titel ? `„${e.titel}“` : ''].filter(Boolean).join(' '), [e.klasse, e.fach].filter(Boolean).join(' '), e.datum ? (fmtDate ? fmtDate(e.datum) : e.datum) : '']
+  .filter(Boolean).join(' · ').slice(0, 200);
+/** Kopie der ganzen Förderchallenge unter „Meine Lernpakete“: ohne Zuteilung (alle Stationen), mit dem eigenen Schlüssel verschlüsselt – Kennung zurück.
+   So lässt sie sich später wie jede Challenge starten, z. B. über „Für wen“ nur für einzelne Kinder. */
+export async function foerderKopie(H, doc, title, fach) {
+  const c = JSON.parse(JSON.stringify(doc)); delete c.assign; delete c.verb; delete c.srcLp; delete c.versions;
+  Object.assign(c, { id: uid() + uid(), title, form: 'challenge' });
+  const PA = await import('./papps.js'); await PA.pinApps(H, c).catch(er => console.warn('Apps festhalten:', er)); // die App-Fassung aus der Prüfung bleibt erhalten
+  const r = await H.api('lp_save', { id: 0, title, form: 'challenge', meta: { ...(fach ? { fach: String(fach).slice(0, 60) } : {}), apps: PA.usedAppIds(c) }, doc_enc: await H.K.seal(H.S.keys.pub_key, c) });
+  return +r.id || null;
 }
 
 /** Challenge im Kurs anlegen: Zuteilung verschlüsselt im Lernpfad, Empfänger für den Server „ganze Klasse“ */
@@ -234,11 +248,13 @@ async function austeilen(X, S2, A, made, title) {
     if (made.own) { const miss = await (await import('./papps.js')).bundleApps(X, doc); if (miss.length) throw new Error(`Diese Apps fehlen in deiner App-Liste: ${miss.join(', ')}`); }
     else { const miss = used.filter(id => !doc.apps[id]); if (miss.length) throw new Error(`Die App „${miss.join(', ')}“ ist in der Prüfung nicht gespeichert.`); }
   } else delete doc.apps;
+  // Kopie ohne Zuteilung unter „Meine Lernpakete“ (nicht bei einer eigenen Challenge – die liegt dort schon); Korrekturen bieten an, sie mitzuziehen (srcLp)
+  let kopie = null; if (!made.own) try { kopie = await foerderKopie(X, doc, foerderTitel(e, X.fmtDate), e.fach); if (kopie) doc.srcLp = kopie; } catch (er) { console.warn('Kopie unter Lernpakete:', er); }
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht', end = eod((rel || Date.now() / 1000) + 7 * 86400);
   const r = await X.api('ut_start', { id: e.class_id, title, form: 'challenge', doc_enc: await X.K.sealExamDoc(ck, doc), ...(pub && end > Date.now() / 1000 ? { end_at: end } : { prepare: 1 }) });
   g.indch = { ...(g.indch || {}), title, unit: r.id, n, ...(pub ? { rel: rel || Math.floor(Date.now() / 1000) } : {}) };
   const gek = new Set((c.couplings || []).filter(k => k.paired && !+k.revoked).map(k => k.sid)); // wer pathfinder schon mit dem Kurs gekoppelt hat
-  return { n, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length, leih: !!c.class?.leih };
+  return { n, kopie: !!kopie, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length, leih: !!c.class?.leih };
 }
 
 /** Nach dem Veröffentlichen: vorbereitete Challenge starten, Ende = Tag der Freigabe + 7, 23:59 */

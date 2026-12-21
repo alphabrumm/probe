@@ -948,7 +948,9 @@ async function confirmFix(H, P, u, ck, old, d, edit) {
     try {
       if (d.form !== 'papp' && d.form !== 'jpad' && d.form !== 'html') await PA.bundleApps(H, d).catch(() => { }); // neue App-Aufgaben: ihre Apps mitliefern
       await api('ut_unit', { unit: u.id, op: 'docupd', doc_enc: await K.sealExamDoc(ck, d), title: plain(d.title) || u.title });
-      if (lp && E('#fxLp')?.checked) { const nd = { ...lp.doc, ...d, id: lp.doc.id, meta: lp.doc.meta || d.meta }; delete nd.srcLp; delete nd.apps; await saveLp(H, lp.id, nd); }
+      if (lp && E('#fxLp')?.checked) { const nd = { ...lp.doc, ...d, id: lp.doc.id, meta: lp.doc.meta || d.meta }; delete nd.srcLp; delete nd.apps;
+        if (d.assign) { delete nd.assign; delete nd.verb; nd.title = lp.doc.title; } // Förderchallenge: die Kopie unter „Lernpakete“ bleibt ohne Zuteilung und behält ihren Titel
+        await saveLp(H, lp.id, nd); }
       DOCC.delete(u.id); dl.close(); toast('✓ Für die Klasse übernommen – die Kinder bekommen die neue Fassung gleich'); reload(H, P);
     } catch (er) { E('#err').textContent = er.message; E('#go').disabled = false; }
   };
@@ -1281,6 +1283,9 @@ function unitCard(H, P, u, { parts = false } = {}) {
   const solB = !parts && !ready && ['lernpfad', 'challenge', 'papp'].includes(u.form) ? `<button class="btn sm" data-usol="${u.id}" title="Musterlösung: die Fassung der Klasse mit allen Aufgaben gelöst ansehen – nur ansehen">${ic('check')} Lösungen</button>` : '';
   const vwB = u.form === 'board' ? `<button class="btn sm pri" data-uboard="${u.id}" title="Board ansehen, selbst Kärtchen anheften, Kärtchen entfernen, sperren">${ic('pin')} Board öffnen</button>` : '';
   const nT = u.targets ? (JSON.parse(u.targets) || []).length : 0, tgM = u.after_id || st === 'beendet' ? '' : mi(`data-utg="${u.id}"`, 'users', `Für wen: ${nT ? `${nT} von ${P.roster.length}` : 'ganze Klasse'}`, 'Schüler:innen ergänzen oder entfernen – Entfernte behalten ihren Stand');
+  // Förderchallenge nach einer Prüfung (Zuteilung je Kind): statt „Für wen“ Kinder mit eigenen Stationen dazunehmen; Kopie aller Stationen unter „Lernpakete“
+  const indiv = !!asgOf(P, u), addM = indiv && st !== 'beendet' ? mi(`data-uadd="${u.id}"`, 'users', 'Kind dazunehmen', 'Kinder ohne Stationen (z. B. bei der Prüfung gefehlt) bekommen Stationen dieser Challenge') : '';
+  const cpyM = indiv ? mi(`data-ucopy="${u.id}"`, 'copy', 'Kopie unter „Lernpakete“', 'Die ganze Challenge mit allen Stationen, ohne Zuteilung, unter „Lernpakete“ ablegen') : '';
   const fixM = live && (u.form === 'lernpfad' || u.form === 'challenge') ? mi(`data-ufix="${u.id}"`, 'edit', 'Für die Klasse korrigieren', 'Die Kopie der Klasse im Editor korrigieren – die Kinder bekommen die neue Fassung, ihr Stand bleibt') + (+u.has_prev ? mi(`data-uundo="${u.id}"`, 'undo', 'Vorige Fassung', 'Die vorige Fassung wiederherstellen') : '') : '';
   const delM = ready || st === 'beendet' ? `<hr>${mi(`data-udel="${u.id}"`, 'trash', 'Einheit löschen', ready ? 'Vorbereitete Einheit löschen' : 'Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik', 'danger')}` : '';
   const annB = `<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">${ic('megaphone')} Ansage</button>`;
@@ -1291,7 +1296,8 @@ function unitCard(H, P, u, { parts = false } = {}) {
     : live ? `${vwB}${solB}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}${annB}${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">${ic('pause')} Pausieren</button>`}${endB}`
     : `${vwB}${solB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">${ic('play')} Wieder aufnehmen</button>`;
   const lzM = ACTIVE(u) && !u.after_id && !u.with_id && !u.sol && (u.form === 'lernpfad' || u.form === 'challenge') && P.lz?.unit !== u.id ? mi(`data-ulz="${u.id}"`, 'timer', 'Neue Lernzeit', 'Lernzeit für diese Stunde starten: Eröffnung mit der Presi, Eigenarbeit ohne Rückfragen, Abschluss – der Lernpfad läuft weiter') : '';
-  const menu = (ready ? schM + vwM + tgM : live ? lzM + schM + vwM + tgM + fixM : vwM + schM) + delM, mo = P.umore === u.id;
+  const tg2 = indiv ? addM + cpyM : tgM;
+  const menu = (ready ? schM + vwM + tg2 : live ? lzM + schM + vwM + tg2 + fixM : vwM + schM + cpyM) + delM, mo = P.umore === u.id;
   const btns = vis + (menu ? `<div class="ev-more u-umore"><button type="button" class="btn sm" data-umore="${u.id}" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen für „${esc(u.title || 'Einheit')}“" title="Weitere Aktionen">${ic('dots')}</button>${mo ? `<div class="ev-menu u-umenu" role="menu">${menu}</div>` : ''}</div>` : '');
   const body = open ? ready ? (planned ? `<p class="help" style="margin:12px 0 0 40px">Geplant – startet ${esc(schedT(u.start_at))} von selbst auf den iPads${u.end_at ? ` und endet ${esc(schedT(u.end_at))}` : ''}. „▶ Jetzt“ startet sofort.</p>` : '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>') : u.form === 'board' ? `${annList(H, P, u)}<p class="help" style="margin:12px 0 0 40px">KollaBoard – „📌 Board öffnen“ zeigt alle Kärtchen mit dem Namen laut Klassenliste. Dort entfernst du Kärtchen; „⏸ Pausieren“ sperrt das Board.</p>` : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : '';
   if (parts) return { btns, body, open, st, info: ready || u.form === 'board' ? '' : unitInfo(P, u) };
@@ -1717,6 +1723,8 @@ async function onClick(H, P, ev) {
     return; }
   if (b.dataset.uann) return annDialog(H, P, +b.dataset.uann);
   if (b.dataset.utg) return targetsDialog(H, P, +b.dataset.utg);
+  if (b.dataset.uadd) return addKidsDialog(H, P, +b.dataset.uadd);
+  if (b.dataset.ucopy) return foerderCopy(H, P, +b.dataset.ucopy);
   if (b.dataset.selfdel) { const x = P.selfs.find(y => y.sid === b.dataset.selfdel); if (!x || !confirm(`„${x.v} ${x.n}“ aus dem Kurs entfernen?\n\nDie Person hat sich über den Tafel-QR-Code selbst eingetragen. Ihre iPads werden abgemeldet; ihr Stand verschwindet aus der Übersicht.`)) return;
     try { await api('ut_revoke', { id: P.cid, sid: x.sid }); toast(`✕ ${esc(x.v)} ${esc(x.n)} entfernt`); return reload(H, P); } catch (er) { return toast('⚠ ' + esc(er.message)); } }
   if (b.dataset.uview) return viewUnit(H, P, +b.dataset.uview);
@@ -1915,6 +1923,52 @@ async function unitPlenum(H, P, uid, { quiet = false } = {}) {
 }
 
 /** Empfänger einer Einheit ändern: ganze Klasse oder ausgewählte Schüler:innen (auch während sie läuft) */
+/** Förderchallenge: Kinder ohne Stationen (z. B. bei der Prüfung gefehlt) dazunehmen – neue Fassung der Einheit mit erweiterter Zuteilung.
+   Die Zuteilung steht weiter nur verschlüsselt (Kursschlüssel) im Lernpfad; der Server sieht nur eine neue Fassung. */
+async function addKidsDialog(H, P, uid) {
+  const { api, esc, dialog, toast, K } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  let ck, doc; try { ck = await ukeyOf(H, P, u); doc = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc); } catch (er) { return toast('⚠ ' + esc(er.message)); }
+  if (!doc.assign) return toast('Das ist keine Förderchallenge mit Zuteilung – nimm „Für wen“.');
+  const AS = doc.assign, nrOf = doc.verb?.nr || {};
+  const ST = (doc.stations || []).filter(s => !s.hide).map(s => ({ id: s.id, t: nrOf[s.id] ? `Aufgabe ${nrOf[s.id]}${s.title && !/^\s*Aufgabe\s*\d+\s*$/i.test(s.title) ? ' – ' + s.title.replace(/^\s*Aufgabe\s*\d+\s*[–:-]?\s*/i, '') : ''}` : (s.title || 'ohne Titel') }));
+  const R = [...rosterOf(P, u)].sort((a, b) => `${a.n} ${a.v}`.localeCompare(`${b.n} ${b.v}`, 'de')), frei = R.filter(r => !(AS[r.sid] || []).length), hat = R.length - frei.length;
+  if (!frei.length) return toast('Alle Kinder der Namensliste haben schon Stationen.');
+  const d = dialog(`👥 Kind dazunehmen – ${esc(u.title || 'Challenge')}`, `<p class="help" style="margin:0 0 8px">Für Kinder, die keine Stationen haben – etwa weil sie bei der Prüfung gefehlt haben. ${hat} Kind${hat === 1 ? ' hat' : 'er haben'} schon ${hat === 1 ? 'seine' : 'ihre'} Stationen, daran ändert sich nichts.</p>
+    <fieldset class="prefs"><legend>Wer?</legend><div class="u-sel" id="akK">${frei.map(r => `<label><input type="checkbox" value="${esc(r.sid)}"> ${esc(r.n)}, ${esc(r.v)}</label>`).join('')}</div></fieldset>
+    <fieldset class="prefs"><legend>Welche Stationen?</legend><div class="btns" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm" data-akall="1">alle</button><button type="button" class="btn sm" data-akall="0">keine</button></div>
+      <div class="u-sel" id="akS">${ST.map(s => `<label><input type="checkbox" value="${esc(s.id)}" checked> ${esc(s.t)}</label>`).join('')}</div></fieldset>
+    <p class="help">Die Kinder sehen die Challenge beim nächsten Abgleich (wenige Sekunden) – mit genau diesen Stationen.</p>
+    <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="go">Dazunehmen</button></div>`);
+  const E = s => d.el.querySelector(s), on = id => [...d.el.querySelectorAll(`#${id} input:checked`)].map(b => b.value);
+  const upd = () => { const k = on('akK').length, n = on('akS').length; E('#go').textContent = k ? `${k} Kind${k === 1 ? '' : 'er'} dazunehmen` : 'Dazunehmen'; E('#go').disabled = !k || !n; };
+  upd(); d.el.addEventListener('change', upd);
+  d.el.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-akall]'); if (a) { d.el.querySelectorAll('#akS input').forEach(b => { b.checked = a.dataset.akall === '1'; }); upd(); return; }
+    if (!ev.target.closest('#go')) return;
+    const kids = on('akK'), sts = on('akS'); if (!kids.length || !sts.length) return;
+    E('#go').disabled = true;
+    try { // frisch laden: zwischendurch kann jemand korrigiert haben
+      const cur = await K.openExamDoc(ck, (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc), nd = { ...cur, assign: { ...(cur.assign || {}) } };
+      for (const sid of kids) if (!(nd.assign[sid] || []).length) nd.assign[sid] = sts.filter(id => (cur.stations || []).some(s => s.id === id));
+      await api('ut_unit', { unit: uid, op: 'docupd', doc_enc: await K.sealExamDoc(ck, nd), title: u.title });
+      DOCC.delete(uid); P.asg?.delete(uid); d.close(); toast(`👥 ${kids.length} Kind${kids.length === 1 ? '' : 'er'} dazugenommen – ${sts.length} Station${sts.length === 1 ? '' : 'en'}`, 4000); await reload(H, P);
+    } catch (er) { E('#err').textContent = er.message; upd(); }
+  });
+}
+/** Förderchallenge als Kopie (alle Stationen, ohne Zuteilung) unter „Lernpakete“ ablegen – für ältere Challenges und weitere Kopien */
+async function foerderCopy(H, P, uid) {
+  const { api, esc, toast, K, withBusy } = H, u = P.units.find(x => x.id === uid); if (!u) return;
+  try {
+    const doc = await K.openExamDoc(await ukeyOf(H, P, u), (await api('ut_unit', { unit: uid, op: 'doc' })).doc_enc);
+    const IC = await import('./indch.js'); let e = null; if (doc.verb?.exam) try { e = (await api('exam_get', { id: doc.verb.exam })).exam; } catch (er) { }
+    const title = e ? IC.foerderTitel(e, H.fmtDate) : `Förder-Challenge · ${plain(u.title || doc.title || '')} · ${P.c?.name || ''}`.slice(0, 200);
+    let have = null; try { have = (await api('lp_list')).items.find(x => x.form === 'challenge' && (x.id === doc.srcLp || plain(x.title) === title)); } catch (er) { }
+    if (have && !confirm(`Unter „Lernpakete“ gibt es schon „${plain(have.title)}“.\n\nTrotzdem noch eine Kopie anlegen?`)) return;
+    const run = () => IC.foerderKopie(H, doc, title, e?.fach || P.c?.fach || '');
+    await (withBusy ? withBusy('wird kopiert …', run) : run());
+    toast(`✓ Kopie unter „Lernpakete“: ${esc(title)}`, 6000);
+  } catch (er) { toast('⚠ ' + esc(er.message)); }
+}
 function targetsDialog(H, P, uid) {
   const { api, esc, dialog, toast } = H, u = P.units.find(x => x.id === uid); if (!u) return;
   const cur = u.targets ? new Set(JSON.parse(u.targets) || []) : null, M = P.prog.get(u.id) || new Map(), ch = P.units.find(x => +x.after_id === u.id);

@@ -2857,7 +2857,8 @@ case 'ut_unit': { // starten (vorbereitete), pausieren, fortsetzen, beenden, wie
         $pdo->prepare('DELETE FROM units WHERE id = ?')->execute([$n['id']]); }
     elseif ($op === 'doc') out(['doc_enc' => $n['doc_enc'], 'doc_v' => (int)$n['doc_v'], 'has_prev' => $n['prev_doc_enc'] !== null]); // Material der Einheit (mit dem Klassenschlüssel verschlüsselt), z. B. für die Live-Ansicht
     elseif ($op === 'docupd' || $op === 'docundo') { // laufende Einheit für die Klasse korrigieren – nur Lernpfad/Challenge, nie Prüfungen; die Geräte holen die neue Fassung beim nächsten Abgleich
-        if ($n['status'] !== 'laeuft' || !in_array($n['form'], ['lernpfad', 'challenge'], true)) fail('Nur laufende Lernpfade und Challenges lassen sich korrigieren.');
+        // auch vorbereitet oder pausiert (Förderchallenge: „Kind dazunehmen“ vor der Freigabe) – beendete Einheiten nicht
+        if (!in_array($n['status'], ['laeuft', 'pausiert', 'bereit'], true) || !in_array($n['form'], ['lernpfad', 'challenge'], true)) fail('Nur laufende, pausierte oder vorbereitete Lernpfade und Challenges lassen sich ändern.');
         if ($op === 'docupd') $pdo->prepare('UPDATE units SET prev_doc_enc = doc_enc, doc_enc = ?, title = ?, doc_v = doc_v + 1 WHERE id = ?')->execute([str($in, 'doc_enc', 40_000_000, true), str($in, 'title', 200) ?: $n['title'], $n['id']]);
         else { if ($n['prev_doc_enc'] === null) fail('Es gibt keine vorige Fassung.'); $pdo->prepare('UPDATE units SET doc_enc = prev_doc_enc, prev_doc_enc = doc_enc, doc_v = doc_v + 1 WHERE id = ?')->execute([$n['id']]); }
         out(['ok' => true]);
