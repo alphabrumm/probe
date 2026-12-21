@@ -484,7 +484,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .u-secfold > summary { padding: 0 4px; }
 .u-secfold[open] > summary { margin-bottom: 8px; }
 .u-cplbar { margin: 8px 0 4px; }
-.u-umore .ev-menu { min-width: 240px; }
+.u-umore .ev-menu { min-width: 240px; left: 0; right: auto; } /* ⋯ steht links in der Zeile: Menü nach rechts öffnen */
 .u-btns .u-umore { margin-left: 2px; }
 .u-rest { margin: 8px 0 0; padding: 10px 12px; border: 1px dashed var(--line, #dfe3ec); border-radius: 10px; }
 .u-rest a { font-weight: 600; }
@@ -1047,6 +1047,7 @@ table.e-past td.e-act { width: 1%; text-align: right; } table.e-past .e-more .bt
 .pa-mode input, .pa-list input { width: 18px; height: 18px; flex: none; }
 /* Prüfungen je Kurs: waagerechte Kachelreihe (neueste links) mit Zeitstrahl darunter */
 .klasse-card { overflow: hidden; }
+.klasse-card.ov-c { overflow: visible; } /* Kursübersicht: Menüs (⋯) dürfen über den Rand der Kachel hinausragen; die Zeitleiste scrollt in .es-wrap */
 .es-wrap { overflow-x: auto; margin: 0 -18px -6px; padding: 2px 18px 10px; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .es { display: grid; grid-auto-flow: column; grid-template-rows: 1fr auto; grid-auto-columns: max-content; width: max-content; }
 .es-t { padding: 0 6px 12px; display: flex; align-items: stretch; }
