@@ -671,8 +671,8 @@ function drawClass(k, msg = '') {
     ${I.exam ? '<div class="u-cl"><h2>Apps</h2><p class="help">🔒 Während einer Prüfung in diesem Unterricht sind die Apps und deine Projekte gesperrt.</p></div>'
       : apps.length ? `<div class="u-cl"><h2>Apps</h2><div class="u-apps">${apps.map(a => `<button class="u-app" data-newp="${k.c}:${esc(a.id)}"><span class="u-ai">${esc(a.icon || '🧩')}</span><b>${esc(a.name)}</b><span class="help">＋ neues Projekt</span></button>`).join('')}</div></div>` : ''}
     ${P.length ? `<div class="u-cl"><h2>Meine Projekte</h2>${P.map(p => projRow(k, I, p)).join('')}<p class="help">☁ Projekte aus JPad, QPad, FlowPad, HyperPad und wEOS werden verschlüsselt gesichert und sind auf allen deinen Geräten da. Alles andere liegt nur auf diesem iPad. Mit 📤 schickst du ein Projekt an deine Lehrkraft.</p></div>` : ''}
-    ${ended.length ? `<div class="u-cl"><h2>Beendet</h2>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
-      ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</div>` : ''}
+    ${ended.length ? `<div class="u-cl"><details class="u-endd" data-endd="${k.c}"${ENDOPEN.has(k.c) ? ' open' : ''}><summary><h2>Beendet <span class="u-endn">${ended.length}</span></h2></summary>${ended.slice(0, 6).map(u => endedBtn(k, u)).join('')}
+      ${ended.length > 6 ? `<details class="u-old"><summary>Ältere (${ended.length - 6})</summary>${ended.slice(6).map(u => endedBtn(k, u)).join('')}</details>` : ''}</details></div>` : ''}
     ${I.wish?.on && !I.exam ? `<div class="u-cl u-wishrow"><button class="u-wish" data-wish="${k.c}">${ic('shield')} Mit wem klappt es nicht?${I.wish.at ? `<span class="help">${I.wish.seen ? 'gemeldet · deine Lehrkraft hat es gesehen' : 'gemeldet'}</span>` : '<span class="help">nur für deine Lehrkraft</span>'}</button></div>` : ''}
     ${jAllBtn()}${LEGEND}`;
 }
@@ -682,6 +682,9 @@ function dueTxt(t) {
   const hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   return n <= 0 ? `endet heute ${hm}` : n === 1 ? `endet morgen ${hm}` : `noch ${n} Tage`;
 }
+/* „Beendet“ ist zugeklappt; aufgeklappt bleibt es bis zum Neuladen (das regelmäßige Neuzeichnen soll es nicht wieder schließen) */
+const ENDOPEN = new Set();
+home.addEventListener('toggle', ev => { const d = ev.target; if (d?.dataset?.endd) { const c = +d.dataset.endd; if (d.open) ENDOPEN.add(c); else ENDOPEN.delete(c); } }, true);
 const endedBtn = (k, u) => `<button class="u-un u-ended" data-open="${k.c}:${u.id}:ro"><span class="u-st"><i class="u-dot d-end"></i></span><span class="u-ic">${ICON[u.form] || '📘'}</span><b>${esc(u.title || 'Lernpfad')}</b><span class="help">beendet ${new Date(u.ended * 1000).toLocaleDateString('de-DE')}</span></button>${u.form === 'lernpfad' || u.form === 'challenge' || u.form === 'papp' ? `<button class="u-mappe" data-mappe="${k.c}:${u.id}" title="Fahrplan, deine Notizen, Rechenwege und Nachweis als ein PDF – entsteht nur auf diesem iPad">${ic('file')} Mappe (PDF)</button>` : ''}`;
 /** neueste Anfrage zu einem Projekt und was sie bedeutet */
 function shareOf(I, p) { return (I.shares || []).filter(s => s.local_id === p.id && s.status !== 'ersetzt').sort((a, b) => b.id - a.id)[0] || null; }
