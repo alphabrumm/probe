@@ -1150,6 +1150,11 @@ async function pull(H, P) {
   const r = await H.api('ut_status', { id: P.cid, since: P.since }); P.now = r.now; let ch = false;
   P.lz = r.lz || null; P.lzHelp = r.lz_help || []; P.lzOff = r.now - Date.now() / 1000; // Lernzeit: Karte zeichnet drawLive bei jedem Abgleich neu (Abspielkopf)
   P.dev = new Map(r.devices.map(d => [d.sid, { seen: +d.seen || 0, paired: !!+d.paired, pause: +d.pause || 0 }]));
+  // neu über den Tafel-Code bzw. ein Leih-iPad angemeldet: Namen entschlüsseln und genaue Treffer der Namensliste zuordnen (loadSelfs) – in jeder Ansicht,
+  // die abfragt (Kurs, Übersicht, Live-Ansicht); sonst sah ein Kind seine Zuteilung erst, wenn die Lehrkraft zufällig die Kursansicht öffnete
+  { const neu = P.roster && !P.selfBusy ? [...P.dev].filter(([s, d]) => s[0] === 'T' && d.paired && !P.roster.some(x => x.sid === s) && !(P.selfTried || (P.selfTried = new Set())).has(s)).map(([s]) => s) : [];
+    if (neu.length) { P.selfBusy = true; neu.forEach(s => P.selfTried.add(s)); // nur neue Kennungen, ohne Neuzeichnen (das macht die jeweilige Ansicht)
+      try { const R = await H.api('ut_class', { id: P.cid }); Object.assign(P, { couplings: R.couplings, units: R.units }); await loadSelfs(H, P, R); ch = true; } catch (er) { } finally { P.selfBusy = false; } } }
   P.outs = r.outs || []; P.notes = r.notes || []; { const h = leihHtml(H, P); if (h !== P.leihH) { P.leihH = h; const el = $('#uLeih'); if (el) el.innerHTML = h; } } // auch: wieder angemeldet → Zeile weg
   for (const x of r.progress) {
     let d = null; try { d = standOk(await H.K.open(H.S.priv, x.data_enc)); } catch (er) { continue; }
