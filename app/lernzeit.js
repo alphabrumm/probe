@@ -81,17 +81,27 @@ function partRow(H, P, u, kind) {
     <span class="lz-chev" data-utog="${u.id}" aria-hidden="true">${ic(pt.open ? 'up' : 'down')}</span>
     ${pt.open ? `<div class="lz-ubtns u-btns">${pt.btns}</div>${pt.body}` : ''}</div>`;
 }
+/** Teile einer Karte: jeder Lernpfad mit seinen ergänzten Pflicht-Challenges, darunter eingerückt die Challenge für Schnellere, die an ihm hängt */
+function partRows(H, P, pflicht, bonus) {
+  const ids = new Set(pflicht.map(u => u.id)), used = new Set(), kids = L => L.length ? `<div class="lz-kids">${L.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : '';
+  const roots = pflicht.filter(u => !(+u.with_id && ids.has(+u.with_id)));
+  let h = roots.map(r => { const blk = [r, ...pflicht.filter(u => +u.with_id === r.id)], bid = new Set(blk.map(u => u.id)), B = bonus.filter(u => bid.has(+u.after_id)); B.forEach(u => used.add(u.id));
+    return blk.map(u => partRow(H, P, u, 'pf')).join('') + kids(B); }).join('');
+  const rest = pflicht.filter(u => !roots.includes(u) && !roots.some(r => +u.with_id === r.id)); h += rest.map(u => partRow(H, P, u, 'pf')).join('');
+  return h + kids(bonus.filter(u => !used.has(u.id)));
+}
 const FORMS = { lernpfad: ['flow', 'Lernpfad'], challenge: ['bolt', 'Challenge'], jpad: ['jpad', 'JPad'], board: ['pin', 'Board'], html: ['file', 'Seite'], papp: ['apps', 'App'] };
 const dayK = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 const dayT = t => new Date(t * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
 /** Einheiten außerhalb der laufenden Lernzeit zu Karten bündeln (nur Anzeige, die Einheiten bleiben einzeln):
     eine Challenge „danach“ bzw. eine in der Stunde ergänzte Pflicht-Challenge hängt an ihrem Lernpfad; die übrigen Einheiten eines Tages
-    (Tag = Start des Lernpfads bzw. geplanter Start) kommen auf eine Karte, sortiert nach Startzeit. */
-export function lzGroups(L, when) {
+    (Tag = Start des Lernpfads bzw. geplanter Start) kommen auf eine Karte, sortiert nach Startzeit.
+    perRoot: jede Lernzeit (Lernpfad mit seinen Challenges) auf eine eigene Karte – für Vorbereitetes, damit jede Stunde ihr eigenes „Starten“ hat. */
+export function lzGroups(L, when, { perRoot = false } = {}) {
   const ids = new Set(L.map(u => u.id)), up = x => +x.after_id || +x.with_id || 0, isRoot = u => !(up(u) && ids.has(up(u)));
   const top = u => { let x = u, n = 0; while (up(x) && ids.has(up(x)) && n++ < 9) x = L.find(y => y.id === up(x)); return x; };
   const G = new Map();
-  for (const r of L.filter(isRoot).sort((a, b) => when(a) - when(b) || a.id - b.id)) { const k = dayK(when(r)); if (!G.has(k)) G.set(k, { t: when(r), roots: [] }); G.get(k).roots.push(r); }
+  for (const r of L.filter(isRoot).sort((a, b) => when(a) - when(b) || a.id - b.id)) { const k = perRoot ? 'r' + r.id : dayK(when(r)); if (!G.has(k)) G.set(k, { t: when(r), roots: [] }); G.get(k).roots.push(r); }
   return [...G.values()].map(g => {
     const mine = u => g.roots.includes(top(u)), pflicht = [], bonus = [];
     for (const r of g.roots) { pflicht.push(r); pflicht.push(...L.filter(x => +x.with_id === r.id).sort((a, b) => a.started - b.started)); }
@@ -117,8 +127,7 @@ export function lzGroupHtml(H, P, g, mode) {
     <div class="lz-head"><div class="lz-tt"><b>${esc(title)}</b><span class="help">${esc(when)}</span></div><span class="lz-phase lz-ph-${pc}">${esc(pt)}</span>${act}</div>
     <div class="lz-gparts">
       ${pr ? `<div class="lz-row lz-gpr"><span class="lz-pi">${ic('board')}</span><b>Presi</b><span class="lz-sp"></span><button type="button" class="btn sm" data-lzpp="${pr.lp}|${esc(main.title || '')}" title="Präsentation dieser Lernzeit zeigen">${ic('play')}<span class="sr">Presi</span></button></div>` : ''}
-      ${g.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
-      ${g.bonus.length ? `<div class="lz-kids">${g.bonus.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : ''}
+      ${partRows(H, P, g.pflicht, g.bonus)}
     </div></section>`;
 }
 /** Variante B: alle Teile, eine Zeile je Kind */
@@ -153,8 +162,7 @@ export function lzHtml(H, P) {
         <span class="help">${pr?.ab > 1 ? `Folie 1–${pr.ab - 1}` : z.presi ? 'Presi' : 'ohne Presi'}${opDone ? ` · ${opMin} Min.` : ''}</span>${z.presi && z.lp ? `<button type="button" class="btn sm" data-lzpresi="1" title="Präsentation zeigen: Eröffnung, Abschluss oder ab Folie …">${ic('play')}<span class="sr">Presi</span></button>` : ''}${P.c.leih ? `<button type="button" class="btn sm" data-lztafel="1" title="Tafel-QR-Code zeigen – zum Anmelden, auch für Nachzügler">${ic('qr')} QR-Code</button>` : ''}</div>
         ${!opDone ? `<div class="lz-row"><span class="help">${z.presi ? 'Schließt du die Presi, beginnt die Eigenarbeit.' : ''}</span><span class="lz-sp"></span><button type="button" class="btn sm" data-lzwork="1" title="Die Eigenarbeit ohne Rückfragen beginnt jetzt">${ic('play')} Eigenarbeit starten</button></div>` : ''}</div></li>
       <li class="lz-s${opDone && !z.ab_at ? ' now' : z.ab_at ? ' done' : ''}"><span class="lz-dot">${ic(z.ab_at ? 'check' : 'play')}</span><div class="lz-sb">
-        ${U.pflicht.map(u => partRow(H, P, u, 'pf')).join('')}
-        ${U.bonus.length ? `<div class="lz-kids">${U.bonus.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : ''}
+        ${partRows(H, P, U.pflicht, U.bonus)}
         ${z.work_at && z.still && !z.ab_at && now < z.work_at + z.still * 60 ? `<p class="help lz-still">${ic('hand')} Eigenarbeit ${z.sm === 'team' ? 'im Team' : 'allein'}, ohne Rückfragen bis ${hm(z.work_at + z.still * 60)} Uhr – Zeit für Einzelgespräche und Notizen.</p>` : ''}
         ${TM.teamsRow(H, P)}
         ${H2.length ? `<p class="lz-help">${ic('hand')} <b>Helfer:innen</b> ${H2.map(s => esc(who(P, s))).join(', ')}</p>` : ''}

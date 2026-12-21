@@ -1316,9 +1316,9 @@ function uStat(P, u) {
 /** part 'ready': nur „Vorbereitet“ (steht ganz oben, über der laufenden Lernzeit); sonst Laufendes und Beendet */
 function runHtml(H, P, part = '') {
   const LZU = LZ.lzUnits(P), inLz = LZU ? new Set([...LZU.pflicht, ...LZU.bonus].map(u => u.id)) : new Set(); // stehen in der Karte „Lernzeit“
-  // alles außerhalb der laufenden Lernzeit im Lernzeit-Look: eine Karte je Tag (Tag = Start des Lernpfads), Challenges hängen an ihrem Lernpfad
+  // alles außerhalb der laufenden Lernzeit im Lernzeit-Look: Vorbereitetes je Lernzeit eine Karte, sonst eine Karte je Tag (Tag = Start des Lernpfads); Challenges hängen an ihrem Lernpfad
   const ready = P.units.filter(u => u.status === 'bereit'), rest = P.units.filter(u => u.status !== 'bereit' && !inLz.has(u.id));
-  const RG = LZ.lzGroups(ready, u => +u.start_at || +u.started).sort((a, b) => a.t - b.t), G = LZ.lzGroups(rest, u => +u.started);
+  const RG = LZ.lzGroups(ready, u => +u.start_at || +u.started, { perRoot: true }).sort((a, b) => a.t - b.t), G = LZ.lzGroups(rest, u => +u.started);
   const run = G.filter(g => g.units.some(ACTIVE)).sort((a, b) => b.t - a.t), done = G.filter(g => !g.units.some(ACTIVE)).sort((a, b) => b.last - a.last);
   const shown = P.showOld ? done : done.slice(0, UDONE_MAX), cards = (L, mode) => L.map(g => LZ.lzGroupHtml(H, P, g, mode)).join('');
   const fold = (k, title, n, sum, body) => `<details class="u-fold u-secfold" data-usec="${k}"${secOpen(P, k) ? ' open' : ''}><summary><h2 class="u-sec">${title}</h2><span class="help">${n}${sum ? ' · ' + sum : ''}</span></summary>${body}</details>`;

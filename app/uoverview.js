@@ -28,7 +28,7 @@ export function courseGroups(units, lz) {
   const inLz = new Set(LZG ? LZG.units.map(u => u.id) : []);
   const ready = units.filter(u => u.status === 'bereit'), rest = units.filter(u => u.status !== 'bereit' && !inLz.has(u.id));
   const key = g => String(g.units[0].id);
-  const R = LZ.lzGroups(ready, u => +u.start_at || +u.started).map(g => ({ ...g, key: key(g), mode: 'ready', plan: +(g.units.find(u => u.start_at)?.start_at || 0) }));
+  const R = LZ.lzGroups(ready, u => +u.start_at || +u.started, { perRoot: true }).map(g => ({ ...g, key: key(g), mode: 'ready', plan: +(g.units.find(u => u.start_at)?.start_at || 0) }));
   const G = LZ.lzGroups(rest, u => +u.started).map(g => ({ ...g, key: key(g), mode: g.units.some(ACT) ? 'run' : 'done' }));
   return { lz: LZG, ready: R, past: G };
 }
