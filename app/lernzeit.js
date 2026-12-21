@@ -47,7 +47,8 @@ const dauerT = d => d === 45 ? 'Einzelstunde' : d === 90 ? 'Doppelstunde' : `${d
 export function lzUnits(P) {
   const z = P.lz; if (!z?.started) return null; const live = u => u.status === 'laeuft' || u.status === 'pausiert';
   const main = P.units.find(u => u.id === z.unit); if (!main) return null;
-  return { main, pflicht: [main, ...P.units.filter(u => +u.with_id === main.id && live(u))], bonus: P.units.filter(u => +u.after_id === main.id && live(u)) };
+  const pflicht = [main, ...P.units.filter(u => +u.with_id === main.id && live(u))], ids = new Set(pflicht.map(u => u.id));
+  return { main, pflicht, bonus: P.units.filter(u => ids.has(+u.after_id) && live(u)) };
 }
 function phase(P) { return lzPhase(P.lz, nowS(P)); }
 /** Phase einer laufenden Lernzeit: [Kürzel, Text] (auch für die Übersicht im Modul Unterricht) */
@@ -85,9 +86,9 @@ function partRow(H, P, u, kind) {
 function partRows(H, P, pflicht, bonus) {
   const ids = new Set(pflicht.map(u => u.id)), used = new Set(), kids = L => L.length ? `<div class="lz-kids">${L.map(u => partRow(H, P, u, 'bonus')).join('')}</div>` : '';
   const roots = pflicht.filter(u => !(+u.with_id && ids.has(+u.with_id)));
-  let h = roots.map(r => { const blk = [r, ...pflicht.filter(u => +u.with_id === r.id)], bid = new Set(blk.map(u => u.id)), B = bonus.filter(u => bid.has(+u.after_id)); B.forEach(u => used.add(u.id));
-    return blk.map(u => partRow(H, P, u, 'pf')).join('') + kids(B); }).join('');
-  const rest = pflicht.filter(u => !roots.includes(u) && !roots.some(r => +u.with_id === r.id)); h += rest.map(u => partRow(H, P, u, 'pf')).join('');
+  const one = u => { const B = bonus.filter(x => +x.after_id === u.id); B.forEach(x => used.add(x.id)); return partRow(H, P, u, 'pf') + kids(B); }; // jede Pflicht-Einheit mit ihrer Challenge für Schnellere direkt darunter
+  let h = roots.map(r => [r, ...pflicht.filter(u => +u.with_id === r.id)].map(one).join('')).join('');
+  const rest = pflicht.filter(u => !roots.includes(u) && !roots.some(r => +u.with_id === r.id)); h += rest.map(one).join('');
   return h + kids(bonus.filter(u => !used.has(u.id)));
 }
 const FORMS = { lernpfad: ['flow', 'Lernpfad'], challenge: ['bolt', 'Challenge'], jpad: ['jpad', 'JPad'], board: ['pin', 'Board'], html: ['file', 'Seite'], papp: ['apps', 'App'] };
@@ -101,7 +102,7 @@ export function lzGroups(L, when, { perRoot = false } = {}) {
   const ids = new Set(L.map(u => u.id)), up = x => +x.after_id || +x.with_id || 0, isRoot = u => !(up(u) && ids.has(up(u)));
   const top = u => { let x = u, n = 0; while (up(x) && ids.has(up(x)) && n++ < 9) x = L.find(y => y.id === up(x)); return x; };
   const G = new Map();
-  for (const r of L.filter(isRoot).sort((a, b) => when(a) - when(b) || a.id - b.id)) { const k = perRoot ? 'r' + r.id : dayK(when(r)); if (!G.has(k)) G.set(k, { t: when(r), roots: [] }); G.get(k).roots.push(r); }
+  for (const r of L.filter(isRoot).sort((a, b) => when(a) - when(b) || a.id - b.id)) { const k = perRoot || +r.solo ? 'r' + r.id : dayK(when(r)); if (!G.has(k)) G.set(k, { t: when(r), roots: [] }); G.get(k).roots.push(r); }
   return [...G.values()].map(g => {
     const mine = u => g.roots.includes(top(u)), pflicht = [], bonus = [];
     for (const r of g.roots) { pflicht.push(r); pflicht.push(...L.filter(x => +x.with_id === r.id).sort((a, b) => a.started - b.started)); }
@@ -118,7 +119,7 @@ export function lzGroupHtml(H, P, g, mode) {
   const [pc, pt] = mode === 'ready' ? ['rd', planned ? 'Geplant' : 'Startklar'] : mode === 'run' ? [paused ? 'ps' : 'run', paused ? 'Pausiert' : 'Läuft'] : ['end', 'Beendet'];
   const t0 = Math.min(...g.units.map(u => +u.started || Infinity)), endD = mode === 'done' && g.last && dayK(g.last) !== dayK(t0) ? ` · beendet ${new Date(g.last * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : '';
   const when = mode === 'ready' ? (planned ? `geplant ab ${X.schedT(planned.start_at)}` : `vorbereitet ${dayT(t0)}`) : `${dayT(g.t)} · ${hm(g.t)} Uhr${endD}`;
-  const pr = (P.lzPresi || []).find(x => g.units.some(u => u.id === x.unit));
+  const pr = (P.lzPresi || []).find(x => x.unit === main.id) || (P.lzPresi || []).find(x => g.units.some(u => u.id === x.unit && !+u.with_id));
   // was in der Stunde gebraucht wird, steht im Kopf: Starten (vorbereitet) bzw. Fortsetzen (pausiert) – der Rest beim aufgeklappten Teil
   const st0 = g.pflicht.find(u => u.status === 'bereit'), ps0 = g.pflicht.find(u => u.status === 'pausiert');
   const act = mode === 'ready' && st0 ? `<button class="btn sm pri" data-ustart="${st0.id}" title="Jetzt starten: erscheint auf den iPads${g.bonus.length ? ' – die Challenge für Schnellere nach der Abgabe' : ''}">${ic('play')} ${planned ? 'Jetzt' : 'Starten'}</button>`

@@ -23,7 +23,7 @@ const sortK = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: true
 /** Lernzeiten eines Kurses (wie in der Kursansicht): laufende Lernzeit, vorbereitet, laufend ohne Lernzeit, beendet */
 export function courseGroups(units, lz) {
   const main = lz ? units.find(u => u.id === lz.unit) : null, live = u => ACT(u);
-  const LZG = main ? (() => { const pflicht = [main, ...units.filter(u => +u.with_id === main.id && live(u))], bonus = units.filter(u => +u.after_id === main.id && live(u));
+  const LZG = main ? (() => { const pflicht = [main, ...units.filter(u => +u.with_id === main.id && live(u))], pid = new Set(pflicht.map(u => u.id)), bonus = units.filter(u => pid.has(+u.after_id) && live(u));
     return { key: 'lz', mode: 'lz', t: lz.started, pflicht, bonus, units: [...pflicht, ...bonus], last: lz.started }; })() : null;
   const inLz = new Set(LZG ? LZG.units.map(u => u.id) : []);
   const ready = units.filter(u => u.status === 'bereit'), rest = units.filter(u => u.status !== 'bereit' && !inLz.has(u.id));

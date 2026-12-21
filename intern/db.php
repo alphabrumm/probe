@@ -56,7 +56,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 75;
+const DB_VERSION = 76;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -982,6 +982,12 @@ function migrate_steps(PDO $pdo, int $v): void {
             PRIMARY KEY (class_id, sid));
         ALTER TABLE ucouplings ADD COLUMN pause_until INTEGER;
         PRAGMA user_version = 75;
+        SQL);
+    }
+    if ($v < 76) { // Lerneinheiten umhängen: units.solo = als eigene Lernzeit herausgelöst (beendete Einheiten eines Tages werden sonst auf einer Karte zusammengefasst). Kein Personenbezug.
+        $pdo->exec(<<<SQL
+        ALTER TABLE units ADD COLUMN solo INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version = 76;
         SQL);
     }
 }

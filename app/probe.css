@@ -1407,3 +1407,8 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .u-pausechip { display: inline-flex; align-items: center; gap: 4px; background: var(--a1); color: var(--surface); } .u-pausechip svg { width: 13px; height: 13px; }
 .u-wnew[hidden] { display: none; }
 .tm-wtop { margin: 0 0 10px; align-items: center; }
+
+/* „An andere Lernzeit hängen …“ */
+.u-mvl { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.u-mvt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.u-mvt:hover, .u-mvt:focus-visible { border-color: var(--a1); background: var(--surface-2); }

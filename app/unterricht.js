@@ -1266,6 +1266,28 @@ function unitInfo(P, u) {
 }
 const dShort = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 /** Karte einer Einheit; parts: nur Knöpfe und aufgeklappter Inhalt (für die Karte „Lernzeit“) */
+/** „An andere Lernzeit hängen …“: Ziel wählen; die Einheit kommt als Pflicht dazu, ihre Challenge für Schnellere wandert mit */
+function moveDialog(H, P, u) {
+  const { esc, api, toast, dialog } = H, T = moveTargets(P, u).sort((a, b) => (+b.start_at || +b.started) - (+a.start_at || +a.started));
+  const day = x => new Date((+x.start_at || +x.started) * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const kids = P.units.filter(x => +x.with_id === u.id || +x.after_id === u.id || P.units.some(y => +y.with_id === u.id && +x.after_id === y.id));
+  const d = dialog(`An andere Lernzeit hängen`, `<p class="help" style="margin-top:0">„${esc(u.title || 'Einheit')}“ kommt als <b>Pflicht</b> in die gewählte Lernzeit${kids.length ? ` – mit ${kids.map(x => `„${esc(x.title || '')}“`).join(', ')}` : ''}. ${u.status === 'bereit' ? 'Sie startet dann mit dieser Lernzeit.' : 'Bei beendeten Einheiten ändert sich nur, wie sie zusammen angezeigt werden.'}</p>
+    <div class="u-mvl">${T.map(x => `<button type="button" class="u-mvt" data-to="${x.id}"><b>${esc(x.title || 'ohne Titel')}</b><span class="help">${esc(day(x))}${P.units.filter(y => +y.with_id === x.id).length ? ` · mit ${P.units.filter(y => +y.with_id === x.id).length} weiteren` : ''}</span></button>`).join('')}</div><p class="err" id="mvErr"></p>`,
+    `<button class="btn" data-close>Abbrechen</button>`);
+  d.el.addEventListener('click', async ev => { const b = ev.target.closest('[data-to]'); if (!b) return;
+    try { await api('ut_unit', { unit: u.id, op: 'attach', to: +b.dataset.to }); d.close(); toast(`✓ „${esc(u.title || 'Einheit')}“ hängt jetzt an „${esc(T.find(x => x.id === +b.dataset.to)?.title || '')}“`, 5000); await reload(H, P); }
+    catch (er) { d.el.querySelector('#mvErr').textContent = er.message; } });
+}
+async function soloUnit(H, P, u) {
+  try { await H.api('ut_unit', { unit: u.id, op: 'solo', ...(u.status === 'bereit' && (u.form === 'lernpfad' || u.form === 'challenge') ? { lz: LZ.lzFromDefaults(P, null, 0) } : {}) });
+    H.toast(`✓ „${H.esc(u.title || 'Einheit')}“ ist jetzt eine eigene Lernzeit`, 5000); await reload(H, P); } catch (er) { H.toast(er.message, 6000); }
+}
+/** Lernzeiten, an die sich u hängen lässt: gleiche Art (vorbereitet bzw. beendet), nicht u selbst und nichts, was an u hängt */
+function moveTargets(P, u) {
+  const g = x => x.status === 'bereit' ? 'r' : x.status === 'beendet' ? 'e' : '', top = x => { let y = x, n = 0; while (+y.with_id && n++ < 9) { const z = P.units.find(v => v.id === +y.with_id); if (!z) break; y = z; } return y; };
+  const me = top(u).id === u.id ? u.id : 0;
+  return P.units.filter(x => !+x.with_id && !+x.after_id && !x.sol && x.id !== u.id && x.id !== top(u).id && g(x) && g(x) === g(u) && x.id !== me);
+}
 function unitCard(H, P, u, { parts = false } = {}) {
   const { esc } = H, st = u.status === 'bereit' ? 'bereit' : u.status === 'pausiert' ? 'pausiert' : u.status === 'laeuft' ? 'laeuft' : 'beendet', live = st === 'laeuft' || st === 'pausiert', ready = st === 'bereit';
   const grpOf = x => x.status === 'bereit' ? 0 : ACTIVE(x) ? 1 : 2, open = uIsOpen(u, P), child = !!u.after_id && P.units.some(x => x.id === +u.after_id && grpOf(x) === grpOf(u));
@@ -1290,14 +1312,18 @@ function unitCard(H, P, u, { parts = false } = {}) {
   const delM = ready || st === 'beendet' ? `<hr>${mi(`data-udel="${u.id}"`, 'trash', 'Einheit löschen', ready ? 'Vorbereitete Einheit löschen' : 'Einheit mit allen Bearbeitungsständen löschen – verschwindet auch aus der Statistik', 'danger')}` : '';
   const annB = `<button class="btn sm" data-uann="${u.id}" title="Ansage an die Klasse (alle oder einzelne) – springt auf den iPads von selbst auf">${ic('megaphone')} Ansage</button>`;
   const endB = `<button class="btn sm" data-uend="${u.id}" title="Einheit beenden: Stand einfrieren, Abgaben einsammeln">${ic('stop')} Beenden</button>`;
-  const withParent = ready && u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'bereit'); // Challenge startet mit ihrem Lernpfad
-  const vis = ready ? `${withParent ? '<span class="help">startet mit dem Lernpfad</span>' : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">${ic('play')} ${planned ? 'Jetzt' : 'Starten'}</button>`}${vwB}`
+  const withParent = ready && (+u.after_id || +u.with_id) && P.units.some(x => x.id === (+u.after_id || +u.with_id) && x.status === 'bereit'); // startet mit ihrer Lernzeit
+  const vis = ready ? `${withParent ? `<span class="help">${u.with_id ? 'startet mit der Lernzeit' : 'startet mit dem Lernpfad'}</span>` : `<button class="btn sm pri" data-ustart="${u.id}" title="Jetzt starten: der Lernpfad erscheint auf den iPads${u.after_id ? '' : ' – eine angehängte Challenge startet mit'}">${ic('play')} ${planned ? 'Jetzt' : 'Starten'}</button>`}${vwB}`
     : st === 'pausiert' ? `<button class="btn sm pri" data-uresume="${u.id}" title="Weiter geht's: die Kinder arbeiten mit ihrem Stand weiter${u.after_id ? '' : ' (die angehängte Challenge auch)'}">${ic('play')} Fortsetzen</button>${vwB}${solB}${annB}${endB}`
     : live ? `${vwB}${solB}${u.form === 'lernpfad' && !u.after_id ? `<button class="btn sm" data-uplenum="${u.id}" title="Plenumstafel zu diesem Lernpfad zeigen – Uhrzeiten ab jetzt">${ic('board')} Fahrplan</button>` : ''}${annB}${u.after_id && P.units.some(x => x.id === +u.after_id && x.status === 'laeuft') ? '' : `<button class="btn sm" data-upause="${u.id}" title="Pausieren, z. B. bis zur nächsten Stunde: die Kinder sehen die Einheit, können aber nicht weiterarbeiten${u.after_id ? '' : ' (die angehängte Challenge pausiert mit)'}">${ic('pause')} Pausieren</button>`}${endB}`
     : `${vwB}${solB}<button type="button" class="btn sm" data-ureopen="${u.id}" title="Die Einheit läuft wieder – die Schüler arbeiten mit ihrem bisherigen Stand weiter">${ic('play')} Wieder aufnehmen</button>`;
   const lzM = ACTIVE(u) && !u.after_id && !u.with_id && !u.sol && (u.form === 'lernpfad' || u.form === 'challenge') && P.lz?.unit !== u.id ? mi(`data-ulz="${u.id}"`, 'timer', 'Neue Lernzeit', 'Lernzeit für diese Stunde starten: Eröffnung mit der Presi, Eigenarbeit ohne Rückfragen, Abschluss – der Lernpfad läuft weiter') : '';
   const tg2 = indiv ? addM + cpyM : tgM;
-  const menu = (ready ? schM + vwM + tg2 : live ? lzM + schM + vwM + tg2 + fixM : vwM + schM + cpyM) + delM, mo = P.umore === u.id;
+  // umhängen: nur vorbereitete und beendete Pflicht-Einheiten; die Challenge für Schnellere wandert mit ihrem Lernpfad
+  const canMove = (ready || st === 'beendet') && !+u.after_id && !u.sol && moveTargets(P, u).length;
+  const mvM = (canMove ? mi(`data-umove="${u.id}"`, 'link', 'An andere Lernzeit hängen …', 'Als Pflicht in eine andere Lernzeit – was an dieser Einheit hängt, kommt mit') : '')
+    + ((ready || st === 'beendet') && +u.with_id && !+u.after_id ? mi(`data-usolo="${u.id}"`, 'swap', 'Als eigene Lernzeit herauslösen', 'Eigene Karte mit eigenem „Starten“ – die Challenge für Schnellere kommt mit') : '');
+  const menu = (ready ? (+u.with_id ? '' : schM) + vwM + tg2 + mvM : live ? lzM + schM + vwM + tg2 + fixM : vwM + schM + cpyM + mvM) + delM, mo = P.umore === u.id;
   const btns = vis + (menu ? `<div class="ev-more u-umore"><button type="button" class="btn sm" data-umore="${u.id}" aria-haspopup="menu" aria-expanded="${mo}" aria-label="Weitere Aktionen für „${esc(u.title || 'Einheit')}“" title="Weitere Aktionen">${ic('dots')}</button>${mo ? `<div class="ev-menu u-umenu" role="menu">${menu}</div>` : ''}</div>` : '');
   const body = open ? ready ? (planned ? `<p class="help" style="margin:12px 0 0 40px">Geplant – startet ${esc(schedT(u.start_at))} von selbst auf den iPads${u.end_at ? ` und endet ${esc(schedT(u.end_at))}` : ''}. „▶ Jetzt“ startet sofort.</p>` : '<p class="help" style="margin:12px 0 0 40px">Startklar – die Kinder sehen noch nichts. „▶ Starten“ schickt es auf die iPads.</p>') : u.form === 'board' ? `${annList(H, P, u)}<p class="help" style="margin:12px 0 0 40px">KollaBoard – „📌 Board öffnen“ zeigt alle Kärtchen mit dem Namen laut Klassenliste. Dort entfernst du Kärtchen; „⏸ Pausieren“ sperrt das Board.</p>` : `${annList(H, P, u)}${liveTable(H, P, u, st === 'beendet')}` : '';
   if (parts) return { btns, body, open, st, info: ready || u.form === 'board' ? '' : unitInfo(P, u) };
@@ -1686,6 +1712,8 @@ async function onClick(H, P, ev) {
   if (ev.target.closest('[data-mtafel]')) return $('#uTafel')?.click();
   if (ev.target.closest('[data-mqr]')) return $('#uQr')?.click();
   const gc = ev.target.closest('[data-gocpl]'); if (gc) { ev.preventDefault(); P.sec = P.sec || {}; P.sec.cpl = true; const d = $('#uCplSec'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  const mv = ev.target.closest('[data-umove],[data-usolo]');
+  if (mv) { const u = P.units.find(x => x.id === +(mv.dataset.umove || mv.dataset.usolo)); if (u) { P.umore = 0; drawLive(H, P); (mv.dataset.umove ? moveDialog : soloUnit)(H, P, u); } return; }
   const um = ev.target.closest('[data-umore]'); // „⋯“ einer Einheit: bleibt offen, auch wenn die Live-Ansicht neu zeichnet
   if (um) { P.umore = P.umore === +um.dataset.umore ? 0 : +um.dataset.umore; drawLive(H, P); if (P.umore) $('.u-umenu [role=menuitem]')?.focus(); return; }
   if (P.umore && !ev.target.closest('.u-umenu')) { P.umore = 0; drawLive(H, P); if (!ev.target.closest('button,a,summary')) return; }
