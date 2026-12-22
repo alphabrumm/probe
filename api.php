@@ -239,8 +239,20 @@ const PREFS_ON = ['pruefungen', 'unterricht', 'coaching']; // ohne eigene Wahl a
 const THEMES = ['gelb', 'blau', 'nacht', 'weiss', 'gold', 'sepia', 'bunt']; // Farbschemata (app/themes/; bunt = app/icon.svg), Standard: gelb
 const PRESI_THEMES = ['album', 'notiz', 'karte', 'hack', 'zeitung', 'modern']; // Stile der Baukasten-Presi (app/presithemes.js)
 function prefs_of(array $u): array { $p = json_decode((string)($u['prefs'] ?? ''), true) ?: []; $o = []; $on = !empty($u['is_admin']) && empty($u['is_demo']) ? [] : PREFS_ON; /* Admin: alle Module zunächst aus (eigene Wahl möglich) */ foreach (PREFS as $k) $o[$k] = array_key_exists($k, $p) ? !empty($p[$k]) : in_array($k, $on, true); $o['theme'] = in_array($p['theme'] ?? '', THEMES, true) ? $p['theme'] : 'gelb'; $o['apps_aus'] = apps_aus($p['apps_aus'] ?? []); $o['apps_pin'] = apps_aus($p['apps_pin'] ?? []); $o['apps_weg'] = apps_aus($p['apps_weg'] ?? []); return $o; }
-/** Coaching-Start (Admin, Links & Regeln): Wer sich bis einschließlich start_coaching_bis registriert, hat zunächst nur das Modul Coaching */
-function start_prefs(): ?string { $b = setting('start_coaching_bis'); return $b && date('Y-m-d') <= $b ? json_encode(['pruefungen' => false, 'unterricht' => false, 'sol' => false, 'coaching' => true, 'start_c' => true]) : null; }
+const MODULE = ['pruefungen', 'sol', 'unterricht', 'notizen', 'umfragen', 'presi', 'coaching']; // Module im Menü (Konto › Module)
+/** Standard für neue Lehrkräfte (Admin › Links & Regeln): ['module' => [...] | null (= PREFS_ON), 'bis' => 'YYYY-MM-DD' | ''] */
+function neu_module(): array {
+    $m = json_decode((string)setting('neu_module'), true); $bis = (string)(setting('neu_module_bis') ?? '');
+    if (!is_array($m) && ($old = setting('start_coaching_bis'))) { $m = ['coaching']; $bis = $old; } // frühere Einstellung „Nur Coaching bis“
+    return ['module' => is_array($m) ? array_values(array_intersect(MODULE, $m)) : null, 'bis' => $bis];
+}
+/** prefs für ein neues Konto (null = Standard). Gilt bis einschließlich „bis“; Admin-Konten behalten ihren eigenen Start */
+function start_prefs(): ?string {
+    $n = neu_module(); if ($n['module'] === null || ($n['bis'] !== '' && date('Y-m-d') > $n['bis'])) return null;
+    $p = []; foreach (MODULE as $k) $p[$k] = in_array($k, $n['module'], true);
+    if ($p['coaching'] && !$p['pruefungen'] && !$p['unterricht']) $p['start_c'] = true; // Start im Coaching, ohne Fächerfrage und Kurse-Menü
+    return json_encode($p);
+}
 /** ausgeblendete Beispiel-Apps (IDs der eingebauten Apps) */
 function apps_aus($v): array { return array_slice(array_values(array_unique(array_filter(is_array($v) ? $v : [], fn($x) => is_string($x) && preg_match('/^[a-z0-9-]{1,40}$/', $x)))), 0, 50); }
 function user_faecher(int $id): array {
@@ -2662,10 +2674,16 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
     admin();
     if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
         set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40)));
-        $sb = trim(str($in, 'start_coaching_bis', 10)); if ($sb !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $sb)) fail('Datum ungültig'); set_setting('start_coaching_bis', $sb === '' ? null : $sb);
+        if (array_key_exists('neu_module', $in)) { // Standard-Module für neue Lehrkräfte
+            $nm = $in['neu_module']; $nb = trim(str($in, 'neu_module_bis', 10));
+            if ($nb !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $nb)) fail('Datum ungültig');
+            if ($nm === null) { set_setting('neu_module', null); set_setting('neu_module_bis', null); }
+            else { if (!is_array($nm)) fail('Module ungültig'); set_setting('neu_module', json_encode(array_values(array_intersect(MODULE, $nm)))); set_setting('neu_module_bis', $nb === '' ? null : $nb); }
+            set_setting('start_coaching_bis', null);
+        }
         if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
     if (isset($in['bycs_play'])) { $b = trim(str($in, 'bycs_play', 300)); if ($b !== '' && !preg_match('~^https://[A-Za-z0-9.-]+/[^\s"<>]*$~', $b)) fail('Bitte die Adresse der probe-Aktivität mit https:// eintragen.'); set_setting('bycs_play', $b === '' ? null : $b); }
-    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? '', 'start_coaching_bis' => setting('start_coaching_bis') ?? ''] + pp_rules());
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? '', 'neu_module' => neu_module()['module'], 'neu_module_bis' => neu_module()['bis'], 'module_std' => PREFS_ON] + pp_rules());
 }
 case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/remove (mehrere Lehrkräfte, nur die genannten Apps) oder set (eine Lehrkraft, genau diese Apps)
     admin(); $pdo = db(); $mode = in_array($in['mode'] ?? '', ['add', 'remove', 'set'], true) ? $in['mode'] : fail('Ungültige Aktion');

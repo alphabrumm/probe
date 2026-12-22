@@ -1419,3 +1419,4 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .tm-absk { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 10px; cursor: pointer; color: var(--ink); }
 .tm-absk:hover { background: var(--surface-2); } .tm-absk input { width: 22px; height: 22px; flex: none; accent-color: var(--a1); }
 .tm-absk:has(input:checked) span { text-decoration: line-through; color: var(--ink-2); }
+.nm-mods { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 10px; }
