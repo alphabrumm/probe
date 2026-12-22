@@ -4,6 +4,7 @@
 // dazu config.local.php anlegen mit  <?php return ['data' => '/pfad/ausserhalb/probe-daten'];
 
 declare(strict_types=1);
+date_default_timezone_set('Europe/Berlin'); // Schuljahr, Tagesgrenzen und Namen der Sicherungen unabhängig von der Zeitzone des Servers (Audit B3)
 
 function probe_config(): array {
     static $c = null;

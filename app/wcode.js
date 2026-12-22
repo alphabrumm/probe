@@ -78,6 +78,7 @@ export function renewCode(H, { must = '' } = {}) {
     let done = false;
     const d = dialog(must ? 'Erst den Wiederherstellungscode sichern' : fresh ? 'Wiederherstellungscode sichern' : 'Neuer Wiederherstellungscode', '<div class="rc-dlg printme" id="rcDlg"></div>', { wide: true, onClose: () => { if (!done) resolve(false); } });
     const box = d.el.querySelector('#rcDlg');
+    let auth = ''; // Passwort-Nachweis: Einen schon gesicherten Code ersetzt nur, wer das Passwort kennt (Audit N3)
     const start = async () => {
       let code, rec_salt, priv_rec;
       try {
@@ -88,7 +89,7 @@ export function renewCode(H, { must = '' } = {}) {
         code, kuerzel: S.user.kuerzel, title: 'Dein neuer Wiederherstellungscode', lead: intro, cancel: true, toast, okLabel: 'Weiter', okLabel2: 'Gesichert – Code übernehmen',
         onCancel: () => d.close(),
         onOk: async () => {
-          try { const r = await api('rec_renew', { rec_salt, priv_rec }); S.user = r.user; S.keys = r.keys; done = true; d.close(); H.drawWho?.(); toast(fresh ? '✓ Wiederherstellungscode gesichert' : '✓ Neuer Wiederherstellungscode gilt ab jetzt – der alte nicht mehr'); resolve(true); }
+          try { const r = await api('rec_renew', { rec_salt, priv_rec, ...(auth ? { auth } : {}) }); S.user = r.user; S.keys = r.keys; done = true; d.close(); H.drawWho?.(); toast(fresh ? '✓ Wiederherstellungscode gesichert' : '✓ Neuer Wiederherstellungscode gilt ab jetzt – der alte nicht mehr'); resolve(true); }
           catch (er) { box.querySelector('#rcErr').textContent = 'Nicht gespeichert: ' + er.message + ' – dein bisheriger Code gilt weiter.'; }
         }
       });
@@ -96,8 +97,21 @@ export function renewCode(H, { must = '' } = {}) {
     if (fresh || must) return void start();
     box.innerHTML = `<p>${intro}</p>
       <p class="rc-warn">${ic('warn')}<span>Exportdateien, die du <b>ohne probe</b> mit dem Code öffnest (z. B. Prüfungsarchive, Coaching-Exporte), brauchen weiterhin den <b>alten</b> Code. Angemeldet in probe öffnest du sie wie bisher. Wichtige Exporte am besten danach neu erstellen.</span></p>
+      <label class="f">Dein Passwort<input type="password" id="rcPw" autocomplete="current-password"><span class="h">Zur Sicherheit: Nur du kannst deinen Code ersetzen.</span></label>
+      <div class="err" id="rcPwErr"></div>
       <div class="btns"><button type="button" class="btn pri" id="rcGo">Neuen Code erzeugen</button><button type="button" class="btn ghost" id="rcNo">Abbrechen</button></div>`;
-    box.querySelector('#rcGo').onclick = start; box.querySelector('#rcNo').onclick = () => d.close();
+    const go = box.querySelector('#rcGo'), pw = box.querySelector('#rcPw'), perr = box.querySelector('#rcPwErr');
+    go.onclick = async () => {
+      if (!pw.value) { perr.textContent = 'Bitte gib dein Passwort ein.'; pw.focus(); return; }
+      go.disabled = true; perr.textContent = '';
+      try {
+        const { salt } = await api('prelogin', { kuerzel: S.user.kuerzel }); const a = (await K.fromPassword(pw.value, salt)).auth;
+        await api('unlock_check', { auth: a }); auth = a;
+      } catch (er) { perr.textContent = er.message; go.disabled = false; pw.select(); return; }
+      start();
+    };
+    pw.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
+    box.querySelector('#rcNo').onclick = () => d.close();
   });
 }
 

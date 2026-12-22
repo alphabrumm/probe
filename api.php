@@ -756,6 +756,7 @@ function throttle(string $k, int $max, int $win = 600): void {
     $st = $pdo->prepare('SELECT COUNT(*) FROM join_fails WHERE k = ? AND ip = ?'); $st->execute([$k, ip()]);
     if ((int)$st->fetchColumn() >= $max) fail('Zu viele Versuche – bitte ein paar Minuten warten.', 429);
 }
+const LOGIN_KUERZEL_MAX = 50; // Fehlversuche je Kürzel in einer Stunde, über alle IP-Adressen (Audit N2)
 const DEMO_TTL = 4 * 3600; // Demo-Konten mit allen Prüfungen nach 4 Stunden löschen
 function demo_cleanup(): void { db()->prepare('DELETE FROM users WHERE is_demo = 1 AND created < ?')->execute([time() - DEMO_TTL]);
     db()->exec("DELETE FROM settings WHERE k LIKE 'coaching\\_tpl\\_u%' ESCAPE '\\' AND CAST(substr(k, 15) AS INTEGER) NOT IN (SELECT id FROM users)"); } // Vorlagen-Einstellungen gelöschter Demo-Konten
@@ -818,7 +819,7 @@ case 'status': {
         'https' => $GLOBALS['https']]);
 }
 case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigenem Passwort und Schlüsseln
-    $pdo = db(); $pdo->beginTransaction();
+    $pdo = db(); $pdo->exec('BEGIN IMMEDIATE'); // sofort sperren: zwei gleichzeitige Aufrufe legen nicht zwei Admins an (Audit B4)
     if ((int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn() > 0) fail('probe ist schon eingerichtet', 409);
     $k = str($in, 'kuerzel', 20, true); if (!preg_match('~^[\p{L}0-9._-]{2,20}$~u', $k)) fail('Nutzername: 2–20 Buchstaben, Ziffern oder . _ -');
     $salt = str($in, 'salt', 64, true); $auth = str($in, 'auth', 64, true);
@@ -826,7 +827,7 @@ case 'setup_admin': { // allererster Start: das erste Konto ist Admin, mit eigen
     if (!b64ok($salt) || !hexok($auth)) fail('Ungültige Anmeldedaten');
     $pdo->prepare('INSERT INTO users (kuerzel, name, is_admin, salt, login_hash, pub_key, priv_pw, rec_salt, priv_rec, must_setup, created, last_login, sec_due) VALUES (?,?,1,?,?,?,?,?,?,0,?,?,?)')
         ->execute([$k, str($in, 'name', 80), $salt, password_hash($auth, PASSWORD_DEFAULT), $in['pub_key'], $in['priv_pw'], $in['rec_salt'], $in['priv_rec'], time(), time(), time() + SEC_FIRST]);
-    $id = (int)$pdo->lastInsertId(); $pdo->commit();
+    $id = (int)$pdo->lastInsertId(); $pdo->exec('COMMIT');
     session_regenerate_id(true); $_SESSION = ['uid' => $id, 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     $u = user($id); out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
@@ -882,10 +883,13 @@ case 'prelogin': { // Salz zum Kürzel (für unbekannte Kürzel ein gleichbleibe
 }
 case 'login': {
     $k = str($in, 'kuerzel', 20, true); $auth = str($in, 'auth', 64, true);
-    $pdo = db(); $pdo->prepare('DELETE FROM login_fails WHERE t < ?')->execute([time() - 900]);
-    // Sperre je Kürzel UND IP (10) sowie je IP insgesamt (100): eine Schule teilt sich eine IP – Fehlversuche eines Geräts dürfen nicht alle Lehrkräfte aussperren
-    $st = $pdo->prepare('SELECT COALESCE(SUM(kuerzel = ?), 0) AS k, COUNT(*) AS n FROM login_fails WHERE ip = ?'); $st->execute([mb_strtolower($k), ip()]); $lf = $st->fetch();
+    $pdo = db(); $pdo->prepare('DELETE FROM login_fails WHERE t < ?')->execute([time() - 3600]);
+    // Sperre je Kürzel UND IP (10) sowie je IP insgesamt (100), jeweils in 15 Minuten: eine Schule teilt sich eine IP – Fehlversuche eines Geräts dürfen nicht alle Lehrkräfte aussperren
+    $st = $pdo->prepare('SELECT COALESCE(SUM(kuerzel = ?), 0) AS k, COUNT(*) AS n FROM login_fails WHERE ip = ? AND t > ?'); $st->execute([mb_strtolower($k), ip(), time() - 900]); $lf = $st->fetch();
     if ((int)$lf['k'] >= 10 || (int)$lf['n'] >= 100) fail('Zu viele Fehlversuche – bitte 15 Minuten warten', 429);
+    // Audit N2: zusätzlich je Kürzel über alle IPs (50 in einer Stunde) – sonst wären über viele Adressen beliebig viele Versuche auf ein Konto möglich
+    $st = $pdo->prepare('SELECT COUNT(*) FROM login_fails WHERE kuerzel = ? AND t > ?'); $st->execute([mb_strtolower($k), time() - 3600]);
+    if ((int)$st->fetchColumn() >= LOGIN_KUERZEL_MAX) fail('Zu viele Fehlversuche für dieses Konto – bitte in einer Stunde noch einmal versuchen', 429);
     $st = $pdo->prepare('SELECT * FROM users WHERE kuerzel = ?'); $st->execute([$k]); $u = $st->fetch();
     if (!$u || !password_verify($auth, $u['login_hash'])) {
         $pdo->prepare('INSERT INTO login_fails (ip, kuerzel, t) VALUES (?,?,?)')->execute([ip(), mb_strtolower($k), time()]);
@@ -955,6 +959,11 @@ case 'rec_renew': { // neuer Wiederherstellungscode (eingeloggt): dasselbe Schl�
                     // den neuen Code gesichert hat (Block abgetippt). Kurse, Prüfungen und Archive bleiben unberührt.
     $u = me(); csrf(); if ($u['is_demo'] || !$u['pub_key'] || $u['must_setup']) fail('Für dieses Konto nicht möglich', 409);
     foreach (['rec_salt', 'priv_rec'] as $f) if (!b64ok(str($in, $f, 4000, true))) fail('Schlüssel ungültig');
+    if ($u['rec_at']) { // Audit N3: einen schon gesicherten Code ersetzt nur, wer das Passwort kennt – eine gestohlene Sitzung reicht nicht
+        $pdo = db(); $st = $pdo->prepare('SELECT COUNT(*) FROM login_fails WHERE kuerzel = ? AND ip = ? AND t > ?'); $st->execute([mb_strtolower($u['kuerzel']), ip(), time() - 900]);
+        if ((int)$st->fetchColumn() >= 10) fail('Zu viele Fehlversuche – bitte 15 Minuten warten', 429);
+        if (!password_verify(str($in, 'auth', 64), $u['login_hash'])) { $pdo->prepare('INSERT INTO login_fails (ip, kuerzel, t) VALUES (?,?,?)')->execute([ip(), mb_strtolower($u['kuerzel']), time()]); usleep(300000); fail('Passwort stimmt nicht', 401); }
+    }
     db()->prepare('UPDATE users SET rec_salt = ?, priv_rec = ?, rec_at = ? WHERE id = ?')->execute([$in['rec_salt'], $in['priv_rec'], time(), $u['id']]);
     $u = user((int)$u['id']); out(['user' => ufields($u), 'keys' => keys($u)]);
 }
@@ -1137,8 +1146,12 @@ case 'adm_purge': {
     out(['deleted' => $n]);
 }
 case 'security_check': { // liegt die Datenbank geschützt? (Die Oberfläche versucht zusätzlich, sie direkt abzurufen.)
-    admin(); $d = realpath(data_dir()); $root = realpath(__DIR__);
-    out(['inside_web' => str_starts_with((string)$d, (string)$root), 'htaccess' => is_file($d . '/.htaccess'), 'php' => PHP_VERSION, 'https' => $GLOBALS['https']]);
+    admin(); $d = realpath(data_dir()); $root = realpath(__DIR__); $in_web = str_starts_with((string)$d, (string)$root . '/');
+    // Audit N1: Der Browser probiert jede dieser Dateien mit GET (statische Dateien liefert der Hoster ohne die .htaccess aus). Nur Namen, keine Inhalte.
+    $files = array_values(array_filter(['index.html', 'probe.sqlite', 'projekte.sqlite', 'secret.key', 'vapid.json', 'notfall.txt', 'notfall.log', 'lti/pepper.bin', 'lti/plattformen.json', 'lti/tool-schluessel.pem', 'sicherungen/protokoll.log'], fn($f) => is_file("$d/$f")));
+    $bk = glob("$d/sicherungen/probe-*.sqlite") ?: []; if ($bk) { usort($bk, fn($a, $b) => filemtime($b) <=> filemtime($a)); $files[] = 'sicherungen/' . basename($bk[0]); }
+    out(['inside_web' => $in_web, 'web' => $in_web ? str_replace('\\', '/', substr((string)$d, strlen((string)$root) + 1)) : null, 'files' => $files,
+        'htaccess' => is_file($d . '/.htaccess'), 'php' => PHP_VERSION, 'https' => $GLOBALS['https']]);
 }
 
 /* ---------- Prüfungen der Lehrkraft ---------- */

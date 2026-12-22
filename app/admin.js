@@ -409,14 +409,21 @@ async function backups() {
 async function securityCheck() {
   const box = $('#sec'); let r, direct = 0;
   try { r = await api('security_check'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  try { direct = (await fetch('data/probe.sqlite', { cache: 'no-store' })).status; } catch (e) { }
-  const okDb = direct !== 200;
+  // Audit N1: jede feste Datei des Datenordners mit GET probieren (der Hoster liefert statische Dateien ohne die .htaccess aus). Nur die Antwortzeile zählt, der Inhalt wird nicht geladen.
+  const base = (r.web || 'data').replace(/\/+$/, ''), files = r.files?.length ? r.files : ['probe.sqlite'], open = [];
+  await Promise.all(files.map(async f => {
+    const ac = new AbortController();
+    try { const x = await fetch(`${base}/${f}`, { cache: 'no-store', signal: ac.signal }); if (x.status === 200) open.push(f); if (f === 'probe.sqlite') direct = x.status; } catch (e) { }
+    try { ac.abort(); } catch (e) { }
+  }));
+  open.sort();
+  const okDb = !open.length;
   box.innerHTML = `<table class="t">
-    <tr><td>Datenbank von außen abrufbar?</td><td>${okDb ? '<span class="chip good">nein ✓</span>' : '<span class="chip bad">JA – sofort beheben!</span>'}</td></tr>
+    <tr><td>Datenordner von außen abrufbar?</td><td>${okDb ? `<span class="chip good">nein ✓</span> <span class="help">${files.length} ${files.length === 1 ? 'Datei' : 'Dateien'} geprüft (Datenbank, Schlüssel, Sicherung, Protokolle)</span>` : `<span class="chip bad">JA – sofort beheben!</span> <span class="help">abrufbar: ${open.map(esc).join(', ')}</span>`}</td></tr>
     <tr><td>Datenordner</td><td>${r.inside_web ? '<span class="chip warn">im Web-Verzeichnis (per .htaccess gesperrt)</span>' : '<span class="chip good">außerhalb des Web-Verzeichnisses ✓</span>'}</td></tr>
     <tr><td>Verschlüsselte Verbindung (HTTPS)</td><td>${r.https ? '<span class="chip good">ja ✓</span>' : '<span class="chip bad">nein – nur mit HTTPS verwenden</span>'}</td></tr>
     <tr><td>PHP</td><td>${esc(r.php)}</td></tr></table>
-    ${!okDb ? '<p class="err">Der Webserver liefert die Datenbank aus. Lege den Datenordner außerhalb des Web-Verzeichnisses (config.local.php) oder sperre ihn in der Server-Konfiguration.</p>' : ''}
+    ${!okDb ? '<p class="err">Der Webserver liefert Dateien aus dem Datenordner aus. Lege den Datenordner außerhalb des Web-Verzeichnisses (config.local.php) oder sperre ihn in der Server-Konfiguration.</p>' : ''}
     ${r.inside_web ? '<p class="help">Besser: Datenordner außerhalb des Web-Verzeichnisses. Dazu auf dem Webspace eine Datei config.local.php neben api.php anlegen: <code>&lt;?php return [\'data\' =&gt; \'/pfad/ausserhalb/probe-daten\'];</code></p>' : ''}`;
 }
 /** mehrere Lehrkräfte: neue Startpasswörter (im Browser erzeugt), dann Liste zum Kopieren und PDF zum Ausschneiden */
