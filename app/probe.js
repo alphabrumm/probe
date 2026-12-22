@@ -6,15 +6,14 @@ import * as K from './crypto.js';
 import { mountCode, renewCode, recGate, secCheck } from './wcode.js';
 import { nfHdr, nfOk, nfFail, nfBad } from './netstat.js';
 import { viewLive, viewEval, stopLive } from './run.js';
-import { viewRespList, viewResp, viewArchiv, importArchive, respChip } from './resp.js';
-import { zugangText, zugangPdf } from './zugaenge.js';
+import { viewRespList, viewResp, viewArchiv, respChip } from './resp.js';
 import { showPdf } from './pdf.js';
-import { viewCoachingList, viewCoaching, viewBerater, coachingHint, tabsHtml, purgeAll } from './coaching.js';
+import { viewCoachingList, viewCoaching, viewBerater, coachingHint, tabsHtml } from './coaching.js';
 import { viewSurveyList, viewSurvey } from './umfragen.js';
 import { viewTalks, talksHint } from './gespraeche.js';
 import { viewClass, classForm, loadClass } from './klassen.js';
 import { viewUnterricht, viewUClass, menuWire } from './unterricht.js';
-import { dotHtml, glassesHtml, legendHtml, archivable, archiveExams, importExams, yearArchive } from './archiv.js';
+import { dotHtml, glassesHtml, legendHtml, archivable, archiveExams, importExams } from './archiv.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -151,53 +150,9 @@ function drawNav() {
   n.innerHTML = [
     [(P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi')].filter(Boolean).join(sep) + `
-    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen">Admin${S.user.adm.tasks.length ? ` <span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : '')) : ''}`;
-  const bell = $('[data-admbell]', n); if (bell) bell.onclick = admNotify;
+    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen" aria-label="Admin-Benachrichtigungen${S.user.adm.tasks.length ? `, ${S.user.adm.tasks.length} offen` : ''}">${ic('bell')}${S.user.adm.tasks.length ? `<span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : '')) : ''}`;
+  const bell = $('[data-admbell]', n); if (bell) bell.onclick = () => import('./admin.js').then(M => M.admNotify(helpers())).catch(e => toast('⚠ ' + esc(e.message)));
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
-}
-/** Admin-Benachrichtigungen (Admins und Abonnent:innen ohne Admin-Rechte): was im Admin-Bereich zu tun ist, nächste Prüfungstermine – nur Anzahlen */
-const ADM_T = {
-  acc_setup: [n => 'Die Bestätigung der Konten ist noch nicht eingerichtet – bis dahin bekommt jedes Konto den Lehrkräfte-Schlüssel.', 'lk'],
-  acc: [n => `${n} Konto${n === 1 ? ' wartet' : 'n warten'} auf Bestätigung.`, 'lk'],
-  startpw: [n => `${n} Lehrkr${n === 1 ? 'aft hat ihr' : 'äfte haben ihr'} Startpasswort seit über 14 Tagen nicht eingelöst.`, 'lk'],
-  backup_none: [n => 'Es gibt noch keine Datenbank-Sicherung.', 'bk'],
-  backup_old: [n => `Die letzte Datenbank-Sicherung ist ${n} Tage alt.`, 'bk'],
-  backup_err: [n => `${n} Sicherung${n === 1 ? ' ist' : 'en sind'} fehlgeschlagen (Protokoll im Reiter „Sicherungen“).`, 'bk'],
-  schoolkey: [n => 'Der Schul-Wiederherstellungsschlüssel fehlt – ohne ihn gibt es keinen Notfallweg für Prüfungsarchive.', 'sk'],
-  notfall: [n => 'Ein Notfall-Reset wurde ausgeführt (Datei notfall.log) – bitte prüfen, ob das gewollt war.', 'si'],
-  jahresende: [n => 'Schuljahresende: Jahresarchiv erstellen, dann Prüfungen und Coaching-Daten des abgelaufenen Schuljahres löschen.', 'je'],
-};
-/** Speicherplatz auf dem Webspace: Projekt-Sicherung der Kinder je App, Datenbank, Sicherungen – nur Anzahlen und Größen */
-const SP_APP = { jpad: '☕ JPad', qpad: '🗄 QPad', flowpad: '🔀 FlowPad', hyperpad: '🌐 HyperPad', weos: '🐢 wEOS' };
-function spaceHtml(sp) {
-  if (!sp) return '';
-  const mb = n => n >= 1073741824 ? (n / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : n >= 1048576 ? (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : n ? Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE') + ' KB' : '0 KB';
-  const n = sp.apps.reduce((a, x) => a + x.n, 0);
-  return `<div class="scroll-x"><table class="t adm-sp"><tr><th>Projekt-Sicherung der Kinder</th><th class="num">Projekte</th><th class="num">Kinder</th><th class="num">Größe</th><th class="num">größtes</th></tr>
-    ${sp.apps.length ? sp.apps.map(x => `<tr><td>${esc(SP_APP[x.app] || x.app)}</td><td class="num">${x.n.toLocaleString('de-DE')}</td><td class="num">${x.kids.toLocaleString('de-DE')}</td><td class="num">${mb(x.bytes)}</td><td class="num">${mb(x.big)}</td></tr>`).join('') : '<tr><td colspan="5" class="help">Noch keine gesicherten Projekte.</td></tr>'}
-    ${sp.apps.length > 1 ? `<tr class="adm-sum"><td>Summe</td><td class="num">${n.toLocaleString('de-DE')}</td><td></td><td class="num">${mb(sp.bytes)}</td><td></td></tr>` : ''}</table></div>
-    <ul class="adm-tasks adm-spl"><li>Datei der Projekt-Sicherung: <b>${mb(sp.file)}</b>${sp.proj_backups ? ` · ihre Sicherungskopien (die letzten 3): <b>${mb(sp.proj_backups)}</b>` : ''}</li>
-      <li>Datenbank von probe: <b>${mb(sp.db)}</b> · ihre Sicherungen: <b>${mb(sp.backups)}</b></li>${sp.free != null ? `<li>Frei laut Server: <b>${mb(sp.free)}</b> <span class="help">(bei geteiltem Webspace oft nicht dein Paket)</span></li>` : ''}</ul>
-    <p class="help">Eigene Projekte der Kinder aus pathfinder, verschlüsselt mit dem Kursschlüssel – höchstens ${Math.round(sp.max / 1000)} KB je Projekt, immer nur die neueste Fassung. Nur Anzahlen und Größen, keine Namen, Kennungen oder Kurse.</p>`;
-}
-async function admNotify() {
-  try { const r = await api('adm_tasks'); if (r.adm) S.user.adm = r.adm; drawNav(); } catch (e) { }
-  const A = S.user.adm || { tasks: [], exams: [] }, by = new Map(); for (const d of A.exams) by.set(d, (by.get(d) || 0) + 1);
-  const d = dialog('Admin-Benachrichtigungen', `
-    ${A.tasks.length ? `<ul class="adm-tasks">${A.tasks.map(t => `<li>${esc((ADM_T[t.k]?.[0] || (() => t.k))(t.n))}${S.user.is_admin && ADM_T[t.k] ? ` <button class="btn sm" data-admgo="${ADM_T[t.k][1]}">Öffnen ›</button>` : ''}${S.user.is_admin && t.k === 'notfall' ? ' <button class="btn sm" data-admseen>Zur Kenntnis genommen</button>' : ''}</li>`).join('')}</ul>` : '<p>✓ Im Admin-Bereich ist gerade nichts zu tun.</p>'}
-    <h3 style="margin:18px 0 6px">Nächste Prüfungen der Schule</h3>
-    ${A.laeuft ? `<p><span class="chip warn">läuft gerade</span> ${A.laeuft} Prüfung${A.laeuft === 1 ? '' : 'en'}</p>` : ''}
-    ${by.size ? `<ul class="adm-tasks">${[...by].map(([dt, n]) => `<li><b>${esc(fmtDate(dt))}</b> · ${n} Prüfung${n === 1 ? '' : 'en'}</li>`).join('')}</ul>` : '<p class="help">In den nächsten 14 Tagen keine geplanten Prüfungen.</p>'}
-    <h3 style="margin:18px 0 6px">Vergangene Prüfungen (letzte 14 Tage)</h3>
-    ${(A.vergangen || []).length ? `<ul class="adm-tasks">${A.vergangen.map(x => `<li><b>${esc(fmtDate(x.datum))}</b> · ${x.n} Prüfung${x.n === 1 ? '' : 'en'}${x.nie ? ` · <span class="chip warn">${x.nie} nie gestartet</span>` : ''}</li>`).join('')}</ul>` : '<p class="help">Keine.</p>'}
-    ${(A.vergangen || []).some(x => x.nie) ? '<p class="help">„Nie gestartet“: Das Datum liegt in der Vergangenheit, die Prüfung wurde aber nicht geöffnet – oft ein falsch eingetragenes Datum.</p>' : ''}
-    <p class="help">Nur Termine und Anzahlen – ohne Lehrkraft, Klasse und Fach. Wichtig für Wartung und Updates: an Prüfungstagen nichts umbauen.</p>
-    ${A.speicher ? `<h3 style="margin:18px 0 6px">Speicherplatz</h3>${spaceHtml(A.speicher)}` : ''}
-    ${S.user.is_admin ? '' : '<p class="help">Erledigen kannst du das nur mit deinem Admin-Konto – bitte dort anmelden.</p>'}`);
-  d.el.onclick = async ev => {
-    const g = ev.target.closest('[data-admgo]'); if (g) { adminTab = g.dataset.admgo; d.close(); if (location.hash === '#/admin') viewAdmin(); else location.hash = '#/admin'; return; }
-    if (ev.target.closest('[data-admseen]')) { try { S.user.adm = (await api('adm_notfall_seen')).adm; d.close(); drawNav(); admNotify(); } catch (e) { toast('⚠ ' + esc(e.message)); } }
-  };
 }
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
@@ -212,12 +167,21 @@ function playPill() {
     (await import('./playdemo.js')).openPlayDemo(helpers(), win); };
   document.body.appendChild(p);
 }
+/** Admin-Konten: fester Hinweis über allen Bereichen außerhalb des Admin-Bereichs (nicht ausblendbar, 22.12.2026) */
+function adminBanner() {
+  let b = $('#admBan'); const on = !!(S.user?.is_admin && !S.user.is_demo && S.priv && !/^#\/admin/.test(location.hash));
+  if (!on) { b?.remove(); return; } if (b) return;
+  b = document.createElement('div'); b.id = 'admBan'; b.className = 'adm-ban'; b.setAttribute('role', 'note');
+  b.innerHTML = `${ic('shield')}<span><b>Du bist mit einem Admin-Konto angemeldet.</b> Es ist nur für die Verwaltung von probe gedacht, nicht für den täglichen Einsatz im Schulbetrieb. Melde dich für Unterricht, Prüfungen und Coaching mit deinem Lehrkraft-Konto an.</span><a class="btn sm" href="#/admin">Zum Admin-Bereich</a>`;
+  $('header.top').after(b);
+}
 function drawWho() {
   const w = $('#who');
   drawNav();
+  adminBanner();
   playPill();
   if (!S.user || !S.priv) { w.innerHTML = ''; return; }
-  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? '<a class="btn sm ghost" href="#/admin">Admin</a>' : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾${S.user.rec_ok || S.user.is_demo ? '' : '<i class="rc-dot" title="Wiederherstellungscode noch nicht gesichert"></i>'}</button></span>`;
+  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? `<a class="btn sm ghost${/^#\/admin/.test(location.hash) ? ' on' : ''}" href="#/admin">Admin</a>` : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾${S.user.rec_ok || S.user.is_demo ? '' : '<i class="rc-dot" title="Wiederherstellungscode noch nicht gesichert"></i>'}</button></span>`;
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);
   $('#bMe').onclick = () => {
     const d = dialog(esc(S.user.name || S.user.kuerzel), `<div class="help">Angemeldet als <b>${esc(S.user.kuerzel)}</b>${S.user.is_admin ? ' · Admin' : ''}${S.user.fachleitung.length ? ' · Fachleitung ' + S.user.fachleitung.map(f => esc(f.name)).join(', ') : ''}</div>
@@ -283,7 +247,7 @@ function route() {
   if (!S.cHint) { import('./sol.js').then(M => M.keyTick(helpers())).catch(() => { }); } // SOL: Lehrkräfte-Schlüssel an neue Kolleg:innen weitergeben
   if (!S.cHint) { S.cHint = true; cleanLocal(); coachingHint(helpers()).then(() => talksHint(helpers())); } // nach der Anmeldung: Editor-Reste (Klartext mit Lösungen) entfernen, Coaching-Hinweise und -Zwischenstände // Coaching: ab 15. Juli bei jeder Anmeldung an Export/Löschen erinnern
   if (!S.user.is_demo) tourAsk(); // erstes Anmelden: „Demo & Tour“ (eigenes Fenster) statt Beispielprüfungen im eigenen Konto (3.12.2026)
-  if (h === '/admin' && S.user.is_admin) return viewAdmin();
+  if ((m = h.match(/^\/admin(?:\/([a-z]+)(?:\/([a-z]+))?)?$/)) && S.user.is_admin) { stopLive(); return import('./admin.js').then(M => M.viewAdmin(helpers(), m[1], m[2])).catch(e => { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
   if (h === '/coaching') { stopLive(); return viewCoachingList(helpers()); }
   if ((m = h.match(/^\/c\/(\d+)$/))) { stopLive(); return viewCoaching(helpers(), +m[1]); }
   if (h === '/berater' && (S.user.is_berater || S.user.is_demo)) { stopLive(); return viewBerater(helpers()); }
@@ -421,7 +385,7 @@ function viewLogin(pre = '', reg = '', rt = '') {
         S.user = r.user; S.csrf = r.csrf; S.keys = r.keys;
         if (S.user.must_setup) { S.startPw = p; viewKeySetup(); return; }
         S.priv = await K.unwrapPriv(S.keys.priv_pw, key);
-        if (S.user.is_admin && !S.user.is_demo) location.hash = '#/admin'; // Admin landet nach der Anmeldung immer im Admin-Bereich
+        if (S.user.is_admin && !S.user.is_demo && !/^#\/admin/.test(location.hash)) location.hash = '#/admin'; // Admin landet nach der Anmeldung immer im Admin-Bereich
         route(); fachFrage();
       });
     } catch (er) { $('#err').textContent = er.message; }
@@ -1063,282 +1027,5 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
 }
 /** pathfinder legt im Browser Kopien an (storage „probe“) – nach dem Bearbeiten wieder entfernen */
 function cleanLocal() { try { for (const k of Object.keys(localStorage)) if (/^probe\.(doc\.|docs$|cur$)/.test(k)) localStorage.removeItem(k); } catch (e) { } }
-
-/* ---------- Admin ---------- */
-let adminTab = 'lk';
-/** Admin: läuft gerade eine Prüfung, wann stehen welche an – nur Anzahlen (vor Updates und Wartung niemandem in eine Prüfung fahren) */
-let pbTimer = null;
-async function drawPruefbetrieb() {
-  const el = $('#admPb'); if (!el) { clearInterval(pbTimer); pbTimer = null; return; }
-  let P; try { P = await api('adm_pruefbetrieb'); } catch (e) { el.innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
-  const tag = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }), heute = new Date().toLocaleDateString('sv-SE');
-  el.innerHTML = `<div class="pb-row">${P.laeuft ? `<span class="chip warn pb-run">● ${P.laeuft === 1 ? 'Eine Prüfung läuft' : P.laeuft + ' Prüfungen laufen'} gerade${P.geraete ? ` · ${P.geraete} Schüler-Gerät${P.geraete === 1 ? '' : 'e'} verbunden` : ''}</span><span class="help">Bitte jetzt kein Update und keine Wartung.</span>`
-      : '<span class="chip good">✓ Gerade läuft keine Prüfung</span>'}<span class="sp"></span><span class="help">Stand ${new Date(P.jetzt * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · aktualisiert sich jede Minute</span></div>
-    <div class="pb-row"><b>Demnächst</b> ${P.demnaechst.length ? P.demnaechst.map(x => `<span class="chip${x.datum === heute ? ' warn' : ''}">${x.datum === heute ? 'heute' : tag(x.datum)}: ${x.n}</span>`).join('') : '<span class="help">in den nächsten 14 Tagen keine Prüfung geplant</span>'}</div>
-    <div class="pb-row"><b>Vergangen</b> ${(P.vergangen || []).length ? P.vergangen.slice().reverse().map(x => `<span class="chip${x.nie ? ' warn' : ''}" title="${x.nie ? `${x.nie} nie gestartet (Datum prüfen)` : 'durchgeführt'}">${tag(x.datum)}: ${x.n}${x.nie ? ` (${x.nie} nie gestartet)` : ''}</span>`).join('') : '<span class="help">in den letzten 14 Tagen keine</span>'}</div>
-    <p class="help" style="margin:4px 0 0">Nur Anzahlen – ohne Lehrkraft, Klasse, Fach und Titel.</p>`;
-}
-const NEU_MODS = [['coaching', 'Coaching'], ['pruefungen', 'Prüfungen'], ['unterricht', 'Unterricht'], ['sol', 'SOL'], ['notizen', 'Notizen'], ['umfragen', 'Umfragen'], ['presi', 'Presi']];
-/** Admin: Cloud-Speicher der Schule (allgemeine Adresse) und Name der Lernplattform */
-async function adminLinks() {
-  const box = $('#lnbox'); let L; try { L = await api('adm_links'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  box.innerHTML = `<div class="row">${field('Name des Cloud-Speichers', `<input id="lcn" maxlength="40" placeholder="z. B. ByCS-Drive" value="${esc(L.cloud_name)}">`)}${field('Adresse (https)', `<input id="lcu" type="url" maxlength="300" placeholder="https://…" value="${esc(L.cloud_url)}" autocapitalize="off" spellcheck="false">`, 'Nur die allgemeine Startadresse, keine Freigabelinks – probe lehnt Adressen mit Zugangsschlüssel ab.')}</div>
-    <div class="row">${field('Name der Lernplattform', `<input id="lpn" maxlength="40" placeholder="z. B. ByCS-Lernplattform" value="${esc(L.lp_name)}">`, 'Erscheint auf dem Knopf an der Kurs-Kachel. Den Link zum jeweiligen Kurs trägt jede Lehrkraft beim Kurs ein (verschlüsselt).')}</div>
-    <h3 style="margin:18px 0 4px">Standard für neue Lehrkräfte</h3><p class="help">Diese Module sind bei neuen Konten zunächst eingeschaltet (Registrierung über den ByCS-Kollegiumskurs oder von dir angelegt). Die Lehrkraft landet im ersten davon und kann im Menü unter ihrem Namen jederzeit weitere dazuschalten. Ist nur Coaching an, entfallen Fächerfrage und Kurse-Menü.</p>
-    <div class="nm-mods">${NEU_MODS.map(([k, t]) => `<label class="ck"><input type="checkbox" data-nm="${k}"${(L.neu_module || L.module_std).includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div>
-    <div class="row">${field('Gilt für neue Konten bis einschließlich', `<input id="nmb" type="date" value="${esc(L.neu_module_bis || '')}">`, L.neu_module_bis && L.neu_module_bis < new Date().toLocaleDateString('sv-SE') ? 'Abgelaufen – neue Konten starten wieder mit dem Standard.' : 'Leer = dauerhaft. Danach gilt wieder der Standard (Prüfungen, Unterricht, Coaching).')}</div>
-    <p class="help" id="nmst">${L.neu_module ? 'Eigene Auswahl aktiv.' : 'Zurzeit: Standard.'} <button type="button" class="btn sm" id="nmstd"${L.neu_module ? '' : ' hidden'}>Auf Standard zurücksetzen</button></p>
-    <h3 style="margin:18px 0 4px">Prüfungsplan der Klassen</h3><p class="help">probe warnt beim Eintragen, wenn mehr Schulaufgaben anstehen als erlaubt (GSO: an einem Tag höchstens eine; pro Woche schulintern festlegen). Es sperrt nichts.</p>
-    <div class="row">${field('Schulaufgaben pro Tag höchstens', `<input id="ppt" type="number" min="1" max="5" value="${L.tag}">`)}${field('Schulaufgaben pro Kalenderwoche höchstens', `<input id="ppw" type="number" min="1" max="10" value="${L.woche}">`)}</div>
-    <div class="err" id="lnerr"></div><div class="btns"><button class="btn pri" id="lnsave">Speichern</button></div>`;
-  let nmStd = false; // „Auf Standard zurücksetzen“ gewählt
-  $('#nmstd').onclick = () => { nmStd = true; for (const x of $$('[data-nm]', box)) x.checked = L.module_std.includes(x.dataset.nm); $('#nmb').value = ''; $('#nmst').textContent = 'Wird beim Speichern auf den Standard zurückgesetzt.'; };
-  for (const x of $$('[data-nm]', box)) x.onchange = () => { nmStd = false; };
-  $('#lnsave').onclick = async () => { $('#lnerr').textContent = '';
-    if (!nmStd && !$$('[data-nm]', box).some(x => x.checked)) { $('#lnerr').textContent = 'Für neue Lehrkräfte mindestens ein Modul auswählen.'; return; }
-    try { await api('adm_links', { save: 1, cloud_name: $('#lcn').value, cloud_url: $('#lcu').value, lp_name: $('#lpn').value, neu_module: nmStd ? null : $$('[data-nm]', box).filter(x => x.checked).map(x => x.dataset.nm), neu_module_bis: nmStd ? '' : $('#nmb').value, pp_tag: +$('#ppt').value || 1, pp_woche: +$('#ppw').value || 2 }); const r = await api('adm_links'); S.user.links = { cloud: r.cloud_url ? { name: r.cloud_name || 'Cloud-Speicher', url: r.cloud_url } : null, lp: r.lp_name || 'Lernplattform' }; drawWho(); toast('✓ Gespeichert'); adminLinks(); }
-    catch (e) { $('#lnerr').textContent = e.message; } };
-}
-async function viewAdmin() {
-  let D; try { D = await api('admin_list'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const FS = Object.fromEntries(D.fachschaften.map(f => [f.id, f]));
-  const tabs = [['lk', 'Lehrkräfte'], ['fs', 'Fachschaften'], ['fa', 'Fächer'], ['je', 'Schuljahresende'], ['ap', 'Apps'], ['sk', 'Schulschlüssel'], ['bk', 'Sicherungen'], ['ln', 'Links & Regeln'], ['st', 'Schülerverzeichnis'], ['by', 'ByCS-Anbindung'], ['si', 'Sicherheit'], ['bt', 'Statistik']];
-  let h = `<a class="back" href="#/">‹ Meine Prüfungen</a><h1>Admin</h1><p class="sub">Lehrkräfte, Fachschaften und Fächer. Prüfungsinhalte und Schülernamen sieht der Admin nicht.</p>
-    <div class="card adm-pb" id="admPb" aria-live="polite"><span class="help">Prüfbetrieb wird geladen …</span></div>
-    <div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${adminTab === k}">${n}</button>`).join('')}</div><section class="card">`;
-  if (adminTab === 'lk') h += `<div class="bar"><h2 style="margin:0">Lehrkräfte</h2><span class="sp"></span><select id="ufach" aria-label="Lehrkräfte mit diesem Fach auswählen" title="Lehrkräfte mit diesem Fach auswählen"><option value="">Auswählen nach Fach …</option>${D.faecher.filter(f => D.users.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" data-uappsmany id="uappsmany" disabled>Apps für ausgewählte</button><button class="btn" data-umany id="umany" disabled>🔑 Passwörter zurücksetzen</button><button class="btn pri" data-uadd>＋ Lehrkraft</button></div><div class="scroll-x"><table class="t"><tr><th style="width:2.2em"><input type="checkbox" id="uall" aria-label="alle auswählen" title="alle auswählen"></th><th>Nutzername</th><th>Name</th><th>Fächer</th><th>Rollen</th><th>Apps</th><th>Status</th><th></th></tr>
-    ${D.users.map(u => `<tr><td>${u.id === S.user.id ? '' : `<input type="checkbox" data-usel="${u.id}" aria-label="${esc(u.kuerzel)} auswählen">`}</td><td><b>${esc(u.kuerzel)}</b></td><td>${esc(u.name)}</td><td class="help">${D.faecher.filter(f => u.faecher.includes(+f.id)).map(f => esc(f.name)).join(', ') || '–'}</td><td><span class="fl">${+u.is_admin ? '<span class="chip">Admin</span>' : ''}${+u.is_berater ? '<span class="chip">Schulberatung</span>' : ''}${u.fachleitung.map(f => `<span class="chip">Fachleitung ${esc(FS[f]?.name)}</span>`).join('')}</span></td><td>${+u.is_admin ? '<span class="help" title="Admins sehen alle Apps">alle</span>' : `<button class="btn sm${u.apps.length ? '' : ' ghost'}" data-uapps="${u.id}" title="Apps dieser Lehrkraft freigeben">${u.apps.length ? `${u.apps.length} ${u.apps.length === 1 ? 'App' : 'Apps'}` : 'keine'}</button>`}</td>
-    <td>${+u.must_setup ? '<span class="chip warn">Startpasswort</span>' : '<span class="chip good">eingerichtet</span>'}${+u.via_lti ? ` <span class="chip${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' warn' : ''}" title="selbst angelegt über den ByCS-Kurs „probe Kollegium“">über ByCS${Date.now() / 1000 - (+u.created || 0) < 14 * 86400 ? ' · neu' : ''}</span>` : ''}${+u.pw_lti ? ` <span class="chip" title="Passwort selbst über ByCS zurückgesetzt">Passwort über ByCS zurückgesetzt am ${new Date(u.pw_lti * 1000).toLocaleDateString('de-DE')}</span>` : ''}</td><td class="act"><button class="btn sm" data-uedit="${u.id}">Bearbeiten</button> <button class="btn sm" data-ureset="${u.id}">Startpasswort</button> <button class="btn sm danger" data-udel="${u.id}" ${u.id === S.user.id ? 'disabled' : ''}>Löschen</button></td></tr>`).join('')}</table></div>`;
-  if (adminTab === 'fs') h += `<div class="bar"><h2 style="margin:0">Fachschaften</h2><span class="sp"></span><button class="btn" data-fsauto>Fachschaften für gewählte Fächer anlegen</button><button class="btn pri" data-fsadd>＋ Fachschaft</button></div>
-    ${D.fachschaften.length ? `<table class="t"><tr><th>Fachschaft</th><th>Fächer</th><th>Fachleitung</th><th></th></tr>${D.fachschaften.map(f => `<tr><td><b>${esc(f.name)}</b></td><td><span class="fl">${D.faecher.filter(x => +x.fachschaft_id === +f.id).map(x => `<span class="chip">${esc(x.name)}</span>`).join('') || '<span class="help">keine</span>'}</span></td><td>${D.users.filter(u => u.fachleitung.includes(+f.id)).map(u => esc(u.kuerzel)).join(', ') || '<span class="help">keine</span>'}</td><td class="act"><button class="btn sm" data-fsedit="${f.id}">Bearbeiten</button> <button class="btn sm danger" data-fsdel="${f.id}">Löschen</button></td></tr>`).join('')}</table>` : '<p class="help">Noch keine Fachschaft. Eine Fachschaft (z. B. „Physik“ oder „Naturwissenschaften“) bündelt Fächer; ihre Fachleitung bekommt die Prüfungen zur Respizienz.</p>'}`;
-  if (adminTab === 'fa') h += `<div class="bar"><h2 style="margin:0">Fächer</h2><span class="sp"></span><button class="btn pri" data-faadd>＋ Fach</button></div><p class="help">Vorbelegt nach LehrplanPLUS Gymnasium Bayern. Ausgeblendete Fächer stehen beim Anlegen einer Prüfung nicht zur Wahl.</p>
-    <table class="t"><tr><th>Fach</th><th>Fachschaft</th><th>angeboten</th><th></th></tr>${D.faecher.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(FS[f.fachschaft_id]?.name || '–')}</td><td><label class="ck"><input type="checkbox" data-faakt="${f.id}"${+f.aktiv ? ' checked' : ''}></label></td><td class="act"><button class="btn sm" data-faren="${f.id}">Umbenennen</button></td></tr>`).join('')}</table>`;
-  if (adminTab === 'je') h += `<h2>Jahresarchiv</h2><p>Vor dem Löschen: alle beendeten Prüfungen eines Schuljahres aller Lehrkräfte als ZIP-Datei – ein Ordner je Fachschaft, im Dateinamen Klasse, Fach, Art, Datum und Nutzername der Lehrkraft.
-      Die Prüfungen bleiben verschlüsselt: Öffnen kann sie nur die Lehrkraft (über „Prüfung einlesen“) und im Notfall die Schulleitung mit der Schul-Passphrase (Reiter „Schulschlüssel“).</p>
-    ${D.exams.length ? `<div class="row">${field('Schuljahr', `<select id="aj">${D.exams.map(x => `<option>${esc(x.schuljahr)}</option>`).join('')}</select>`)}</div><div class="btns"><button class="btn pri" data-yarch>📦 Jahresarchiv erstellen</button></div>` : '<p class="help">Es sind keine Prüfungen gespeichert.</p>'}
-    <h2 style="margin-top:28px">Schuljahresende</h2><p>Prüfungen werden nur ein Jahr aufbewahrt. Hier löschst du alle Prüfungen eines Schuljahres – oder alle. Konten, Fachschaften und Fächer bleiben.</p>
-    <p class="help">Die Respizienz-Einträge werden mitgelöscht. Fachleitungen sollten vorher unter „Respizienz“ ein <b>Archiv exportieren</b>. Ältere Respizienz-Archive (bis Dezember 2026) lassen sich auch mit deinem Admin-Schlüssel öffnen, neuere im Notfall mit dem Schulschlüssel: <button class="btn sm" data-arch>📂 Respizienz-Archiv öffnen</button></p>
-    ${D.exams.length ? `<table class="t"><tr><th>Schuljahr</th><th>Prüfungen</th></tr>${D.exams.map(x => `<tr><td>${esc(x.schuljahr)}</td><td>${x.n}</td></tr>`).join('')}</table>` : '<p class="help">Es sind keine Prüfungen gespeichert.</p>'}
-    <div class="row" style="margin-top:14px">${field('Löschen', `<select id="pj"><option value="">alle Prüfungen</option>${D.exams.map(x => `<option>${esc(x.schuljahr)}</option>`).join('')}</select>`)}${field('Zur Bestätigung LÖSCHEN eintippen', '<input type="text" id="pc" autocapitalize="characters" autocomplete="off">')}</div>
-    <div class="btns" style="margin-top:12px"><button class="btn danger" data-purge>Endgültig löschen</button></div>
-    <h2 style="margin-top:28px">Coaching-Daten und Notizen aller Lehrkräfte</h2><p>Gesprächsnotizen (Coaching und Gespräche) und Fragebögen gehören nach einem Schuljahr gelöscht oder verschlüsselt exportiert. Lehrkräfte werden ab dem 15. Juli bei jeder Anmeldung erinnert. Hier löschst du die Coaching-Daten <b>aller</b> Lehrkräfte – lesen kann der Admin sie nicht.</p>
-    <label class="ck"><input type="checkbox" id="pcr"> auch die anonymisierten Auswertungen der Schulberatung</label>
-    <div class="btns" style="margin-top:12px"><button class="btn danger" data-cpurge>Coaching-Daten aller Lehrkräfte löschen</button></div>`;
-  if (adminTab === 'by') h += `<h2>ByCS-Anbindung</h2><p>probe lässt sich als LTI-Tool in ByCS-Kurse einbinden: Schüler starten darüber pathfinder, Lehrkräfte legen ihr Konto an oder setzen ihr Passwort zurück.</p>
-    <p>Auf der Einrichtungsseite findest du die Adressen für <b>Mehr → LTI-Tools → Tool hinzufügen</b> in ByCS, den Knopf <b>„Plattform beim nächsten Start übernehmen“</b> (danach innerhalb von 10 Minuten die probe-Aktivität im Kurs öffnen) und je Plattform die Einstellungen <b>Schülerkurs/Kollegiumskurs</b> und <b>aktiv/Probelauf</b>.</p>
-    <div class="btns"><a class="btn pri" href="lti.php?a=setup" target="_blank" rel="noopener">ByCS-Anbindung einrichten</a></div>
-    <h3 style="margin-top:22px">Adresse der probe-Aktivität für Schüler</h3><p class="help">Der Link zur probe-Aktivität im Kurs „probe plattform“ (z. B. https://lernplattform.bycs.de/mod/lti/view.php?id=…). pathfinder zeigt ihn als Knopf „Weiter mit ByCS“, wenn ein Kind sein persönliches Kärtchen scannt.</p>
-    <div class="row">${field('Adresse', '<input id="bycsurl" type="url" maxlength="300" inputmode="url" autocapitalize="off" placeholder="https://lernplattform.bycs.de/mod/lti/view.php?id=…">')}</div>
-    <div class="err" id="bycserr"></div><div class="btns"><button class="btn" id="bycssave">Speichern</button></div>`;
-  if (adminTab === 'st') h += `<h2>Schülerverzeichnis</h2><div id="stbox">lädt …</div>`;
-  if (adminTab === 'bt') h += `<h2>Statistik</h2><p class="help">Betrieb von probe je Tag: wie viel los war, wie nah der Server an seiner Grenze lief und wie oft Anfragen gescheitert sind. Nur Anzahlen.</p><div id="btbox">lädt …</div>`;
-  if (adminTab === 'si') h += `<h2>Sicherheit</h2><div id="sec">wird geprüft …</div>`;
-  if (adminTab === 'ap') h += `<h2>Apps im Unterricht</h2><p class="help">Welche Lehrkräfte die probe-Apps (z. B. JPad, Zellaufbau) nutzen dürfen – im Modul Unterricht, im KI-Dialog und in App-Aufgaben. Neue Lehrkräfte bekommen automatisch die Beispiel-Apps für alle Fächer; Informatik-Apps und eigene Apps gibst du hier frei. Mehrere Lehrkräfte auf einmal: unter „Lehrkräfte“ auswählen und „Apps für ausgewählte“. Admins sehen immer alle Apps.</p><div id="apbox">lädt …</div>`;
-  if (adminTab === 'sk') h += `<h2>Schul-Wiederherstellungsschlüssel</h2><div id="skbox">lädt …</div>`;
-  if (adminTab === 'ln') h += `<h2>Cloud-Speicher und Lernplattform</h2><p class="help">Diese Links sehen alle: Lehrkräfte oben in probe, Schüler:innen in pathfinder an jeder Kurs-Kachel. Ein Tipp öffnet die Web-Version, angemeldet wird dort wie gewohnt. Die Angaben sind nicht geheim und liegen deshalb unverschlüsselt in der Datenbank.</p>
-    <div id="lnbox">lädt …</div>`;
-  if (adminTab === 'bk') h += `<div class="bar"><h2 style="margin:0">Datenbank-Sicherungen</h2><span class="sp"></span><button class="btn pri" data-bknew>Jetzt sichern</button></div>
-    <p class="help">Vollständige Kopie der Datenbank auf dem Webspace (im gesperrten Datenordner unter <code>sicherungen/</code>). probe sichert außerdem automatisch, bevor ein Update die Datenbank umbaut, und einmal am Tag, wenn sich ein Admin anmeldet (nie während einer Prüfung). Es bleiben die letzten 10 Sicherungen vor Updates bzw. von Hand und die letzten 7 täglichen; ältere werden gelöscht. Jede Sicherung ist eine vollständige Kopie.
-    Inhalte (Prüfungen, Namenslisten, Noten, Coaching, Notizen) sind darin genauso verschlüsselt wie in probe; lesbar sind Kürzel, Klassen- und Fachnamen und Termine. Jeder Download wird protokolliert – heruntergeladene Dateien bitte sicher aufbewahren und nach Gebrauch löschen.</p><div id="bk">wird geladen …</div>
-    <h2 style="margin-top:26px">Speicherplatz</h2><div id="spbox">wird geladen …</div>`;
-  main.innerHTML = h + '</section>' + (adminTab === 'lk' ? '<section class="card" id="accCard"><p class="help">Konten und Namen werden geprüft …</p></section>' : ''); drawPruefbetrieb();
-  if (adminTab === 'lk') import('./lknamen.js').then(M => M.adminCard(helpers(), D, $('#accCard'), viewAdmin)).catch(e => { const c = $('#accCard'); if (c) c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); if (adminTab === 'ln') adminLinks(); if (!pbTimer) pbTimer = setInterval(drawPruefbetrieb, 60000);
-  main.onclick = async ev => {
-    const t = ev.target.closest('button'); if (!t) return;
-    const d = t.dataset;
-    if (d.tab) { adminTab = d.tab; viewAdmin(); return; }
-    if (d.bknew != null) { try { const r = await withBusy('wird gesichert …', () => api('bk_create')); toast('✓ Sicherung angelegt'); backups(); } catch (e) { toast('⚠ ' + esc(e.message)); } return; }
-    if (d.bkget) {
-      try {
-        const r = await withBusy('wird geladen …', () => fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Probe-CSRF': S.csrf || '', ...(DEMO_TAB() ? { 'X-Probe-Tab': 'demo' } : {}) }, body: JSON.stringify({ a: 'bk_download', name: d.bkget }) }));
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download fehlgeschlagen');
-        const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = d.bkget; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); backups();
-      } catch (e) { toast('⚠ ' + esc(e.message)); }
-      return;
-    }
-    if (d.arch != null) return importArchive(helpers());
-    if (d.yarch != null) return yearArchive(helpers(), $('#aj').value);
-    if (d.uadd != null || d.uedit) return userForm(D, d.uedit ? D.users.find(u => u.id === +d.uedit) : null);
-    if (d.umany != null) return resetMany(D, $$('[data-usel]').filter(x => x.checked).map(x => +x.dataset.usel));
-    if (d.uappsmany != null) return appsForTeachers(D, $$('[data-usel]').filter(x => x.checked).map(x => +x.dataset.usel));
-    if (d.uapps) return appsForTeachers(D, [+d.uapps], true);
-    if (d.ureset) { const u = D.users.find(x => x.id === +d.ureset); if (!confirm(`Neues Startpasswort für ${u.kuerzel}? Das bisherige Passwort gilt dann nicht mehr. Ihre Prüfungen öffnet die Lehrkraft danach mit ihrem Wiederherstellungscode.`)) return; const pw = K.startPassword(), salt = K.randomSalt(), { auth } = await K.fromPassword(pw, salt); await api('user_reset', { id: u.id, salt, auth }); showStartPw(u.kuerzel, pw); viewAdmin(); return; }
-    if (d.udel) { const u = D.users.find(x => x.id === +d.udel); if (!confirm(`Konto ${u.kuerzel} mit allen Prüfungen löschen?`)) return; await api('user_delete', { id: u.id }).catch(e => toast('⚠ ' + esc(e.message))); viewAdmin(); return; }
-    if (d.fsadd != null || d.fsedit) return fsForm(D, d.fsedit ? D.fachschaften.find(f => f.id === +d.fsedit) : null);
-    if (d.fsauto != null) { // je angebotenem Fach ohne Fachschaft eine Fachschaft gleichen Namens
-      const todo = D.faecher.filter(f => +f.aktiv && !f.fachschaft_id);
-      if (!todo.length) { toast('Alle angebotenen Fächer gehören schon zu einer Fachschaft.'); return; }
-      if (!confirm(`Für ${todo.length} ${todo.length === 1 ? 'Fach' : 'Fächer'} je eine Fachschaft anlegen?\n\n${todo.map(f => f.name).join(', ')}\n\nGrundlage sind die unter „Fächer“ angebotenen Fächer, die noch zu keiner Fachschaft gehören. Gibt es schon eine Fachschaft mit dem Namen des Fachs, kommt das Fach dorthin.`)) return;
-      try { const r = await api('fachschaften_auto'); toast(`✓ ${r.created} Fachschaft${r.created === 1 ? '' : 'en'} angelegt${r.assigned > r.created ? `, ${r.assigned - r.created} ${r.assigned - r.created === 1 ? 'Fach' : 'Fächer'} zugeordnet` : ''}`); viewAdmin(); } catch (e) { toast('⚠ ' + esc(e.message)); }
-      return;
-    }
-    if (d.fsdel) { if (!confirm('Fachschaft löschen? Die Fächer bleiben.')) return; await api('fachschaft_delete', { id: +d.fsdel }); viewAdmin(); return; }
-    if (d.faadd != null || d.faren) { const f = d.faren ? D.faecher.find(x => x.id === +d.faren) : null; const n = prompt(f ? 'Neuer Name des Fachs' : 'Name des neuen Fachs', f?.name || ''); if (!n?.trim()) return; await api('fach_save', { id: f?.id, name: n.trim(), aktiv: f ? +f.aktiv : 1 }).catch(e => toast('⚠ ' + esc(e.message))); viewAdmin(); return; }
-    if (d.cpurge != null) { try { const r = await purgeAll(helpers(), $('#pcr').checked); if (r) toast(`✓ Coaching-Daten gelöscht (${r.deleted} Coaching${r.deleted === 1 ? '' : 's'})`); } catch (e) { toast('⚠ ' + esc(e.message)); } return; }
-    if (d.purge != null) {
-      const sj = $('#pj').value;
-      try { const r = await api('purge_exams', { confirm: $('#pc').value.trim(), schuljahr: sj }); toast(`✓ ${r.deleted} Prüfung${r.deleted === 1 ? '' : 'en'} gelöscht`); S.catalog = null; viewAdmin(); } catch (e) { toast('⚠ ' + esc(e.message)); }
-    }
-  };
-  main.onchange = async ev => { const t = ev.target;
-    if (t.id === 'uall' || t.dataset.usel || t.id === 'ufach') { // Auswahl für „Passwörter zurücksetzen“ und „Apps für ausgewählte“
-      if (t.id === 'uall') $$('[data-usel]').forEach(x => { x.checked = t.checked; });
-      if (t.id === 'ufach') { if (!t.value) return; $$('[data-usel]').forEach(x => { if (D.users.find(u => u.id === +x.dataset.usel)?.faecher.includes(+t.value)) x.checked = true; }); t.value = ''; }
-      const n = $$('[data-usel]').filter(x => x.checked).length, b = $('#umany'), ba = $('#uappsmany');
-      b.disabled = !n; b.textContent = n ? `🔑 Passwörter zurücksetzen (${n})` : '🔑 Passwörter zurücksetzen';
-      ba.disabled = !n; ba.textContent = n ? `Apps für ausgewählte (${n})` : 'Apps für ausgewählte';
-      $('#uall').checked = n && n === $$('[data-usel]').length; return;
-    }
-    if (t.dataset.faakt) { const f = D.faecher.find(x => x.id === +t.dataset.faakt); await api('fach_save', { id: f.id, name: f.name, aktiv: t.checked ? 1 : 0 }); f.aktiv = t.checked ? 1 : 0; S.catalog = null; } };
-  if (adminTab === 'si') securityCheck();
-  if (adminTab === 'by') { api('adm_links').then(r => { const i = $('#bycsurl'); if (i) i.value = r.bycs_play || ''; }).catch(() => { });
-    $('#bycssave').onclick = async () => { $('#bycserr').textContent = ''; try { await api('adm_links', { bycs_play: $('#bycsurl').value.trim() }); toast('✓ Gespeichert'); } catch (er) { $('#bycserr').textContent = er.message; } }; }
-  if (adminTab === 'st') import('./stamm.js').then(m => { if (!document.getElementById('stcss')) { const st = document.createElement('style'); st.id = 'stcss'; st.textContent = m.stammCss; document.head.append(st); } return m.adminStamm(helpers(), $('#stbox')); }).catch(er => { const b = $('#stbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
-  if (adminTab === 'ap') adminApps(D);
-  if (adminTab === 'bt') import('./betrieb.js').then(m => m.betrieb(helpers(), $('#btbox'))).catch(er => { const b = $('#btbox'); if (b) b.innerHTML = `<p class="err">${esc(er.message)}</p>`; });
-  if (adminTab === 'bk') backups();
-  if (adminTab === 'sk') import('./schulschluessel.js').then(m => m.schoolKeyTab($('#skbox'), { ...helpers(), showPdf }));
-}
-/** eingebaute probe-Apps mit Namen (für die Freigaben des Admins), dazu „eigene“ */
-async function adminAppList() {
-  const PA = await import('./papps.js'), apps = [];
-  for (const b of PA.BUILTIN) {
-    let a = { ...b };
-    if (b.file) try { const { readManifest } = await import('../vendor/pathfinder/core/pfpapp.js'), { m } = readManifest(await (await fetch(b.file, { cache: 'no-cache' })).text()); if (!m) continue; a = { ...a, name: m.name, icon: m.icon, fach: m.fach, beschreibung: m.beschreibung }; } catch (e) { continue; }
-    else if (b.kind === 'url') try { const m = await (await fetch(`apps/${b.id}.json`, { cache: 'no-cache' })).json(); a = { ...a, name: m.name || b.id, icon: m.icon, fach: m.fach, beschreibung: m.beschreibung }; } catch (e) { a = { ...a, name: b.id }; }
-    apps.push(a);
-  }
-  apps.push({ id: 'eigene', name: 'Eigene Apps', icon: '', beschreibung: 'eigene probe-Apps mit KI bauen und von Kolleg:innen geteilte Apps nutzen' });
-  return apps;
-}
-/** Admin: Apps für eine oder mehrere Lehrkräfte freigeben bzw. entziehen */
-async function appsForTeachers(D, ids, single = false) {
-  const us = D.users.filter(u => ids.includes(u.id) && !+u.is_admin); if (!us.length) { toast('Admins sehen ohnehin alle Apps.'); return; }
-  let apps; try { apps = await withBusy('Apps werden geladen …', adminAppList); } catch (e) { toast('⚠ ' + esc(e.message)); return; }
-  const one = single && us.length === 1 ? us[0] : null, cnt = id => us.filter(u => u.apps.includes(id)).length;
-  const short = t => { t = String(t || '').split(/(?<=\.)\s/)[0].replace(/:$/, ""); return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + ' …' : t; };
-  const row = a => { const n = cnt(a.id); return `<label class="pref" style="align-items:flex-start"><input type="checkbox" data-gapp value="${esc(a.id)}"${one && one.apps.includes(a.id) ? ' checked' : ''}><span><b>${esc((a.icon ? a.icon + ' ' : '') + a.name)}</b>${a.fach ? ` <span class="help">${esc(a.fach)}</span>` : ''}${!one && n ? ` <span class="chip">${n === us.length ? 'alle haben sie' : `${n} von ${us.length}`}</span>` : ''}<br><span class="help">${esc(short(a.beschreibung))}</span></span></label>`; };
-  const d = dialog(one ? `Apps für ${esc(one.kuerzel)}${one.name ? ' (' + esc(one.name) + ')' : ''}` : `Apps für ${us.length} Lehrkräfte`,
-    `${one ? '<p class="help">Angekreuzte Apps sieht die Lehrkraft im Modul Unterricht, im KI-Dialog und bei App-Aufgaben. Laufender Unterricht mit einer App läuft weiter, auch wenn du sie entziehst.</p>'
-      : `<p class="help">${us.map(u => esc(u.kuerzel)).join(', ')}</p><p class="help">Kreuze die Apps an und wähle dann „freigeben“ oder „entziehen“. Andere Apps dieser Lehrkräfte bleiben, wie sie sind.</p>`}
-    <div class="btns" style="margin:0 0 8px"><button class="btn sm ghost" id="gAll">alle ankreuzen</button><button class="btn sm ghost" id="gNone">keine</button></div>
-    <div class="u-sel" style="max-height:min(420px,55vh)">${apps.map(row).join('')}</div>
-    <div class="err" id="err"></div><div class="btns">${one ? '<button class="btn pri" id="gSet">Speichern</button>' : '<button class="btn" id="gDel">Entziehen</button><button class="btn pri" id="gAdd">Freigeben</button>'}</div>`, { wide: true });
-  const sel = () => $$('[data-gapp]:checked', d.el).map(x => x.value);
-  $('#gAll', d.el).onclick = () => $$('[data-gapp]', d.el).forEach(x => { x.checked = true; }); $('#gNone', d.el).onclick = () => $$('[data-gapp]', d.el).forEach(x => { x.checked = false; });
-  const go = async mode => { const A = sel(); if (mode !== 'set' && !A.length) { $('#err', d.el).textContent = 'Bitte mindestens eine App ankreuzen.'; return; }
-    try { await api('adm_papp_grant', { mode, users: us.map(u => u.id), apps: A }); d.close(); toast(mode === 'remove' ? '✓ Apps entzogen' : '✓ Apps freigegeben'); viewAdmin(); } catch (e) { $('#err', d.el).textContent = e.message; } };
-  if (one) $('#gSet', d.el).onclick = () => go('set'); else { $('#gAdd', d.el).onclick = () => go('add'); $('#gDel', d.el).onclick = () => go('remove'); }
-}
-/** Admin: Übersicht je App – wer sie nutzen darf; „Ändern“ wählt die Lehrkräfte */
-async function adminApps(D) {
-  const box = $('#apbox'); let apps;
-  try { apps = await adminAppList(); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const T = D.users.filter(u => !+u.is_admin), who = a => T.filter(u => u.apps.includes(a.id));
-  box.innerHTML = `<table class="t"><tr><th>App</th><th>freigegeben für</th><th></th></tr>${apps.map(a => { const W = who(a); return `<tr><td>${a.icon ? esc(a.icon) + ' ' : ''}<b>${esc(a.name)}</b>${a.ready === false ? ' <span class="chip">in Vorbereitung</span>' : ''}<div class="help">${esc(a.beschreibung || '')}</div></td>
-    <td>${!W.length ? '<span class="help">niemand</span>' : W.length === T.length ? 'alle Lehrkräfte' : W.length > 8 ? `${W.length} Lehrkräfte` : W.map(u => esc(u.kuerzel)).join(', ')}</td><td class="act"><button class="btn sm" data-apedit="${esc(a.id)}">Ändern</button></td></tr>`; }).join('')}</table>`;
-  box.onclick = async ev => {
-    const e = ev.target.closest('[data-apedit]'); if (!e) return; const a = apps.find(x => x.id === e.dataset.apedit), before = new Set(who(a).map(u => u.id));
-    const d = dialog(`${a.icon ? esc(a.icon) + ' ' : ''}${esc(a.name)} – Freigabe`, `<div class="btns" style="margin:0 0 8px"><select id="apF" aria-label="Lehrkräfte mit diesem Fach ankreuzen"><option value="">Ankreuzen nach Fach …</option>${D.faecher.filter(f => T.some(u => u.faecher.includes(+f.id))).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn sm ghost" id="apAll">alle</button><button class="btn sm ghost" id="apNone">keine</button></div>
-      <div class="u-sel" style="max-height:min(420px,55vh)">${T.map(t => `<label><input type="checkbox" data-apl value="${t.id}"${before.has(t.id) ? ' checked' : ''}> <b>${esc(t.kuerzel)}</b> ${esc(t.name || '')}</label>`).join('')}</div>
-      <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">Speichern</button></div>`, { wide: true });
-    const L = () => $$('[data-apl]', d.el);
-    $('#apAll', d.el).onclick = () => L().forEach(x => { x.checked = true; }); $('#apNone', d.el).onclick = () => L().forEach(x => { x.checked = false; });
-    $('#apF', d.el).onchange = ev2 => { const f = +ev2.target.value; if (!f) return; L().forEach(x => { if (T.find(u => u.id === +x.value)?.faecher.includes(f)) x.checked = true; }); ev2.target.value = ''; };
-    $('#go', d.el).onclick = async () => {
-      const now = new Set(L().filter(x => x.checked).map(x => +x.value)), add = [...now].filter(i => !before.has(i)), del = [...before].filter(i => !now.has(i));
-      try { if (add.length) await api('adm_papp_grant', { mode: 'add', users: add, apps: [a.id] }); if (del.length) await api('adm_papp_grant', { mode: 'remove', users: del, apps: [a.id] }); d.close(); viewAdmin(); }
-      catch (er) { $('#err', d.el).textContent = er.message; }
-    };
-  };
-}
-async function backups() {
-  api('adm_space').then(r => { const b = $('#spbox'); if (b) b.innerHTML = spaceHtml(r.speicher); }).catch(e => { const b = $('#spbox'); if (b) b.innerHTML = `<p class="err">${esc(e.message)}</p>`; });
-  const box = $('#bk'); if (!box) return; let r;
-  try { r = await api('bk_list'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const kb = n => n > 1048576 ? (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-  const why = n => /-vor-v/.test(n) ? 'automatisch vor Update' : /-manuell/.test(n) ? 'von Hand' : '';
-  box.innerHTML = (r.backups.length ? `<div class="scroll-x"><table class="t"><tr><th>Zeitpunkt</th><th>Anlass</th><th>Größe</th><th></th></tr>
-    ${r.backups.map(b => `<tr><td>${esc(new Date(b.time * 1000).toLocaleString('de-DE'))}</td><td>${esc(why(b.name))}</td><td>${kb(b.size)}</td><td><button class="btn sm" data-bkget="${esc(b.name)}">⤓ Herunterladen</button></td></tr>`).join('')}</table></div>
-    <p class="help">Es bleiben die letzten ${r.keep} Sicherungen.</p>` : '<p class="help">Noch keine Sicherung.</p>')
-    + (r.log.length ? `<details><summary>Protokoll</summary><pre class="help" style="white-space:pre-wrap">${esc(r.log.join('\n'))}</pre></details>` : '');
-}
-async function securityCheck() {
-  const box = $('#sec'); let r, direct = 0;
-  try { r = await api('security_check'); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  try { direct = (await fetch('data/probe.sqlite', { cache: 'no-store' })).status; } catch (e) { }
-  const okDb = direct !== 200;
-  box.innerHTML = `<table class="t">
-    <tr><td>Datenbank von außen abrufbar?</td><td>${okDb ? '<span class="chip good">nein ✓</span>' : '<span class="chip bad">JA – sofort beheben!</span>'}</td></tr>
-    <tr><td>Datenordner</td><td>${r.inside_web ? '<span class="chip warn">im Web-Verzeichnis (per .htaccess gesperrt)</span>' : '<span class="chip good">außerhalb des Web-Verzeichnisses ✓</span>'}</td></tr>
-    <tr><td>Verschlüsselte Verbindung (HTTPS)</td><td>${r.https ? '<span class="chip good">ja ✓</span>' : '<span class="chip bad">nein – nur mit HTTPS verwenden</span>'}</td></tr>
-    <tr><td>PHP</td><td>${esc(r.php)}</td></tr></table>
-    ${!okDb ? '<p class="err">Der Webserver liefert die Datenbank aus. Lege den Datenordner außerhalb des Web-Verzeichnisses (config.local.php) oder sperre ihn in der Server-Konfiguration.</p>' : ''}
-    ${r.inside_web ? '<p class="help">Besser: Datenordner außerhalb des Web-Verzeichnisses. Dazu auf dem Webspace eine Datei config.local.php neben api.php anlegen: <code>&lt;?php return [\'data\' =&gt; \'/pfad/ausserhalb/probe-daten\'];</code></p>' : ''}`;
-}
-/** mehrere Lehrkräfte: neue Startpasswörter (im Browser erzeugt), dann Liste zum Kopieren und PDF zum Ausschneiden */
-async function resetMany(D, ids) {
-  const us = D.users.filter(u => ids.includes(u.id) && u.id !== S.user.id);
-  if (!us.length) return;
-  if (!confirm(`Neue Startpasswörter für ${us.length} ${us.length === 1 ? 'Lehrkraft' : 'Lehrkräfte'}?\n\n${us.map(u => u.kuerzel).join(', ')}\n\nDie bisherigen Passwörter gelten dann nicht mehr. Wer schon eingerichtet war, öffnet seine Prüfungen danach mit seinem Wiederherstellungscode.`)) return;
-  const items = [];
-  try {
-    await withBusy(`Startpasswörter werden erzeugt … 0 / ${us.length}`, async () => {
-      for (const u of us) {
-        const pw = K.startPassword(), salt = K.randomSalt(), { auth } = await K.fromPassword(pw, salt);
-        items.push({ u, pw, salt, auth }); const b = $('.busy span'); if (b) b.textContent = `Startpasswörter werden erzeugt … ${items.length} / ${us.length}`;
-      }
-      await api('user_reset_many', { items: items.map(x => ({ id: x.u.id, salt: x.salt, auth: x.auth })) });
-    });
-  } catch (e) { toast('⚠ ' + esc(e.message), 5000); return; }
-  const url = location.origin + location.pathname, list = items.map(x => ({ kuerzel: x.u.kuerzel, name: x.u.name, pw: x.pw, had: !!+x.u.has_keys })), text = zugangText(list, url);
-  viewAdmin();
-  const d = dialog(`${list.length} neue Startpasswörter`, `<p>Nur jetzt sichtbar – bitte kopieren oder als PDF sichern, bevor du das Fenster schließt.</p>
-    <textarea readonly rows="${Math.min(14, list.length + 6)}" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre" id="zl">${esc(text)}</textarea>
-    <p class="help">Das PDF enthält für jede Lehrkraft einen Zettel zum Ausschneiden (vier je Seite) mit Adresse, QR-Code, Nutzername und Startpasswort.</p>
-    <div class="btns"><button class="btn" data-copy>📋 Liste kopieren</button><button class="btn" data-pdf>📄 PDF mit Zetteln</button><button class="btn pri" data-done>Fertig</button></div>`, { wide: true });
-  $('[data-copy]', d.el).onclick = async () => { try { await navigator.clipboard.writeText(text); toast('✓ Liste kopiert'); } catch (e) { const ta = $('#zl', d.el); ta.focus(); ta.select(); toast('Text ist markiert – jetzt kopieren'); } };
-  $('[data-pdf]', d.el).onclick = () => showPdf(zugangPdf(list, url), `Probe_Startpasswoerter_${new Date().toISOString().slice(0, 10)}.pdf`);
-  $('[data-done]', d.el).onclick = () => { if (confirm('Fenster schließen? Die Startpasswörter lassen sich danach nicht mehr anzeigen.')) d.close(); };
-}
-function showStartPw(kuerzel, pw) {
-  const d = dialog('Startpasswort', `<div class="printme stack"><p>Startpasswort für <b>${esc(kuerzel)}</b> – nur jetzt sichtbar:</p><div class="codebox">${esc(pw)}</div>
-    <p class="help">Gib es der Lehrkraft persönlich. Beim ersten Anmelden legt sie ein eigenes Passwort fest und bekommt ihren Wiederherstellungscode. Anmeldung: ${esc(location.origin + location.pathname)}</p></div>
-    <div class="btns"><button class="btn" data-pr>🖨 Drucken</button><button class="btn pri" data-close>Fertig</button></div>`);
-  $('[data-pr]', d.el).onclick = () => print();
-}
-function userForm(D, u) {
-  const d = dialog(u ? `Lehrkraft ${esc(u.kuerzel)}` : 'Neue Lehrkraft', `
-    <div class="row">${field('Nutzername', `<input type="text" id="k" value="${esc(u?.kuerzel || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">`, 'Damit meldet sich die Lehrkraft an, z. B. ihr Kürzel.')}${field('Name', `<input type="text" id="n" value="${esc(u?.name || '')}" placeholder="optional">`)}</div>
-    <div><b>Unterrichtet</b><div class="row" style="gap:0 12px">${D.faecher.filter(f => +f.aktiv || u?.faecher.includes(+f.id)).map(f => `<label class="ck"><input type="checkbox" data-uf="${f.id}"${u?.faecher.includes(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('')}</div><span class="help">Nur diese Fächer stehen der Lehrkraft beim Anlegen einer Prüfung zur Wahl; weitere kann sie selbst ergänzen.</span></div>
-    <label class="ck"><input type="checkbox" id="ad"${+u?.is_admin ? ' checked' : ''}>Admin (verwaltet Lehrkräfte, Fachschaften und Fächer)</label>
-    <label class="ck"><input type="checkbox" id="be"${+u?.is_berater ? ' checked' : ''}>Schulberatung (erhält anonymisierte Coaching-Auswertungen der Klassleitungen)</label>
-    <label class="ck"><input type="checkbox" id="an"${+u?.admin_notify ? ' checked' : ''}>Admin-Benachrichtigungen (Hinweis in der Menüleiste, ohne Admin-Rechte – z. B. für das normale Konto eines Admins)</label>
-    <div><b>Fachleitung für</b>${D.fachschaften.length ? D.fachschaften.map(f => `<label class="ck"><input type="checkbox" data-fl="${f.id}"${u?.fachleitung.includes(+f.id) ? ' checked' : ''}>${esc(f.name)}</label>`).join('') : '<p class="help">Noch keine Fachschaften angelegt.</p>'}</div>
-    ${u ? '' : '<p class="help">probe erzeugt ein Startpasswort, das du der Lehrkraft gibst.</p>'}
-    <div class="err" id="err"></div><button class="btn pri" id="go">${u ? 'Speichern' : 'Anlegen'}</button>`);
-  $('#go', d.el).onclick = async () => {
-    const data = { id: u?.id, kuerzel: $('#k', d.el).value.trim(), name: $('#n', d.el).value.trim(), is_admin: $('#ad', d.el).checked, is_berater: $('#be', d.el).checked, admin_notify: $('#an', d.el).checked, fachleitung: $$('[data-fl]', d.el).filter(x => x.checked).map(x => +x.dataset.fl), faecher: $$('[data-uf]', d.el).filter(x => x.checked).map(x => +x.dataset.uf) };
-    try {
-      let pw = null;
-      if (!u) { pw = K.startPassword(); const salt = K.randomSalt(), { auth } = await withBusy('Startpasswort …', () => K.fromPassword(pw, salt)); Object.assign(data, { salt, auth }); }
-      if (data.name) { // Name verschlüsselt ablegen (Namens-Schlüssel); im Klartext nur, solange die Schule noch nicht umgestellt hat
-        try { await (await import('./sol.js')).teacherKey(helpers()); } catch (e) { }
-        if (S.solMeta?.npub) data.name_enc = await K.seal(S.solMeta.npub, { k: data.kuerzel, n: data.name });
-        else if (D.names_enc) throw new Error('Den Namen kannst du erst eintragen, wenn du den Lehrkräfte-Schlüssel hast. Speichere vorerst ohne Namen.');
-      }
-      await api('user_save', data); d.close(); if (pw) showStartPw(data.kuerzel, pw); else toast('✓ gespeichert'); viewAdmin();
-    } catch (er) { $('#err', d.el).textContent = er.message; }
-  };
-}
-function fsForm(D, f) {
-  const d = dialog(f ? `Fachschaft ${esc(f.name)}` : 'Neue Fachschaft', `${field('Name', `<input type="text" id="n" value="${esc(f?.name || '')}" placeholder="z. B. Physik oder Naturwissenschaften">`)}
-    <div><b>Fächer dieser Fachschaft</b><div class="row" style="gap:0 12px">${D.faecher.map(x => `<label class="ck"><input type="checkbox" data-fa="${x.id}"${f && +x.fachschaft_id === +f.id ? ' checked' : ''}>${esc(x.name)}${x.fachschaft_id && (!f || +x.fachschaft_id !== +f.id) ? ` <span class="help">(${esc(D.fachschaften.find(y => +y.id === +x.fachschaft_id)?.name)})</span>` : ''}</label>`).join('')}</div></div>
-    <p class="help">Ein Fach gehört zu genau einer Fachschaft. Die Fachleitung legst du bei der Lehrkraft fest.</p><div class="err" id="err"></div><button class="btn pri" id="go">Speichern</button>`, { wide: true });
-  $('#go', d.el).onclick = async () => {
-    try { await api('fachschaft_save', { id: f?.id, name: $('#n', d.el).value.trim(), faecher: $$('[data-fa]', d.el).filter(x => x.checked).map(x => +x.dataset.fa) }); d.close(); viewAdmin(); }
-    catch (er) { $('#err', d.el).textContent = er.message; }
-  };
-}
 
 boot();

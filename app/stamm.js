@@ -88,7 +88,7 @@ export async function adminStamm(H, box) {
   };
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-stk]'); if (b) return openKlasse(H, +b.dataset.stk).catch(er => toast('⚠ ' + esc(er.message), 6000));
-    const a = e.target.closest('[data-allcards]'); if (a) { if (!confirm('Kärtchen für alle Kinder ohne ByCS-Verknüpfung drucken? Ältere Kärtchen dieser Kinder werden ungültig.')) return; a.disabled = true;
+    const a = e.target.closest('[data-allcards]'); if (a) { if (!await H.ask('Kärtchen für alle drucken?', '<p>Es entstehen neue Kärtchen für alle Kinder ohne ByCS-Verknüpfung. Ältere Kärtchen dieser Kinder werden ungültig.</p>', { ok: 'Kärtchen erstellen' })) return; a.disabled = true;
       try { const L = (await api('st_list')).klassen.filter(k => k.schuljahr === a.dataset.allcards); await printAll(H, L); draw(); } catch (er) { toast('⚠ ' + esc(er.message), 6000); } a.disabled = false; }
   });
   await draw();
@@ -140,7 +140,7 @@ async function openKlasse(H, id) {
     const c = e.target.closest('[data-cards]'), u = e.target.closest('[data-unl]');
     try {
       if (c) { const R = L.filter(p => !p.linked); if (!R.length) return toast('Alle Kinder sind schon verknüpft.'); await printCards(H, [{ k, R }]); ({ k, L } = await loadKlasse(H, id)); draw(); }
-      if (u) { if (!confirm('Verknüpfung mit ByCS lösen und das Kärtchen ungültig machen? Danach ein neues Kärtchen drucken.')) return; await api('st_unlink', { id, sid: u.dataset.unl }); ({ k, L } = await loadKlasse(H, id)); draw(); }
+      if (u) { if (!await H.ask('Verknüpfung mit ByCS lösen?', '<p>Das Kärtchen wird ungültig. Drucke danach ein neues.</p>', { ok: 'Lösen' })) return; await api('st_unlink', { id, sid: u.dataset.unl }); ({ k, L } = await loadKlasse(H, id)); draw(); }
     } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
   });
 }

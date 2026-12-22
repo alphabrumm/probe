@@ -301,11 +301,11 @@ export async function viewArchiv(i, H) {
     const M = await loadPfsplit();
     return render({ P: it.pkg, M, meta: it.meta, notes: it.notes.map(n => ({ ...n, author_id: null })), live: null, back: '#/archiv', backLabel: 'Archiv' });
   }
-  main.innerHTML = `<a class="back" href="${X.S.user.fachleitung?.length ? '#/resp' : '#/admin'}">‹ ${X.S.user.fachleitung?.length ? 'Respizienz' : 'Admin'}</a><h1>Respizienz-Archiv</h1>
+  main.innerHTML = `<a class="back" href="${X.S.user.fachleitung?.length ? '#/resp' : '#/admin/schuljahr'}">‹ ${X.S.user.fachleitung?.length ? 'Respizienz' : 'Admin'}</a><h1>Respizienz-Archiv</h1>
     <p class="sub">${esc(D.fachschaften.join(', ') || 'Fachschaft')} · Schuljahr ${esc(D.schuljahr)} · ${D.items.length} Prüfung${D.items.length === 1 ? '' : 'en'} · erstellt am ${new Date(D.created).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} von ${esc(D.by)}</p>
     <div class="bar"><span class="help">Datei: ${esc(AR.file)} · nur hier im Browser geöffnet – nichts davon liegt auf dem Server.</span><span class="sp"></span><button class="btn" id="close">Archiv schließen</button></div>
     <section class="card"><div class="scroll-x"><table class="t"><tr><th>Datum</th><th>Klasse</th><th>Fach · Art</th><th>Lehrkraft</th><th>Teilnehmer</th><th>Stand</th></tr>
       ${D.items.map((x, k) => { const r = x.meta; return `<tr data-a="${k}" style="cursor:pointer"><td>${esc(X.fmtDate(r.datum))}</td><td><b>${esc(r.klasse)}</b></td><td>${esc(r.fach)} · ${esc(r.art)}<div class="help">${esc(r.titel)}</div></td><td>${esc(r.lehrkraft)}</td><td>${esc(r.teilnehmer)}</td><td>${chip(r.status)}${x.notes.length ? ` <span class="chip">💬 ${x.notes.length}</span>` : ''}</td></tr>`; }).join('')}</table></div></section>`;
   main.onclick = ev => { const t = ev.target.closest('[data-a]'); if (t) location.hash = '#/archiv/' + t.dataset.a; };
-  $('#close').onclick = () => { X.S.archiv = null; location.hash = X.S.user.fachleitung?.length ? '#/resp' : '#/admin'; };
+  $('#close').onclick = () => { X.S.archiv = null; location.hash = X.S.user.fachleitung?.length ? '#/resp' : '#/admin/schuljahr'; };
 }

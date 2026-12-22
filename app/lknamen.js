@@ -59,50 +59,62 @@ export async function encryptNames(H, list) {
   await load(H);
 }
 
-/** Admin-Bereich, Reiter „Lehrkräfte“: Karte „Konten bestätigen“ und „Namen verschlüsseln“ */
-export async function adminCard(H, D, el, redraw) {
-  const { S, K, api, esc, toast, withBusy, dialog } = H;
+/** Stand der Bestätigung: { tk, T, real, open } – open = eingerichtete, aktive Konten ohne gültige Unterschrift */
+export async function accState(H, D) {
   let tk = null; try { tk = await teacherKey(H); } catch (e) { }
-  const m = S.solMeta, T = tk ? await trustDoc(H, tk, m) : null;
-  const real = D.users.filter(u => u.pub_key && !+u.must_setup);
-  const st = new Map(); for (const u of real) st.set(u.id, T ? await accOk(H, T, m.kid, u) : false);
-  const srv = u => 'name_srv' in u ? u.name_srv : u.name; // Klartext vom Server (api() hat den Namen evtl. schon aus der Liste eingesetzt)
-  const open = real.filter(u => !st.get(u.id)), named = D.users.filter(u => srv(u));
-  const nameOk = u => S.names?.get(lc(u.kuerzel)) === srv(u);
-  const encN = S.names?.size || 0, plainN = D.names_enc ? 0 : named.length, allOk = named.length > 0 && named.every(nameOk);
-  el.innerHTML = `<h2 style="margin-top:0">Konten bestätigen</h2>
-    <p class="help">Den Lehrkräfte-Schlüssel (SOL, Stammklassen, Namen der Kolleg:innen) gibt probe nur an Konten weiter, die ein Admin bestätigt hat. Deine Unterschrift entsteht in deinem Browser – ein Konto, das jemand direkt in die Datenbank schreibt, bekommt den Schlüssel so nie. <b>Bestätige nur Konten, die du kennst.</b></p>
+  const m = H.S.solMeta, T = tk ? await trustDoc(H, tk, m) : null, real = D.users.filter(u => u.pub_key && !+u.must_setup && !u.off_at), open = [];
+  for (const u of real) if (!(T && await accOk(H, T, m.kid, u))) open.push(u);
+  return { tk, T, real, open };
+}
+const run = (H, fn) => async ev => { try { await fn(ev); } catch (er) { H.toast('⚠ ' + H.esc(er.message), 6000); } };
+/** Admin → Lehrkräfte, ganz oben: Konten bestätigen (nur eine Zeile, wenn nichts zu tun ist) */
+export function accCard(H, A, el, redraw) {
+  const { esc, toast, withBusy } = H, { tk, T, real, open } = A;
+  const why = `<details class="adm-more"><summary>Was bedeutet das?</summary><p class="help">Den Lehrkräfte-Schlüssel (SOL, Stammklassen, Namen der Kolleg:innen) gibt probe nur an Konten weiter, die ein Admin bestätigt hat. Deine Unterschrift entsteht in deinem Browser – ein Konto, das jemand direkt in die Datenbank schreibt, bekommt den Schlüssel so nie.${T ? ` Prüfschlüssel: ${T.keys.map(x => esc(x.kuerzel)).join(', ')}.` : ' Bis zur ersten Bestätigung bekommt jedes Konto den Schlüssel automatisch.'}</p></details>`;
+  if (tk && T && !open.length) { el.className = 'adm-line'; el.innerHTML = `<span class="chip good">✓ Alle ${real.length} eingerichteten Konten sind bestätigt</span>${why}`; return; }
+  el.className = 'card adm-todo';
+  el.innerHTML = `<h2>${open.length ? `${open.length} ${open.length === 1 ? 'Konto' : 'Konten'} zu bestätigen` : 'Konten bestätigen'}</h2>
     ${!tk ? '<p class="err">Dir fehlt noch der Lehrkräfte-Schlüssel – bestätigen geht erst danach.</p>'
-      : `<p>${T ? `<span class="chip good">Bestätigung aktiv</span> ${T.keys.length} Prüfschlüssel (${T.keys.map(x => esc(x.kuerzel)).join(', ')})` : '<span class="chip warn">noch nicht eingerichtet</span> Bis dahin bekommt jedes Konto den Schlüssel automatisch.'}</p>
-      ${open.length ? `<p><b>${open.length} Konto${open.length === 1 ? '' : 'n'} noch nicht bestätigt:</b></p><div class="fl" style="display:flex;flex-wrap:wrap;gap:4px 14px">${open.map(u => `<label class="ck"><input type="checkbox" data-accu="${u.id}" checked> <b>${esc(u.kuerzel)}</b>${u.name ? ' · ' + esc(u.name) : ''}${+u.via_lti ? ' <span class="chip">über ByCS</span>' : ''}${u.acc_sig ? ' <span class="chip warn">neue Schlüssel oder neues Kürzel</span>' : ''}</label>`).join('')}</div>
-        <div class="btns"><button class="btn pri" data-accgo>Ausgewählte bestätigen</button></div>` : `<p class="help">✓ Alle ${real.length} eingerichteten Konten sind bestätigt.</p>`}`}
-    <h2 style="margin-top:24px">Namen der Lehrkräfte</h2>
-    <p class="help">Auf dem Server soll nur das Kürzel stehen. Den Namen lesen nur Browser mit dem Lehrkräfte-Schlüssel; Schüler:innen sehen nie einen Namen.</p>
-    ${D.names_enc ? `<p><span class="chip good">nur verschlüsselt</span> ${encN} Name${encN === 1 ? '' : 'n'} in der verschlüsselten Liste. Klartext-Namen auf dem Server: keine.</p>`
-      : `<p>Klartext auf dem Server: <b>${plainN}</b> · verschlüsselte Liste: <b>${encN}</b>${encN ? ` (${named.filter(nameOk).length} von ${named.length} stimmen überein)` : ''}</p>
-      <div class="btns"><button class="btn" data-nenc${tk ? '' : ' disabled'}>1 · Namen verschlüsseln</button><button class="btn" data-nchk${encN ? '' : ' disabled'}>Liste prüfen</button><button class="btn danger" data-nsw${allOk ? '' : ' disabled'}>2 · Klartext-Namen löschen</button></div>
-      <p class="help">Schritt 1 legt die verschlüsselte Liste an; die Klartext-Namen bleiben noch stehen. Schritt 2 geht erst, wenn alle Namen übereinstimmen.</p>`}`;
-  el.onclick = async ev => {
+      : `${T ? '' : '<p><span class="chip warn">noch nicht eingerichtet</span> Mit deiner ersten Bestätigung geht es los.</p>'}
+      <p><b>Bestätige nur Konten, die du kennst.</b></p>
+      <div class="adm-acc">${open.map(u => `<label class="ck"><input type="checkbox" data-accu="${u.id}" checked> <span><b>${esc(u.kuerzel)}</b>${u.name ? ' · ' + esc(u.name) : ''}${+u.via_lti ? ' <span class="chip">über ByCS</span>' : ''}${u.acc_sig ? ' <span class="chip warn">neue Schlüssel oder neues Kürzel</span>' : ''}</span></label>`).join('')}</div>
+      <div class="btns"><button class="btn pri" data-accgo>Ausgewählte bestätigen</button>${open.length > 3 ? '<button class="btn ghost" data-accall="1">alle</button><button class="btn ghost" data-accall="">keine</button>' : ''}</div>`}${why}`;
+  el.onclick = run(H, async ev => {
     const b = ev.target.closest('button'); if (!b) return;
-    try {
-      if (b.matches('[data-accgo]')) {
-        const ids = [...el.querySelectorAll('[data-accu]')].filter(x => x.checked).map(x => +x.dataset.accu); if (!ids.length) return;
-        await withBusy('Konten werden bestätigt …', () => confirmAccounts(H, real.filter(x => ids.includes(x.id))));
-        toast(`✓ ${ids.length} Konto${ids.length === 1 ? '' : 'n'} bestätigt`); return redraw();
-      }
-      if (b.matches('[data-nenc]')) {
-        await withBusy('Namen werden verschlüsselt …', () => encryptNames(H, named.map(u => ({ id: u.id, kuerzel: u.kuerzel, name: srv(u) }))));
-        toast('✓ Verschlüsselte Namensliste angelegt'); return redraw();
-      }
-      if (b.matches('[data-nchk]')) {
-        dialog('Verschlüsselte Namen prüfen', `<div class="scroll-x"><table class="t"><tr><th>Kürzel</th><th>Klartext (Server)</th><th>entschlüsselt</th><th></th></tr>
+    if (b.dataset.accall != null) return el.querySelectorAll('[data-accu]').forEach(x => { x.checked = !!b.dataset.accall; });
+    if (!b.matches('[data-accgo]')) return;
+    const ids = [...el.querySelectorAll('[data-accu]')].filter(x => x.checked).map(x => +x.dataset.accu); if (!ids.length) { toast('Bitte mindestens ein Konto ankreuzen.'); return; }
+    await withBusy('Konten werden bestätigt …', () => confirmAccounts(H, real.filter(x => ids.includes(x.id))));
+    toast(`✓ ${ids.length} ${ids.length === 1 ? 'Konto' : 'Konten'} bestätigt`); return redraw();
+  });
+}
+/** Admin → Lehrkräfte, unten: Namen der Lehrkräfte verschlüsseln */
+export function namesCard(H, D, A, el, redraw, askText) {
+  const { S, api, esc, toast, withBusy, dialog } = H, { tk } = A;
+  const srv = u => 'name_srv' in u ? u.name_srv : u.name; // Klartext vom Server (api() hat den Namen evtl. schon aus der Liste eingesetzt)
+  const named = D.users.filter(u => srv(u)), nameOk = u => S.names?.get(lc(u.kuerzel)) === srv(u);
+  const encN = S.names?.size || 0, plainN = D.names_enc ? 0 : named.length, allOk = named.length > 0 && named.every(nameOk);
+  const why = '<details class="adm-more"><summary>Was bedeutet das?</summary><p class="help">Auf dem Server soll nur das Kürzel stehen. Den Namen lesen nur Browser mit dem Lehrkräfte-Schlüssel; Schüler:innen sehen nie einen Namen.</p></details>';
+  if (D.names_enc) { el.className = 'adm-line'; el.innerHTML = `<span class="chip good">✓ Namen nur verschlüsselt gespeichert</span><span class="help">${encN} Name${encN === 1 ? '' : 'n'} in der Liste</span>${why}`; return; }
+  el.className = 'card';
+  el.innerHTML = `<h2>Namen der Lehrkräfte verschlüsseln</h2>
+      <p>Klartext auf dem Server: <b>${plainN}</b> · verschlüsselte Liste: <b>${encN}</b>${encN ? ` (${named.filter(nameOk).length} von ${named.length} stimmen überein)` : ''}</p>
+      <div class="btns"><button class="btn" data-nenc${tk ? '' : ' disabled'}>1 · Namen verschlüsseln</button><button class="btn" data-nchk${encN ? '' : ' disabled'}>Liste prüfen</button><button class="btn danger" data-nsw${allOk ? '' : ' disabled'}>2 · Klartext-Namen löschen</button></div>
+      <p class="help">Schritt 1 legt die verschlüsselte Liste an; die Klartext-Namen bleiben noch stehen. Schritt 2 geht erst, wenn alle Namen übereinstimmen.</p>${why}`;
+  el.onclick = run(H, async ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.matches('[data-nenc]')) {
+      await withBusy('Namen werden verschlüsselt …', () => encryptNames(H, named.map(u => ({ id: u.id, kuerzel: u.kuerzel, name: srv(u) }))));
+      toast('✓ Verschlüsselte Namensliste angelegt'); return redraw();
+    }
+    if (b.matches('[data-nchk]')) {
+      dialog('Verschlüsselte Namen prüfen', `<div class="scroll-x"><table class="t"><tr><th>Kürzel</th><th>Klartext (Server)</th><th>entschlüsselt</th><th></th></tr>
           ${named.map(u => `<tr><td><b>${esc(u.kuerzel)}</b></td><td>${esc(srv(u))}</td><td>${esc(S.names?.get(lc(u.kuerzel)) || '–')}</td><td>${nameOk(u) ? '✓' : '<span class="chip bad">fehlt</span>'}</td></tr>`).join('')}</table></div>`, { wide: true });
-        return;
-      }
-      if (b.matches('[data-nsw]')) {
-        const c = prompt('Klartext-Namen aller Lehrkräfte auf dem Server löschen? Danach sehen nur Browser mit dem Lehrkräfte-Schlüssel die Namen.\n\nZur Bestätigung NAMEN VERSCHLÜSSELN eintippen:', ''); if (c == null) return;
-        const r = await api('names_switch', { confirm: c.trim().toUpperCase() }); toast(`✓ ${r.n} Klartext-Name${r.n === 1 ? '' : 'n'} gelöscht`); return redraw();
-      }
-    } catch (er) { toast('⚠ ' + esc(er.message), 6000); }
-  };
+      return;
+    }
+    if (b.matches('[data-nsw]')) {
+      const c = await askText('Klartext-Namen löschen', 'Zur Bestätigung NAMEN VERSCHLÜSSELN eintippen', '', { text: 'Die Klartext-Namen aller Lehrkräfte werden auf dem Server gelöscht. Danach sehen nur Browser mit dem Lehrkräfte-Schlüssel die Namen.', ok: 'Klartext-Namen löschen', danger: true }); if (c == null) return;
+      const r = await api('names_switch', { confirm: c.trim().toUpperCase() }); toast(`✓ ${r.n} Klartext-Name${r.n === 1 ? '' : 'n'} gelöscht`); return redraw();
+    }
+  });
 }

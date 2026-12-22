@@ -56,11 +56,13 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 76;
+const DB_VERSION = 77;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
 const BACKUP_KEEP = 10;    // so viele Sicherungen (vor Updates, manuell) bleiben, ältere werden gelöscht
+const LOESCH_KEEP = 20;    // Sicherungen direkt vor einem Löschen im Admin-Bereich („-loeschen-“): eigene Gruppe, …
+const LOESCH_TAGE = 30;    // … und nach 30 Tagen weg (sonst blieben gelöschte Daten auf Dauer liegen)
 const AUTO_KEEP = 7;       // tägliche automatische Sicherungen (bei der Anmeldung eines Admins): eine Woche
 function backup_dir(): string { $d = data_dir() . '/sicherungen'; if (!is_dir($d)) mkdir($d, 0770, true); return $d; }
 function backup_log(string $m): void { @file_put_contents(backup_dir() . '/protokoll.log', date('Y-m-d H:i:s') . " $m\n", FILE_APPEND); }
@@ -75,11 +77,17 @@ function db_snapshot(PDO $pdo, string $why): ?string {
     }
     @chmod($f, 0640); backup_log("angelegt $name (" . round(filesize($f) / 1024) . ' KB)');
     $all = glob(backup_dir() . '/probe-*.sqlite') ?: []; usort($all, fn($a, $b) => filemtime($b) <=> filemtime($a) ?: strcmp($b, $a));
-    foreach ([true, false] as $auto) { // tägliche und übrige Sicherungen getrennt zählen – die täglichen verdrängen keine Sicherung vor einem Update
-        $g = array_values(array_filter($all, fn($f) => str_contains(basename($f), '-auto-') === $auto)); $keep = $auto ? AUTO_KEEP : BACKUP_KEEP;
-        foreach (array_slice($g, $keep) as $old) { @unlink($old); backup_log('gelöscht ' . basename($old) . ' (nur die letzten ' . $keep . ($auto ? ' täglichen' : '') . ' bleiben)'); }
+    $art = fn($f) => str_contains(basename($f), '-auto-') ? 'auto' : (str_contains(basename($f), '-loeschen-') ? 'loeschen' : '');
+    foreach (['auto' => AUTO_KEEP, 'loeschen' => LOESCH_KEEP, '' => BACKUP_KEEP] as $k => $keep) { // Gruppen getrennt zählen – tägliche verdrängen keine Sicherung vor einem Update oder Löschen
+        $g = array_values(array_filter($all, fn($f) => $art($f) === $k));
+        foreach (array_slice($g, $keep) as $old) { @unlink($old); backup_log('gelöscht ' . basename($old) . ' (nur die letzten ' . $keep . ($k === 'auto' ? ' täglichen' : ($k ? ' vor einem Löschen' : '')) . ' bleiben)'); }
     }
     return $name;
+}
+/** Sicherungen „vor dem Löschen“ (Datenbank und Projekte der Kinder) nach 30 Tagen entfernen */
+function loesch_sweep(): void {
+    foreach (array_merge(glob(backup_dir() . '/probe-*-loeschen-*.sqlite') ?: [], glob(backup_dir() . '/projloesch-*.sqlite') ?: []) as $f)
+        if ((int)@filemtime($f) < time() - LOESCH_TAGE * 86400 && @unlink($f)) backup_log('gelöscht ' . basename($f) . ' (Sicherung vor dem Löschen, älter als ' . LOESCH_TAGE . ' Tage)');
 }
 
 /** Datenbank auf den neuesten Stand bringen: vorher eine Sicherung, dann alles in einer Transaktion (ganz oder gar nicht) */
@@ -988,6 +996,12 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE units ADD COLUMN solo INTEGER NOT NULL DEFAULT 0;
         PRAGMA user_version = 76;
+        SQL);
+    }
+    if ($v < 77) { // Konto stilllegen: users.off_at = seit wann (NULL = aktiv). Anmelden gesperrt, alle Daten bleiben; endgültig löschen geht erst danach.
+        $pdo->exec(<<<SQL
+        ALTER TABLE users ADD COLUMN off_at INTEGER;
+        PRAGMA user_version = 77;
         SQL);
     }
 }

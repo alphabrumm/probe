@@ -10,7 +10,9 @@ kein Konto. Läuft auf normalem Webspace mit PHP und SQLite.
 
 * **Einrichtung:** Beim allerersten Aufruf legst du das Admin-Konto an.
 * **Admin:** Lehrkräfte (Nutzername = Login, Startpasswort, Admin, Fachleitung), Fachschaften mit ihren Fächern, Fächerliste
-  (vorbelegt nach LehrplanPLUS Gymnasium Bayern), Schuljahresende „Prüfungen löschen“, Sicherheitscheck.
+  (vorbelegt nach LehrplanPLUS Gymnasium Bayern), Schuljahresende (Jahresarchiv; Prüfungen, Coachings,
+  Gesprächsnotizen und Kurse je Schuljahr getrennt löschen – nie Lernpakete und Auswertungen der Schulberatung), Sicherheitscheck.
+  Konten werden stillgelegt (alles bleibt) und erst danach auf Wunsch endgültig gelöscht. Oberfläche: `app/admin.js`.
 * **Modul „Klassen“** (`app/kmodul.js`): Klassen entstehen nur hier – Name, Fach, Namensliste, Häkchen „Oberstufenkurs“ (eigene Rubrik,
   neue Prüfungen mit Notenpunkten). Klassen gleichen Namens (8a Physik, 8a Mathe) stehen in einer Zeile, mit Prüfungen, Unterrichtseinheiten und
   dem Coaching der Klasse. Namen einlesen (Datei oder „Namen aus anderen Klassen übernehmen“) ergänzt die Liste – alle oder ausgewählte, mehrere
@@ -101,7 +103,7 @@ Lerncoaching der Klassleitung (`app/coaching.js`, `app/cvorlagen.js`, Schülerse
 * **Schulberatung** (Rolle im Admin): bekommt nur Zahlen (Häufigkeiten 1–2 als „1–2“, Mittelwerte ab 3 Antworten), für sie
   verschlüsselt; Ansicht nach Jahrgangsstufen.
 * **Aufbewahrung:** probe löscht nie selbst. Ab dem 15. Juli nach Schuljahresende erinnert es bei jeder Anmeldung an Export oder
-  Löschen. Admin → Schuljahresende: Coaching-Daten aller Lehrkräfte löschen (dreimal nachfragen); lesen kann der Admin sie nicht.
+  Löschen. Admin → Schuljahresende: Coachings eines Schuljahres löschen; die eingereichten anonymen Auswertungen bleiben. Lesen kann der Admin nichts davon.
 * KI-Funktionen haben keinen Zugriff auf Coaching-Daten. „Beispiel anlegen“ erzeugt eine erfundene Klasse zum Ausprobieren.
 
 **Vorlagen der Schule:** Die Schulberatung gestaltet Selbstreflexion und Gesprächsbogen im Reiter *Schulberatung* in

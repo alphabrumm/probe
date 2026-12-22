@@ -63,9 +63,22 @@ function proj_usage(): array {
     } catch (Throwable $e) { }
     $main = is_file(data_dir() . '/probe.sqlite') ? (int)filesize(data_dir() . '/probe.sqlite') : 0; $bk = 0; $pbk = 0;
     foreach (glob(backup_dir() . '/probe-*.sqlite') ?: [] as $f) $bk += (int)filesize($f);
-    foreach (glob(backup_dir() . '/projekte-*.sqlite') ?: [] as $f) $pbk += (int)filesize($f);
+    foreach (array_merge(glob(backup_dir() . '/projekte-*.sqlite') ?: [], glob(backup_dir() . '/projloesch-*.sqlite') ?: []) as $f) $pbk += (int)filesize($f);
     $free = @disk_free_space(data_dir());
     return ['apps' => $apps, 'bytes' => $sum, 'file' => $file, 'db' => $main, 'backups' => $bk, 'proj_backups' => $pbk, 'max' => PROJ_MAX, 'free' => $free === false ? null : (int)$free];
+}
+/** Projekte der Kinder zu diesen Kursen löschen (Admin löscht Kurse bzw. ein Konto). Vorher eine eigene Kopie der Datei (30 Tage, loesch_sweep). false = Kopie fehlgeschlagen, nichts gelöscht */
+function proj_backup_loeschen(): bool {
+    if (!is_file(proj_file())) return true;
+    $f = backup_dir() . '/projloesch-' . date('Y-m-d-His') . '-' . bin2hex(random_bytes(2)) . '.sqlite';
+    try { $pdo = pdb(); try { $pdo->exec('VACUUM INTO ' . $pdo->quote($f)); } catch (Throwable $e) { $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)'); if (!@copy(proj_file(), $f)) throw $e; } }
+    catch (Throwable $e) { @unlink($f); backup_log('FEHLER (Projekte vor dem Löschen): ' . $e->getMessage()); return false; }
+    @chmod($f, 0640); backup_log('angelegt ' . basename($f) . ' (' . round(filesize($f) / 1024) . ' KB, Projekte der Kinder vor dem Löschen)'); return true;
+}
+function proj_drop(array $cids): void {
+    if (!$cids || !is_file(proj_file())) return;
+    try { $st = pdb()->prepare('DELETE FROM uproj WHERE class_id = ?'); foreach ($cids as $c) $st->execute([(int)$c]); pdb()->exec('VACUUM'); }
+    catch (Throwable $e) { backup_log('FEHLER (Projekte löschen): ' . $e->getMessage()); } // die tägliche Wartung (proj_daily) räumt verwaiste Projekte nach
 }
 /** einmal täglich (mit der täglichen Sicherung): Projekte gelöschter Kurse und alte Grabsteine entfernen, dann die Datei sichern */
 function proj_daily(PDO $main): void {

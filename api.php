@@ -50,7 +50,7 @@ session_start();
                         : $pdo->prepare('SELECT id, kuerzel FROM users WHERE kuerzel = ? AND is_demo = 0');
     if ($p[0] !== '*') $st->execute([$p[0]]);
     $u = $st->fetch(); if (!$u) { $log("Konto {$p[0]} nicht gefunden"); return; }
-    $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1, is_admin = 1 WHERE id = ?')->execute([$p[1], password_hash($p[2], PASSWORD_DEFAULT), $u['id']]);
+    $pdo->prepare('UPDATE users SET salt = ?, login_hash = ?, must_setup = 1, is_admin = 1, off_at = NULL WHERE id = ?')->execute([$p[1], password_hash($p[2], PASSWORD_DEFAULT), $u['id']]);
     $pdo->prepare('DELETE FROM login_fails WHERE kuerzel = ?')->execute([mb_strtolower($u['kuerzel'])]);
     $log("Konto {$u['kuerzel']} auf Startpasswort zurückgesetzt");
 })();
@@ -84,9 +84,11 @@ function blob(array $in, string $k, int $max = 20_000_000): ?string {
 function b64ok(string $s, int $min = 16): bool { return strlen($s) >= $min && preg_match('~^[A-Za-z0-9+/=_-]+$~', $s) === 1; }
 function hexok(string $s): bool { return preg_match('~^[0-9a-f]{64}$~', $s) === 1; }
 function user(int $id): ?array { $st = db()->prepare('SELECT * FROM users WHERE id = ?'); $st->execute([$id]); return $st->fetch() ?: null; }
+const OFF_MSG = 'Dieses Konto ist stillgelegt. Bitte wende dich an den Admin.';
 function me(): array {
     global $uid; if (!$uid) fail('Bitte anmelden', 401);
     $u = user($uid); if (!$u) { $_SESSION = []; fail('Bitte anmelden', 401); }
+    if ($u['off_at']) fail(OFF_MSG, 401); // stillgelegt: auch offene Sitzungen enden
     return $u;
 }
 function csrf(): void {
@@ -100,7 +102,7 @@ function lps_my_fs(int $uid): array {
 }
 /** mögliche Empfänger einer Freigabe (mit eingerichtetem Konto, ohne mich): eine Lehrkraft, eine Fachschaft oder alle */
 function lps_members(string $scope, ?int $target, int $me): array {
-    $base = 'SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ?';
+    $base = 'SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND id <> ?';
     if ($scope === 'lk') { $st = db()->prepare($base . ' AND id = ?'); $st->execute([$me, (int)$target]); }
     elseif ($scope === 'fs') { $st = db()->prepare($base . ' AND (id IN (SELECT uf.user_id FROM user_faecher uf JOIN faecher f ON f.id = uf.fach_id WHERE f.fachschaft_id = ?) OR id IN (SELECT user_id FROM fachleitungen WHERE fachschaft_id = ?)) ORDER BY kuerzel'); $st->execute([$me, (int)$target, (int)$target]); }
     else { $st = db()->prepare($base . ' ORDER BY kuerzel'); $st->execute([$me]); }
@@ -195,11 +197,11 @@ function auto_backup(array $u): void {
 /** Admin-Benachrichtigungen (Admins und Abonnent:innen ohne Admin-Rechte): nur Anzahlen und Termine, keine Namen, Klassen oder Fächer */
 function admin_tasks(): array {
     $pdo = db(); $T = []; $now = time(); $add = function (string $k, int $n) use (&$T) { if ($n > 0) $T[] = ['k' => $k, 'n' => $n]; };
-    $real = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL')->fetchColumn();
+    $real = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL')->fetchColumn();
     $trust = $pdo->query('SELECT trust_tk FROM sol_tkid WHERE scope = 0')->fetchColumn();
     if (!$trust) $add('acc_setup', $real > 1 ? 1 : 0); // Bestätigung der Konten noch nicht eingerichtet
-    else $add('acc', (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND acc_sig IS NULL')->fetchColumn());
-    $st = $pdo->prepare('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 1 AND COALESCE(start_at, created) < ?'); $st->execute([$now - 14 * 86400]); $add('startpw', (int)$st->fetchColumn());
+    else $add('acc', (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND acc_sig IS NULL')->fetchColumn());
+    $st = $pdo->prepare('SELECT COUNT(*) FROM users WHERE is_demo = 0 AND must_setup = 1 AND off_at IS NULL AND COALESCE(start_at, created) < CAST(? AS INTEGER)'); $st->execute([$now - 14 * 86400]); $add('startpw', (int)$st->fetchColumn());
     $all = glob(backup_dir() . '/probe-*.sqlite') ?: []; $last = $all ? max(array_map('filemtime', $all)) : 0;
     if (!$last) $add('backup_none', 1); else $add('backup_old', $last < $now - 7 * 86400 ? (int)floor(($now - $last) / 86400) : 0); // Tage seit der letzten Sicherung
     $lf = backup_dir() . '/protokoll.log'; $err = 0;
@@ -218,6 +220,35 @@ function admin_tasks(): array {
     $ex = $pdo->prepare("SELECT e.datum FROM exams e $real WHERE e.datum BETWEEN ? AND ? AND e.status = 'entwurf' ORDER BY e.datum"); $ex->execute([$d0, $d1]); // alle der nächsten 14 Tage
     $run = (int)$pdo->query("SELECT COUNT(*) FROM exams e $real WHERE e.status IN ('offen', 'geschlossen')")->fetchColumn();
     return ['tasks' => $T, 'exams' => $ex->fetchAll(PDO::FETCH_COLUMN), 'laeuft' => $run, 'vergangen' => adm_past(), 'speicher' => proj_usage()];
+}
+/** läuft gerade eine Prüfung (geöffnet in den letzten 24 Stunden und noch nicht beendet)? – vor Stilllegen und Löschen */
+function exam_running(int $owner = 0): bool {
+    $st = db()->prepare("SELECT 1 FROM exams e JOIN users o ON o.id = e.owner_id AND o.is_demo = 0 WHERE e.status IN ('offen', 'geschlossen') AND COALESCE(e.opened, e.updated) > CAST(? AS INTEGER)" . ($owner ? ' AND e.owner_id = ' . $owner : '') . ' LIMIT 1');
+    $st->execute([time() - 86400]); return (bool)$st->fetchColumn();
+}
+/** nicht übernommene Coaching-Übergaben (enthalten Coaching-Daten), nach dem Schuljahr, in dem sie geschickt wurden */
+function handover_sj(string $sj): array { return array_values(array_map(fn($h) => (int)$h['id'], array_filter(db()->query('SELECT id, created FROM c_handover')->fetchAll(), fn($h) => schuljahr(date('Y-m-d', (int)$h['created'])) === $sj))); }
+/** nach dem Löschen: Speicher freigeben, damit nichts Gelöschtes in der Datei bleibt */
+function purge_vacuum(): void { try { db()->exec('VACUUM'); db()->exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (Throwable $e) { error_log('VACUUM: ' . $e->getMessage()); } }
+/** Admin: was je Schuljahr da ist – nur Anzahlen */
+function purge_info(): array {
+    $J = []; $own = 'x.owner_id IN (SELECT id FROM users WHERE is_demo = 0)';
+    $add = function (string $k, string $q) use (&$J) { foreach (db()->query($q)->fetchAll() as $r) $J[$r['schuljahr']][$k] = (int)$r['n']; };
+    $add('pruefungen', "SELECT x.schuljahr, COUNT(*) AS n FROM exams x WHERE $own GROUP BY x.schuljahr");
+    $add('beendet', "SELECT x.schuljahr, COUNT(*) AS n FROM exams x WHERE $own AND x.status IN ('beendet', 'veroeffentlicht') GROUP BY x.schuljahr");
+    $add('archiviert', "SELECT x.schuljahr, COUNT(*) AS n FROM exams x WHERE $own AND x.status IN ('beendet', 'veroeffentlicht') AND x.archived IS NOT NULL GROUP BY x.schuljahr");
+    $add('coachings', "SELECT x.schuljahr, COUNT(*) AS n FROM coachings x WHERE $own GROUP BY x.schuljahr");
+    $add('ohne_auswertung', "SELECT x.schuljahr, COUNT(*) AS n FROM coachings x WHERE $own AND NOT EXISTS (SELECT 1 FROM coaching_reports r WHERE r.coaching_id = x.id) GROUP BY x.schuljahr");
+    $add('auswertungen', 'SELECT x.schuljahr, COUNT(*) AS n FROM coaching_reports x GROUP BY x.schuljahr');
+    $add('notizen', "SELECT x.schuljahr, COUNT(*) AS n FROM talks x WHERE $own GROUP BY x.schuljahr");
+    $add('kurse', "SELECT x.schuljahr, COUNT(*) AS n FROM classes x WHERE $own AND x.kind <> 'sol' GROUP BY x.schuljahr");
+    $add('sol', "SELECT x.schuljahr, COUNT(*) AS n FROM classes x WHERE $own AND x.kind = 'sol' GROUP BY x.schuljahr");
+    $add('lernzeiten', "SELECT x.schuljahr, COUNT(*) AS n FROM lzeit z JOIN classes x ON x.id = z.class_id WHERE $own GROUP BY x.schuljahr");
+    $add('laufend', "SELECT x.schuljahr, COUNT(*) AS n FROM units z JOIN classes x ON x.id = z.class_id WHERE $own AND z.status = 'laeuft' GROUP BY x.schuljahr");
+    foreach (db()->query('SELECT created FROM c_handover')->fetchAll(PDO::FETCH_COLUMN) as $t) { $sj = schuljahr(date('Y-m-d', (int)$t)); $J[$sj]['uebergaben'] = ($J[$sj]['uebergaben'] ?? 0) + 1; }
+    krsort($J); $o = []; $K = ['pruefungen', 'beendet', 'archiviert', 'coachings', 'ohne_auswertung', 'auswertungen', 'notizen', 'kurse', 'sol', 'lernzeiten', 'laufend', 'uebergaben'];
+    foreach ($J as $sj => $x) { $z = ['schuljahr' => (string)$sj]; foreach ($K as $k) $z[$k] = $x[$k] ?? 0; $o[] = $z; }
+    return $o;
 }
 /** Admin: Prüfungen der letzten 14 Tage (vor heute) je Tag – durchgeführt bzw. nie gestartet; nur Anzahlen, ohne Lehrkraft, Klasse, Fach */
 function adm_past(): array {
@@ -351,6 +382,7 @@ function lti_reset_user(array $in): array {
     $st = db()->prepare('SELECT u.* FROM lti_reg r JOIN users u ON u.lti_uid = r.uid_hash AND u.is_demo = 0 WHERE r.token_hash = ? AND r.expires > ?');
     $st->execute([hash('sha256', str($in, 'reg', 80, true)), time()]); $u = $st->fetch();
     if (!$u) { throttle_fail('reset'); fail('Der Link ist abgelaufen. Bitte im ByCS-Kurs „probe Kollegium“ noch einmal auf probe tippen.', 410); }
+    if ($u['off_at']) fail(OFF_MSG, 403);
     return $u;
 }
 
@@ -773,7 +805,8 @@ function sched_in(array $in, ?int $start0 = null): array {
 switch ($a) {
 case 'status': {
     demo_cleanup(); $n = (int)db()->query('SELECT COUNT(*) FROM users WHERE is_demo = 0')->fetchColumn();
-    $u = $uid ? user($uid) : null;
+    $u = $uid ? user($uid) : null; if ($u && $u['off_at']) $u = null; // stillgelegt
+    if ($u) loesch_sweep(); // Sicherungen „vor dem Löschen“ nach 30 Tagen entfernen
     if ($u && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
     if ($u) auto_backup($u); // Admin öffnet probe: höchstens einmal am Tag sichern
     $ro = 0; $cr = 0; $sr = 0; $ho = 0; if ($u) { $q = db()->prepare("SELECT COUNT(*) FROM respizienz r JOIN respizienz_keys k ON k.resp_id = r.id AND k.user_id = ? WHERE r.status = 'eingereicht'"); $q->execute([$u['id']]); $ro = (int)$q->fetchColumn();
@@ -858,13 +891,14 @@ case 'login': {
         $pdo->prepare('INSERT INTO login_fails (ip, kuerzel, t) VALUES (?,?,?)')->execute([ip(), mb_strtolower($k), time()]);
         usleep(300000); fail('Nutzername oder Passwort stimmt nicht', 401);
     }
+    if ($u['off_at']) fail(OFF_MSG, 403); // erst nach dem richtigen Passwort – verrät Fremden nichts
     $pdo->prepare('UPDATE users SET last_login = ? WHERE id = ?')->execute([time(), $u['id']]);
     if (($rg = (string)($in['reg'] ?? '')) !== '' && !$u['lti_uid'] && !$u['is_demo']) { // vorhandenes Konto aus dem Kurs „probe Kollegium“: mit dem ByCS-Konto verknüpfen
         $q = $pdo->prepare('SELECT uid_hash FROM lti_reg WHERE token_hash = ? AND expires > ?'); $q->execute([hash('sha256', $rg), time()]);
         if ($uh = $q->fetchColumn()) { $x = $pdo->prepare('SELECT 1 FROM users WHERE lti_uid = ?'); $x->execute([$uh]);
             if (!$x->fetchColumn()) { $pdo->prepare('UPDATE users SET lti_uid = ? WHERE id = ?')->execute([$uh, $u['id']]); $pdo->prepare('DELETE FROM lti_reg WHERE uid_hash = ?')->execute([$uh]); } }
     }
-    auto_backup($u); session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
+    loesch_sweep(); auto_backup($u); session_regenerate_id(true); $_SESSION = ['uid' => (int)$u['id'], 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
     out(['user' => ufields($u), 'csrf' => $_SESSION['csrf'], 'keys' => keys($u)]);
 }
 case 'logout': { $_SESSION = []; session_destroy(); out([]); }
@@ -963,7 +997,7 @@ case 'adm_betrieb': { // Admin: Betriebsstatistik – Anfragen, Fehlerquote, Ger
 }
 case 'admin_list': {
     admin(); $pdo = db();
-    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, admin_notify, must_setup, pub_key IS NOT NULL AS has_keys, pub_key, acc_sig, acc_sig_by, last_login, created, via_lti, pw_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
+    $users = $pdo->query('SELECT id, kuerzel, name, is_admin, is_berater, admin_notify, must_setup, pub_key IS NOT NULL AS has_keys, pub_key, acc_sig, acc_sig_by, last_login, created, start_at, off_at, via_lti, pw_lti FROM users WHERE is_demo = 0 ORDER BY kuerzel')->fetchAll();
     $fl = $pdo->query('SELECT user_id, fachschaft_id FROM fachleitungen')->fetchAll();
     $G = []; foreach ($pdo->query('SELECT user_id, app_id FROM papp_grants ORDER BY app_id') as $r) $G[(int)$r['user_id']][] = $r['app_id'];
     foreach ($users as &$x) { $x['fachleitung'] = array_values(array_map(fn($r) => (int)$r['fachschaft_id'], array_filter($fl, fn($r) => (int)$r['user_id'] === (int)$x['id']))); $x['faecher'] = user_faecher((int)$x['id']); $x['apps'] = $G[(int)$x['id']] ?? []; }
@@ -981,7 +1015,7 @@ case 'user_save': {
     $pdo->beginTransaction();
     try {
         if ($id) {
-            if (!$isAdmin && (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_admin = 1 AND id <> ' . $id)->fetchColumn() === 0) fail('Mindestens ein Admin muss bleiben');
+            if (!$isAdmin && (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_admin = 1 AND is_demo = 0 AND off_at IS NULL AND id <> ' . $id)->fetchColumn() === 0) fail('Mindestens ein Admin muss bleiben');
             $pdo->prepare('UPDATE users SET acc_sig = NULL, acc_sig_by = NULL WHERE id = ? AND kuerzel <> ?')->execute([$id, $k]); // neues Kürzel: Bestätigung gilt nicht mehr
             $pdo->prepare('UPDATE users SET kuerzel = ?, name = ?, is_admin = ?, is_berater = ?, admin_notify = ? WHERE id = ?')->execute([$k, $name, $isAdmin, $isBer, $notify, $id]);
         } else { // Startpasswort: Salz und Login-Wert rechnet der Browser des Admins aus
@@ -1017,9 +1051,30 @@ case 'user_reset_many': { // mehrere Startpasswörter auf einmal (der Browser ha
     }
     $pdo->commit(); out(['reset' => $n]);
 }
-case 'user_delete': {
-    $me = admin(); $id = (int)($in['id'] ?? 0); if ($id === (int)$me['id']) fail('Das eigene Konto kann man nicht löschen');
-    db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]); out([]);
+case 'user_off': { // Konto stilllegen bzw. wieder aktivieren: Anmelden gesperrt, alle Daten (Lernpakete, Kurse, Prüfungen, Coaching) bleiben
+    $me = admin(); $pdo = db(); $id = (int)($in['id'] ?? 0); if ($id === (int)$me['id']) fail('Das eigene Konto kann man nicht stilllegen');
+    $x = user($id); if (!$x || $x['is_demo']) fail('Konto nicht gefunden', 404);
+    if (!empty($in['off'])) {
+        if (exam_running($id)) fail('Bei dieser Lehrkraft läuft gerade eine Prüfung – bitte erst danach stilllegen.', 409);
+        if (!$x['off_at']) $pdo->prepare('UPDATE users SET off_at = ? WHERE id = ?')->execute([time(), $id]);
+    } else $pdo->prepare('UPDATE users SET off_at = NULL WHERE id = ?')->execute([$id]);
+    out([]);
+}
+case 'user_data': { // was an einem Konto hängt – nur Anzahlen (Rückfrage vor dem endgültigen Löschen)
+    admin(); $id = (int)($in['id'] ?? 0); $n = function (string $q) use ($id): int { $st = db()->prepare($q); $st->execute([$id]); return (int)$st->fetchColumn(); };
+    out(['lernpakete' => $n('SELECT COUNT(*) FROM lpaths WHERE owner_id = ?'), 'geteilt' => $n('SELECT COUNT(*) FROM lpshares WHERE owner_id = ?'), 'kurse' => $n("SELECT COUNT(*) FROM classes WHERE owner_id = ? AND kind <> 'sol'"),
+        'sol' => $n("SELECT COUNT(*) FROM classes WHERE owner_id = ? AND kind = 'sol'"), 'pruefungen' => $n('SELECT COUNT(*) FROM exams WHERE owner_id = ?'), 'coachings' => $n('SELECT COUNT(*) FROM coachings WHERE owner_id = ?'),
+        'notizen' => $n('SELECT COUNT(*) FROM talks WHERE owner_id = ?'), 'umfragen' => $n('SELECT COUNT(*) FROM surveys WHERE owner_id = ?')]);
+}
+case 'user_delete': { // endgültig: nur stillgelegte Konten (oder solche, die nie eingerichtet wurden), mit eingetipptem Kürzel und Sicherung davor
+    $me = admin(); $pdo = db(); $id = (int)($in['id'] ?? 0); if ($id === (int)$me['id']) fail('Das eigene Konto kann man nicht löschen');
+    $x = user($id); if (!$x || $x['is_demo']) fail('Konto nicht gefunden', 404);
+    if (!$x['off_at'] && $x['pub_key']) fail('Bitte das Konto zuerst stilllegen.', 409);
+    if (mb_strtolower(str($in, 'confirm', 40)) !== mb_strtolower($x['kuerzel'])) fail('Zur Bestätigung bitte das Kürzel eintippen.');
+    @set_time_limit(180);
+    if ($x['pub_key'] && (!db_snapshot($pdo, 'loeschen-konto') || !proj_backup_loeschen())) fail('Die Sicherung vor dem Löschen ist fehlgeschlagen – es wurde nichts gelöscht (Protokoll unter „Sicherungen“).', 500);
+    $q = $pdo->prepare('SELECT id FROM classes WHERE owner_id = ?'); $q->execute([$id]); $cids = $q->fetchAll(PDO::FETCH_COLUMN);
+    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]); proj_drop($cids); backup_log("Ein Konto endgültig gelöscht von {$me['kuerzel']}"); purge_vacuum(); out([]);
 }
 case 'fachschaft_save': {
     admin(); $pdo = db(); $id = (int)($in['id'] ?? 0); $name = str($in, 'name', 60, true);
@@ -1056,14 +1111,29 @@ case 'fach_save': {
     } catch (PDOException $e) { fail('Dieses Fach gibt es schon'); }
     out(['id' => $id]);
 }
-case 'purge_exams': { // Schuljahresende: alle Prüfungen löschen (Konten, Fachschaften und Fächer bleiben)
-    admin(); if (($in['confirm'] ?? '') !== 'LÖSCHEN') fail('Bitte LÖSCHEN eintippen');
-    $sj = str($in, 'schuljahr', 9);
-    $st = $sj ? db()->prepare('DELETE FROM exams WHERE schuljahr = ?') : db()->prepare('DELETE FROM exams');
-    $st->execute($sj ? [$sj] : []); $n = $st->rowCount();
-    ($sj ? db()->prepare('DELETE FROM respizienz WHERE schuljahr = ?') : db()->prepare('DELETE FROM respizienz'))->execute($sj ? [$sj] : []); // Respizienz-Kopien gehören dazu
-    ($sj ? db()->prepare('DELETE FROM classes WHERE schuljahr = ?') : db()->prepare('DELETE FROM classes'))->execute($sj ? [$sj] : []); // Klassen mit ihren Namenslisten
-    db()->exec('VACUUM');
+/* Daten eines Schuljahres löschen – vier getrennte Aktionen (Entscheidung des Nutzers, 22.12.2026). NIE gelöscht werden dabei: Lernpakete und eigene Apps
+   (lpaths, lpshares), die anonymen Auswertungen der Schulberatung (coaching_reports), Umfragen, Konten, Schülerverzeichnis. */
+case 'adm_purge_info': { admin(); out(['jahre' => purge_info(), 'aktuell' => schuljahr(), 'laeuft' => exam_running(), 'tage' => LOESCH_TAGE]); }
+case 'adm_purge': {
+    $me = admin(); $pdo = db(); $what = str($in, 'what', 20, true); $sj = str($in, 'schuljahr', 9, true);
+    if (!in_array($what, ['pruefungen', 'coachings', 'notizen', 'kurse'], true)) fail('Unbekannte Aktion');
+    if (!preg_match('~^\d{4}/\d{2}$~', $sj)) fail('Bitte ein Schuljahr wählen');
+    if (($in['confirm'] ?? '') !== 'LÖSCHEN') fail('Bitte LÖSCHEN eintippen');
+    if (exam_running()) fail('Gerade läuft eine Prüfung – bitte erst danach löschen.', 409);
+    @set_time_limit(180);
+    if (!db_snapshot($pdo, "loeschen-$what") || ($what === 'kurse' && !proj_backup_loeschen())) fail('Die Sicherung vor dem Löschen ist fehlgeschlagen – es wurde nichts gelöscht (Protokoll unter „Sicherungen“).', 500);
+    $own = 'owner_id IN (SELECT id FROM users WHERE is_demo = 0)'; $cids = [];
+    $del = function (string $t, string $w = '') use ($pdo, $sj): int { $st = $pdo->prepare("DELETE FROM $t WHERE schuljahr = ?" . ($w ? " AND $w" : '')); $st->execute([$sj]); return $st->rowCount(); };
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        if ($what === 'pruefungen') { $n = $del('exams', $own); $del('respizienz', "(owner_id IS NULL OR $own)"); } // eingereichte Kopien der Prüfungen gehören dazu
+        elseif ($what === 'coachings') { $n = $del('coachings', $own); // coaching_reports bleibt (coaching_id wird NULL)
+            $d = $pdo->prepare('DELETE FROM c_handover WHERE id = ?'); foreach (handover_sj($sj) as $h) $d->execute([$h]); }
+        elseif ($what === 'notizen') $n = $del('talks', $own);
+        else { $q = $pdo->prepare("SELECT id FROM classes WHERE schuljahr = ? AND $own"); $q->execute([$sj]); $cids = $q->fetchAll(PDO::FETCH_COLUMN); $n = $del('classes', $own); }
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) { $pdo->exec('ROLLBACK'); throw $e; }
+    proj_drop($cids); backup_log("Gelöscht: $what $sj ($n) von {$me['kuerzel']}"); purge_vacuum();
     out(['deleted' => $n]);
 }
 case 'security_check': { // liegt die Datenbank geschützt? (Die Oberfläche versucht zusätzlich, sie direkt abzurufen.)
@@ -1156,7 +1226,7 @@ case 'resp_targets': { // Lehrkraft: Fachschaft, Fachleitung(en) und Stand der R
     $st = $pdo->prepare('SELECT s.id, s.name FROM faecher f JOIN fachschaften s ON s.id = f.fachschaft_id WHERE f.id = ? OR (? IS NULL AND f.name = ? COLLATE NOCASE) LIMIT 1');
     $st->execute([$e['fach_id'], $e['fach_id'], $e['fach']]); $fs = $st->fetch();
     $to = [];
-    if ($fs) { $st = $pdo->prepare('SELECT u.id, u.kuerzel, u.name, u.pub_key FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND u.id <> ? AND u.pub_key IS NOT NULL AND u.must_setup = 0 AND u.is_demo = 0 ORDER BY u.kuerzel');
+    if ($fs) { $st = $pdo->prepare('SELECT u.id, u.kuerzel, u.name, u.pub_key FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND u.id <> ? AND u.pub_key IS NOT NULL AND u.must_setup = 0 AND u.is_demo = 0 AND u.off_at IS NULL ORDER BY u.kuerzel');
         $st->execute([$fs['id'], $u['id']]); $to = $st->fetchAll(); }
     $r = $pdo->prepare('SELECT r.id, r.created, r.updated, r.status, r.seen, r.signed, CASE WHEN r.signer_id IS NULL THEN \'\' ELSE ' . who_sql('sg') . ' END AS signer, sg.kuerzel AS signer_k, r.rueck, r.note_enc
         FROM respizienz r LEFT JOIN users sg ON sg.id = r.signer_id WHERE r.exam_id = ? ORDER BY r.id DESC LIMIT 1'); $r->execute([$e['id']]);
@@ -1168,7 +1238,7 @@ case 'resp_submit': { // einreichen; erneutes Einreichen ersetzt die Fassung, be
     if (!in_array($e['status'], ['beendet', 'veroeffentlicht'], true)) fail('Erst die Prüfung beenden und korrigieren.');
     if ($u['is_demo']) fail('Im Demo-Modus geht keine Prüfung an die Fachleitung.');
     $fsid = (int)($in['fachschaft_id'] ?? 0); $items = $in['items'] ?? null; if (!is_array($items) || !$items) fail('Keine Fachleitung als Empfänger');
-    $ok = $pdo->prepare('SELECT 1 FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND l.user_id = ? AND u.pub_key IS NOT NULL');
+    $ok = $pdo->prepare('SELECT 1 FROM fachleitungen l JOIN users u ON u.id = l.user_id WHERE l.fachschaft_id = ? AND l.user_id = ? AND u.pub_key IS NOT NULL AND u.off_at IS NULL');
     foreach ($items as $it) { $ok->execute([$fsid, (int)($it['user_id'] ?? 0)]); if (!$ok->fetchColumn()) fail('Empfänger ist keine Fachleitung dieser Fachschaft'); }
     $who = ''; $n = max(0, (int)($in['teilnehmer'] ?? 0)); $now = time(); // Name der Lehrkraft: live aus users (owner_id), keine Kopie
     $grp = !empty($e['nach_of']) ? (int)$e['nach_of'] : (int)$e['id']; // Paket: Originalprüfung mit ihren Nachholprüfungen
@@ -1573,11 +1643,11 @@ case 'c_delete': { $u = teacher(); $c = own_coaching($u, (int)($in['id'] ?? 0));
 case 'c_exported': { $u = teacher(); foreach ((array)($in['ids'] ?? []) as $i) db()->prepare('UPDATE coachings SET exported = ? WHERE id = ? AND owner_id = ?')->execute([time(), (int)$i, $u['id']]); out([]); }
 case 'c_colleagues': { // öffentliche Schlüssel der Kolleg:innen (Übergabe an die nächste Klassleitung)
     $u = teacher(); if ($u['is_demo']) out(['users' => []]);
-    out(['users' => db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll()]);
+    out(['users' => db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll()]);
 }
 case 'c_ho_send': { // Coaching-Übergabe per Klick: verschlüsselt für die Empfängerin (ihr öffentlicher Schlüssel); auf dem Server nur Absender, Empfängerin, Zeitpunkt
     $u = teacher(); if ($u['is_demo']) fail('Im Demo-Modus nicht möglich', 409);
-    $to = (int)($in['to'] ?? 0); $r = db()->prepare('SELECT id FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL'); $r->execute([$to]);
+    $to = (int)($in['to'] ?? 0); $r = db()->prepare('SELECT id FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL'); $r->execute([$to]);
     if (!$r->fetchColumn() || $to === (int)$u['id']) fail('Diese Lehrkraft gibt es nicht (oder sie hat ihr Konto noch nicht eingerichtet).');
     $enc = str($in, 'data_enc', 3_000_000, true); if (!json_decode($enc)) fail('Ungültige Daten');
     db()->prepare('INSERT INTO c_handover (from_id, to_id, data_enc, created) VALUES (?,?,?,?)')->execute([$u['id'], $to, $enc, time()]);
@@ -1598,7 +1668,7 @@ case 'c_berater': { // Schulberatung: Empfänger der anonymisierten Auswertung
     $u = teacher();
     // Demo-Konto: Es ist selbst die Schulberatung (zum Ausprobieren), echte Empfänger sieht es nicht
     if ($u['is_demo']) out(['users' => [['id' => (int)$u['id'], 'kuerzel' => $u['kuerzel'], 'name' => 'Schulberatung (Demo)', 'pub_key' => $u['pub_key']]]]);
-    $st = db()->prepare('SELECT id, kuerzel, name, pub_key FROM users WHERE is_berater = 1 AND pub_key IS NOT NULL AND must_setup = 0 AND is_demo = 0 ORDER BY kuerzel'); $st->execute();
+    $st = db()->prepare('SELECT id, kuerzel, name, pub_key FROM users WHERE is_berater = 1 AND pub_key IS NOT NULL AND must_setup = 0 AND is_demo = 0 AND off_at IS NULL ORDER BY kuerzel'); $st->execute();
     out(['users' => $st->fetchAll()]);
 }
 case 'c_report': { // anonymisierte Auswertung (nur Zahlen) an die Schulberatung; erneutes Einreichen ersetzt sie
@@ -1621,14 +1691,6 @@ case 'c_reports': { // Schulberatung: alle eingereichten Auswertungen, je mit de
         $r['enc'] = $e[(string)$u['id']]; $out[] = $r;
     }
     out(['reports' => $out]);
-}
-case 'c_purge_all': { // Admin: Coaching-Daten ALLER Lehrkräfte löschen (Fragebögen, Notizen, Klassenlisten); optional auch die Auswertungen der Schulberatung
-    admin(); if (($in['confirm'] ?? '') !== 'COACHING LÖSCHEN') fail('Bestätigung fehlt');
-    $n = (int)db()->query('SELECT COUNT(*) FROM coachings')->fetchColumn();
-    db()->exec('DELETE FROM coachings'); db()->exec('DELETE FROM talks'); // Gesprächsnotizen gehören dazu
-    if (!empty($in['reports'])) db()->exec('DELETE FROM coaching_reports');
-    db()->exec('VACUUM');
-    out(['deleted' => $n]);
 }
 /* ---------- Gespräche: einzelne Gesprächsnotizen ----------
    Der Server sieht nur Schuljahr und Zeitpunkte; mit wem, wann, wo, Thema und Inhalt verschlüsselt der Browser der Lehrkraft
@@ -2054,7 +2116,7 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
    Der Server sieht nur Titel, Art und wer mit wem teilt. Fachschaft/alle: später hinzukommende Lehrkräfte ergänzt der Browser der teilenden Lehrkraft (lps_mine → missing). */
 case 'lps_targets': { // Kolleg:innen (Kürzel, Name, öffentlicher Schlüssel) und die eigenen Fachschaften mit ihren Mitgliedern
     $u = teacher(); if ($u['is_demo']) out(['users' => [], 'fachschaften' => []]);
-    $users = db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll();
+    $users = db()->query('SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND id <> ' . (int)$u['id'] . ' ORDER BY kuerzel')->fetchAll();
     $fs = lps_my_fs((int)$u['id']); $out = [];
     foreach ($fs as $f) $out[] = ['id' => (int)$f['id'], 'name' => $f['name'], 'members' => lps_members('fs', (int)$f['id'], (int)$u['id'])];
     out(['users' => $users, 'fachschaften' => $out]);
@@ -2214,7 +2276,7 @@ case 'sol_key': { // mein Lehrkräfte-Schlüssel (für meinen öffentlichen Schl
     $m = $pdo->prepare('SELECT kid, key_enc FROM sol_tkey WHERE user_id = ?'); $m->execute([$u['id']]); $m = $m->fetch() ?: null;
     if ($m && $m['kid'] !== $kid) { $pdo->prepare('DELETE FROM sol_tkey WHERE user_id = ?')->execute([$u['id']]); $m = null; }
     $pend = [];
-    if ($m && !$sc) { $st = $pdo->query('SELECT id, kuerzel, pub_key, acc_sig FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND id NOT IN (SELECT user_id FROM sol_tkey) ORDER BY id LIMIT 40'); $pend = $st->fetchAll(); }
+    if ($m && !$sc) { $st = $pdo->query('SELECT id, kuerzel, pub_key, acc_sig FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND id NOT IN (SELECT user_id FROM sol_tkey) ORDER BY id LIMIT 40'); $pend = $st->fetchAll(); }
     $meta = null; if ($m && !$sc) { $q = $pdo->query('SELECT trust_tk, npub, npriv_tk FROM sol_tkid WHERE scope = 0'); $meta = $q->fetch() ?: null; }
     out(['kid' => $kid, 'key_enc' => $m['key_enc'] ?? null, 'pending' => $pend, 'trust_tk' => $meta['trust_tk'] ?? null, 'npub' => $meta['npub'] ?? null, 'npriv_tk' => $meta['npriv_tk'] ?? null]);
 }
@@ -2230,7 +2292,7 @@ case 'sol_key_init': { // erste Lehrkraft erzeugt den Schlüssel im Browser; kom
 case 'sol_key_give': { // Lehrkräfte-Schlüssel an Kolleginnen und Kollegen weitergeben (nur an echte Konten ohne Schlüssel)
     $u = teacher(); $pdo = db(); if (sol_scope($u)) out(['n' => 0]);
     $m = $pdo->prepare('SELECT t.kid FROM sol_tkey t JOIN sol_tkid i ON i.scope = 0 AND i.kid = t.kid WHERE t.user_id = ?'); $m->execute([$u['id']]); $kid = $m->fetchColumn() ?: fail('Du hast den Schlüssel selbst noch nicht', 403);
-    $n = 0; $ok = $pdo->prepare('SELECT 1 FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL');
+    $n = 0; $ok = $pdo->prepare('SELECT 1 FROM users WHERE id = ? AND is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL');
     foreach (array_slice((array)($in['items'] ?? []), 0, 40) as $x) {
         $id = (int)($x['user_id'] ?? 0); $ke = str($x, 'key_enc', 4000, true); $ok->execute([$id]); if (!$ok->fetchColumn()) continue;
         $n += $pdo->prepare('INSERT OR IGNORE INTO sol_tkey (user_id, kid, key_enc, created) VALUES (?,?,?,?)')->execute([$id, $kid, $ke, time()]) ? 1 : 0;
