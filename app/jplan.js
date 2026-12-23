@@ -242,6 +242,8 @@ export function gruppenHtml(H, L) {
     : `<fieldset class="jp-src"><legend>Welche Fassung gilt für diesen Kurs?</legend>${G.map((g, i) => `<label class="jp-r"><input type="radio" name="jpV" data-g="${esc(g)}"${i ? '' : ' checked'}> ${esc(g)}</label>`).join('')}</fieldset>`;
   return G.map(g => `<label class="jp-r"><input type="checkbox" data-g="${esc(g)}"> Auch „${esc(g)}“ aufnehmen <span class="help">(als optionale, gestrichelte Blöcke)</span></label>`).join('');
 }
+/** Hinweis ohne Stundenrichtwert: Der Lehrplan nennt keine (Deutsch, Sprachen, Kunst, Musik …) oder die Seite fehlt uns noch */
+export const ohneStd = L => `${L.some(x => x.ko?.length) ? 'Der Lehrplan nennt hier keine Stundenrichtwerte' : 'Stundenrichtwerte sind hier noch nicht hinterlegt'} – du kannst sie je Lernbereich selbst eintragen.`;
 export const gruppenWahl = el => new Set([...el.querySelectorAll('[data-g]')].filter(x => x.type === 'hidden' || x.checked).map(x => x.dataset.g));
 /** Zahl der Lernbereiche und Stundenrichtwert der (gewählten) Grundfassung */
 export const gruppenStand = (L, sum, G) => { const V = nurVarianten(L); return { n: L.filter(x => V ? G.has(x.g) : !x.g).length, std: V ? [...G].reduce((s, g) => s + (sum[g] || L.filter(x => x.g === g).reduce((q, x) => q + (+x.std || 0), 0)), 0) : sum[''] || 0 }; };
@@ -267,7 +269,7 @@ async function newDialog(H, P, done) {
   };
   const info = (lbs = fach ? L.lernbereiche(fach, jg()) : []) => { const w = +E('#jpW').value, { std, n } = gruppenStand(lbs, fach ? L.stundenrichtwerte(fach, jg()) : {}, gruppenWahl(d.el)), wo = w ? ` Bei ${w} Std. pro Woche hast du etwa ${w * 37} Std. im Jahr.` : '';
     if (E('#jpN')) E('#jpN').textContent = n;
-    E('#jpV').textContent = lbs.length ? `${std ? `Richtwert laut Lehrplan: ${std} Std.` : 'Stundenrichtwerte sind für dieses Fach und diese Jahrgangsstufe nicht hinterlegt – du kannst sie je Lernbereich selbst eintragen.'}${wo}` : (fach ? `Für ${fach} ${jg()} ist noch kein Lehrplan hinterlegt.` : 'Der Kurs hat kein Fach – der Plan startet leer.');
+    E('#jpV').textContent = lbs.length ? `${std ? `Richtwert laut Lehrplan: ${std} Std.` : ohneStd(lbs)}${wo}` : (fach ? `Für ${fach} ${jg()} ist noch kein Lehrplan hinterlegt.` : 'Der Kurs hat kein Fach – der Plan startet leer.');
   };
   E('#jpJ').onchange = draw; E('#jpW').oninput = () => info(); E('#jpG').onchange = () => info();
   draw();

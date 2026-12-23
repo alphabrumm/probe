@@ -68,7 +68,7 @@ async function newDlg(H) {
   const draw = () => { const f = E('#jnF').value, j = +E('#jnJ').value, B = f ? L.lernbereiche(f, j) : []; if (!own) E('#jnN').value = `${f} ${j}`;
     E('#jnG').innerHTML = JP.gruppenHtml(H, B); info(); };
   const info = () => { const f = E('#jnF').value, j = +E('#jnJ').value, B = f ? L.lernbereiche(f, j) : [], { n, std } = JP.gruppenStand(B, f ? L.stundenrichtwerte(f, j) : {}, JP.gruppenWahl(d.el));
-    E('#jnV').textContent = B.length ? `${n} Lernbereiche, ${std ? `Richtwert ${std} Std.` : 'Stundenrichtwerte noch nicht hinterlegt – du kannst sie selbst eintragen.'}` : `Für ${f} ${j} ist noch kein Lehrplan hinterlegt – der Plan startet leer, mit eigenen Blöcken.`; };
+    E('#jnV').textContent = B.length ? `${n} Lernbereiche. ${std ? `Richtwert ${std} Std.` : JP.ohneStd(B.filter(x => !x.g || JP.gruppenWahl(d.el).has(x.g)))}` : `Für ${f} ${j} ist noch kein Lehrplan hinterlegt – der Plan startet leer, mit eigenen Blöcken.`; };
   E('#jnN').oninput = () => { own = true; }; E('#jnG').onchange = info; E('#jnF').onchange = E('#jnJ').onchange = draw; draw();
   E('#jnOk').onclick = async () => { try { const fach = E('#jnF').value, jg = +E('#jnJ').value, G = JP.gruppenWahl(d.el);
     const id = await JP.createPlan(H, { v: 1, fach, jg, name: E('#jnN').value.trim() || `${fach} ${jg}`, blocks: await JP.lehrplanBlocks(fach, jg, G) }); d.close(); location.hash = `#/unterricht/plaene/${id}`; } catch (er) { E('#err').textContent = er.message; } };
