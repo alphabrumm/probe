@@ -170,12 +170,12 @@ function ip(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
 /* Schulweite Einstellungen (nur Unkritisches im Klartext) */
 function setting(string $k): ?string { $st = db()->prepare('SELECT v FROM settings WHERE k = ?'); $st->execute([$k]); $v = $st->fetchColumn(); return $v === false ? null : (string)$v; }
 function set_setting(string $k, ?string $v): void { if ($v === null || $v === '') db()->prepare('DELETE FROM settings WHERE k = ?')->execute([$k]); else db()->prepare('INSERT INTO settings (k, v, updated) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = excluded.updated')->execute([$k, $v, time()]); }
-/** Links für alle: Cloud-Speicher der Schule (allgemeine Adresse) und Name der Lernplattform */
-function links_public(): array { $u = setting('cloud_url'); return ['cloud' => $u ? ['name' => setting('cloud_name') ?: 'Cloud-Speicher', 'url' => $u] : null, 'lp' => setting('lp_name') ?: 'Lernplattform']; }
+/** Links für alle: Cloud-Speicher der Schule, Name und allgemeine Adresse der Lernplattform (lp_url: Menü „ByCS“ der Lehrkräfte) */
+function links_public(): array { $u = setting('cloud_url'); return ['cloud' => $u ? ['name' => setting('cloud_name') ?: 'Cloud-Speicher', 'url' => $u] : null, 'lp' => setting('lp_name') ?: 'Lernplattform', 'lp_url' => setting('lp_url') ?: null]; }
 /** Allgemeine https-Adresse ohne Freigabe-Token (kein ?…, kein #…, keine Freigabe-Pfade wie /s/…) – sonst Fehlermeldung */
 function plain_url(string $u): string {
     $p = parse_url($u); if (!$p || strtolower($p['scheme'] ?? '') !== 'https' || empty($p['host'])) fail('Bitte eine Adresse mit https:// eintragen.');
-    if (isset($p['query']) || isset($p['fragment']) || isset($p['user']) || preg_match('~/(s|f|share|shares|invite|public|index\.php/s)/~i', ($p['path'] ?? '') . '/')) fail('Bitte nur die allgemeine Adresse eintragen (z. B. die Startseite des Speichers) – keine Freigabelinks mit Zugangsschlüssel.');
+    if (isset($p['query']) || isset($p['fragment']) || isset($p['user']) || preg_match('~/(s|f|share|shares|invite|public|index\.php/s)/~i', ($p['path'] ?? '') . '/')) fail('Bitte nur die allgemeine Adresse eintragen (z. B. die Startseite) – keine Freigabelinks mit Zugangsschlüssel.');
     return $u;
 }
 /** tägliche Sicherung: bei der Anmeldung (bzw. dem Öffnen) eines Admins, höchstens einmal in 24 Stunden, nie während einer Prüfung.
@@ -2753,6 +2753,7 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
     admin();
     if (!empty($in['save'])) { $url = trim(str($in, 'cloud_url', 300)); set_setting('cloud_url', $url === '' ? null : plain_url($url));
         set_setting('cloud_name', trim(str($in, 'cloud_name', 40))); set_setting('lp_name', trim(str($in, 'lp_name', 40)));
+        if (array_key_exists('lp_url', $in)) { $lu = trim(str($in, 'lp_url', 300)); set_setting('lp_url', $lu === '' ? null : plain_url($lu)); }
         if (array_key_exists('neu_module', $in)) { // Standard-Module für neue Lehrkräfte
             $nm = $in['neu_module']; $nb = trim(str($in, 'neu_module_bis', 10));
             if ($nb !== '' && !preg_match('~^\d{4}-\d{2}-\d{2}$~', $nb)) fail('Datum ungültig');
@@ -2762,7 +2763,7 @@ case 'adm_links': { // Admin: Cloud-Speicher der Schule (Name, allgemeine Adress
         }
         if (isset($in['pp_tag'])) set_setting('pplan_tag', (string)max(1, min(5, (int)$in['pp_tag']))); if (isset($in['pp_woche'])) set_setting('pplan_woche', (string)max(1, min(10, (int)$in['pp_woche']))); }
     if (isset($in['bycs_play'])) { $b = trim(str($in, 'bycs_play', 300)); if ($b !== '' && !preg_match('~^https://[A-Za-z0-9.-]+/[^\s"<>]*$~', $b)) fail('Bitte die Adresse der probe-Aktivität mit https:// eintragen.'); set_setting('bycs_play', $b === '' ? null : $b); }
-    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'bycs_play' => setting('bycs_play') ?? '', 'neu_module' => neu_module()['module'], 'neu_module_bis' => neu_module()['bis'], 'module_std' => PREFS_ON] + pp_rules());
+    out(['cloud_url' => setting('cloud_url') ?? '', 'cloud_name' => setting('cloud_name') ?? '', 'lp_name' => setting('lp_name') ?? '', 'lp_url' => setting('lp_url') ?? '', 'bycs_play' => setting('bycs_play') ?? '', 'neu_module' => neu_module()['module'], 'neu_module_bis' => neu_module()['bis'], 'module_std' => PREFS_ON] + pp_rules());
 }
 case 'adm_papp_grant': { // Admin: Apps für Lehrkräfte freigeben – mode add/remove (mehrere Lehrkräfte, nur die genannten Apps) oder set (eine Lehrkraft, genau diese Apps)
     admin(); $pdo = db(); $mode = in_array($in['mode'] ?? '', ['add', 'remove', 'set'], true) ? $in['mode'] : fail('Ungültige Aktion');

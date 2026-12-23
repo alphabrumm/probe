@@ -125,7 +125,7 @@ async function boot() {
   route();
 }
 /** Menüband (23.12.2026): links (#topnav) die Module aller Lehrkräfte, Coaching mit Eule Lumi immer zuletzt; rechts (#who) nur, was nicht alle haben –
-    Respizienz, Schulberatung, Admin – dann die Glocke direkt neben dem Namen. Passt das linke Menü nicht mehr daneben, rutscht es als eigene Zeile darunter (fitNav). */
+    Respizienz, Schulberatung, Admin –, dann das Menü „ByCS“ (Lernplattform, Drive; Adressen im Admin-Bereich) und die Glocke direkt neben dem Namen. Passt das linke Menü nicht mehr daneben, rutscht es als eigene Zeile darunter (fitNav). */
 /* ---------- Farbschemata: app/themes/<k>.css (nur Farben) und <k>.svg (Symbol); '' = Standard ---------- */
 const THEMES = [['gelb', 'Gelb (Standard)'], ['blau', 'Blau'], ['nacht', 'Nachtblau'], ['weiss', 'Weiß'], ['gold', 'Nachtblau und Gold'], ['sepia', 'Sepia'], ['bunt', 'Bunt']];
 const themeIcon = k => k === 'bunt' ? 'app/icon.svg' : `app/themes/${k}.svg`;
@@ -147,24 +147,35 @@ function drawNav() {
   const h = location.hash.replace(/^#/, '') || '/';
   const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/presi/.test(h) ? 'x' : /^\/admin/.test(h) ? 'a' : 'p';
   const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`;
-  const P = S.user.prefs || {}, cl = S.user.links?.cloud; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
+  const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
   const L = [
     (P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'),
     (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''),
     (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'),
     (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi'),
-    cl && /^https:\/\//i.test(cl.url) && `<a href="${esc(cl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(cl.name)} öffnen (neuer Tab)">${ic('cloud')} ${esc(cl.name)}</a>`,
     (P.coaching !== false || on === 'c') && a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : ''))];
   const R = [S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : ''), (S.user.is_berater || S.user.is_demo) && a('b', '#/berater', 'Schulberatung'), S.user.is_admin && a('a', '#/admin', 'Admin')];
   const phone = innerWidth <= 700; navPhone = phone; // Handy: Respizienz, Schulberatung und Admin hinten im wischbaren Menü, sonst würde der Kopf dreizeilig
-  n.innerHTML = [...L, ...(phone ? R : [])].filter(Boolean).join('');
+  const lk = S.user.links || {}, kurz = t => String(t || '').replace(/^ByCS[\s–-]*/i, ''); // im Menü „ByCS“ steht „ByCS-Drive“ nur als „Drive“
+  const BY = [['cap', kurz(lk.lp) || 'Lernplattform', lk.lp_url], ['cloud', kurz(lk.cloud?.name) || 'Drive', lk.cloud?.url]].filter(x => /^https:\/\//i.test(x[2] || ''))
+    .map(([i, t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(t)} öffnen (neuer Tab)">${ic(i)} ${esc(t)}</a>`);
+  n.innerHTML = [...L, ...(phone ? [...R, ...BY] : [])].filter(Boolean).join('');
   const r = $('#rnav'), T = S.user.adm?.tasks?.length || 0;
   if (r) {
-    r.innerHTML = [...(phone ? [] : R),
+    r.innerHTML = [...(phone ? [] : R), !phone && BY.length && `<span class="nav-dd"><button type="button" class="nav-ddb" aria-expanded="false" aria-controls="byMenu">ByCS ▾</button><span class="nav-menu" id="byMenu" hidden>${BY.join('')}</span></span>`,
       S.user.adm && `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen" aria-label="Admin-Benachrichtigungen${T ? `, ${T} offen` : ''}">${ic('bell')}${T ? `<span class="chip warn">${T}</span>` : ''}</button>`].filter(Boolean).join('');
+    navMenu($('.nav-ddb', r), $('.nav-menu', r));
     const bell = $('[data-admbell]', r); if (bell) bell.onclick = () => import('./admin.js').then(M => M.admNotify(helpers())).catch(e => toast('⚠ ' + esc(e.message)));
   }
   fitNav();
+}
+/** Aufklappmenü im Kopf: schließt bei Auswahl, Tipp daneben und mit Esc */
+function navMenu(b, m) {
+  if (!b || !m) return;
+  const zu = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', key); };
+  const off = ev => { if (!m.contains(ev.target) && !b.contains(ev.target)) zu(); }, key = ev => { if (ev.key === 'Escape') { zu(); b.focus(); } };
+  b.onclick = () => { if (!m.hidden) return zu(); m.hidden = false; b.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', key); };
+  m.onclick = ev => { if (ev.target.closest('a')) setTimeout(zu); };
 }
 /** Platz prüfen: neben den rechten Bereich – oder als eigene Zeile darunter; --top-h = Höhe des Kopfs (für mitlaufende Seitenmenüs) */
 let navW = 0, navPhone = false;
