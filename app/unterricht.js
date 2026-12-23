@@ -1222,6 +1222,24 @@ function statSum(P) {
 /** Persönliche QR-Codes und Tafel-QR-Code (im Abschnitt Kopplung; beim SOL-Lernplan oben) */
 const qrBtns = (P, open) => `${P.c.leih ? '' : `<button class="btn" id="uQr">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}<span class="u-tafelbtn"><button class="btn" id="uTafel">${ic('qr')} Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span>`;
+/* ---------- Seitenmenü des Kurses (23.12.2026): Überblick · Lernzeiten · Kinder; Prüfungen und Noten liegen im Modul Kurse ---------- */
+const KTAB = new Map(); // gewählter Bereich je Kurs (nur in dieser Sitzung)
+const KTABS = [['ueberblick', 'Überblick', 'chart'], ['lernzeiten', 'Lernzeiten', 'book'], ['kinder', 'Kinder', 'users']];
+/** Inhalt der Kursseite in ein Raster mit Seitenmenü legen – die Abschnitte bleiben dieselben Elemente, das Menü blendet nur ein und aus */
+function kursNav(H, P) {
+  const { main, esc } = H, tab = KTAB.get(P.cid) || 'ueberblick';
+  const box = document.createElement('div'), body = document.createElement('div'), nav = document.createElement('nav');
+  box.className = 'kn'; body.className = 'kn-main'; body.dataset.ktab = tab; nav.className = 'kn-nav'; nav.setAttribute('aria-label', 'Bereiche des Kurses');
+  while (main.firstChild) body.appendChild(main.firstChild);
+  nav.innerHTML = KTABS.map(([k, t, i]) => `<button type="button" data-ktab="${k}"${k === tab ? ' class="on" aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')
+    + `<a href="#/k/${P.cid}" title="Prüfungen und Noten dieses Kurses (Modul Kurse)">${ic('trophy')}<span>Prüfungen und Noten</span></a>`;
+  nav.onclick = ev => { const b = ev.target.closest('button[data-ktab]'); if (!b) return; const k = b.dataset.ktab; KTAB.set(P.cid, k); body.dataset.ktab = k;
+    nav.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    if (k === 'kinder') { P.sec = P.sec || {}; P.sec.cpl = true; const f = $('#uCplSec'); if (f) f.open = true; }
+    scrollTo({ top: 0 }); };
+  if (tab === 'kinder') { const f = $('#uCplSec', body); if (f) f.open = true; }
+  box.append(nav, body); main.appendChild(box);
+}
 function draw(H, P) {
   if (P.ov) return P.ov(false); // große Ansicht in der Übersicht des Moduls Unterricht
   const { main, esc } = H;
@@ -1245,7 +1263,7 @@ function draw(H, P) {
       ${SOL ? '' : `<div class="bar u-cplbar">${qrBtns(P, open)}</div>`}
       ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
-  if (!SOL) JP.planMount(H, P, () => secOpen(P, 'plan')); // Jahresplan (freiwillig): Lernbereiche mit ihren Lernzeiten
+  if (!SOL) { kursNav(H, P); JP.planMount(H, P, () => P.sec && 'plan' in P.sec ? P.sec.plan : true); } // Seitenmenü des Kurses; Jahresplan (freiwillig) im Überblick, dort aufgeklappt
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if ($('#uMsg')) $('#uMsg').onclick = () => msgDialog(H, P);
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
