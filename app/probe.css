@@ -602,7 +602,9 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
-.kn { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 22px; align-items: start; }
+/* Seiten mit Seitenleiste (Unterricht, Kurs, Admin): Leiste beginnt am linken Rand unter dem Logo, nicht in der zentrierten Spalte */
+main:has(> .kn), main:has(> .adm) { max-width: 1360px; margin: 0; }
+.kn { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
 .kn-nav { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .kn-nav > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
 .kn-nav svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); } .kn-nav > *:hover { background: var(--surface-2); }
@@ -640,7 +642,9 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 #uPlan:not(:empty) { margin: 16px 0 28px; } .jp .jp-foot { margin-top: 10px; padding-bottom: 4px; }
 .jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
-.jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh > b { flex: 1 1 180px; min-width: 0; }
+.jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; } .jp .jp-bh > b { flex: 1 1 180px; min-width: 0; }
+/* eine Kante: links nur eine Spalte (Griff bzw. Kreis, 30 px + 10 px Abstand), Titel, Stunden und Lernzeiten beginnen darunter alle an derselben Stelle */
+.jp .jp-gut { flex: none; width: 30px; } .jp .jp-b > .help, .jp .jp-b > .jp-bar { margin-left: 40px; }
 /* rechte Spalte: KI-Knopf und Symbol – in Lernbereich und geplanten Lernzeiten gleich breit, damit sie untereinander stehen */
 .jp .jp-act { flex: none; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; } .jp .jp-act .btn.ki, .jp .jp-act .jp-lp { width: 196px; padding: 0 8px; } .jp .jp-phlp svg { width: 14px; height: 14px; vertical-align: -2px; } .jp .jp-act .btn.ghost { width: 40px; padding: 0; }
 .jp .jp-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .jp .jp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a1); } .jp .jp-bar i.over { background: var(--a2); }
@@ -648,10 +652,14 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .jp .jp-u li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; border-top: 1px solid var(--line); } .jp .jp-ut { flex: 1 1 180px; font-weight: 600; color: var(--ink); }
 .jp-grip { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; border-radius: 8px; color: var(--ink-2); font-size: 18px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .jp-grip:hover { background: var(--surface-2); } .jp .jp-from { opacity: .35; } .jp .jp-b.jp-over { border-color: var(--a1); border-style: solid; box-shadow: 0 0 0 2px var(--a1); }
-.jp .jp-b.jp-ins-a { box-shadow: 0 -5px 0 -1px var(--a1); } .jp .jp-b.jp-ins-b { box-shadow: 0 5px 0 -1px var(--a1); } .jp .jp-bh .jp-grip { margin: -4px 0 -4px -8px; }
-.jp .jp-chev { flex: none; width: 32px; height: 36px; margin: -4px 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 16px; cursor: pointer; } button.jp-chev:hover { background: var(--surface-2); } .jp .jp-bt { cursor: pointer; }
-.jp .jp-phs li { border-top-style: dashed; } .jp .jp-ph .jp-ut { font-weight: 600; display: grid; gap: 1px; } .jp .jp-phs2 { font-weight: 400; } .jp .jp-ph.jp-over { outline: 2px solid var(--a1); outline-offset: -1px; border-radius: 10px; }
-.jp .jp-phc { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; flex: none; } .jp .jp-phc i { width: 14px; height: 14px; box-sizing: border-box; border: 2px dashed var(--ink-2); border-radius: 50%; opacity: .7; }
+.jp .jp-b.jp-ins-a { box-shadow: 0 -5px 0 -1px var(--a1); } .jp .jp-b.jp-ins-b { box-shadow: 0 5px 0 -1px var(--a1); }
+.jp .jp-chev { width: 36px; height: 36px; margin: -8px 0; vertical-align: middle; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 16px; cursor: pointer; } button.jp-chev:hover { background: var(--surface-2); } .jp .jp-bt { cursor: pointer; }
+.jp .jp-phs li { border-top-style: dashed; }
+.jp .jp-u li.jp-ph { display: grid; grid-template: 'i t s a' 'i d d d' / 30px minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; } .jp .jp-phc { grid-area: i; align-self: start; } .jp .jp-ph .jp-ut { grid-area: t; } .jp .jp-phst { grid-area: s; } .jp .jp-ph .jp-act { grid-area: a; }
+.jp .jp-phd { grid-area: d; display: grid; gap: 1px; padding: 2px 0 6px; max-width: 78ch; }
+@media (max-width: 620px) { .jp .jp-u li.jp-ph { grid-template: 'i t t' 'i d d' 'i s a' / 30px minmax(0, 1fr) auto; } .jp .jp-phst { white-space: nowrap; } .jp .jp-ph .jp-act .btn:first-child { width: auto; } }
+ .jp .jp-ph.jp-over { outline: 2px solid var(--a1); outline-offset: -1px; border-radius: 10px; }
+.jp .jp-phc { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-left: -6px; flex: none; } .jp .jp-phc circle { fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-dasharray: 2.4 1.6; opacity: .8; }
 .jp-src textarea, .dlg #jgA, .dlg #jgP { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
 @media (prefers-color-scheme: dark) { .btn.ki { border-color: #c45a97; color: #ff9fd2; } .btn.ki:hover { background: #3a1d2e; } }
 .jp .jp-zone { display: none; text-align: center; border-style: dashed; color: var(--ink-2); } .jp-drag .jp-zone { display: grid; } .jp-drag, .jp-drag * { cursor: grabbing !important; }
@@ -1488,8 +1496,7 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .nm-mods { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 10px; }
 
 /* Admin-Bereich (app/admin.js, 22.12.2026): Bereiche links in Gruppen, unter 900 px als Auswahlliste */
-main:has(> .adm) { max-width: 1240px; }
-.adm { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 22px; align-items: start; }
+.adm { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
 .adm-side { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - var(--top-h, 64px) - 28px); overflow: auto; }
 .adm-side h1 { margin: 0; font-size: 26px; }
 #admRun:empty { min-height: 26px; }
