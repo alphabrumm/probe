@@ -595,6 +595,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
+#uPlan:not(:empty) { margin: 16px 0 28px; } .jp .jp-foot { margin-top: 10px; padding-bottom: 4px; }
 .jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
 .jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh .sp { flex: 1; }
