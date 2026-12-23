@@ -2114,6 +2114,10 @@ case 'lp_save': { // Lernpfad der Lehrkraft (verschlüsselt); Titel und Art im K
     $m = (array)($in['meta'] ?? []); $jg = (int)($m['jg'] ?? 0);
     $mn = (int)($m['min'] ?? 0); // geplante Dauer in Minuten (Umfang aus dem KI-Dialog bzw. Einstellungen)
     $meta = array_filter(['fach' => str($m, 'fach', 60), 'jg' => $jg >= 5 && $jg <= 13 ? $jg : null, 'lbt' => str($m, 'lbt', 200), 'min' => $mn >= 5 && $mn <= 600 ? $mn : null, 'ki' => !empty($m['ki']) ? 1 : null, 'conv' => in_array($m['conv'] ?? '', ['lp', 'app'], true) ? $m['conv'] : null]); // ki: Entwurf „wartet auf die KI-Antwort“; conv: fremde HTML-Seite mit offener Umwandlung
+    // Kompetenz-Schwerpunkte (höchstens 2 Kompetenzbereiche des Fachs: ko = feste Kennung, kon = Name; Einordnung des Materials, kein Personenbezug)
+    $ko = array_slice(array_values(array_filter(array_map('strval', array_filter((array)($m['ko'] ?? []), 'is_scalar')), fn($x) => preg_match('/^[a-z]{2,12}$/', $x))), 0, 2);
+    $kon = array_slice(array_values(array_filter(array_map(fn($x) => trim(preg_replace('/[\x00-\x1f<>]/u', '', (string)$x)), array_filter((array)($m['kon'] ?? []), 'is_scalar')), fn($x) => $x !== '' && mb_strlen($x) <= 80)), 0, 2);
+    if ($ko) $meta['ko'] = $ko; if ($kon) $meta['kon'] = $kon;
     if (array_key_exists('apps', $m)) $meta['apps'] = apps_aus($m['apps']); // Kennungen der Apps im Lernpaket (für Leiste und Filter; kein Personenbezug) – auch leer, damit probe nicht nachträgt
     if ($id) { // Plenum (Präsentation vorhanden, verknüpfte Challenge für Schnellere) bleibt beim Speichern des Lernpfads erhalten
         $om = db()->prepare('SELECT meta FROM lpaths WHERE id = ? AND owner_id = ?'); $om->execute([$id, $u['id']]); $om = json_decode((string)$om->fetchColumn(), true) ?: [];
