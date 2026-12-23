@@ -601,10 +601,26 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .kn-nav svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); } .kn-nav > *:hover { background: var(--surface-2); }
 .kn-nav .on { background: var(--a1s); color: var(--a1); } .kn-nav .on svg { color: var(--a1); } .kn-nav > *:focus-visible { outline: 2px solid var(--a1); outline-offset: -2px; }
 .kn-nav a { margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; padding-top: 8px; color: var(--ink-2); }
-.kn-main[data-ktab="ueberblick"] > :is(#uRun, [data-usec="stat"], #uCplSec, #uSolStat, .u-selfs, .u-leihinfo),
+.kn-main[data-ktab="ueberblick"] > :is(#uStrip, #uRun, [data-usec="stat"], #uCplSec, #uSolStat, .u-selfs, .u-leihinfo),
 .kn-main[data-ktab="lernzeiten"] > :is(#uPlan, #uCplSec, #uInbox, #uLeih, .u-selfs, .u-leihinfo),
-.kn-main[data-ktab="kinder"] > :is(#uPlan, #uReady, #uLz, #uRun, [data-usec="stat"], #uSolStat) { display: none; }
+.kn-main[data-ktab="kinder"] > :is(#uStrip, #uPlan, #uReady, #uLz, #uRun, [data-usec="stat"], #uSolStat) { display: none; }
 @media (max-width: 899px) { .kn { grid-template-columns: minmax(0, 1fr); gap: 10px; } .kn-nav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; } .kn-nav > * { flex: none; white-space: nowrap; } .kn-nav a { margin: 0; border-top: 0; border-radius: 10px; padding-top: 4px; } }
+#uStrip { margin: 14px 0 18px; padding: 12px 14px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+/* Übersicht Unterricht, schlank: eine Zeile je Kurs */
+.ovs { display: grid; gap: 10px; } .ovs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 18px; margin: 0; }
+.ovs-row.ovs-on { border-color: var(--good, #1d7a46); } .ovs-k { flex: 0 1 190px; min-width: 150px; display: grid; gap: 2px; }
+.ovs-name { font-size: 20px; font-weight: 700; text-decoration: none; color: var(--a1); } .ovs-next { flex: 1 1 220px; min-width: 0; font-size: 15px; color: var(--ink); } .ovs-live { color: var(--good, #1d7a46); font-weight: 700; }
+.ovs-btn { display: flex; flex-wrap: wrap; gap: 8px; } .ovs-jp { flex: 1 1 200px; min-width: 0; display: grid; gap: 4px; }
+.ovs-bar { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .ovs-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a1); }
+.ovs-dots { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 26px; padding: 0 2px; border-bottom: 2px solid var(--line); overflow: hidden; }
+.ovs-dots i, .ovs-leg i.d { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-2); opacity: .65; flex: none; display: inline-block; }
+.ovs-dots i.plan, .ovs-leg i.plan { background: transparent; border: 2px solid var(--a1); box-sizing: border-box; opacity: 1; }
+.ovs-dots i.run { width: 14px; height: 14px; background: var(--good, #1d7a46); opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--good, #1d7a46) 25%, transparent); }
+.ovs-dots b, .ovs-leg b { width: 2px; height: 20px; background: var(--bad, #c0392b); flex: none; display: inline-block; vertical-align: middle; } .ovs-leg b { height: 14px; } .ovs-more { font-size: 12.5px; color: var(--ink-2); }
+.ovs-leg { margin: 10px 2px 0; }
+.ovs-now { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 18px; margin: 0 0 14px; border: 1.5px solid var(--good, #1d7a46); border-radius: 16px; background: var(--goods, #e4f5ec); color: var(--ink); }
+.ovs-nowl { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; } .ovs-nowl i { width: 12px; height: 12px; border-radius: 50%; background: var(--good, #1d7a46); }
+.ovs-nowt { flex: 1 1 260px; display: grid; gap: 2px; } .ovs-nowt b { font-size: 18px; } .ovs-nowt span { font-size: 14px; color: var(--ink-2); }
 #uPlan:not(:empty) { margin: 16px 0 28px; } .jp .jp-foot { margin-top: 10px; padding-bottom: 4px; }
 .jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }

@@ -1227,7 +1227,9 @@ const KTAB = new Map(); // gewählter Bereich je Kurs (nur in dieser Sitzung)
 const KTABS = [['ueberblick', 'Überblick', 'chart'], ['lernzeiten', 'Lernzeiten', 'book'], ['kinder', 'Kinder', 'users']];
 /** Inhalt der Kursseite in ein Raster mit Seitenmenü legen – die Abschnitte bleiben dieselben Elemente, das Menü blendet nur ein und aus */
 function kursNav(H, P) {
-  const { main, esc } = H, tab = KTAB.get(P.cid) || 'ueberblick';
+  const { main, esc } = H;
+  try { const [c, t] = (sessionStorage.getItem('probe-ktab') || '').split('|'); if (+c === P.cid && KTABS.some(x => x[0] === t)) { KTAB.set(P.cid, t); sessionStorage.removeItem('probe-ktab'); } } catch (e) { } // aus der Übersicht: gleich in den Bereich „Lernzeiten“
+  const tab = KTAB.get(P.cid) || 'ueberblick';
   const box = document.createElement('div'), body = document.createElement('div'), nav = document.createElement('nav');
   box.className = 'kn'; body.className = 'kn-main'; body.dataset.ktab = tab; nav.className = 'kn-nav'; nav.setAttribute('aria-label', 'Bereiche des Kurses');
   while (main.firstChild) body.appendChild(main.firstChild);
@@ -1238,6 +1240,19 @@ function kursNav(H, P) {
     if (k === 'kinder') { P.sec = P.sec || {}; P.sec.cpl = true; const f = $('#uCplSec'); if (f) f.open = true; }
     scrollTo({ top: 0 }); };
   if (tab === 'kinder') { const f = $('#uCplSec', body); if (f) f.open = true; }
+  // Chronologie mit Karten (bis 23.12.2026 in der Übersicht aller Kurse): steht im Bereich „Lernzeiten“ über der Liste; Antippen springt zur Lernzeit
+  const strip = document.createElement('div'); strip.id = 'uStrip'; strip.innerHTML = OVM.kursStrip(H, P);
+  const at = $('#uReady', body); if (at) body.insertBefore(strip, at);
+  const w = $('.es-wrap', strip); if (w) { w.scrollLeft = P.stripX ?? (w.classList.contains('es-r') ? w.scrollWidth : 0); w.addEventListener('scroll', () => { P.stripX = w.scrollLeft; }, { passive: true }); }
+  strip.addEventListener('click', ev => {
+    if (ev.target.closest('[data-ovadd]')) { ev.stopPropagation(); $('#uStart')?.click(); return; }
+    const t = ev.target.closest('[data-ovsel]'); if (!t) return; ev.stopPropagation();
+    const key = t.dataset.ovsel.split('|')[1], CG = OVM.courseGroups(P.units, P.lz), g = key === 'lz' ? CG.lz : [...CG.ready, ...CG.past].find(x => x.key === key);
+    const to = key === 'lz' ? $('#uLz') : g ? g.units.map(u => document.querySelector(`#uReady [data-utog="${u.id}"], #uRun [data-utog="${u.id}"]`)).find(Boolean) : null;
+    const card = to?.closest?.('.u-unit, .card') || to; if (!card) return;
+    scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - 90), behavior: 'smooth' }); card.classList.remove('ov-flash'); void card.offsetWidth; card.classList.add('ov-flash');
+  });
+  strip.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-ovsel]')) { ev.preventDefault(); ev.target.click(); } });
   box.append(nav, body); main.appendChild(box);
 }
 function draw(H, P) {

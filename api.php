@@ -2588,7 +2588,7 @@ case 'ut_classes': { // Klassen des Schuljahres mit Anzahl gekoppelter Schüler 
 }
 case 'ut_overview': { // Modul Unterricht, Übersicht: je Kurs die Einheiten mit Zahlen (ohne Namen), laufende Lernzeit, Lernzeiten mit Presi
     $u = teacher(); $sj = str($in, 'schuljahr', 9) ?: schuljahr(); $pdo = db();
-    $st = $pdo->prepare("SELECT c.id, c.name, c.fach, c.roster_n, c.hidden, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
+    $st = $pdo->prepare("SELECT c.id, c.name, c.fach, c.roster_n, c.hidden, c.plan_id, c.plan_enc, (SELECT COUNT(DISTINCT sid) FROM ucouplings k WHERE k.class_id = c.id AND k.token_hash IS NOT NULL AND k.revoked = 0) AS paired
         FROM classes c WHERE c.owner_id = ? AND c.kind <> 'sol' AND c.schuljahr = ? ORDER BY c.name COLLATE NOCASE, c.fach");
     $st->execute([$u['id'], $sj]); $C = $st->fetchAll(); $ids = array_map(fn($c) => (int)$c['id'], $C); $U = []; $N = []; $LZ = []; $LP = [];
     if ($ids) {
