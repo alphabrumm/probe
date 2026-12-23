@@ -36,7 +36,7 @@ const PULSE = new Set(); // eben angelegte Lernpfade (z. B. „Demo als Lernpfad
 const metaLine = m => [m?.fach, m?.jg ? `${m.jg}. Jgst.` : '', m?.lbt, +m?.min > 0 ? `ca. ${+m.min} min` : ''].filter(Boolean).join(' · ');
 /** Jahrgangsstufe aus dem Klassennamen („8b“ → 8, „Q11“ → 11) */
 const jgOf = name => { const n = +(String(name || '').match(/\d{1,2}/) || [])[0]; return n >= 5 && n <= 13 ? n : 0; };
-let LPF = { fach: '', jg: '', art: '', app: '', q: '', arch: false }; // Filter in „Lernpakete“ (arch: Archiv statt der aktiven Pakete)
+let LPF = { fach: '', jg: '', art: '', app: '', ko: '', q: '', arch: false }; // Filter in „Lernpakete“ (arch: Archiv statt der aktiven Pakete)
 let UAPPS = {}; // Adressen der Apps im Unterricht (JPad …), kommen mit lp_list
 /** Name in den Tabellen; über den Tafel-QR-Code selbst eingetragene sind markiert */
 const nameCell = (esc, r) => `<b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik und nicht zur Größe des Kurses">🧪 Test</span>' : ''}${r.self ? ` <span class="chip warn" title="über den Tafel-QR-Code selbst eingetragen – noch keinem Namen der Klasse zugeordnet">selbst eingetragen</span> <button type="button" class="btn sm ghost danger" data-selfdel="${esc(r.sid)}" title="Versehentlich eingetragen? Aus dem Kurs entfernen (iPad abmelden)" aria-label="Selbst eingetragene Person entfernen">✕</button>` : ''}`;
@@ -61,10 +61,13 @@ const appIdsOf = d => { const o = new Set(Object.keys(d?.apps || {})); if (d?.ap
 let PAC = null, LPL = null; // App-Liste (Namen, Symbole) und Lernpakete der Übersicht – für die Spalte „Apps“, den App-Filter und die Leiste „Deine Apps“
 const appById = id => PAC?.apps.find(a => a.id === id) || null;
 const appChips = (H, x) => (x.meta?.apps || []).map(id => { const a = appById(id); return `<span class="pa-chip" title="${H.esc(a?.name || 'App')}">${H.esc(a?.icon || '🧩')}</span>`; }).join('');
-const lpFilterOn = () => !!(LPF.fach || LPF.jg || LPF.art || LPF.app || (LPF.q || '').trim());
+/** Kompetenz-Schwerpunkte eines Lernpakets (meta.kon aus pathfinder: Namen der Kompetenzbereiche des Fachs, höchstens 2) */
+const koOf = x => (Array.isArray(x?.meta?.kon) ? x.meta.kon : []).filter(k => typeof k === 'string' && k.length <= 80).slice(0, 2);
+const koChips = (H, x) => koOf(x).map(k => `<button type="button" class="chip lp-ko${LPF.ko === k ? ' on' : ''}" aria-pressed="${LPF.ko === k}" data-kofilt="${H.esc(k)}" title="Kompetenz-Schwerpunkt – antippen zum Filtern">${H.esc(k)}</button>`).join(' ');
+const lpFilterOn = () => !!(LPF.fach || LPF.jg || LPF.art || LPF.app || LPF.ko || (LPF.q || '').trim());
 function lpMatch(x) {
-  if (LPF.fach && x.meta?.fach !== LPF.fach) return false; if (LPF.jg && +x.meta?.jg !== +LPF.jg) return false; if (LPF.art && x.form !== LPF.art) return false; if (LPF.app && !(x.meta?.apps || []).includes(LPF.app)) return false;
-  const q = (LPF.q || '').trim().toLowerCase(); return !q || [x.title, x.meta?.lbt, x.meta?.fach].some(v => String(v || '').toLowerCase().includes(q));
+  if (LPF.fach && x.meta?.fach !== LPF.fach) return false; if (LPF.jg && +x.meta?.jg !== +LPF.jg) return false; if (LPF.art && x.form !== LPF.art) return false; if (LPF.app && !(x.meta?.apps || []).includes(LPF.app)) return false; if (LPF.ko && !koOf(x).includes(LPF.ko)) return false;
+  const q = (LPF.q || '').trim().toLowerCase(); return !q || [x.title, x.meta?.lbt, x.meta?.fach, ...koOf(x)].some(v => String(v || '').toLowerCase().includes(q));
 }
 /** Aktionen eines Pakets für das „⋯“ (Liste und Kärtchen) */
 function lpMenu(H, x) {
@@ -96,7 +99,7 @@ function lpBody(H, L) {
   for (const x of list) { const f = x.meta?.fach || '', j = +x.meta?.jg || 0; if (!by.has(f)) by.set(f, new Map()); const J = by.get(f); if (!J.has(j)) J.set(j, []); J.get(j).push(x); }
   const fs = [...by.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'de'));
   const row = x => `<tr data-lp="${x.id}"${PULSE.has(x.id) ? ' class="lp-puls"' : ''}><td><button type="button" class="linkbtn lp-tt" ${x.form === 'html' ? `data-frview="${x.id}"` : `data-ed="${x.id}"`} title="${x.form === 'html' ? 'Ansehen' : 'Bearbeiten'}">${esc(x.title || 'ohne Titel')}</button></td>
-    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.pr ? ` <button type="button" class="chip lp-presi" data-presi="${x.id}" title="${presiTip(esc, x)}">${ic('play')} Presi</button>` : ''}${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help">${esc(x.meta?.lbt || '')}</td>
+    <td><span class="chip lp-art lp-a-${esc(x.form)}">${esc(LPART[x.form] || x.form)}</span>${x.meta?.pr ? ` <button type="button" class="chip lp-presi" data-presi="${x.id}" title="${presiTip(esc, x)}">${ic('play')} Presi</button>` : ''}${x.meta?.ki || x.meta?.leer ? ' <span class="chip warn">Entwurf</span>' : x.meta?.conv ? ' <span class="chip warn">Umwandlung offen</span>' : ''}</td><td class="lp-apps">${appChips(H, x)}</td><td class="help lp-th">${esc(x.meta?.lbt || '')}${koOf(x).length ? `<span class="lp-kos">${koChips(H, x)}</span>` : ''}</td>
     <td class="help nowrap">${esc(fmtDate(new Date(x.updated * 1000).toISOString().slice(0, 10)))}</td><td class="lp-act">${lpMoreBtn(H, x)}</td></tr>`;
   const grp = (k, def, cls, head, body) => { const o = on || (LPOPEN.has(k) ? LPOPEN.get(k) : def); return `<details class="lp-g ${cls}" data-lpg="${esc(k)}"${o ? ' open' : ''}><summary>${head}</summary>${body}</details>`; };
   const n = list.length;
@@ -124,7 +127,8 @@ export async function viewUnterricht(H) {
       <select id="lfF" aria-label="Fach"><option value="">alle Fächer</option>${[...new Set(L.items.map(x => x.meta?.fach).filter(Boolean))].sort().map(f => `<option${LPF.fach === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
       <select id="lfJ" aria-label="Jahrgangsstufe"><option value="">alle Jahrgänge</option>${[...new Set(L.items.map(x => x.meta?.jg).filter(Boolean))].sort((a, b) => a - b).map(j => `<option value="${j}"${+LPF.jg === j ? ' selected' : ''}>${j}. Jahrgangsstufe</option>`).join('')}</select>
       <select id="lfA" aria-label="Art"><option value="">alle Arten</option>${[...new Set(L.items.map(x => x.form))].map(f => `<option value="${f}"${LPF.art === f ? ' selected' : ''}>${esc(LPART[f] || f)}</option>`).join('')}</select>
-      <select id="lfP" aria-label="App" hidden><option value="">alle Apps</option></select></div>
+      <select id="lfP" aria-label="App" hidden><option value="">alle Apps</option></select>
+      ${(kos => kos.length || LPF.ko ? `<select id="lfK" aria-label="Kompetenz-Schwerpunkt"><option value="">alle Kompetenzen</option>${[...new Set([...kos, ...(LPF.ko ? [LPF.ko] : [])])].sort((a, b) => a.localeCompare(b, 'de')).map(k => `<option${LPF.ko === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>` : '')(L.items.flatMap(koOf))}</div>
     <div id="lpBody">${lpBody(H, L)}</div>`
       : '<p class="help">Noch keine Lernpakete. Erstelle eins über „＋ Lernpaket“ (mit KI oder selbst – Apps wählst du dabei aus) oder lies einen aus pathfinder exportierten Lernpfad ein (HTML-Datei, SCORM-Paket oder .json) – gespeichert wird nur der Lernpfad selbst, ohne den Player.</p>'}
     <p class="help">Lernpakete liegen verschlüsselt auf dem Server und sind auf all deinen Geräten gleich. In einen Kurs kommt ein Lernpaket als Lernzeit: „In Kurs legen …“ an der Kachel oder „＋ Lernzeit“ im Kurs.</p>
@@ -135,7 +139,7 @@ export async function viewUnterricht(H) {
   drawAppList(H); drawInbox(H); syncShares(H); backfillApps(H, L); OVM.ovMount(H);
   $('#lpNew').onclick = ev => { ev.stopPropagation(); newMenu(H, ev.currentTarget); };
   const drawLp = () => { const b = $('#lpBody'); if (b) b.innerHTML = lpBody(H, L); };
-  main.onchange = ev => { if (ev.target.id === 'lfP') LPF.app = ev.target.value; else if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else return; drawLp(); };
+  main.onchange = ev => { if (ev.target.id === 'lfP') LPF.app = ev.target.value; else if (ev.target.id === 'lfF') LPF.fach = ev.target.value; else if (ev.target.id === 'lfJ') LPF.jg = ev.target.value; else if (ev.target.id === 'lfA') LPF.art = ev.target.value; else if (ev.target.id === 'lfK') LPF.ko = ev.target.value; else return; drawLp(); };
   let qT = 0; main.oninput = ev => { if (ev.target.id !== 'lfQ') return; clearTimeout(qT); qT = setTimeout(() => { LPF.q = ev.target.value; drawLp(); }, 200); };
   menuWire($('#lpMore'), $('#lpMenu'));
   const lpCloseMenus = keep => main.querySelectorAll('.lp-more .ev-menu:not([hidden])').forEach(m => { if (m !== keep) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } });
@@ -176,6 +180,7 @@ export async function viewUnterricht(H) {
     const pat = ev.target.closest('[data-pat]'); if (pat) { PA_OPEN = PA_OPEN === pat.dataset.pat ? null : pat.dataset.pat; return drawAppList(H, { focus: pat.dataset.pat }); }
     if (ev.target.closest('[data-paall]')) { PA_ALL = !PA_ALL; if (!PA_ALL && PA_OPEN && !paInDock(appById(PA_OPEN))) PA_OPEN = null; return drawAppList(H); }
     const ppin = ev.target.closest('[data-papin]'); if (ppin) return paPin(H, ppin.dataset.papin);
+    const kfl = ev.target.closest('[data-kofilt]'); if (kfl) { LPF.ko = LPF.ko === kfl.dataset.kofilt ? '' : kfl.dataset.kofilt; const sel = $('#lfK'); if (sel) sel.value = LPF.ko; drawLp(); return; }
     const pfl = ev.target.closest('[data-pafilt]'); if (pfl) { LPF.app = pfl.dataset.pafilt; LPF.arch = false; drawLp(); appSelect(H); $('#lpBody')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const pd = ev.target.closest('[data-pad]'); if (pd) return draftAction(H, pd.dataset.pad, +pd.dataset.id);
     const sh = ev.target.closest('[data-share]'); if (sh) return shareLp(H, +sh.dataset.share);

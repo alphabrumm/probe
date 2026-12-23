@@ -593,6 +593,8 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-gi:hover { border-color: var(--line); } .pa-gi.open { border-color: var(--a1); background: color-mix(in srgb, var(--a1) 10%, var(--surface)); }
 .pa-gi-t { display: flex; flex-direction: column; min-width: 0; } .pa-gi-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-gi-t .help { font-size: 13px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
+.lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
 .lp-apps { white-space: nowrap; } .pa-chip { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; background: var(--surface-2); font-size: 16px; }
 /* probe-Apps: zugeklappt feste Größe – Kopf (Icon · Fächer · Jahrgang) höchstens 2 Zeilen, Name 1 Zeile mit „…“; aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
 #paList .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } /* iPad 10–13″: 3 nebeneinander, kleiner 2, Smartphone 1 */
