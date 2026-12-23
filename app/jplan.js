@@ -42,7 +42,7 @@ export function planHtml(H, P, open = false) {
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
   let soll = 0, ist = 0;
   const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0; if (!b.opt) { soll += s; ist += h; }
-    return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><b>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="sp"></span>
+    return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><span class="jp-grip" data-jbgrip aria-hidden="true" title="Ziehen: Block nach oben oder unten verschieben">⠿</span><b>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="sp"></span>
         <button type="button" class="btn sm ghost" data-jp="up" aria-label="nach oben" title="Block nach oben"${i ? '' : ' disabled'}>▲</button><button type="button" class="btn sm ghost" data-jp="down" aria-label="nach unten" title="Block nach unten"${i < B.length - 1 ? '' : ' disabled'}>▼</button>
         <button type="button" class="btn sm ghost" data-jp="edit" aria-label="Block bearbeiten" title="Titel und Stunden ändern">${ic('edit')}</button></div>
       ${s ? `<div class="jp-bar" role="img" aria-label="${h} von ${s} Stunden"><i style="width:${Math.min(100, Math.round(h / s * 100))}%"${h > s ? ' class="over"' : ''}></i></div>` : ''}
@@ -75,8 +75,33 @@ export function planMount(H, P, isOpen) {
     if (a === 'off') return run(async () => { await H.api('ut_plan', { id: P.cid, plan_id: 0 }); pl.kurse = pl.kurse.filter(k => k.id !== P.cid); P.c.plan_id = null; H.toast('Der Kurs folgt keinem Jahresplan mehr – Plan und Zuordnung sind noch da.', 5000); });
   };
   // Ziehen und Ablegen (Maus, Finger, Stift): Lernzeit am Griff in einen anderen Block legen; die Auswahl daneben bleibt als zweiter Weg
-  el.ontouchstart = null; el.addEventListener('touchstart', ev => { if (ev.target.closest('[data-jgrip]')) ev.preventDefault(); }, { passive: false }); // iPad: am Griff nicht die Seite rollen
+  el.addEventListener('touchstart', ev => { if (ev.target.closest('[data-jgrip], [data-jbgrip]')) ev.preventDefault(); }, { passive: false }); // iPad: am Griff nicht die Seite rollen
   el.onpointerdown = ev => {
+    // Block (Lernbereich) am Griff im Kopf nach oben oder unten ziehen – die Reihenfolge gilt für alle Kurse, die dem Plan folgen
+    const bg = ev.target.closest('[data-jbgrip]'), blk = bg?.closest('.jp-b[data-b]'), plan = cur(P);
+    if (blk && plan && !(ev.pointerType === 'mouse' && ev.button !== 0)) {
+      ev.preventDefault(); const id = blk.dataset.b, r = blk.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+      const ghost = document.createElement('div'); ghost.className = 'jp-ghost'; ghost.style.width = Math.min(r.width, 420) + 'px'; ghost.textContent = blk.querySelector('.jp-bh b')?.textContent || ''; document.body.appendChild(ghost);
+      $('#uPlan')?.classList.add('jp-drag'); blk.classList.add('jp-from');
+      let at = null, last = ev, y = ev.clientY, raf = 0; // at = { id, after }
+      const real = () => [...document.querySelectorAll('#uPlan .jp-b[data-b]')].filter(e => e.dataset.b && plan.d.blocks.some(x => x.id === e.dataset.b));
+      const clear = () => document.querySelectorAll('#uPlan .jp-ins-a, #uPlan .jp-ins-b').forEach(e => e.classList.remove('jp-ins-a', 'jp-ins-b'));
+      const mark = e => { const L = real(); let t = null; for (const el2 of L) { const q = el2.getBoundingClientRect(); if (e.clientY < q.top + q.height / 2) { t = { id: el2.dataset.b, after: false, el: el2 }; break; } }
+        if (!t && L.length) t = { id: L[L.length - 1].dataset.b, after: true, el: L[L.length - 1] };
+        clear(); at = t; if (t) t.el.classList.add(t.after ? 'jp-ins-b' : 'jp-ins-a'); };
+      const place = e => { ghost.style.transform = `translate(${e.clientX - Math.min(dx, 40)}px, ${e.clientY - Math.min(dy, 20)}px)`; };
+      const scroll = () => { const h = innerHeight, y0 = scrollY; if (y < 70) scrollBy(0, -10); else if (y > h - 70) scrollBy(0, 10); if (scrollY !== y0) mark(last); raf = requestAnimationFrame(scroll); };
+      const move = e => { last = e; y = e.clientY; place(e); mark(e); };
+      const end = async e => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); cancelAnimationFrame(raf);
+        ghost.remove(); clear(); $('#uPlan')?.classList.remove('jp-drag'); blk.classList.remove('jp-from');
+        if (e.type !== 'pointerup' || !at || at.id === id) return;
+        await run(async () => { const B = plan.d.blocks, i = B.findIndex(x => x.id === id); if (i < 0) return; const [m] = B.splice(i, 1); let j = B.findIndex(x => x.id === at.id); if (j < 0) { B.splice(i, 0, m); return; } if (at.after) j++;
+          if (j === i) { B.splice(i, 0, m); return; } B.splice(j, 0, m); await saveP(H, plan); });
+      };
+      place(ev); mark(ev); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(scroll);
+      return;
+    }
     const g = ev.target.closest('[data-jgrip]'), li = g?.closest('li[data-u]'), K = P.jp?.k?.u; if (!li || !K || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     ev.preventDefault(); const id = li.dataset.u, r = li.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
     const ghost = li.cloneNode(true); ghost.className = 'jp-ghost'; ghost.style.width = r.width + 'px'; ghost.querySelectorAll('select, label').forEach(x => x.remove()); document.body.appendChild(ghost);

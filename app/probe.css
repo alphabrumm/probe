@@ -630,6 +630,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .jp .jp-u li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; border-top: 1px solid var(--line); } .jp .jp-ut { flex: 1 1 180px; font-weight: 600; color: var(--ink); }
 .jp-grip { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; border-radius: 8px; color: var(--ink-2); font-size: 18px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .jp-grip:hover { background: var(--surface-2); } .jp .jp-from { opacity: .35; } .jp .jp-b.jp-over { border-color: var(--a1); border-style: solid; box-shadow: 0 0 0 2px var(--a1); }
+.jp .jp-b.jp-ins-a { box-shadow: 0 -5px 0 -1px var(--a1); } .jp .jp-b.jp-ins-b { box-shadow: 0 5px 0 -1px var(--a1); } .jp .jp-bh .jp-grip { margin: -4px 0 -4px -8px; }
 .jp .jp-zone { display: none; text-align: center; border-style: dashed; color: var(--ink-2); } .jp-drag .jp-zone { display: grid; } .jp-drag, .jp-drag * { cursor: grabbing !important; }
 .jp-ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; list-style: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--a1); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); font-weight: 600; }
 .jp .jp-u select { max-width: 240px; } .jp .jp-std input { width: 64px; }
