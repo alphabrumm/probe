@@ -787,7 +787,7 @@ async function newFromPlan(H, P, o) {
   let verlauf = []; try { verlauf = await H.withBusy('Rückblick auf die letzten Lernzeiten …', () => courseVerlauf(H, P)); } catch (e) { }
   const jg = o.jg || jgOf(P.c.name), z = LZ.lzDefaults(P);
   return editLp(H, null, null, { art: 'lernpfad', ki: { art: 'lernpfad', ...(P.c.fach ? { fach: P.c.fach } : {}), ...(jg ? { jg } : {}), min: o.min || z.d, info: { art: 'lernpfad', thema: o.thema || '', extra: o.extra || '' } },
-    kurs: { P, lb: o.lb || verlauf.lb || '', verlauf: { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: verlauf } } });
+    kurs: { P, ...(o.slot ? { slot: o.slot } : {}), lb: o.lb || verlauf.lb || '', verlauf: { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: verlauf } } });
 }
 /** fertiges Lernpaket startklar in den Kurs legen (als Lernzeit mit dem Standard des Kurses; Challenge für Schnellere danach) */
 async function prepInKurs(H, P, lpId) {
@@ -797,6 +797,7 @@ async function prepInKurs(H, P, lpId) {
     const uid = await startLp(H, P, lpId, { prepare: true, lz: LZ.lzFromDefaults(P, lpId, m.pr) });
     if (m.ch) await startLp(H, P, +m.ch, { after: uid, prepare: true });
     H.toast(`✓ „${H.esc(plain(x.title) || 'Lernpaket')}“ liegt startklar in ${H.esc(P.c.name)}${P.c.fach ? ' ' + H.esc(P.c.fach) : ''}${m.ch ? ' – mit Challenge für Schnellere' : ''}`, 6000);
+    if (location.hash === `#/uk/${P.cid}`) await reload(H, P); // Kursseite steht noch dahinter: neue Lernzeit und Jahresplan gleich zeigen
   } catch (er) { H.toast('⚠ Nicht in den Kurs gelegt: ' + H.esc(er.message), 6000); }
 }
 /** pathfinder-Editor im Overlay (Formen Lernpfad und Challenge); speichert laufend verschlüsselt */
@@ -837,6 +838,7 @@ async function editLp(H, id, doc, start = {}) {
     if (!id && !pending && !start.imp) pending = blankD || { form: start.art === 'challenge' ? 'challenge' : 'lernpfad', title: '', stations: [] }; // nichts gespeichert: trotzdem Kachel „In Bearbeitung“
     await flush(); w.remove(); document.body.style.overflow = ''; H.cleanLocal();
     const real = id && !isDraft && lastSaved && !blankDoc(lastSaved) && ['lernpfad', 'challenge'].includes(lastSaved.form);
+    if (id && start.kurs?.slot) await JP.planLink(H, start.kurs.P, id, start.kurs.slot); // aus dem Jahresplan: auch ein Entwurf weiß, zu welchem Slot er gehört
     if (start.kurs && real) await prepInKurs(H, start.kurs.P, id);
     if (location.hash === '#/unterricht') viewUnterricht(H);
     if (wasNew && real) lpToKurs(H, id, { ask: true }); };
@@ -859,14 +861,14 @@ async function editLp(H, id, doc, start = {}) {
       jpad: { create: async d => { pending = null; clearTimeout(timer); kiStop(); await saving; if (id) H.api('lp_del', { id }).catch(() => { }); removeEventListener('hashchange', close); clearInterval(keepAlive); w.remove(); document.body.style.overflow = ''; removeEventListener('message', onMsg);
         const x = extras, K = start.kurs; extras = null; // Presi/Challenge aus der KI-Antwort und ＋ Lernzeit: erst nach „Fertig“ in JPad (dann steht der fertige Stand fest)
         authorJPad(H, null, { form: 'jpad', title: plain(d?.title) || 'JPad-Lernumgebung', meta: d?.meta || { fach: 'Informatik' }, project: { name: plain(d?.title) || 'JPad-Lernumgebung', modules: [{ name: 'Hauptprogramm.java', text: '' }] } }, d || { form: 'lernpfad', title: 'Neuer JPad-Lernpfad', stations: [] },
-          x || K || wasNew ? async lpId => { if (x) await PL.applyKiExtras(H, lpId, x, saveLp); if (K) await prepInKurs(H, K.P, lpId); else if (wasNew) lpToKurs(H, lpId, { ask: true }); } : null); } },
+          x || K || wasNew ? async lpId => { if (x) await PL.applyKiExtras(H, lpId, x, saveLp); if (K?.slot) await JP.planLink(H, K.P, lpId, K.slot); if (K) await prepInKurs(H, K.P, lpId); else if (wasNew) lpToKurs(H, lpId, { ask: true }); } : null); } },
       host: { saved: d => { if ((!id || isDraft) && blankDoc(d)) { if (!id) blankD = d; return; } isDraft = false; pending = d; clearTimeout(timer); timer = setTimeout(flush, 1500); }, /* leerer Entwurf (z. B. Startdialog abgebrochen): nicht speichern */
         done: d => { if (!((isDraft || !id) && blankDoc(d))) pending = d; else if (!id) blankD = d; close(); }, // leer und nie gespeichert: Kachel „In Bearbeitung“ (außer beim Konvertieren einer HTML-Einheit)
         // Prompt erstellt: gleich eine Kachel „wartet auf die KI-Antwort“ anlegen – geht beim Abmelden oder Gerätewechsel nicht verloren
         kiExtras: x => { extras = x; },
         kiStarted: async x => { if (x.info?.proj === 'jpad' || !['lernpfad', 'challenge'].includes(x.art) || (id && !isDraft)) return; // auch mit gewählter probe-App: die Wahl steckt in kiInfo und gilt beim Einfügen der Antwort
           const d = { draft: 'ki', form: x.art, title: x.title || (x.art === 'challenge' ? 'Neue Challenge' : 'Neuer Lernpfad'), kiInfo: x.info, prompt: x.prompt, at: Date.now(), meta: { ...(x.fach ? { fach: x.fach } : {}), ...(x.jg ? { jg: x.jg } : {}), ki: 1 } };
-          kiStop(); kiPrompt = x.prompt || ''; await flush(); await saving; try { id = await saveLp(H, id, d); isDraft = true; } catch (er) { toast('⚠ ' + esc(er.message)); } },
+          kiStop(); kiPrompt = x.prompt || ''; await flush(); await saving; try { id = await saveLp(H, id, d); isDraft = true; if (start.kurs?.slot) await JP.planLink(H, start.kurs.P, id, start.kurs.slot); } catch (er) { toast('⚠ ' + esc(er.message)); } },
         // Eingaben im KI-Dialog (Jahrgangsstufe, Fach, Thema, Aufgabenstile …): laufend als Entwurf sichern, spätestens beim Schließen – auch ohne Prompt
         kiInput: x => { if ((id && !isDraft) || !['lernpfad', 'challenge'].includes(x.art)) return; // auch mit JPad: sonst bliebe ein älterer Entwurf ohne „JPad“ stehen, und „Antwort einfügen“ an der Kachel öffnete die Challenge ohne JPad
           kiNow = x; clearTimeout(kiT); if (x.changed) kiT = setTimeout(kiDraft, 2000); },
@@ -2225,7 +2227,7 @@ async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
   if (doc.form !== 'papp' && doc.form !== 'jpad' && doc.form !== 'html') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
   const uid = (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}), ...(lz ? { lz } : {}), ...(withId ? { with_id: withId } : {}) })).id;
-  await JP.planAssign(H, P, uid, doc); // folgt der Kurs einem Jahresplan: in den Block des Lernbereichs legen
+  await JP.planAssign(H, P, uid, doc, item.id); // folgt der Kurs einem Jahresplan: in den Block des Lernbereichs legen
   return uid;
 }
 

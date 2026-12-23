@@ -641,8 +641,8 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .jp-grip:hover { background: var(--surface-2); } .jp .jp-from { opacity: .35; } .jp .jp-b.jp-over { border-color: var(--a1); border-style: solid; box-shadow: 0 0 0 2px var(--a1); }
 .jp .jp-b.jp-ins-a { box-shadow: 0 -5px 0 -1px var(--a1); } .jp .jp-b.jp-ins-b { box-shadow: 0 5px 0 -1px var(--a1); } .jp .jp-bh .jp-grip { margin: -4px 0 -4px -8px; }
 .jp .jp-chev { flex: none; width: 32px; height: 36px; margin: -4px 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 16px; cursor: pointer; } button.jp-chev:hover { background: var(--surface-2); } .jp .jp-bt { cursor: pointer; }
-.jp .jp-phs li { border-top-style: dashed; } .jp .jp-ph .jp-ut { font-weight: 600; display: grid; gap: 1px; } .jp .jp-phs2 { font-weight: 400; } .jp .jp-ph.done .jp-ut { text-decoration: line-through; opacity: .6; }
-.jp .jp-phc { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; flex: none; } .jp .jp-phc input { width: 20px; height: 20px; }
+.jp .jp-phs li { border-top-style: dashed; } .jp .jp-ph .jp-ut { font-weight: 600; display: grid; gap: 1px; } .jp .jp-phs2 { font-weight: 400; } .jp .jp-ph.jp-over { outline: 2px solid var(--a1); outline-offset: -1px; border-radius: 10px; }
+.jp .jp-phc { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; flex: none; } .jp .jp-phc i { width: 14px; height: 14px; box-sizing: border-box; border: 2px dashed var(--ink-2); border-radius: 50%; opacity: .7; }
 .jp-src textarea, .dlg #jgA, .dlg #jgP { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
 @media (prefers-color-scheme: dark) { .btn.ki { border-color: #c45a97; color: #ff9fd2; } .btn.ki:hover { background: #3a1d2e; } }
 .jp .jp-zone { display: none; text-align: center; border-style: dashed; color: var(--ink-2); } .jp-drag .jp-zone { display: grid; } .jp-drag, .jp-drag * { cursor: grabbing !important; }

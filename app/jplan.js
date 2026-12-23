@@ -16,16 +16,15 @@ const unitsOf = P => (P.units || []).filter(u => !u.after_id && !u.with_id).slic
 const stdGuess = u => u.started && u.ended && u.ended - u.started >= 3600 ? 2 : 1;
 const cur = P => P.jp?.plans?.find(x => x.id === P.c.plan_id) || null;
 const stdTxt = n => `${n} Std.`;
-/** „Lernpaket erzeugen“ an einer geplanten Lernzeit: Die neue Lernzeit des Kurses gehört danach in diesen Block, der Platzhalter gilt hier als erledigt */
-const PEND = new Map(); // Kurs → { b, ph, std, known: Set(Einheiten davor), t }
-async function pendApply(H, P) {
-  const q = PEND.get(P.cid); if (!q || !P.jp?.loaded) return false;
-  if (Date.now() - q.t > 3 * 3600e3) { PEND.delete(P.cid); return false; }
-  const neu = unitsOf(P).filter(u => !q.known.has(u.id)); if (!neu.length) return false;
-  PEND.delete(P.cid); const K = P.jp.k.u;
-  neu.forEach((u, i) => { K[u.id] = { ...(K[u.id] || {}), b: q.b, std: i ? (K[u.id]?.std ?? 1) : q.std }; });
-  (P.jp.k.ph = P.jp.k.ph || {})[q.ph] = 1;
-  await saveK(H, P); return true;
+/* Planungsslot → Lernzeit: Für die Lehrkraft ist beides dasselbe Ding. Sobald im Kurs die konkrete Lernzeit entstanden ist, verschwindet der Slot;
+   wird sie gelöscht oder in einen anderen Block gelegt, ist er wieder da. Gespeichert im Kurs (plan_enc): k.ph = { Slot: 'u<Einheit>' },
+   k.lp = { Lernpaket: { b, ph, std } } – aus welchem Slot ein Lernpaket erzeugt wurde (gilt auch, wenn es erst später gestartet wird). */
+const slotMap = P => { const K = P.jp?.k?.u || {}, PH = P.jp?.k?.ph || {}, U = new Set((P.units || []).map(u => 'u' + u.id)); // belegte Slots, deren Lernzeit es noch gibt: Slot → Block
+  const M = {}; for (const [ph, v] of Object.entries(PH)) if (typeof v === 'string' && U.has(v) && K[v.slice(1)]?.b) M[ph] = K[v.slice(1)].b; return M; };
+const slotSet = (P, ph, uid) => { const PH = P.jp.k.ph = P.jp.k.ph || {}; for (const k of Object.keys(PH)) if (PH[k] === 'u' + uid) delete PH[k]; PH[ph] = 'u' + uid; };
+/** merken, dass ein Lernpaket aus einem Slot dieses Kurses entsteht (schon beim Entwurf „wartet auf die KI-Antwort“) */
+export async function planLink(H, P, lpId, slot) {
+  try { if (!lpId || !slot || !P.c.plan_id) return; await planLoad(H, P); (P.jp.k.lp = P.jp.k.lp || {})[lpId] = { b: slot.b, ph: slot.ph, std: slot.std }; await saveK(H, P); } catch (er) { console.warn('Jahresplan (Lernpaket merken):', er); }
 }
 /** zugeklappte Blöcke je Kurs – nur auf diesem Gerät gemerkt */
 const zuKey = P => `probe-jp-zu-${P.cid}`;
@@ -35,7 +34,7 @@ const zuSet = (P, S) => { try { localStorage.setItem(zuKey(P), JSON.stringify([.
 export async function planLoad(H, P, force = false) {
   const jp = P.jp = P.jp || {}; if (jp.loaded && !force) return jp;
   jp.k = { v: 1, u: {} };
-  if (P.c.plan_enc) try { const d = await H.K.open(H.S.priv, P.c.plan_enc); jp.k = { v: 1, u: (d && typeof d.u === 'object' && d.u) || {}, ph: (d && typeof d.ph === 'object' && d.ph) || {} }; } catch (e) { console.warn('Jahresplan (Kurs):', e); }
+  if (P.c.plan_enc) try { const d = await H.K.open(H.S.priv, P.c.plan_enc); jp.k = { v: 1, u: (d && typeof d.u === 'object' && d.u) || {}, ph: (d && typeof d.ph === 'object' && d.ph) || {}, lp: (d && typeof d.lp === 'object' && d.lp) || {} }; } catch (e) { console.warn('Jahresplan (Kurs):', e); }
   jp.plans = [];
   try { const r = await H.api('jp_list'); for (const x of r.plans || []) try { const d = await H.K.open(H.S.priv, x.enc); if (d && Array.isArray(d.blocks)) jp.plans.push({ id: x.id, kurse: x.kurse || [], d }); } catch (e) { } } catch (e) { jp.err = e.message; }
   jp.loaded = true; return jp;
@@ -57,15 +56,16 @@ export function planHtml(H, P, open = false) {
     ${inside ? `<label class="jp-std"><input type="number" min="0" max="40" step="1" value="${+K[u.id]?.std || 0}" data-jstd="${u.id}" aria-label="Stunden für „${esc(u.title || '')}“"> Std.</label>` : ''}
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
   let soll = 0, ist = 0; const ZU = zuGet(P);
-  const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0, IT = Array.isArray(b.items) ? b.items : [], PH = jp.k.ph || {}, offen = IT.filter(x => !PH[x.id]), hp = offen.reduce((q, x) => q + (+x.std || 0), 0), has = L.length + IT.length > 0, zu = ZU.has(b.id) && has; if (!b.opt) { soll += s; ist += h; }
+  const SM = slotMap(P);
+  const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0, IT = (Array.isArray(b.items) ? b.items : []).filter(x => SM[x.id] !== b.id), hp = IT.reduce((q, x) => q + (+x.std || 0), 0), has = L.length + IT.length > 0, zu = ZU.has(b.id) && has; if (!b.opt) { soll += s; ist += h; }
     return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><span class="jp-grip" data-jbgrip role="button" tabindex="0" aria-label="„${esc(b.t)}“ verschieben: ziehen oder Pfeiltasten hoch und runter" title="Ziehen: Block nach oben oder unten verschieben (Tastatur: Pfeiltasten)">⠿</span>${has ? `<button type="button" class="jp-chev" data-jp="fold" aria-expanded="${!zu}" aria-label="${zu ? 'Lernzeiten zeigen' : 'Lernzeiten ausblenden'}" title="${zu ? 'Aufklappen' : 'Zuklappen'}">${zu ? '▸' : '▾'}</button>` : '<span class="jp-chev" aria-hidden="true"></span>'}<b${has ? ' data-jp="fold" class="jp-bt"' : ''}>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="jp-act">
         <button type="button" class="btn sm ki" data-jp="gen" title="Den Lernbereich in Lernzeiten einteilen – nach dem Stundenrahmen, mit KI oder ohne. Die Lernzeiten sind zunächst leer.">${KI} Lernzeiten planen</button>
         <button type="button" class="btn sm ghost" data-jp="edit" aria-label="Block bearbeiten" title="Titel und Stunden ändern">${ic('edit')}</button></span></div>
       ${s ? `<div class="jp-bar" role="img" aria-label="${h} von ${s} Stunden"><i style="width:${Math.min(100, Math.round(h / s * 100))}%"${h > s ? ' class="over"' : ''}></i></div>` : ''}
-      <span class="help">${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}${offen.length ? ` · ${offen.length} geplant (${hp} Std., noch leer)` : ''}</span>
+      <span class="help">${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}${IT.length ? ` · ${IT.length} geplant (${hp} Std.)` : ''}</span>
       ${L.length && !zu ? `<ul class="jp-u">${L.map(u => urow(u, true)).join('')}</ul>` : ''}
-      ${IT.length && !zu ? `<ul class="jp-u jp-phs">${IT.map(x => `<li class="jp-ph${PH[x.id] ? ' done' : ''}" data-ph="${esc(x.id)}"><label class="jp-phc" title="In diesem Kurs erledigt"><input type="checkbox" data-jph="${esc(x.id)}"${PH[x.id] ? ' checked' : ''}><span class="sr">erledigt</span></label><span class="jp-ut">${esc(x.t)}${x.z || x.s ? `<span class="help jp-phs2">${esc(x.z || x.s)}</span>` : ''}</span><span class="help nowrap">${+x.std || 0} Std. · leer</span><span class="jp-act">${PH[x.id] ? '' : `<button type="button" class="btn sm ki" data-jp="phgen" title="Lernpaket für diese Lernzeit mit der KI erzeugen – sie kennt den ganzen Lernbereich und was davor und danach kommt">${KI} Lernpaket erzeugen</button>`}<button type="button" class="btn sm ghost" data-jp="phdel" aria-label="Geplante Lernzeit entfernen" title="Aus dem Plan entfernen (für alle Kurse des Plans)">✕</button></span></li>`).join('')}</ul>` : ''}</div>`; }).join('');
-  const cnt = b => inB(b).length + (Array.isArray(b.items) ? b.items.length : 0), anyU = B.some(cnt), allZu = anyU && B.every(b => !cnt(b) || ZU.has(b.id));
+      ${IT.length && !zu ? `<ul class="jp-u jp-phs">${IT.map(x => `<li class="jp-ph" data-ph="${esc(x.id)}"><span class="jp-phc" aria-hidden="true"><i></i></span><span class="jp-ut">${esc(x.t)}${x.z || x.s ? `<span class="help jp-phs2">${esc(x.z || x.s)}</span>` : ''}</span><span class="help nowrap">geplant · ${+x.std || 0} Std.</span><span class="jp-act"><button type="button" class="btn sm ki" data-jp="phgen" title="Lernpaket für diese Lernzeit mit der KI erzeugen – sie kennt den ganzen Lernbereich und was davor und danach kommt">${KI} Lernpaket erzeugen</button><button type="button" class="btn sm ghost" data-jp="phdel" aria-label="Geplante Lernzeit entfernen" title="Aus dem Plan entfernen (für alle Kurse des Plans)">✕</button></span></li>`).join('')}</ul>` : ''}</div>`; }).join('');
+  const cnt = b => inB(b).length + (Array.isArray(b.items) ? b.items.filter(x => SM[x.id] !== b.id).length : 0), anyU = B.some(cnt), allZu = anyU && B.every(b => !cnt(b) || ZU.has(b.id));
   const ko = new Map(); U.forEach(u => { if (ids.has(K[u.id]?.b) || K[u.id]?.ko) (K[u.id]?.ko || []).forEach(k => ko.set(k, (ko.get(k) || 0) + 1)); });
   const others = pl.kurse.filter(k => k.id !== P.cid);
   return fold(`${esc(pl.d.name || '')}${soll ? ` · ${ist} von ${soll} Std.` : ''}${free.length ? ` · ${free.length} nicht einsortiert` : ''}`,
@@ -81,7 +81,7 @@ export function planMount(H, P, isOpen, X = {}) {
   const el = $('#uPlan'); if (!el) return;
   const paint = () => { const e = $('#uPlan'); if (e) e.innerHTML = planHtml(H, P, isOpen()); };
   if (!P.jp?.loaded) { if (!P.jp?.busy) { P.jp = P.jp || {}; P.jp.busy = true; planLoad(H, P).then(paint).catch(er => console.warn('Jahresplan:', er)).finally(() => { P.jp.busy = false; }); } }
-  else { paint(); if (PEND.has(P.cid)) pendApply(H, P).then(ok => { if (ok) paint(); }).catch(() => { }); }
+  else paint();
   const run = async fn => { try { await fn(); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } paint(); };
   el.onclick = ev => {
     const t = ev.target.closest('[data-jp]'); if (!t) return; const pl = cur(P), a = t.dataset.jp, b = t.closest('[data-b]')?.dataset.b;
@@ -91,8 +91,7 @@ export function planMount(H, P, isOpen, X = {}) {
     if (a === 'foldall') { zuSet(P, +t.dataset.zu ? new Set(pl.d.blocks.map(x => x.id)) : new Set()); return paint(); }
     if (a === 'gen') return genDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
     if (a === 'phgen') { const x = pl.d.blocks.find(q => q.id === b), id = t.closest('[data-ph]')?.dataset.ph, it = x?.items?.find(q => q.id === id); if (!it || !X.neu) return;
-      PEND.set(P.cid, { b: x.id, ph: it.id, std: +it.std || 1, known: new Set((P.units || []).map(u => u.id)), t: Date.now() });
-      return X.neu({ thema: it.t, extra: fadenText(pl, x, it, P.jp.k.ph || {}), lb: x.lb || '', jg: +pl.d.jg || 0, min: (+it.std || 1) * 45 }); }
+      return X.neu({ thema: it.t, extra: fadenText(pl, x, it, slotMap(P)), slot: { b: x.id, ph: it.id, std: +it.std || 1 }, lb: x.lb || '', jg: +pl.d.jg || 0, min: (+it.std || 1) * 45 }); }
     if (a === 'phdel') return run(async () => { const x = pl.d.blocks.find(q => q.id === b), id = t.closest('[data-ph]')?.dataset.ph; if (!x?.items) return; x.items = x.items.filter(q => q.id !== id); await saveP(H, pl); });
     if (a === 'add') return blockDialog(H, P, pl, null, paint);
     if (a === 'edit') return blockDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
@@ -138,23 +137,23 @@ export function planMount(H, P, isOpen, X = {}) {
     const root = $('#uPlan'); root?.classList.add('jp-drag'); li.classList.add('jp-from');
     let over = null, last = ev, y = ev.clientY, raf = 0;
     const place = e => { ghost.style.transform = `translate(${e.clientX - dx}px, ${e.clientY - dy}px)`; };
-    const target = e => { ghost.style.display = 'none'; const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#uPlan .jp-b[data-b]') || null; ghost.style.display = ''; return t; };
+    const target = e => { ghost.style.display = 'none'; const t = document.elementFromPoint(e.clientX, e.clientY); const q = t?.closest?.('#uPlan li[data-ph]') || t?.closest?.('#uPlan .jp-b[data-b]') || null; ghost.style.display = ''; return q; }; // auf einen Planungsslot gelegt: Die Lernzeit nimmt seinen Platz ein
     const mark = e => { const t = target(e); if (t !== over) { over?.classList.remove('jp-over'); over = t; over?.classList.add('jp-over'); } };
     const scroll = () => { const h = innerHeight, y0 = scrollY; if (y < 70) scrollBy(0, -10); else if (y > h - 70) scrollBy(0, 10); if (scrollY !== y0) mark(last); raf = requestAnimationFrame(scroll); }; // beim Mitrollen wandert das Ziel unter dem Finger
     const move = e => { last = e; y = e.clientY; place(e); mark(e); };
     const end = async e => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); cancelAnimationFrame(raf);
-      const t = e.type === 'pointerup' ? (over?.isConnected ? over : target(e)) : null, b = t ? t.dataset.b : null; ghost.remove(); over?.classList.remove('jp-over'); $('#uPlan')?.classList.remove('jp-drag'); li.classList.remove('jp-from');
-      if (b == null || (K[id]?.b || '') === b) return;
+      const t = e.type === 'pointerup' ? (over?.isConnected ? over : target(e)) : null, b = t ? t.closest('.jp-b[data-b]')?.dataset.b ?? null : null, ph = t?.dataset.ph || null; ghost.remove(); over?.classList.remove('jp-over'); $('#uPlan')?.classList.remove('jp-drag'); li.classList.remove('jp-from');
+      if (b == null || (!ph && (K[id]?.b || '') === b)) return;
       await run(async () => { const u = (P.units || []).find(x => String(x.id) === id), o = K[id] || {};
         if (b) K[id] = { ...o, b, std: o.std ?? (u ? stdGuess(u) : 1) }; else { delete o.b; if (Object.keys(o).length) K[id] = o; else delete K[id]; }
+        if (ph && b) slotSet(P, ph, id);
         await saveK(H, P); });
     };
     place(ev); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(scroll);
   };
   el.onchange = ev => {
-    const s = ev.target.closest('[data-ju]'), n = ev.target.closest('[data-jstd]'), c = ev.target.closest('[data-jph]'), K = P.jp?.k?.u; if (!K) return;
-    if (c) return run(async () => { const PH = P.jp.k.ph = P.jp.k.ph || {}; if (c.checked) PH[c.dataset.jph] = 1; else delete PH[c.dataset.jph]; await saveK(H, P); }); // „erledigt“ gilt nur in diesem Kurs
+    const s = ev.target.closest('[data-ju]'), n = ev.target.closest('[data-jstd]'), K = P.jp?.k?.u; if (!K) return;
     if (s) return run(async () => { const id = s.dataset.ju, u = (P.units || []).find(x => String(x.id) === id), o = K[id] || {};
       if (s.value) K[id] = { ...o, b: s.value, std: o.std ?? (u ? stdGuess(u) : 1) }; else { delete o.b; if (Object.keys(o).length) K[id] = o; else delete K[id]; }
       await saveK(H, P); });
@@ -163,12 +162,14 @@ export function planMount(H, P, isOpen, X = {}) {
 }
 
 /** Beim Start einer Lernzeit aus einem Lernpaket: in den passenden Block legen (Lernbereich des Lernpakets), Stunden aus der geplanten Dauer */
-export async function planAssign(H, P, unitId, doc) {
+export async function planAssign(H, P, unitId, doc, lpId = 0) {
   try {
     if (!P.c.plan_id || !unitId) return; await planLoad(H, P); const pl = cur(P); if (!pl) return;
     const m = doc?.meta || {}, b = m.lb ? pl.d.blocks.find(x => x.lb === m.lb) : null, kon = (Array.isArray(m.kon) ? m.kon : []).filter(x => typeof x === 'string').slice(0, 2);
-    if (!b && !kon.length) return;
-    P.jp.k.u[unitId] = { ...(b ? { b: b.id } : {}), std: +m.min > 0 ? Math.max(1, Math.round(+m.min / 45)) : 1, ...(kon.length ? { ko: kon } : {}) };
+    const q = lpId ? P.jp.k.lp?.[lpId] : null, sb = q ? pl.d.blocks.find(x => x.id === q.b) : null, to = sb || b; // aus einem Planungsslot erzeugt: dorthin, auch wenn der Lernbereich im Lernpaket fehlt
+    if (!to && !kon.length) return;
+    if (sb && sb.items?.some(x => x.id === q.ph) && slotMap(P)[q.ph] !== sb.id) slotSet(P, q.ph, unitId);
+    P.jp.k.u[unitId] = { ...(to ? { b: to.id } : {}), std: sb ? +q.std || 1 : +m.min > 0 ? Math.max(1, Math.round(+m.min / 45)) : 1, ...(kon.length ? { ko: kon } : {}) };
     await saveK(H, P);
   } catch (er) { console.warn('Jahresplan (einsortieren):', er); }
 }
@@ -228,7 +229,7 @@ function blockDialog(H, P, pl, b, done) {
 
 /** Text für den KI-Dialog einer einzelnen Lernzeit: der rote Faden des ganzen Lernbereichs, diese Lernzeit markiert */
 export function fadenText(pl, b, it, done = {}) {
-  const I = b.items || [], i = I.indexOf(it), line = (x, n) => `${n + 1}. ${x.t} (${+x.std || 1} Std.)${x.z ? ' – Ziel: ' + x.z : ''}${x.k ? ' – Kern: ' + x.k : ''}${x === it ? '  ← DIESE LERNZEIT' : done[x.id] ? '  (schon gehalten)' : ''}`;
+  const I = b.items || [], i = I.indexOf(it), line = (x, n) => `${n + 1}. ${x.t} (${+x.std || 1} Std.)${x.z ? ' – Ziel: ' + x.z : ''}${x.k ? ' – Kern: ' + x.k : ''}${x === it ? '  ← DIESE LERNZEIT' : done[x.id] === b.id ? '  (Lernzeit steht schon)' : ''}`;
   return `Diese Lernzeit ist Nr. ${i + 1} von ${I.length} im Lernbereich „${(b.nr ? b.nr + ' ' : '') + b.t}“.${it.z ? '\nZiel dieser Lernzeit: ' + it.z : ''}${it.k ? '\nKern (Aufgabe oder Experiment): ' + it.k : ''}${it.a ? '\nAnschluss an die nächste Lernzeit: ' + it.a : ''}
 ROTER FADEN DES LERNBEREICHS (alle Lernzeiten, damit sie aufeinander aufbauen):
 ${I.map(line).join('\n')}
@@ -255,7 +256,7 @@ async function genDialog(H, P, pl, b, done) {
     <div class="jp-f"><label class="f">Stunden für diesen Lernbereich<input type="number" id="jgS" min="1" max="200" step="1" value="${+b.std || 8}"></label>
       <label class="f">Eine Lernzeit dauert<select id="jgL"><option value="2"${(+d0.lzStd || 2) === 2 ? ' selected' : ''}>2 Stunden (Doppelstunde)</option><option value="1"${+d0.lzStd === 1 ? ' selected' : ''}>1 Stunde</option></select></label></div>
     <p class="help" id="jgN"></p>
-    ${Array.isArray(b.items) && b.items.length ? `<p class="warnbox">Hier stehen schon ${b.items.length} geplante Lernzeiten – sie werden ersetzt. Gehaltene Lernzeiten bleiben.</p>` : ''}
+    ${Array.isArray(b.items) && b.items.length ? `<p class="warnbox">Hier wurde schon geplant – die noch leeren geplanten Lernzeiten werden ersetzt. Lernzeiten, die es im Kurs schon gibt, bleiben.</p>` : ''}
     <fieldset class="jp-src"><legend>${KI} Mit KI einteilen</legend>
       <p class="help" style="margin-top:0">1. Text kopieren und in deine KI einfügen. 2. Antwort hier einfügen. Im Text stehen nur Fach, Jahrgang und Lehrplaninhalte – nichts über deine Kinder.</p>
       <textarea id="jgP" readonly rows="5" aria-label="Text für die KI"></textarea>
