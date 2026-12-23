@@ -602,11 +602,10 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
-/* Seiten mit Seitenleiste (Unterricht, Kurs, Admin): Leiste beginnt am linken Rand unter dem Logo, nicht in der zentrierten Spalte */
-main:has(> .kn), main:has(> .adm) { max-width: 1360px; margin: 0; }
-/* ab 900 px 24 px Rand; Menüleiste gleich, damit Logo und Namensknopf mit Leiste und Inhalt fluchten */
-@media (min-width: 900px) { main:has(> .kn), main:has(> .adm), .top { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } }
-.kn { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
+/* Seiten mit Seitenleiste: Leiste und Inhalt stehen als ein Block mittig, gleich breit wie die Module ohne Leiste (1008 px; Inhalt daneben rund 790 px).
+   Entscheidung des Nutzers 23.12.2026 – nicht an den linken Rand setzen, nicht auf volle Breite ziehen. Ab 900 px 24 px Mindestrand, Menüleiste ebenso */
+@media (min-width: 900px) { main { max-width: 1056px; } main, .top { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } }
+.kn { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 22px; align-items: start; }
 .kn-nav { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .kn-nav > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
 .kn-nav svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); } .kn-nav > *:hover { background: var(--surface-2); }
@@ -1499,7 +1498,8 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 .nm-mods { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 10px; }
 
 /* Admin-Bereich (app/admin.js, 22.12.2026): Bereiche links in Gruppen, unter 900 px als Auswahlliste */
-.adm { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
+main:has(> .adm) { max-width: 1240px; }
+.adm { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 22px; align-items: start; }
 .adm-side { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - var(--top-h, 64px) - 28px); overflow: auto; }
 .adm-side h1 { margin: 0; font-size: 26px; }
 #admRun:empty { min-height: 26px; }
