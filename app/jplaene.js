@@ -65,11 +65,12 @@ async function newDlg(H) {
     <p class="help">Stundenrichtwerte stammen aus dem LehrplanPLUS und wurden automatisch übernommen – bitte kurz gegenlesen.</p>
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="jnOk">Anlegen</button></div>`);
   const E = q => $(q, d.el); let own = false;
-  const draw = () => { const f = E('#jnF').value, j = +E('#jnJ').value, B = f ? L.lernbereiche(f, j) : [], G = [...new Set(B.map(x => x.g).filter(Boolean))]; if (!own) E('#jnN').value = `${f} ${j}`;
-    E('#jnG').innerHTML = G.map(g => `<label class="jp-r"><input type="checkbox" data-g="${esc(g)}"> Auch „${esc(g)}“ aufnehmen <span class="help">(als optionale, gestrichelte Blöcke)</span></label>`).join('');
-    E('#jnV').textContent = B.length ? `${B.filter(x => !x.g).length} Lernbereiche, Richtwert ${L.stundenrichtwerte(f, j)[''] || 0} Std.` : `Für ${f} ${j} ist noch kein Lehrplan hinterlegt – der Plan startet leer, mit eigenen Blöcken.`; };
-  E('#jnN').oninput = () => { own = true; }; E('#jnF').onchange = E('#jnJ').onchange = draw; draw();
-  E('#jnOk').onclick = async () => { try { const fach = E('#jnF').value, jg = +E('#jnJ').value, G = new Set([...d.el.querySelectorAll('[data-g]:checked')].map(x => x.dataset.g));
+  const draw = () => { const f = E('#jnF').value, j = +E('#jnJ').value, B = f ? L.lernbereiche(f, j) : []; if (!own) E('#jnN').value = `${f} ${j}`;
+    E('#jnG').innerHTML = JP.gruppenHtml(H, B); info(); };
+  const info = () => { const f = E('#jnF').value, j = +E('#jnJ').value, B = f ? L.lernbereiche(f, j) : [], { n, std } = JP.gruppenStand(B, f ? L.stundenrichtwerte(f, j) : {}, JP.gruppenWahl(d.el));
+    E('#jnV').textContent = B.length ? `${n} Lernbereiche, ${std ? `Richtwert ${std} Std.` : 'Stundenrichtwerte noch nicht hinterlegt – du kannst sie selbst eintragen.'}` : `Für ${f} ${j} ist noch kein Lehrplan hinterlegt – der Plan startet leer, mit eigenen Blöcken.`; };
+  E('#jnN').oninput = () => { own = true; }; E('#jnG').onchange = info; E('#jnF').onchange = E('#jnJ').onchange = draw; draw();
+  E('#jnOk').onclick = async () => { try { const fach = E('#jnF').value, jg = +E('#jnJ').value, G = JP.gruppenWahl(d.el);
     const id = await JP.createPlan(H, { v: 1, fach, jg, name: E('#jnN').value.trim() || `${fach} ${jg}`, blocks: await JP.lehrplanBlocks(fach, jg, G) }); d.close(); location.hash = `#/unterricht/plaene/${id}`; } catch (er) { E('#err').textContent = er.message; } };
 }
 

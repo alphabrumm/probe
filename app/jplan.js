@@ -230,7 +230,21 @@ export async function planAssign(H, P, unitId, doc, lpId = 0) {
 
 /** Lernbereich des Lehrplans → Block */
 const lbBlock = x => ({ id: bid(), lb: x.id, nr: x.nr, t: x.t, std: x.std ?? null, ...(x.g ? { opt: 'profil', g: x.g } : {}) });
-export const lehrplanBlocks = async (fach, jg, G = new Set()) => (fach ? (await lpl()).lernbereiche(fach, jg) : []).filter(x => !x.g || G.has(x.g)).map(lbBlock);
+export const lehrplanBlocks = async (fach, jg, G = new Set()) => { const L = fach ? (await lpl()).lernbereiche(fach, jg) : [], V = nurVarianten(L);
+  return L.filter(x => !x.g || G.has(x.g)).map(x => V ? { ...lbBlock(x), opt: false } : lbBlock(x)); };
+/** alle Lernbereiche gehören zu Gruppen (Zweig, Anforderungsniveau, Sprachenfolge): dann ist die Gruppe keine Zugabe, sondern die Fassung des Lehrplans – eine wählen, sie zählt normal */
+const nurVarianten = L => L.length > 0 && L.every(x => x.g);
+const grp = L => [...new Set(L.map(x => x.g).filter(Boolean))];
+/** Auswahl der Gruppen in den Dialogen „Jahresplan anlegen“: Zugaben (Profilbereich …) als Häkchen, Varianten als Wahl */
+export function gruppenHtml(H, L) {
+  const { esc } = H, G = grp(L); if (!G.length) return '';
+  if (nurVarianten(L)) return G.length === 1 ? `<input type="hidden" data-g="${esc(G[0])}"><p class="help">Fassung des Lehrplans: ${esc(G[0])}</p>`
+    : `<fieldset class="jp-src"><legend>Welche Fassung gilt für diesen Kurs?</legend>${G.map((g, i) => `<label class="jp-r"><input type="radio" name="jpV" data-g="${esc(g)}"${i ? '' : ' checked'}> ${esc(g)}</label>`).join('')}</fieldset>`;
+  return G.map(g => `<label class="jp-r"><input type="checkbox" data-g="${esc(g)}"> Auch „${esc(g)}“ aufnehmen <span class="help">(als optionale, gestrichelte Blöcke)</span></label>`).join('');
+}
+export const gruppenWahl = el => new Set([...el.querySelectorAll('[data-g]')].filter(x => x.type === 'hidden' || x.checked).map(x => x.dataset.g));
+/** Zahl der Lernbereiche und Stundenrichtwert der (gewählten) Grundfassung */
+export const gruppenStand = (L, sum, G) => { const V = nurVarianten(L); return { n: L.filter(x => V ? G.has(x.g) : !x.g).length, std: V ? [...G].reduce((s, g) => s + (sum[g] || L.filter(x => x.g === g).reduce((q, x) => q + (+x.std || 0), 0)), 0) : sum[''] || 0 }; };
 async function newDialog(H, P, done) {
   const { dialog, esc, toast } = H, L = await lpl(), fach = P.c.fach || '', jg0 = jgOf(P.c.name) || 9;
   const mine = (P.jp.plans || []).filter(x => !x.zu && (!fach || x.d.fach === fach));
@@ -243,23 +257,26 @@ async function newDialog(H, P, done) {
     <div class="err" id="err"></div><div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="jpOk">Anlegen</button></div>`);
   const E = s => $(s, d.el), jg = () => +E('#jpJ').value;
   const draw = () => {
-    const lbs = fach ? L.lernbereiche(fach, jg()) : [], same = mine.filter(x => +x.d.jg === jg()), groups = [...new Set(lbs.map(x => x.g).filter(Boolean))];
-    E('#jpS').innerHTML = `<label class="jp-r"><input type="radio" name="jpS" value="" checked> Neu ${lbs.length ? `aus dem Lehrplan (${lbs.filter(x => !x.g).length} Lernbereiche)` : '– leer, mit eigenen Blöcken'}</label>
+    const lbs = fach ? L.lernbereiche(fach, jg()) : [], same = mine.filter(x => +x.d.jg === jg());
+    E('#jpG').innerHTML = gruppenHtml(H, lbs); const ST = gruppenStand(lbs, fach ? L.stundenrichtwerte(fach, jg()) : {}, gruppenWahl(d.el));
+    E('#jpS').innerHTML = `<label class="jp-r"><input type="radio" name="jpS" value="" checked> Neu ${lbs.length ? `aus dem Lehrplan (<span id="jpN">${ST.n}</span> Lernbereiche)` : '– leer, mit eigenen Blöcken'}</label>
       ${same.map(x => `<label class="jp-r"><input type="radio" name="jpS" value="${x.id}"> Dem Plan „${esc(x.d.name || 'ohne Namen')}“ folgen${x.own ? '' : ` <span class="help">von ${esc(x.owner)}${x.w ? '' : ', nur lesen'}</span>`}${x.kurse.length ? ` <span class="help">(wie ${esc(x.kurse.map(k => k.name).join(', '))} – Änderungen gelten für alle)</span>` : ''}</label>`).join('')}
       ${same.length ? '<label class="jp-r" id="jpCl" hidden><input type="checkbox" id="jpC"> Als eigene Kopie <span class="help">(z. B. fürs neue Schuljahr – Änderungen wirken dann nicht auf andere Kurse und Kolleg:innen; gemerkte Lernpakete kommen mit)</span></label>' : ''}`;
     d.el.querySelectorAll('input[name="jpS"]').forEach(r => r.onchange = () => { const c = E('#jpCl'); if (c) c.hidden = !r.value; });
-    E('#jpG').innerHTML = groups.map(g => `<label class="jp-r"><input type="checkbox" data-g="${esc(g)}"> Auch „${esc(g)}“ aufnehmen <span class="help">(als optionale, gestrichelte Blöcke)</span></label>`).join('');
-    const sum = fach ? L.stundenrichtwerte(fach, jg()) : {}, w = +E('#jpW').value;
-    E('#jpV').textContent = lbs.length ? `Richtwert laut Lehrplan: ${sum[''] || 0} Std.${w ? ` – bei ${w} Std. pro Woche hast du etwa ${w * 37} Std. im Jahr.` : ''}` : (fach ? `Für ${fach} ${jg()} ist noch kein Lehrplan hinterlegt.` : 'Der Kurs hat kein Fach – der Plan startet leer.');
+    info(lbs);
   };
-  E('#jpJ').onchange = draw; E('#jpW').oninput = () => { const s = d.el.querySelector('input[name="jpS"]:checked')?.value || ''; draw(); const r = d.el.querySelector(`input[name="jpS"][value="${s}"]`); if (r) r.checked = true; };
+  const info = (lbs = fach ? L.lernbereiche(fach, jg()) : []) => { const w = +E('#jpW').value, { std, n } = gruppenStand(lbs, fach ? L.stundenrichtwerte(fach, jg()) : {}, gruppenWahl(d.el)), wo = w ? ` Bei ${w} Std. pro Woche hast du etwa ${w * 37} Std. im Jahr.` : '';
+    if (E('#jpN')) E('#jpN').textContent = n;
+    E('#jpV').textContent = lbs.length ? `${std ? `Richtwert laut Lehrplan: ${std} Std.` : 'Stundenrichtwerte sind für dieses Fach und diese Jahrgangsstufe nicht hinterlegt – du kannst sie je Lernbereich selbst eintragen.'}${wo}` : (fach ? `Für ${fach} ${jg()} ist noch kein Lehrplan hinterlegt.` : 'Der Kurs hat kein Fach – der Plan startet leer.');
+  };
+  E('#jpJ').onchange = draw; E('#jpW').oninput = () => info(); E('#jpG').onchange = () => info();
   draw();
   E('#jpOk').onclick = async () => {
     try {
       const src = +(d.el.querySelector('input[name="jpS"]:checked')?.value || 0); let id = src;
       if (!src) {
-        const G = new Set([...d.el.querySelectorAll('[data-g]:checked')].map(x => x.dataset.g)), w = +E('#jpW').value || null;
-        const blocks = (fach ? L.lernbereiche(fach, jg()) : []).filter(x => !x.g || G.has(x.g)).map(lbBlock);
+        const w = +E('#jpW').value || null;
+        const blocks = await lehrplanBlocks(fach, jg(), gruppenWahl(d.el));
         const plan = { v: 1, fach, jg: jg(), name: `${fach || 'Plan'} ${jg()}`, ...(w ? { wst: w } : {}), blocks };
         id = await createPlan(H, plan);
       } else if (E('#jpC')?.checked) { const x = P.jp.plans.find(q => q.id === src); id = await copyPlan(H, x, `${x.d.name || 'Plan'} – Kopie`); }
