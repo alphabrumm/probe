@@ -604,6 +604,8 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
 /* Seiten mit Seitenleiste (Unterricht, Kurs, Admin): Leiste beginnt am linken Rand unter dem Logo, nicht in der zentrierten Spalte */
 main:has(> .kn), main:has(> .adm) { max-width: 1360px; margin: 0; }
+/* ab 900 px 24 px Rand; Menüleiste gleich, damit Logo und Namensknopf mit Leiste und Inhalt fluchten */
+@media (min-width: 900px) { main:has(> .kn), main:has(> .adm), .top { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } }
 .kn { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
 .kn-nav { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .kn-nav > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
@@ -623,6 +625,7 @@ main:has(> .kn), main:has(> .adm) { max-width: 1360px; margin: 0; }
 .jp-mit svg { width: 16px; height: 16px; vertical-align: -3px; } .jp-shl { display: grid; gap: 2px; max-height: min(46vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; margin: 10px 0; }
 .jp-shr { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; } .jp-shr[hidden] { display: none; } .jp-shr select { width: 150px; flex: none; } .jp-shf { display: grid; gap: 6px; }
 @media (max-width: 899px) { .kn { grid-template-columns: minmax(0, 1fr); gap: 10px; } .kn-nav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; } .kn-nav > * { flex: none; white-space: nowrap; } .kn-nav a { margin: 0; border-top: 0; border-radius: 10px; padding-top: 4px; } }
+#uStrip > .es-wrap { margin: 0 -14px -6px; padding: 2px 14px 10px; }
 #uStrip { margin: 14px 0 18px; padding: 12px 14px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 /* Übersicht Unterricht, schlank: eine Zeile je Kurs */
 .ovs { display: grid; gap: 10px; } .ovs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 18px; margin: 0; }
@@ -1533,5 +1536,5 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 @media (max-width: 899px) { .adm { grid-template-columns: minmax(0, 1fr); gap: 14px; } .adm-side { position: static; max-height: none; flex-direction: row; flex-wrap: wrap; align-items: center; } .adm-nav { display: none; } .adm-sel { display: block; flex: 1 1 100%; font-weight: 700; } #admRun { margin-left: auto; } }
 @media (max-width: 640px) { .adm-lk .cf, .adm-lk .ca { display: none; } .adm-lk td.act .btn[data-act=edit] { display: none; } .adm-ban { flex-wrap: wrap; } .adm-ban svg { display: none; } .adm-mw .adm-phone { display: flex; } .adm-mw.solo { visibility: visible; } .adm-lk td, .adm-lk th { padding-left: 4px; padding-right: 4px; } .adm-lk .c0 { width: 30px; } .adm-lk td:nth-child(2) { overflow-wrap: anywhere; } .adm-lk .chip { font-size: 12px; padding: 2px 8px; } .adm-lk td:last-child, .adm-lk th:last-child { width: 44px; padding: 0; } .adm-main .card { padding: 14px; } }
 /* Kontrast: Grün und Rot als Schrift (mindestens 4,5:1 hell und dunkel) */
-.chip.good { color: #1d6a43; }
-@media screen and (prefers-color-scheme: dark) { .chip.good { color: #7ed3a6; } .btn.danger, .err, .chip.bad { color: #ff9a8c; } .btn.adm-del { color: #fff; } }
+.chip.good, .sub .c-lock { color: #1d6a43; } .sub .c-lock { vertical-align: middle; }
+@media screen and (prefers-color-scheme: dark) { .chip.good, .sub .c-lock { color: #7ed3a6; } .btn.danger, .err, .chip.bad { color: #ff9a8c; } .btn.adm-del { color: #fff; } }

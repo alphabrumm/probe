@@ -1272,7 +1272,8 @@ function kursNav(H, P) {
   // Chronologie mit Karten (bis 23.12.2026 in der Übersicht aller Kurse): steht im Bereich „Lernzeiten“ über der Liste; Antippen springt zur Lernzeit
   const strip = document.createElement('div'); strip.id = 'uStrip'; strip.innerHTML = OVM.kursStrip(H, P);
   const at = $('#uReady', body); if (at) body.insertBefore(strip, at);
-  const w = $('.es-wrap', strip); if (w) { w.scrollLeft = P.stripX ?? (w.classList.contains('es-r') ? w.scrollWidth : 0); w.addEventListener('scroll', () => { P.stripX = w.scrollLeft; }, { passive: true }); }
+  const w = $('.es-wrap', strip); if (w) w.addEventListener('scroll', () => { if (w.clientWidth) P.stripX = w.scrollLeft; }, { passive: true });
+  const place = () => { if (w?.clientWidth) w.scrollLeft = P.stripX ?? (w.classList.contains('es-r') ? w.scrollWidth : 0); }; // erst, wenn die Leiste sichtbar im Dokument steht – vorher hat sie keine Breite und bliebe links stehen
   strip.addEventListener('click', ev => {
     if (ev.target.closest('[data-ovadd]')) { ev.stopPropagation(); $('#uStart')?.click(); return; }
     const t = ev.target.closest('[data-ovsel]'); if (!t) return; ev.stopPropagation();
@@ -1282,7 +1283,7 @@ function kursNav(H, P) {
     scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - 90), behavior: 'smooth' }); card.classList.remove('ov-flash'); void card.offsetWidth; card.classList.add('ov-flash');
   });
   strip.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-ovsel]')) { ev.preventDefault(); ev.target.click(); } });
-  box.append(nav, body); main.appendChild(box);
+  box.append(nav, body); main.appendChild(box); place(); nav.addEventListener('click', place);
 }
 function draw(H, P) {
   if (P.ov) return P.ov(false); // große Ansicht in der Übersicht des Moduls Unterricht
