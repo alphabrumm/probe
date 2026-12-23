@@ -595,6 +595,15 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .pa-drafts { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
+.jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
+.jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
+.jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh .sp { flex: 1; }
+.jp .jp-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .jp .jp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a1); } .jp .jp-bar i.over { background: var(--a2); }
+.jp .jp-u { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
+.jp .jp-u li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; border-top: 1px solid var(--line); } .jp .jp-ut { flex: 1 1 180px; font-weight: 600; color: var(--ink); }
+.jp .jp-u select { max-width: 240px; } .jp .jp-std input { width: 64px; }
+.jp-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; } .jp-src { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 8px 12px; }
+.jp-r { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; min-height: 32px; } .jp-r input { margin-top: 3px; flex: none; }
 .lp-apps { white-space: nowrap; } .pa-chip { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; background: var(--surface-2); font-size: 16px; }
 /* probe-Apps: zugeklappt feste Größe – Kopf (Icon · Fächer · Jahrgang) höchstens 2 Zeilen, Name 1 Zeile mit „…“; aufgeklappt Beschreibung und Knöpfe (4.12.2026) */
 #paList .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } /* iPad 10–13″: 3 nebeneinander, kleiner 2, Smartphone 1 */

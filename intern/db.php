@@ -57,7 +57,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 77;
+const DB_VERSION = 78;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -1003,6 +1003,18 @@ function migrate_steps(PDO $pdo, int $v): void {
         $pdo->exec(<<<SQL
         ALTER TABLE users ADD COLUMN off_at INTEGER;
         PRAGMA user_version = 77;
+        SQL);
+    }
+    if ($v < 78) { // Jahresplan: jplans = Plan einer Lehrkraft (Lernbereiche in ihrer Reihenfolge, eigene Blöcke; nur für sie verschlüsselt, Material wie ein Lernpaket –
+                   // bleibt beim Löschen der Kurse). classes.plan_id = Kurs folgt diesem Plan (mehrere Kurse können demselben folgen);
+                   // classes.plan_enc = was nur in diesem Kurs gilt (welche Lernzeit in welchem Block liegt, Stunden; persönlicher Schlüssel). Kein Personenbezug zu Kindern.
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS jplans (
+            id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, enc TEXT NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS jplans_owner ON jplans(owner_id);
+        ALTER TABLE classes ADD COLUMN plan_id INTEGER;
+        ALTER TABLE classes ADD COLUMN plan_enc TEXT;
+        PRAGMA user_version = 78;
         SQL);
     }
 }

@@ -2612,7 +2612,7 @@ case 'ut_class': {
     $tu = (int)($c['tafel_until'] ?? 0) > time() && $c['tafel_hash'] ? (int)$c['tafel_until'] : null;
     $lp = $pdo->prepare('SELECT unit_id, lp_id FROM lzeit WHERE class_id = ? AND presi = 1 AND started IS NOT NULL AND lp_id IS NOT NULL'); $lp->execute([$c['id']]); // frühere Lernzeiten mit Presi (Karten im Lernzeit-Look)
     $LP = array_map(fn($x) => ['unit' => (int)$x['unit_id'], 'lp' => (int)$x['lp_id']], $lp->fetchAll());
-    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null, 'oberstufe' => !empty($c['oberstufe']), 'sep_enc' => $c['sep_enc'] ?? null, 'names_enc' => $c['names_enc'] ?? null, 'wishes' => (function () use ($c) { wish_sweep((int)$c['id']); $q = db()->prepare('SELECT sid, data_enc, at, seen FROM sep_wish WHERE class_id = ? ORDER BY at'); $q->execute([$c['id']]); return $q->fetchAll(); })()], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
+    out(lz_teacher((int)$c['id']) + ['lz_presi' => $LP, 'class' => ['id' => (int)$c['id'], 'name' => $c['name'], 'fach' => $c['fach'], 'kind' => $c['kind'], 'leih' => !empty($c['leih']), 'schuljahr' => $c['schuljahr'], 'tafel_until' => $tu, 'apps' => json_decode((string)($c['apps'] ?? ''), true) ?: [], 'lz_cfg' => json_decode((string)($c['lz_cfg'] ?? ''), true) ?: null, 'plan_id' => (int)($c['plan_id'] ?? 0) ?: null, 'plan_enc' => $c['plan_enc'] ?? null, 'oberstufe' => !empty($c['oberstufe']), 'sep_enc' => $c['sep_enc'] ?? null, 'names_enc' => $c['names_enc'] ?? null, 'wishes' => (function () use ($c) { wish_sweep((int)$c['id']); $q = db()->prepare('SELECT sid, data_enc, at, seen FROM sep_wish WHERE class_id = ? ORDER BY at'); $q->execute([$c['id']]); return $q->fetchAll(); })()], 'ukey_enc' => $c['ukey_enc'], 'apps' => uapps(), 'couplings' => $k->fetchAll(), 'units' => array_merge($n->fetchAll(), $SU), 'sol_plans' => $SP, 'now' => time()]);
 }
 case 'ut_key': { // Klassenschlüssel einmalig hinterlegen (ein vorhandener bleibt – gedruckte QR-Codes enthalten ihn)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $k = blob($in, 'ukey_enc', 4000) ?: fail('Schlüssel fehlt');
@@ -2904,6 +2904,32 @@ case 'ut_lz': { // Lernzeit (Lehrkraft): new = neue Lernzeit zu einer laufenden 
 case 'ut_kcfg': { // Kurs: Vorgaben für Lernzeiten (Dauer, Eigenarbeit, Teams, Pflichtpause – nur Zahlen und Schalter)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $cf = lzcfg_in(is_array($in['cfg'] ?? null) ? $in['cfg'] : [], true);
     db()->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode($cf), $c['id']]); out(['lz_cfg' => $cf]);
+}
+case 'jp_list': { // Jahrespläne der Lehrkraft (nur für sie verschlüsselt) mit den Kursen, die ihnen folgen
+    $u = teacher(); $pdo = db();
+    $st = $pdo->prepare('SELECT id, enc, updated FROM jplans WHERE owner_id = ? ORDER BY updated DESC'); $st->execute([$u['id']]); $P = $st->fetchAll();
+    $k = $pdo->prepare('SELECT id, name, plan_id FROM classes WHERE owner_id = ? AND plan_id IS NOT NULL'); $k->execute([$u['id']]); $K = [];
+    foreach ($k->fetchAll() as $r) $K[(int)$r['plan_id']][] = ['id' => (int)$r['id'], 'name' => $r['name']];
+    out(['plans' => array_map(fn($x) => ['id' => (int)$x['id'], 'enc' => $x['enc'], 'updated' => (int)$x['updated'], 'kurse' => $K[(int)$x['id']] ?? []], $P)]);
+}
+case 'jp_save': { // Jahresplan anlegen oder ändern (id = 0: neu; höchstens 60 je Lehrkraft)
+    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $enc = blob($in, 'enc', 400_000) ?: fail('Plan fehlt');
+    if ($id) { $st = $pdo->prepare('UPDATE jplans SET enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$enc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Jahresplan nicht gefunden', 404); out(['id' => $id]); }
+    $n = $pdo->prepare('SELECT COUNT(*) FROM jplans WHERE owner_id = ?'); $n->execute([$u['id']]); if ((int)$n->fetchColumn() >= 60) fail('Zu viele Jahrespläne – lösche zuerst einen, dem kein Kurs mehr folgt.');
+    $pdo->prepare('INSERT INTO jplans (owner_id, enc, updated) VALUES (?,?,?)')->execute([$u['id'], $enc, time()]); out(['id' => (int)$pdo->lastInsertId()]);
+}
+case 'jp_del': { // Jahresplan löschen – nur, wenn ihm kein Kurs mehr folgt
+    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0);
+    $n = $pdo->prepare('SELECT COUNT(*) FROM classes WHERE owner_id = ? AND plan_id = ?'); $n->execute([$u['id'], $id]); if ((int)$n->fetchColumn()) fail('Diesem Jahresplan folgen noch Kurse.');
+    $pdo->prepare('DELETE FROM jplans WHERE id = ? AND owner_id = ?')->execute([$id, $u['id']]); out([]);
+}
+case 'ut_plan': { // Kurs: folgt einem Jahresplan (plan_id; 0 = keinem) und/oder Zuordnung der Lernzeiten zu den Blöcken (plan_enc, nur für die Lehrkraft verschlüsselt)
+    $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
+    if (array_key_exists('plan_id', $in)) { $pid = (int)$in['plan_id'];
+        if ($pid) { $st = $pdo->prepare('SELECT 1 FROM jplans WHERE id = ? AND owner_id = ?'); $st->execute([$pid, $u['id']]); if (!$st->fetchColumn()) fail('Jahresplan nicht gefunden', 404); }
+        $pdo->prepare('UPDATE classes SET plan_id = ? WHERE id = ?')->execute([$pid ?: null, $c['id']]); }
+    if (array_key_exists('plan_enc', $in)) { $e = blob($in, 'plan_enc', 400_000); $pdo->prepare('UPDATE classes SET plan_enc = ? WHERE id = ?')->execute([$e !== null && $e !== '' ? $e : null, $c['id']]); }
+    $c = own_class($u, (int)$c['id']); out(['plan_id' => (int)($c['plan_id'] ?? 0) ?: null, 'plan_enc' => $c['plan_enc'] ?? null]);
 }
 case 'ut_sep': { // Kurs: Separationen (wer auf keinen Fall zusammenarbeitet) – nur verschlüsselt für die Lehrkraft; leer = löschen
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $op = (string)($in['op'] ?? ''); $pdo = db();

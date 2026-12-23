@@ -17,6 +17,7 @@ import * as PL from './plenum.js';
 import * as LZ from './lernzeit.js';
 import * as OVM from './uoverview.js';
 import * as TM from './teamsui.js';
+import * as JP from './jplan.js';
 
 /** selbst eingetragene Namen (Tafel-Code): der Server kann sie nicht prüfen (verschlüsselt) – hier wie beim Eintragen säubern, höchstens 20 Zeichen je Teil */
 const nameCut = s => { const a = String(s || '').normalize('NFC'), t = a.replace(/[^\p{L}\p{M}'’ -]/gu, '').replace(/ {2,}/g, ' ').trim(); return (t || a.replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, 20); };
@@ -1236,7 +1237,7 @@ function draw(H, P) {
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
     ${P.c.leih ? '<style>#uQr, [data-uqr] { display: none !important; }</style><p class="help u-leihinfo">🔄 Leih-iPads: Die Kinder melden sich jede Stunde mit dem <b>Tafel-QR-Code</b>, der PIN und ihrem Namen an – persönliche QR-Codes gibt es hier nicht. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p>' : ''}
-    <div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>
+    <div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>${SOL ? '' : '<div id="uPlan"></div>'}
     ${SOL ? '' : `<div id="uReady">${runHtml(H, P, 'ready')}</div><div id="uLz">${LZ.lzHtml(H, P)}</div><div id="uRun">${runHtml(H, P)}</div>
     ${P.units.length ? `<details class="card u-fold" data-usec="stat"${secOpen(P, 'stat') ? ' open' : ''}><summary><h2>Bearbeitungsstatistik</h2><span class="help" id="uStatSum">${statSum(P)}</span></summary><div id="uStat">${statHtml(H, P)}</div></details>` : ''}`}
     ${SOL ? '' : '<div id="uSolStat"></div>'}
@@ -1244,6 +1245,7 @@ function draw(H, P) {
       ${SOL ? '' : `<div class="bar u-cplbar">${qrBtns(P, open)}</div>`}
       ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
+  if (!SOL) JP.planMount(H, P, () => secOpen(P, 'plan')); // Jahresplan (freiwillig): Lernbereiche mit ihren Lernzeiten
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if ($('#uMsg')) $('#uMsg').onclick = () => msgDialog(H, P);
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
@@ -2182,7 +2184,9 @@ async function startLp(H, P, lpId, { sel = null, after = 0, prepare = false, sch
   doc.srcLp = item.id; // Herkunft unter „Lernpakete“ (Korrektur für die Klasse auch dort übernehmen)
   delete doc.versions; if (doc.lernpfad) delete doc.lernpfad.versions; // ältere Fassungen (vor KI-Anpassungen) bleiben bei der Lehrkraft
   if (doc.form !== 'papp' && doc.form !== 'jpad' && doc.form !== 'html') { const miss = await PA.bundleApps(H, doc); if (miss.length) toast(`⚠ ${miss.length === 1 ? 'Eine App fehlt' : miss.length + ' Apps fehlen'} in deiner App-Liste (${esc(miss.join(', '))}) – die zugehörigen App-Aufgaben lassen sich nicht öffnen.`, 7000); } // Apps der App-Aufgaben mit einpacken
-  return (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}), ...(lz ? { lz } : {}), ...(withId ? { with_id: withId } : {}) })).id;
+  const uid = (await api('ut_start', { id: P.cid, title: plain(doc.title) || item.title, form: item.form, doc_enc: await K.sealExamDoc(await classKey(H, P), doc), ...(sel ? { targets: sel } : {}), ...(after ? { after_id: after } : {}), ...(prepare ? { prepare: 1 } : {}), ...(sch?.start_at ? { start_at: sch.start_at } : {}), ...(sch?.end_at ? { end_at: sch.end_at } : {}), ...(lz ? { lz } : {}), ...(withId ? { with_id: withId } : {}) })).id;
+  await JP.planAssign(H, P, uid, doc); // folgt der Kurs einem Jahresplan: in den Block des Lernbereichs legen
+  return uid;
 }
 
 /* ---------- Persönliche QR-Codes zum Koppeln (je Person ein Einmal-Code; Inhalt nur im Teil hinter „#“) ---------- */

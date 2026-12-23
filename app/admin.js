@@ -278,7 +278,7 @@ async function viewLk(box, arg, live) {
 
 /* ---------- Schuljahresende: Jahresarchiv und vier getrennte Löschaktionen ---------- */
 const SICH = 'Vorher sichert probe die Datenbank. Diese Sicherung enthält die Daten noch (verschlüsselt wie in probe) und verschwindet nach 30 Tagen; auch ältere Sicherungen enthalten sie, bis neuere sie ersetzen.';
-const BLEIBT = 'Lernpakete und eigene Apps der Lehrkräfte';
+const BLEIBT = 'Lernpakete, Jahrespläne und eigene Apps der Lehrkräfte';
 const PURGE = [
   { k: 'pruefungen', t: 'Prüfungen', n: x => plural(x.pruefungen, 'Prüfung', 'Prüfungen'), c: x => x.pruefungen,
     weg: x => [`${plural(x.pruefungen, 'Prüfung', 'Prüfungen')} mit Namenslisten, Abgaben, Korrekturen und Ergebnisseiten`, 'die eingereichten Prüfungen in der Respizienz'],
