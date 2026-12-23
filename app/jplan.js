@@ -52,7 +52,7 @@ export function planHtml(H, P, open = false) {
   const inB = b => U.filter(u => K[u.id]?.b === b.id), hrs = L => L.reduce((s, u) => s + (+K[u.id]?.std || 0), 0);
   const free = U.filter(u => !ids.has(K[u.id]?.b));
   const opts = sel => `<option value="">– nicht einsortiert –</option>${B.map(b => `<option value="${esc(b.id)}"${sel === b.id ? ' selected' : ''}>${esc(((b.nr ? b.nr + ' ' : '') + b.t).slice(0, 60))}</option>`).join('')}`;
-  const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${esc(fmtD(u.started))}${u.status === 'bereit' || u.status === 'geplant' ? ' · geplant' : ''}</span>
+  const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${u.status === 'bereit' || u.status === 'geplant' ? 'startklar' : esc(fmtD(u.started))}</span>
     ${inside ? `<label class="jp-std"><input type="number" min="0" max="40" step="1" value="${+K[u.id]?.std || 0}" data-jstd="${u.id}" aria-label="Stunden für „${esc(u.title || '')}“"> Std.</label>` : ''}
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
   let soll = 0, ist = 0; const ZU = zuGet(P);
