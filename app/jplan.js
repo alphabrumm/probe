@@ -37,7 +37,7 @@ export function planHtml(H, P, open = false) {
   const inB = b => U.filter(u => K[u.id]?.b === b.id), hrs = L => L.reduce((s, u) => s + (+K[u.id]?.std || 0), 0);
   const free = U.filter(u => !ids.has(K[u.id]?.b));
   const opts = sel => `<option value="">– nicht einsortiert –</option>${B.map(b => `<option value="${esc(b.id)}"${sel === b.id ? ' selected' : ''}>${esc(((b.nr ? b.nr + ' ' : '') + b.t).slice(0, 60))}</option>`).join('')}`;
-  const urow = (u, inside) => `<li><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${esc(fmtD(u.started))}${u.status === 'bereit' || u.status === 'geplant' ? ' · geplant' : ''}</span>
+  const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${esc(fmtD(u.started))}${u.status === 'bereit' || u.status === 'geplant' ? ' · geplant' : ''}</span>
     ${inside ? `<label class="jp-std"><input type="number" min="0" max="40" step="1" value="${+K[u.id]?.std || 0}" data-jstd="${u.id}" aria-label="Stunden für „${esc(u.title || '')}“"> Std.</label>` : ''}
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
   let soll = 0, ist = 0;
@@ -53,7 +53,7 @@ export function planHtml(H, P, open = false) {
   return fold(`${esc(pl.d.name || '')}${soll ? ` · ${ist} von ${soll} Std.` : ''}${free.length ? ` · ${free.length} nicht einsortiert` : ''}`,
     `${others.length ? `<p class="help">Diesem Plan ${others.length === 1 ? 'folgt' : 'folgen'} auch ${esc(others.map(k => k.name).join(', '))} – Änderungen an Reihenfolge und Blöcken gelten für alle. Welche Lernzeit wo liegt, gilt nur hier.</p>` : ''}
     ${rows || '<p class="help">Noch keine Blöcke.</p>'}
-    ${free.length ? `<div class="jp-b free"><div class="jp-bh"><b>Noch nicht einsortiert</b></div><span class="help">Wähle den Lernbereich – auch nachträglich für schon gehaltene Lernzeiten.</span><ul class="jp-u">${free.map(u => urow(u, false)).join('')}</ul></div>` : ''}
+    ${free.length ? `<div class="jp-b free" data-b=""><div class="jp-bh"><b>Noch nicht einsortiert</b></div><span class="help">Zieh eine Lernzeit am Griff ⠿ in ihren Lernbereich oder wähle ihn aus – auch nachträglich für schon gehaltene Lernzeiten.</span><ul class="jp-u">${free.map(u => urow(u, false)).join('')}</ul></div>` : '<div class="jp-b free jp-zone" data-b=""><b>Hier ablegen: nicht einsortiert</b></div>'}
     ${ko.size ? `<p class="help jp-ko"><b>Kompetenzen im Blick:</b> ${[...ko].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${n}×`).join(' · ')}</p>` : ''}
     <div class="bar jp-foot"><button class="btn sm" data-jp="add">${ic('plus')} Eigener Block</button><span class="sp"></span><button class="btn sm ghost" data-jp="off" title="Der Kurs folgt dem Plan nicht mehr – Plan und Zuordnung bleiben erhalten">Vom Plan lösen</button></div>`);
 }
@@ -73,6 +73,29 @@ export function planMount(H, P, isOpen) {
     if (a === 'add') return blockDialog(H, P, pl, null, paint);
     if (a === 'edit') return blockDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
     if (a === 'off') return run(async () => { await H.api('ut_plan', { id: P.cid, plan_id: 0 }); pl.kurse = pl.kurse.filter(k => k.id !== P.cid); P.c.plan_id = null; H.toast('Der Kurs folgt keinem Jahresplan mehr – Plan und Zuordnung sind noch da.', 5000); });
+  };
+  // Ziehen und Ablegen (Maus, Finger, Stift): Lernzeit am Griff in einen anderen Block legen; die Auswahl daneben bleibt als zweiter Weg
+  el.ontouchstart = null; el.addEventListener('touchstart', ev => { if (ev.target.closest('[data-jgrip]')) ev.preventDefault(); }, { passive: false }); // iPad: am Griff nicht die Seite rollen
+  el.onpointerdown = ev => {
+    const g = ev.target.closest('[data-jgrip]'), li = g?.closest('li[data-u]'), K = P.jp?.k?.u; if (!li || !K || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    ev.preventDefault(); const id = li.dataset.u, r = li.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+    const ghost = li.cloneNode(true); ghost.className = 'jp-ghost'; ghost.style.width = r.width + 'px'; ghost.querySelectorAll('select, label').forEach(x => x.remove()); document.body.appendChild(ghost);
+    const root = $('#uPlan'); root?.classList.add('jp-drag'); li.classList.add('jp-from');
+    let over = null, last = ev, y = ev.clientY, raf = 0;
+    const place = e => { ghost.style.transform = `translate(${e.clientX - dx}px, ${e.clientY - dy}px)`; };
+    const target = e => { ghost.style.display = 'none'; const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#uPlan .jp-b[data-b]') || null; ghost.style.display = ''; return t; };
+    const mark = e => { const t = target(e); if (t !== over) { over?.classList.remove('jp-over'); over = t; over?.classList.add('jp-over'); } };
+    const scroll = () => { const h = innerHeight, y0 = scrollY; if (y < 70) scrollBy(0, -10); else if (y > h - 70) scrollBy(0, 10); if (scrollY !== y0) mark(last); raf = requestAnimationFrame(scroll); }; // beim Mitrollen wandert das Ziel unter dem Finger
+    const move = e => { last = e; y = e.clientY; place(e); mark(e); };
+    const end = async e => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); cancelAnimationFrame(raf);
+      const t = e.type === 'pointerup' ? (over?.isConnected ? over : target(e)) : null, b = t ? t.dataset.b : null; ghost.remove(); over?.classList.remove('jp-over'); $('#uPlan')?.classList.remove('jp-drag'); li.classList.remove('jp-from');
+      if (b == null || (K[id]?.b || '') === b) return;
+      await run(async () => { const u = (P.units || []).find(x => String(x.id) === id), o = K[id] || {};
+        if (b) K[id] = { ...o, b, std: o.std ?? (u ? stdGuess(u) : 1) }; else { delete o.b; if (Object.keys(o).length) K[id] = o; else delete K[id]; }
+        await saveK(H, P); });
+    };
+    place(ev); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(scroll);
   };
   el.onchange = ev => {
     const s = ev.target.closest('[data-ju]'), n = ev.target.closest('[data-jstd]'), K = P.jp?.k?.u; if (!K) return;
