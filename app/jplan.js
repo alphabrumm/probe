@@ -16,6 +16,17 @@ const unitsOf = P => (P.units || []).filter(u => !u.after_id && !u.with_id).slic
 const stdGuess = u => u.started && u.ended && u.ended - u.started >= 3600 ? 2 : 1;
 const cur = P => P.jp?.plans?.find(x => x.id === P.c.plan_id) || null;
 const stdTxt = n => `${n} Std.`;
+/** „Lernpaket erzeugen“ an einer geplanten Lernzeit: Die neue Lernzeit des Kurses gehört danach in diesen Block, der Platzhalter gilt hier als erledigt */
+const PEND = new Map(); // Kurs → { b, ph, std, known: Set(Einheiten davor), t }
+async function pendApply(H, P) {
+  const q = PEND.get(P.cid); if (!q || !P.jp?.loaded) return false;
+  if (Date.now() - q.t > 3 * 3600e3) { PEND.delete(P.cid); return false; }
+  const neu = unitsOf(P).filter(u => !q.known.has(u.id)); if (!neu.length) return false;
+  PEND.delete(P.cid); const K = P.jp.k.u;
+  neu.forEach((u, i) => { K[u.id] = { ...(K[u.id] || {}), b: q.b, std: i ? (K[u.id]?.std ?? 1) : q.std }; });
+  (P.jp.k.ph = P.jp.k.ph || {})[q.ph] = 1;
+  await saveK(H, P); return true;
+}
 /** zugeklappte Blöcke je Kurs – nur auf diesem Gerät gemerkt */
 const zuKey = P => `probe-jp-zu-${P.cid}`;
 const zuGet = P => { try { return new Set(JSON.parse(localStorage.getItem(zuKey(P)) || '[]')); } catch (e) { return new Set(); } };
@@ -48,13 +59,13 @@ export function planHtml(H, P, open = false) {
   let soll = 0, ist = 0; const ZU = zuGet(P);
   const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0, IT = Array.isArray(b.items) ? b.items : [], PH = jp.k.ph || {}, offen = IT.filter(x => !PH[x.id]), hp = offen.reduce((q, x) => q + (+x.std || 0), 0), has = L.length + IT.length > 0, zu = ZU.has(b.id) && has; if (!b.opt) { soll += s; ist += h; }
     return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><span class="jp-grip" data-jbgrip aria-hidden="true" title="Ziehen: Block nach oben oder unten verschieben">⠿</span>${has ? `<button type="button" class="jp-chev" data-jp="fold" aria-expanded="${!zu}" aria-label="${zu ? 'Lernzeiten zeigen' : 'Lernzeiten ausblenden'}" title="${zu ? 'Aufklappen' : 'Zuklappen'}">${zu ? '▸' : '▾'}</button>` : '<span class="jp-chev" aria-hidden="true"></span>'}<b${has ? ' data-jp="fold" class="jp-bt"' : ''}>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="sp"></span>
-        <button type="button" class="btn sm ki" data-jp="gen" title="Den Lernbereich in Lernzeiten einteilen – nach dem Stundenrahmen, mit KI oder ohne. Die Lernzeiten sind zunächst leer.">${KI} Generieren</button>
+        <button type="button" class="btn sm ki" data-jp="gen" title="Den Lernbereich in Lernzeiten einteilen – nach dem Stundenrahmen, mit KI oder ohne. Die Lernzeiten sind zunächst leer.">${KI} Lernzeiten planen</button>
         <button type="button" class="btn sm ghost" data-jp="up" aria-label="nach oben" title="Block nach oben"${i ? '' : ' disabled'}>▲</button><button type="button" class="btn sm ghost" data-jp="down" aria-label="nach unten" title="Block nach unten"${i < B.length - 1 ? '' : ' disabled'}>▼</button>
         <button type="button" class="btn sm ghost" data-jp="edit" aria-label="Block bearbeiten" title="Titel und Stunden ändern">${ic('edit')}</button></div>
       ${s ? `<div class="jp-bar" role="img" aria-label="${h} von ${s} Stunden"><i style="width:${Math.min(100, Math.round(h / s * 100))}%"${h > s ? ' class="over"' : ''}></i></div>` : ''}
       <span class="help">${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}${offen.length ? ` · ${offen.length} geplant (${hp} Std., noch leer)` : ''}</span>
       ${L.length && !zu ? `<ul class="jp-u">${L.map(u => urow(u, true)).join('')}</ul>` : ''}
-      ${IT.length && !zu ? `<ul class="jp-u jp-phs">${IT.map(x => `<li class="jp-ph${PH[x.id] ? ' done' : ''}" data-ph="${esc(x.id)}"><label class="jp-phc" title="In diesem Kurs erledigt"><input type="checkbox" data-jph="${esc(x.id)}"${PH[x.id] ? ' checked' : ''}><span class="sr">erledigt</span></label><span class="jp-ut">${esc(x.t)}${x.s ? `<span class="help jp-phs2">${esc(x.s)}</span>` : ''}</span><span class="help nowrap">${+x.std || 0} Std. · leer</span><button type="button" class="btn sm ghost" data-jp="phdel" aria-label="Geplante Lernzeit entfernen" title="Aus dem Plan entfernen (für alle Kurse des Plans)">✕</button></li>`).join('')}</ul>` : ''}</div>`; }).join('');
+      ${IT.length && !zu ? `<ul class="jp-u jp-phs">${IT.map(x => `<li class="jp-ph${PH[x.id] ? ' done' : ''}" data-ph="${esc(x.id)}"><label class="jp-phc" title="In diesem Kurs erledigt"><input type="checkbox" data-jph="${esc(x.id)}"${PH[x.id] ? ' checked' : ''}><span class="sr">erledigt</span></label><span class="jp-ut">${esc(x.t)}${x.z || x.s ? `<span class="help jp-phs2">${esc(x.z || x.s)}</span>` : ''}</span><span class="help nowrap">${+x.std || 0} Std. · leer</span>${PH[x.id] ? '' : `<button type="button" class="btn sm ki" data-jp="phgen" title="Lernpaket für diese Lernzeit mit der KI erzeugen – sie kennt den ganzen Lernbereich und was davor und danach kommt">${KI} Lernpaket erzeugen</button>`}<button type="button" class="btn sm ghost" data-jp="phdel" aria-label="Geplante Lernzeit entfernen" title="Aus dem Plan entfernen (für alle Kurse des Plans)">✕</button></li>`).join('')}</ul>` : ''}</div>`; }).join('');
   const cnt = b => inB(b).length + (Array.isArray(b.items) ? b.items.length : 0), anyU = B.some(cnt), allZu = anyU && B.every(b => !cnt(b) || ZU.has(b.id));
   const ko = new Map(); U.forEach(u => { if (ids.has(K[u.id]?.b) || K[u.id]?.ko) (K[u.id]?.ko || []).forEach(k => ko.set(k, (ko.get(k) || 0) + 1)); });
   const others = pl.kurse.filter(k => k.id !== P.cid);
@@ -67,11 +78,11 @@ export function planHtml(H, P, open = false) {
 }
 
 /** Abschnitt (neu) zeichnen und bedienbar machen – nach jedem Zeichnen der Kursseite aufrufen */
-export function planMount(H, P, isOpen) {
+export function planMount(H, P, isOpen, X = {}) {
   const el = $('#uPlan'); if (!el) return;
   const paint = () => { const e = $('#uPlan'); if (e) e.innerHTML = planHtml(H, P, isOpen()); };
   if (!P.jp?.loaded) { if (!P.jp?.busy) { P.jp = P.jp || {}; P.jp.busy = true; planLoad(H, P).then(paint).catch(er => console.warn('Jahresplan:', er)).finally(() => { P.jp.busy = false; }); } }
-  else paint();
+  else { paint(); if (PEND.has(P.cid)) pendApply(H, P).then(ok => { if (ok) paint(); }).catch(() => { }); }
   const run = async fn => { try { await fn(); } catch (er) { H.toast('⚠ ' + H.esc(er.message)); } paint(); };
   el.onclick = ev => {
     const t = ev.target.closest('[data-jp]'); if (!t) return; const pl = cur(P), a = t.dataset.jp, b = t.closest('[data-b]')?.dataset.b;
@@ -81,6 +92,9 @@ export function planMount(H, P, isOpen) {
     if (a === 'fold') { const Z = zuGet(P); if (Z.has(b)) Z.delete(b); else Z.add(b); zuSet(P, Z); return paint(); }
     if (a === 'foldall') { zuSet(P, +t.dataset.zu ? new Set(pl.d.blocks.map(x => x.id)) : new Set()); return paint(); }
     if (a === 'gen') return genDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
+    if (a === 'phgen') { const x = pl.d.blocks.find(q => q.id === b), id = t.closest('[data-ph]')?.dataset.ph, it = x?.items?.find(q => q.id === id); if (!it || !X.neu) return;
+      PEND.set(P.cid, { b: x.id, ph: it.id, std: +it.std || 1, known: new Set((P.units || []).map(u => u.id)), t: Date.now() });
+      return X.neu({ thema: it.t, extra: fadenText(pl, x, it, P.jp.k.ph || {}), lb: x.lb || '', jg: +pl.d.jg || 0, min: (+it.std || 1) * 45 }); }
     if (a === 'phdel') return run(async () => { const x = pl.d.blocks.find(q => q.id === b), id = t.closest('[data-ph]')?.dataset.ph; if (!x?.items) return; x.items = x.items.filter(q => q.id !== id); await saveP(H, pl); });
     if (a === 'add') return blockDialog(H, P, pl, null, paint);
     if (a === 'edit') return blockDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
@@ -208,15 +222,23 @@ function blockDialog(H, P, pl, b, done) {
   if (E('#jbDel')) E('#jbDel').onclick = async () => { try { pl.d.blocks = pl.d.blocks.filter(x => x.id !== b.id); await saveP(H, pl); d.close(); toast('Block gelöscht – seine Lernzeiten stehen wieder unter „Noch nicht einsortiert“.', 5000); done(); } catch (er) { E('#err').textContent = er.message; } };
 }
 
-/** Antwort der KI lesen: je Zeile „Titel | Stunden | Stichworte“ (Aufzählungszeichen, Nummern und Tabellenstriche werden entfernt) */
+/** Text für den KI-Dialog einer einzelnen Lernzeit: der rote Faden des ganzen Lernbereichs, diese Lernzeit markiert */
+export function fadenText(pl, b, it, done = {}) {
+  const I = b.items || [], i = I.indexOf(it), line = (x, n) => `${n + 1}. ${x.t} (${+x.std || 1} Std.)${x.z ? ' – Ziel: ' + x.z : ''}${x.k ? ' – Kern: ' + x.k : ''}${x === it ? '  ← DIESE LERNZEIT' : done[x.id] ? '  (schon gehalten)' : ''}`;
+  return `Diese Lernzeit ist Nr. ${i + 1} von ${I.length} im Lernbereich „${(b.nr ? b.nr + ' ' : '') + b.t}“.${it.z ? '\nZiel dieser Lernzeit: ' + it.z : ''}${it.k ? '\nKern (Aufgabe oder Experiment): ' + it.k : ''}${it.a ? '\nAnschluss an die nächste Lernzeit: ' + it.a : ''}
+ROTER FADEN DES LERNBEREICHS (alle Lernzeiten, damit sie aufeinander aufbauen):
+${I.map(line).join('\n')}
+Baue auf den Lernzeiten davor auf, wiederhole deren Stoff nur kurz zum Einstieg und nimm nichts vorweg, was für spätere Lernzeiten vorgesehen ist.`;
+}
+/** Antwort der KI lesen: je Zeile „Titel | Stunden | Ziel | Kern | Anschluss“ (ältere Fassung: „Titel | Stunden | Stichworte“) (Aufzählungszeichen, Nummern und Tabellenstriche werden entfernt) */
 export function parseLz(text, len = 2) {
   const out = [];
   for (let l of String(text || '').split(/\r?\n/)) {
     l = l.trim().replace(/^\|/, '').replace(/\|$/, '').trim(); if (!l || /^[-:| ]+$/.test(l) || /^titel\s*\|/i.test(l)) continue;
     const c = l.split(/\s*\|\s*|\t+/).map(x => x.replace(/[*_`#]/g, '').trim());
     const t = (c[0] || '').replace(/^(?:[-•–]\s*|\d{1,2}[.)]\s*|Lernzeit\s*\d+\s*[:–-]\s*)/i, '').trim(); if (!t) continue;
-    const n = parseInt((c[1] || '').replace(',', '.'), 10);
-    out.push({ id: bid(), t: t.slice(0, 120), std: n >= 1 && n <= 10 ? n : len, ...(c[2] ? { s: c.slice(2).join(', ').slice(0, 200) } : {}) });
+    const n = parseInt((c[1] || '').replace(',', '.'), 10), f = (v, m) => (v || '').replace(/^(Ziel|Kern|Anschluss)\s*:\s*/i, '').slice(0, m);
+    out.push({ id: bid(), t: t.slice(0, 120), std: n >= 1 && n <= 10 ? n : len, ...(c[2] ? { z: f(c[2], 240) } : {}), ...(c[3] ? { k: f(c[3], 240) } : {}), ...(c[4] ? { a: f(c.slice(4).join(', '), 240) } : {}) });
     if (out.length >= 30) break;
   }
   return out;
@@ -225,7 +247,7 @@ export function parseLz(text, len = 2) {
 async function genDialog(H, P, pl, b, done) {
   if (!b) return; const { dialog, esc, toast } = H, L = await lpl(), d0 = pl.d;
   const lb = b.lb && d0.fach ? L.lernbereiche(d0.fach, +d0.jg).find(x => x.id === b.lb) : null, kb = d0.fach ? L.kompetenzbereiche?.(d0.fach)?.p || [] : [];
-  const d = dialog(`${KI} Lernzeiten für „${esc((b.nr ? b.nr + ' ' : '') + b.t)}“`, `
+  const d = dialog(`${KI} Lernzeiten planen · ${esc((b.nr ? b.nr + ' ' : '') + b.t)}`, `
     <div class="jp-f"><label class="f">Stunden für diesen Lernbereich<input type="number" id="jgS" min="1" max="200" step="1" value="${+b.std || 8}"></label>
       <label class="f">Eine Lernzeit dauert<select id="jgL"><option value="2"${(+d0.lzStd || 2) === 2 ? ' selected' : ''}>2 Stunden (Doppelstunde)</option><option value="1"${+d0.lzStd === 1 ? ' selected' : ''}>1 Stunde</option></select></label></div>
     <p class="help" id="jgN"></p>
@@ -234,7 +256,7 @@ async function genDialog(H, P, pl, b, done) {
       <p class="help" style="margin-top:0">1. Text kopieren und in deine KI einfügen. 2. Antwort hier einfügen. Im Text stehen nur Fach, Jahrgang und Lehrplaninhalte – nichts über deine Kinder.</p>
       <textarea id="jgP" readonly rows="5" aria-label="Text für die KI"></textarea>
       <div class="bar"><button type="button" class="btn ki" id="jgC">${KI} Text für die KI kopieren</button></div>
-      <label class="f">Antwort der KI<textarea id="jgA" rows="5" placeholder="Titel | Stunden | Stichworte"></textarea></label>
+      <label class="f">Antwort der KI<textarea id="jgA" rows="5" placeholder="Titel | Stunden | Ziel | Kern | Anschluss"></textarea></label>
       <p class="help" id="jgV"></p></fieldset>
     <div class="err" id="err"></div>
     <div class="btns"><button class="btn" id="jgO" title="Ohne KI: gleichmäßig aus den Inhalten des Lehrplans">Ohne KI füllen</button><span class="sp"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri ki" id="jgOk" disabled>${KI} Übernehmen</button></div>`);
@@ -244,12 +266,12 @@ Fach: ${d0.fach || '–'} · Jahrgangsstufe: ${d0.jg || '–'}
 Lernbereich: ${(b.nr ? b.nr + ' ' : '') + b.t}
 Stundenrahmen: ${std()} Unterrichtsstunden (je 45 Minuten).
 ${lb?.k?.length ? 'Inhalte laut Lehrplan: ' + lb.k.join('; ') + '\n' : ''}${lb?.ko?.length ? 'Kompetenzerwartungen (Kurzfassung): ' + lb.ko.join('; ') + '\n' : ''}${kb.length ? 'Kompetenzbereiche des Fachs: ' + kb.join(', ') + '\n' : ''}
-Teile den Lernbereich in genau ${n()} Lernzeiten zu je ${len()} ${len() === 1 ? 'Stunde' : 'Stunden'} ein (die letzte darf kürzer sein; die Summe ist ${std()}). Achte auf eine sinnvolle Abfolge: Einstieg, Erarbeitung, Übung und Vertiefung, am Ende Sicherung. Jede Lernzeit ist eine abgeschlossene Einheit mit einem klaren Thema.
+Teile den Lernbereich in genau ${n()} Lernzeiten zu je ${len()} ${len() === 1 ? 'Stunde' : 'Stunden'} ein (die letzte darf kürzer sein; die Summe ist ${std()}). Plane einen roten Faden: Jede Lernzeit baut auf der davor auf und bereitet die nächste vor – Einstieg, Erarbeitung, Übung und Vertiefung, am Ende Sicherung. Jede Lernzeit ist eine abgeschlossene Einheit mit einem klaren Thema. Die Lernpakete dazu entstehen später einzeln aus diesem Plan.
 
-Antworte NUR mit ${n()} Zeilen in genau diesem Format, ohne Einleitung, ohne Nummern, ohne Tabelle:
-Titel | Stunden | 3 bis 6 Stichworte zum Inhalt`;
+Antworte NUR mit ${n()} Zeilen in genau diesem Format (fünf Angaben, mit | getrennt), ohne Einleitung, ohne Nummern, ohne Tabelle:
+Titel | Stunden | Ziel (was die Kinder danach können, ein Satz) | Kern (zentrale Aufgabe oder Experiment) | Anschluss (was die nächste Lernzeit daraus braucht)`;
   const sync = () => { E('#jgN').textContent = `Das ergibt ${n()} ${n() === 1 ? 'Lernzeit' : 'Lernzeiten'}. Sie stehen danach als geplant im Lernbereich und sind noch leer – das Lernpaket dazu legst du später an.`; E('#jgP').value = prompt(); };
-  const read = () => { const X = parseLz(E('#jgA').value, len()), sum = X.reduce((q, x) => q + x.std, 0); E('#jgV').textContent = X.length ? `${X.length} ${X.length === 1 ? 'Lernzeit' : 'Lernzeiten'} erkannt, zusammen ${sum} Std.${sum !== std() ? ` (Rahmen: ${std()})` : ''}` : (E('#jgA').value.trim() ? 'Noch nichts erkannt – erwartet wird je Zeile: Titel | Stunden | Stichworte' : ''); E('#jgOk').disabled = !X.length; return X; };
+  const read = () => { const X = parseLz(E('#jgA').value, len()), sum = X.reduce((q, x) => q + x.std, 0); E('#jgV').textContent = X.length ? `${X.length} ${X.length === 1 ? 'Lernzeit' : 'Lernzeiten'} erkannt, zusammen ${sum} Std.${sum !== std() ? ` (Rahmen: ${std()})` : ''}` : (E('#jgA').value.trim() ? 'Noch nichts erkannt – erwartet wird je Zeile: Titel | Stunden | Ziel | Kern | Anschluss' : ''); E('#jgOk').disabled = !X.length; return X; };
   E('#jgS').oninput = sync; E('#jgL').onchange = () => { sync(); read(); }; E('#jgA').oninput = read; sync();
   E('#jgC').onclick = async () => { try { await navigator.clipboard.writeText(E('#jgP').value); toast('✓ Text kopiert – jetzt in deine KI einfügen', 4000); } catch (e) { E('#jgP').select(); toast('Markiert – bitte mit „Kopieren“ übernehmen', 4000); } };
   const save = async items => { try { b.items = items; if (!b.std) b.std = std(); d0.lzStd = len(); await saveP(H, pl); const Z = zuGet(P); if (Z.delete(b.id)) zuSet(P, Z); d.close(); toast(`✓ ${items.length} geplante Lernzeiten angelegt`, 4000); done(); } catch (er) { E('#err').textContent = er.message; } };

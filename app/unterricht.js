@@ -782,6 +782,13 @@ async function newFromCourse(H, P) {
   const jg = jgOf(P.c.name), z = LZ.lzDefaults(P);
   return editLp(H, null, null, { art: 'lernpfad', ki: { art: 'lernpfad', ...(P.c.fach ? { fach: P.c.fach } : {}), ...(jg ? { jg } : {}), min: z.d }, kurs: { P, lb: verlauf.lb || '', verlauf: { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: verlauf } } });
 }
+/** aus einer geplanten Lernzeit des Jahresplans: KI-Dialog mit Thema, Dauer, Lernbereich und dem roten Faden des Lernbereichs (als „Weitere Wünsche“) */
+async function newFromPlan(H, P, o) {
+  let verlauf = []; try { verlauf = await H.withBusy('Rückblick auf die letzten Lernzeiten …', () => courseVerlauf(H, P)); } catch (e) { }
+  const jg = o.jg || jgOf(P.c.name), z = LZ.lzDefaults(P);
+  return editLp(H, null, null, { art: 'lernpfad', ki: { art: 'lernpfad', ...(P.c.fach ? { fach: P.c.fach } : {}), ...(jg ? { jg } : {}), min: o.min || z.d, info: { art: 'lernpfad', thema: o.thema || '', extra: o.extra || '' } },
+    kurs: { P, lb: o.lb || verlauf.lb || '', verlauf: { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: verlauf } } });
+}
 /** fertiges Lernpaket startklar in den Kurs legen (als Lernzeit mit dem Standard des Kurses; Challenge für Schnellere danach) */
 async function prepInKurs(H, P, lpId) {
   try {
@@ -1278,7 +1285,7 @@ function draw(H, P) {
       ${SOL ? '' : `<div class="bar u-cplbar">${qrBtns(P, open)}</div>`}
       ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
-  if (!SOL) { kursNav(H, P); JP.planMount(H, P, () => P.sec && 'plan' in P.sec ? P.sec.plan : true); } // Seitenmenü des Kurses; Jahresplan (freiwillig) im Überblick, dort aufgeklappt
+  if (!SOL) { kursNav(H, P); JP.planMount(H, P, () => P.sec && 'plan' in P.sec ? P.sec.plan : true, { neu: o => newFromPlan(H, P, o) }); } // Seitenmenü des Kurses; Jahresplan (freiwillig) im Überblick, dort aufgeklappt
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if ($('#uMsg')) $('#uMsg').onclick = () => msgDialog(H, P);
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
