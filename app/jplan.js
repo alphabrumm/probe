@@ -15,6 +15,10 @@ const unitsOf = P => (P.units || []).filter(u => !u.after_id && !u.with_id).slic
 const stdGuess = u => u.started && u.ended && u.ended - u.started >= 3600 ? 2 : 1;
 const cur = P => P.jp?.plans?.find(x => x.id === P.c.plan_id) || null;
 const stdTxt = n => `${n} Std.`;
+/** zugeklappte Blöcke je Kurs – nur auf diesem Gerät gemerkt */
+const zuKey = P => `probe-jp-zu-${P.cid}`;
+const zuGet = P => { try { return new Set(JSON.parse(localStorage.getItem(zuKey(P)) || '[]')); } catch (e) { return new Set(); } };
+const zuSet = (P, S) => { try { localStorage.setItem(zuKey(P), JSON.stringify([...S])); } catch (e) { } };
 
 export async function planLoad(H, P, force = false) {
   const jp = P.jp = P.jp || {}; if (jp.loaded && !force) return jp;
@@ -40,14 +44,15 @@ export function planHtml(H, P, open = false) {
   const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${esc(fmtD(u.started))}${u.status === 'bereit' || u.status === 'geplant' ? ' · geplant' : ''}</span>
     ${inside ? `<label class="jp-std"><input type="number" min="0" max="40" step="1" value="${+K[u.id]?.std || 0}" data-jstd="${u.id}" aria-label="Stunden für „${esc(u.title || '')}“"> Std.</label>` : ''}
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
-  let soll = 0, ist = 0;
-  const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0; if (!b.opt) { soll += s; ist += h; }
-    return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><span class="jp-grip" data-jbgrip aria-hidden="true" title="Ziehen: Block nach oben oder unten verschieben">⠿</span><b>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="sp"></span>
+  let soll = 0, ist = 0; const ZU = zuGet(P);
+  const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0, zu = ZU.has(b.id) && L.length > 0; if (!b.opt) { soll += s; ist += h; }
+    return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh"><span class="jp-grip" data-jbgrip aria-hidden="true" title="Ziehen: Block nach oben oder unten verschieben">⠿</span>${L.length ? `<button type="button" class="jp-chev" data-jp="fold" aria-expanded="${!zu}" aria-label="${zu ? 'Lernzeiten zeigen' : 'Lernzeiten ausblenden'}" title="${zu ? 'Aufklappen' : 'Zuklappen'}">${zu ? '▸' : '▾'}</button>` : '<span class="jp-chev" aria-hidden="true"></span>'}<b${L.length ? ' data-jp="fold" class="jp-bt"' : ''}>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}<span class="sp"></span>
         <button type="button" class="btn sm ghost" data-jp="up" aria-label="nach oben" title="Block nach oben"${i ? '' : ' disabled'}>▲</button><button type="button" class="btn sm ghost" data-jp="down" aria-label="nach unten" title="Block nach unten"${i < B.length - 1 ? '' : ' disabled'}>▼</button>
         <button type="button" class="btn sm ghost" data-jp="edit" aria-label="Block bearbeiten" title="Titel und Stunden ändern">${ic('edit')}</button></div>
       ${s ? `<div class="jp-bar" role="img" aria-label="${h} von ${s} Stunden"><i style="width:${Math.min(100, Math.round(h / s * 100))}%"${h > s ? ' class="over"' : ''}></i></div>` : ''}
       <span class="help">${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}</span>
-      ${L.length ? `<ul class="jp-u">${L.map(u => urow(u, true)).join('')}</ul>` : ''}</div>`; }).join('');
+      ${L.length && !zu ? `<ul class="jp-u">${L.map(u => urow(u, true)).join('')}</ul>` : ''}</div>`; }).join('');
+  const anyU = B.some(b => inB(b).length), allZu = anyU && B.every(b => !inB(b).length || ZU.has(b.id));
   const ko = new Map(); U.forEach(u => { if (ids.has(K[u.id]?.b) || K[u.id]?.ko) (K[u.id]?.ko || []).forEach(k => ko.set(k, (ko.get(k) || 0) + 1)); });
   const others = pl.kurse.filter(k => k.id !== P.cid);
   return fold(`${esc(pl.d.name || '')}${soll ? ` · ${ist} von ${soll} Std.` : ''}${free.length ? ` · ${free.length} nicht einsortiert` : ''}`,
@@ -55,7 +60,7 @@ export function planHtml(H, P, open = false) {
     ${rows || '<p class="help">Noch keine Blöcke.</p>'}
     ${free.length ? `<div class="jp-b free" data-b=""><div class="jp-bh"><b>Noch nicht einsortiert</b></div><span class="help">Zieh eine Lernzeit am Griff ⠿ in ihren Lernbereich oder wähle ihn aus – auch nachträglich für schon gehaltene Lernzeiten.</span><ul class="jp-u">${free.map(u => urow(u, false)).join('')}</ul></div>` : '<div class="jp-b free jp-zone" data-b=""><b>Hier ablegen: nicht einsortiert</b></div>'}
     ${ko.size ? `<p class="help jp-ko"><b>Kompetenzen im Blick:</b> ${[...ko].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${n}×`).join(' · ')}</p>` : ''}
-    <div class="bar jp-foot"><button class="btn sm" data-jp="add">${ic('plus')} Eigener Block</button><span class="sp"></span><button class="btn sm ghost" data-jp="off" title="Der Kurs folgt dem Plan nicht mehr – Plan und Zuordnung bleiben erhalten">Vom Plan lösen</button></div>`);
+    <div class="bar jp-foot"><button class="btn sm" data-jp="add">${ic('plus')} Eigener Block</button>${anyU ? `<button class="btn sm ghost" data-jp="foldall" data-zu="${allZu ? 0 : 1}">${allZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button>` : ''}<span class="sp"></span><button class="btn sm ghost" data-jp="off" title="Der Kurs folgt dem Plan nicht mehr – Plan und Zuordnung bleiben erhalten">Vom Plan lösen</button></div>`);
 }
 
 /** Abschnitt (neu) zeichnen und bedienbar machen – nach jedem Zeichnen der Kursseite aufrufen */
@@ -70,6 +75,8 @@ export function planMount(H, P, isOpen) {
     if (a === 'new') return newDialog(H, P, paint);
     if (!pl) return;
     if (a === 'up' || a === 'down') return run(async () => { const B = pl.d.blocks, i = B.findIndex(x => x.id === b), j = i + (a === 'up' ? -1 : 1); if (i < 0 || j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; await saveP(H, pl); });
+    if (a === 'fold') { const Z = zuGet(P); if (Z.has(b)) Z.delete(b); else Z.add(b); zuSet(P, Z); return paint(); }
+    if (a === 'foldall') { zuSet(P, +t.dataset.zu ? new Set(pl.d.blocks.map(x => x.id)) : new Set()); return paint(); }
     if (a === 'add') return blockDialog(H, P, pl, null, paint);
     if (a === 'edit') return blockDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
     if (a === 'off') return run(async () => { await H.api('ut_plan', { id: P.cid, plan_id: 0 }); pl.kurse = pl.kurse.filter(k => k.id !== P.cid); P.c.plan_id = null; H.toast('Der Kurs folgt keinem Jahresplan mehr – Plan und Zuordnung sind noch da.', 5000); });
