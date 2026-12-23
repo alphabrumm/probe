@@ -124,7 +124,8 @@ async function boot() {
   if (!S.priv) return viewUnlock();
   route();
 }
-/** Menüband: Prüfungen Respizienz | Notizen | Umfragen … rechts (Schulberatung) Coaching + Eule Lumi */
+/** Menüband (23.12.2026): links (#topnav) die Module aller Lehrkräfte, Coaching mit Eule Lumi immer zuletzt; rechts (#who) nur, was nicht alle haben –
+    Respizienz, Schulberatung, Admin – dann die Glocke direkt neben dem Namen. Passt das linke Menü nicht mehr daneben, rutscht es als eigene Zeile darunter (fitNav). */
 /* ---------- Farbschemata: app/themes/<k>.css (nur Farben) und <k>.svg (Symbol); '' = Standard ---------- */
 const THEMES = [['gelb', 'Gelb (Standard)'], ['blau', 'Blau'], ['nacht', 'Nachtblau'], ['weiss', 'Weiß'], ['gold', 'Nachtblau und Gold'], ['sepia', 'Sepia'], ['bunt', 'Bunt']];
 const themeIcon = k => k === 'bunt' ? 'app/icon.svg' : `app/themes/${k}.svg`;
@@ -142,18 +143,39 @@ function drawNav() {
   if (S.user && (S.user.prefs?.theme || 'gelb') !== curTheme()) applyTheme(S.user.prefs?.theme || 'gelb');
   document.querySelectorAll('.brand img').forEach(i => { const s = themeIcon(curTheme()); if (!i.src.endsWith(s)) i.src = s; });
   const n = $('#topnav'); if (!n) return;
-  if (!S.user || !S.priv) { n.innerHTML = ''; return; }
+  if (!S.user || !S.priv) { n.innerHTML = ''; fitNav(); return; }
   const h = location.hash.replace(/^#/, '') || '/';
-  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/presi/.test(h) ? 'x' : /^\/admin/.test(h) ? '' : 'p';
-  const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`, sep = '<span class="nsep" aria-hidden="true"></span>';
-  const P = S.user.prefs || {}; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
-  n.innerHTML = [
-    [(P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'), (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''), (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'), S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : '')].filter(Boolean).join('') || null,
-    (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi')].filter(Boolean).join(sep) + `
-    <span class="nsp"></span>${S.user.adm ? `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen" aria-label="Admin-Benachrichtigungen${S.user.adm.tasks.length ? `, ${S.user.adm.tasks.length} offen` : ''}">${ic('bell')}${S.user.adm.tasks.length ? `<span class="chip warn">${S.user.adm.tasks.length}</span>` : ''}</button>` + sep : ''}${S.user.is_berater || S.user.is_demo ? a('b', '#/berater', 'Schulberatung') + sep : ''}${P.coaching !== false || on === 'c' ? a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : '')) : ''}`;
-  const bell = $('[data-admbell]', n); if (bell) bell.onclick = () => import('./admin.js').then(M => M.admNotify(helpers())).catch(e => toast('⚠ ' + esc(e.message)));
+  const on = /^\/(unterricht|uk\/)/.test(h) ? 't' : /^\/(klassen|k\/)/.test(h) ? 'k' : /^\/sol/.test(h) ? 's' : /^\/resp/.test(h) ? 'r' : /^\/(notizen|gespraeche)/.test(h) ? 'g' : /^\/(umfragen|u\/)/.test(h) ? 'u' : /^\/(coaching|c\/)/.test(h) ? 'c' : /^\/berater/.test(h) ? 'b' : /^\/presi/.test(h) ? 'x' : /^\/admin/.test(h) ? 'a' : 'p';
+  const a = (k, href, t, extra = '') => `<a href="${href}"${on === k ? ' class="on" aria-current="page"' : ''}>${t}${extra}</a>`;
+  const P = S.user.prefs || {}, cl = S.user.links?.cloud; // Module: nur, wenn im Konto-Menü eingeschaltet (Respizienz und Schulberatung gehören zur Rolle, nicht abwählbar)
+  const L = [
+    (P.pruefungen !== false || P.unterricht || (P.coaching !== false && !P.start_c) || on === 'k') && a('k', '#/klassen', 'Kurse'),
+    (P.sol !== false || on === 's') && a('s', '#/sol', 'SOL', S.solReq ? ` <span class="chip warn" title="Lehrkräfte haben sich in einen Lernplan eingetragen, in dem du Klassleitung bist">${S.solReq}</span>` : ''),
+    (P.unterricht || on === 't') && a('t', '#/unterricht', 'Unterricht'), (P.pruefungen !== false || on === 'p') && a('p', '#/', 'Prüfungen'),
+    (P.notizen || on === 'g') && a('g', '#/notizen', 'Notizen'), (P.umfragen || on === 'u') && a('u', '#/umfragen', 'Umfragen'), (P.presi || on === 'x') && a('x', '#/presi', 'Presi'),
+    cl && /^https:\/\//i.test(cl.url) && `<a href="${esc(cl.url)}" target="_blank" rel="noopener noreferrer" title="${esc(cl.name)} öffnen (neuer Tab)">${ic('cloud')} ${esc(cl.name)}</a>`,
+    (P.coaching !== false || on === 'c') && a('c', '#/coaching', 'Coaching', '<img class="lumi" src="app/lumi.gif" alt="">' + (S.cReq ? ` <span class="chip warn" title="Kolleg:innen möchten Kinder übernehmen („Mir zuteilen“)">📨 ${S.cReq}</span>` : '') + (S.cHo ? ` <span class="chip warn" title="Eine Kollegin bzw. ein Kollege hat dir eine Coaching-Übergabe geschickt">↪ ${S.cHo}</span>` : ''))];
+  const R = [S.user.fachleitung?.length && a('r', '#/resp', 'Respizienz', S.respOpen ? ` <span class="chip warn" title="neu eingereicht">${S.respOpen}</span>` : ''), (S.user.is_berater || S.user.is_demo) && a('b', '#/berater', 'Schulberatung'), S.user.is_admin && a('a', '#/admin', 'Admin')];
+  const phone = innerWidth <= 700; navPhone = phone; // Handy: Respizienz, Schulberatung und Admin hinten im wischbaren Menü, sonst würde der Kopf dreizeilig
+  n.innerHTML = [...L, ...(phone ? R : [])].filter(Boolean).join('');
+  const r = $('#rnav'), T = S.user.adm?.tasks?.length || 0;
+  if (r) {
+    r.innerHTML = [...(phone ? [] : R),
+      S.user.adm && `<button type="button" class="adm-bell" data-admbell title="Admin-Benachrichtigungen" aria-label="Admin-Benachrichtigungen${T ? `, ${T} offen` : ''}">${ic('bell')}${T ? `<span class="chip warn">${T}</span>` : ''}</button>`].filter(Boolean).join('');
+    const bell = $('[data-admbell]', r); if (bell) bell.onclick = () => import('./admin.js').then(M => M.admNotify(helpers())).catch(e => toast('⚠ ' + esc(e.message)));
+  }
+  fitNav();
+}
+/** Platz prüfen: neben den rechten Bereich – oder als eigene Zeile darunter; --top-h = Höhe des Kopfs (für mitlaufende Seitenmenüs) */
+let navW = 0, navPhone = false;
+function fitNav() {
+  const t = $('header.top'), n = $('#topnav'); if (!t || !n) return;
+  t.classList.remove('nav2'); if (n.innerHTML && n.scrollWidth > n.clientWidth + 1) t.classList.add('nav2');
+  document.documentElement.style.setProperty('--top-h', t.offsetHeight + 'px'); navW = t.clientWidth;
   const cur = $('a.on', n); if (cur && n.scrollWidth > n.clientWidth) n.scrollLeft = cur.offsetLeft - (n.clientWidth - cur.offsetWidth) / 2; // iPhone: aktiven Bereich zeigen
 }
+addEventListener('resize', () => { if ($('header.top')?.clientWidth !== navW) (innerWidth <= 700) !== navPhone ? drawNav() : fitNav(); });
+document.fonts?.ready?.then(fitNav);
 /** Hinweis oben auf der Startseite: offene „Mir zuteilen“-Anfragen an mich */
 const cReqHint = () => S.cReq ? `<div class="c-hint c-reqhint">📨 <b>${S.cReq === 1 ? 'Eine Anfrage' : S.cReq + ' Anfragen'} im Coaching:</b> Kolleg:innen möchten Kinder übernehmen, die du coachst – du entscheidest, ob deine Gesprächsnotizen mitgehen. <a class="btn sm" href="#/coaching">Ansehen ›</a></div>` : '';
 /** Demo-Konto: schwebende Pille unten rechts – öffnet pathfinder als Schülerin Anna Alm (app/playdemo.js) */
@@ -177,11 +199,12 @@ function adminBanner() {
 }
 function drawWho() {
   const w = $('#who');
-  drawNav();
+  if (!S.user || !S.priv) w.innerHTML = '';
   adminBanner();
   playPill();
-  if (!S.user || !S.priv) { w.innerHTML = ''; return; }
-  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}${S.user.links?.cloud && /^https:\/\//i.test(S.user.links.cloud.url) ? `<a class="btn sm ghost" href="${esc(S.user.links.cloud.url)}" target="_blank" rel="noopener noreferrer" title="${esc(S.user.links.cloud.name)} öffnen">${ic('cloud')} ${esc(S.user.links.cloud.name)}</a>` : ''}${S.user.is_admin ? `<a class="btn sm ghost${/^#\/admin/.test(location.hash) ? ' on' : ''}" href="#/admin">Admin</a>` : ''}<button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾${S.user.rec_ok || S.user.is_demo ? '' : '<i class="rc-dot" title="Wiederherstellungscode noch nicht gesichert"></i>'}</button></span>`;
+  if (!S.user || !S.priv) return drawNav();
+  w.innerHTML = `<span class="btns">${S.user.is_demo ? '<span class="chip warn" title="Alles wird nach ein paar Stunden gelöscht">Demo</span><button class="btn sm" id="bDemoEnd">Demo beenden</button>' : ''}<span id="rnav" role="navigation" aria-label="Weitere Bereiche"></span><button class="btn sm" id="bMe">${esc(S.user.kuerzel)} ▾${S.user.rec_ok || S.user.is_demo ? '' : '<i class="rc-dot" title="Wiederherstellungscode noch nicht gesichert"></i>'}</button></span>`;
+  drawNav();
   $('#bDemoEnd') && ($('#bDemoEnd').onclick = endDemo);
   $('#bMe').onclick = () => {
     const d = dialog(esc(S.user.name || S.user.kuerzel), `<div class="help">Angemeldet als <b>${esc(S.user.kuerzel)}</b>${S.user.is_admin ? ' · Admin' : ''}${S.user.fachleitung.length ? ' · Fachleitung ' + S.user.fachleitung.map(f => esc(f.name)).join(', ') : ''}</div>

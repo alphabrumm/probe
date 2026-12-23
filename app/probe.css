@@ -349,22 +349,26 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Menüband: Bereiche oben (pathfinder | Prüfungen Respizienz | Gespräche | Umfragen … Coaching mit Eule Lumi) */
 #topnav { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; margin-left: 10px; }
 #topnav:empty { visibility: hidden; }
-#topnav a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 9px; color: var(--top-ink-2, var(--ink-2)); font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; }
-#topnav a:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
-#topnav a.on { background: var(--top-on, var(--a1s)); color: var(--top-on-ink, var(--a1)); }
-#topnav .adm-bell { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 0; border-radius: 9px; background: none; color: var(--top-ink-2, var(--ink-2)); font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
-#topnav .adm-bell:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
+#topnav a, #rnav a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 9px; color: var(--top-ink-2, var(--ink-2)); font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; }
+#topnav a:hover, #rnav a:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
+#topnav a.on, #rnav a.on { background: var(--top-on, var(--a1s)); color: var(--top-on-ink, var(--a1)); }
+#rnav .adm-bell { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 0; border-radius: 9px; background: none; color: var(--top-ink-2, var(--ink-2)); font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
+#rnav .adm-bell:hover { background: var(--top-hover, var(--surface-2)); color: var(--top-ink, var(--ink)); }
 .adm-tasks { margin: 6px 0; padding-left: 20px; display: grid; gap: 8px; }
-#topnav .nsep { width: 1px; height: 20px; background: var(--top-sep, var(--line)); margin: 0 6px; flex: none; }
-#topnav .nsp { flex: 1; min-width: 8px; }
+#topnav a svg { width: 18px; height: 18px; flex: none; }
+#who { flex: none; } #who .btns, #rnav { display: flex; align-items: center; gap: 2px; } #who .btns { margin: 0; gap: 8px; }
+#rnav:empty { display: none; }
 #topnav .lumi { width: 26px; height: 26px; image-rendering: pixelated; margin: -4px -2px -4px 2px; }
-#topnav .chip { font-size: 12px; padding: 1px 7px; }
-@media (max-width: 980px) {
-  .top { flex-wrap: wrap; row-gap: 6px; }
-  #topnav { order: 3; flex: 1 0 100%; margin: 0 -6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  #topnav::-webkit-scrollbar { display: none; }
-  #topnav a { padding: 6px 9px; font-size: 14px; }
-  #who { margin-left: auto; }
+#topnav .chip, #rnav .chip { font-size: 12px; padding: 1px 7px; }
+/* zu wenig Platz (fitNav in probe.js): das linke Menü rutscht als eigene Zeile unter den rechten Bereich */
+.top.nav2 { flex-wrap: wrap; row-gap: 6px; }
+.top.nav2 #topnav { order: 3; flex: 1 0 100%; margin: 0 -6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.top.nav2 #topnav::-webkit-scrollbar { display: none; }
+.top.nav2 #topnav a { flex: none; }
+.top.nav2 #who { margin-left: auto; }
+@media (max-width: 700px) {
+  #topnav a, #rnav a, #rnav .adm-bell { padding: 6px 9px; font-size: 14px; }
+  #who { flex: 0 1 auto; min-width: 0; } #who .btns { flex-wrap: wrap; justify-content: flex-end; }
 }
 /* Klassen: Notenübersicht */
 .klasse h2 a { color: inherit; text-decoration: none; } .klasse h2 a:hover { color: var(--a1); }
@@ -596,7 +600,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .lp-kos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .lp-ko { border: 1px solid var(--ink-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .lp-ko.on { background: var(--a1s); color: var(--ink); border-color: var(--a1); }
 .kn { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 22px; align-items: start; }
-.kn-nav { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 2px; }
+.kn-nav { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .kn-nav > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
 .kn-nav svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); } .kn-nav > *:hover { background: var(--surface-2); }
 .kn-nav .on { background: var(--a1s); color: var(--a1); } .kn-nav .on svg { color: var(--a1); } .kn-nav > *:focus-visible { outline: 2px solid var(--a1); outline-offset: -2px; }
@@ -624,7 +628,9 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 #uPlan:not(:empty) { margin: 16px 0 28px; } .jp .jp-foot { margin-top: 10px; padding-bottom: 4px; }
 .jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
-.jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh .sp { flex: 1; }
+.jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh > b { flex: 1 1 180px; min-width: 0; }
+/* rechte Spalte: KI-Knopf und Symbol – in Lernbereich und geplanten Lernzeiten gleich breit, damit sie untereinander stehen */
+.jp .jp-act { flex: none; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; } .jp .jp-act .btn.ki { width: 196px; padding: 0 8px; } .jp .jp-act .btn.ghost { width: 40px; padding: 0; }
 .jp .jp-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .jp .jp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a1); } .jp .jp-bar i.over { background: var(--a2); }
 .jp .jp-u { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
 .jp .jp-u li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; border-top: 1px solid var(--line); } .jp .jp-ut { flex: 1 1 180px; font-weight: 600; color: var(--ink); }
@@ -1472,7 +1478,7 @@ button.chip.lp-presi svg { width: 13px; height: 13px; }
 /* Admin-Bereich (app/admin.js, 22.12.2026): Bereiche links in Gruppen, unter 900 px als Auswahlliste */
 main:has(> .adm) { max-width: 1240px; }
 .adm { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 22px; align-items: start; }
-.adm-side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 92px); overflow: auto; }
+.adm-side { position: sticky; top: calc(var(--top-h, 64px) + 12px); display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - var(--top-h, 64px) - 28px); overflow: auto; }
 .adm-side h1 { margin: 0; font-size: 26px; }
 #admRun:empty { min-height: 26px; }
 .adm-nav { display: flex; flex-direction: column; gap: 1px; } .adm-nav b { margin: 10px 10px 2px; font-size: 12.5px; color: var(--ink-2); }
