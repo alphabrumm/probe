@@ -620,7 +620,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .ovs-leg { margin: 10px 2px 0; }
 .ovs-now { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 18px; margin: 0 0 14px; border: 1.5px solid var(--good, #1d7a46); border-radius: 16px; background: var(--goods, #e4f5ec); color: var(--ink); }
 .ovs-nowl { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; } .ovs-nowl i { width: 12px; height: 12px; border-radius: 50%; background: var(--good, #1d7a46); }
-.ovs-nowt { flex: 1 1 260px; display: grid; gap: 2px; } .ovs-nowt b { font-size: 18px; } .ovs-nowt span { font-size: 14px; color: var(--ink-2); }
+.ovs-nowt { flex: 1 1 260px; display: grid; gap: 2px; } .ovs-nowh { font-size: 18px; color: var(--ink) !important; } .ovs-row[data-ovgo] { cursor: pointer; } .ovs-row[data-ovgo]:hover { border-color: var(--a1); } .ovs-open { white-space: nowrap; } .ovs-nowt span { font-size: 14px; color: var(--ink-2); }
 #uPlan:not(:empty) { margin: 16px 0 28px; } .jp .jp-foot { margin-top: 10px; padding-bottom: 4px; }
 .jp .jp-b { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
