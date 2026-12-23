@@ -611,6 +611,15 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .kn-main[data-ktab="ueberblick"] > :is(#uStrip, #uRun, [data-usec="stat"], #uCplSec, #uSolStat, .u-selfs, .u-leihinfo),
 .kn-main[data-ktab="lernzeiten"] > :is(#uPlan, #uCplSec, #uInbox, #uLeih, .u-selfs, .u-leihinfo),
 .kn-main[data-ktab="kinder"] > :is(#uStrip, #uPlan, #uReady, #uLz, #uRun, [data-usec="stat"], #uSolStat) { display: none; }
+.kn-nav .chip { margin-left: auto; font-size: 12px; padding: 1px 7px; } .kn-nav a[data-ut] { margin: 0; border-top: 0; border-radius: 10px; padding: 4px 10px; color: var(--ink); } .kn-nav a[data-ut].on { color: var(--a1); }
+/* Modul Unterricht: Bereiche Lernpakete und Apps teilen sich eine Seite (die Apps-Liste liefert die Symbole der Lernpakete) */
+.kn-main > h1:first-child, .kn-main > .bar:first-child h1 { margin-top: 0; } .kn-main[data-utab] > .lp-head:first-child, .kn-main[data-utab="apps"] > #paSec { margin-top: 0; }
+.kn-main[data-utab="pakete"] > #paSec { display: none; } .kn-main[data-utab="apps"] > :not(#paSec) { display: none; }
+/* Seite „Jahrespläne“ */
+.jp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 18px; margin: 0; } .jp-row[data-jgo] { cursor: pointer; } .jp-row[data-jgo]:hover { border-color: var(--a1); }
+.jp-rk { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; } .jp-ri { flex: 2 1 240px; min-width: 0; display: grid; gap: 2px; font-size: 15px; } .jp-h2 { margin: 26px 0 8px; }
+.jp-mit svg { width: 16px; height: 16px; vertical-align: -3px; } .jp-shl { display: grid; gap: 2px; max-height: min(46vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; margin: 10px 0; }
+.jp-shr { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; } .jp-shr[hidden] { display: none; } .jp-shr select { width: 150px; flex: none; } .jp-shf { display: grid; gap: 6px; }
 @media (max-width: 899px) { .kn { grid-template-columns: minmax(0, 1fr); gap: 10px; } .kn-nav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; } .kn-nav > * { flex: none; white-space: nowrap; } .kn-nav a { margin: 0; border-top: 0; border-radius: 10px; padding-top: 4px; } }
 #uStrip { margin: 14px 0 18px; padding: 12px 14px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 /* Übersicht Unterricht, schlank: eine Zeile je Kurs */
@@ -633,7 +642,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .jp .jp-b.opt { border-style: dashed; border-color: var(--ink-2); } .jp .jp-b.free { background: var(--surface-2); }
 .jp .jp-bh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .jp .jp-bh > b { flex: 1 1 180px; min-width: 0; }
 /* rechte Spalte: KI-Knopf und Symbol – in Lernbereich und geplanten Lernzeiten gleich breit, damit sie untereinander stehen */
-.jp .jp-act { flex: none; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; } .jp .jp-act .btn.ki { width: 196px; padding: 0 8px; } .jp .jp-act .btn.ghost { width: 40px; padding: 0; }
+.jp .jp-act { flex: none; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; } .jp .jp-act .btn.ki, .jp .jp-act .jp-lp { width: 196px; padding: 0 8px; } .jp .jp-phlp svg { width: 14px; height: 14px; vertical-align: -2px; } .jp .jp-act .btn.ghost { width: 40px; padding: 0; }
 .jp .jp-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .jp .jp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--a1); } .jp .jp-bar i.over { background: var(--a2); }
 .jp .jp-u { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
 .jp .jp-u li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; border-top: 1px solid var(--line); } .jp .jp-ut { flex: 1 1 180px; font-weight: 600; color: var(--ink); }

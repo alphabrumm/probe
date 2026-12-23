@@ -292,7 +292,7 @@ function route() {
   if (h === '/notizen' || h === '/gespraeche') { stopLive(); return viewTalks(helpers()); }
   if (h === '/umfragen') { stopLive(); return viewSurveyList(helpers()); }
   if (h === '/presi') { stopLive(); return import('./presi.js').then(M => M.viewPresi(helpers())); }
-  if (h === '/unterricht') { stopLive(); return viewUnterricht(helpers()); }
+  if (/^\/unterricht(\/(plaene(\/\d+)?|pakete|apps))?$/.test(h)) { stopLive(); return viewUnterricht(helpers()); }
   if ((m = h.match(/^\/uk\/(\d+)$/))) { stopLive(); return viewUClass(helpers(), +m[1]); }
   if ((m = h.match(/^\/u\/(\d+)$/))) { stopLive(); return viewSurvey(helpers(), +m[1]); }
   if ((m = h.match(/^\/p\/(\d+)$/))) return viewExam(+m[1]);

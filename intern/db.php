@@ -57,7 +57,7 @@ const FAECHER = ['Berufliche Orientierung', 'Biologie', 'Chemie', 'Deutsch', 'En
 const ARTEN = ['Schulaufgabe', 'Kurzarbeit', 'AKL', 'Übungsprüfung'];
 
 /* ---------- Sicherungen: vollständige Kopie der Datenbank in data/sicherungen/ (nicht abrufbar, wie data/) ---------- */
-const DB_VERSION = 78;
+const DB_VERSION = 79;
 /** eingebaute probe-Apps (Kennung → Fach; leer = Beispiel-App für alle Fächer) – wie BUILTIN in app/papps.js. Freigabe je Lehrkraft in papp_grants, dazu „eigene“ */
 const PAPP_BUILTIN = ['jpad' => 'Informatik', 'qpad' => 'Informatik', 'flowpad' => '', 'hyperpad' => 'Informatik', 'weos' => 'Informatik',
     'zellaufbau' => '', 'textwerkstatt' => '', 'quellenwerkbank' => '', 'skillbox' => '', 'sprachwerkstatt' => '', 'podcaststudio' => '', 'samplepad' => '', 'chemietoolbox' => '', 'textefolien' => '', 'rechenweg' => '', 'inspectormusic' => '', 'farbenlehre' => '', 'stromkreislabor' => '', 'experiment' => ''];     // bei jeder neuen Migration erhöhen
@@ -1015,6 +1015,24 @@ function migrate_steps(PDO $pdo, int $v): void {
         ALTER TABLE classes ADD COLUMN plan_id INTEGER;
         ALTER TABLE classes ADD COLUMN plan_enc TEXT;
         PRAGMA user_version = 78;
+        SQL);
+    }
+    if ($v < 79) { // Jahrespläne teilen: jplans.enc liegt mit einem eigenen Schlüssel je Plan verschlüsselt (key_owner = für die Eigentümerin versiegelt; NULL = ältere
+                   // Fassung, direkt für sie versiegelt), jplan_keys = Kolleg:innen mit ihrem Schlüssel (w = 1 darf bearbeiten, 0 nur lesen). v zählt die Fassung
+                   // (zwei bearbeiten gleichzeitig: die zweite Speicherung merkt es). jplan_mine = nur für mich verschlüsselt: welches meiner Lernpakete zu welcher
+                   // geplanten Lernzeit gehört (bleibt, wenn der Kurs gelöscht wird). Kein Personenbezug zu Kindern.
+        $pdo->exec(<<<SQL
+        ALTER TABLE jplans ADD COLUMN v INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE jplans ADD COLUMN key_owner TEXT;
+        ALTER TABLE jplans ADD COLUMN updated_by INTEGER;
+        CREATE TABLE IF NOT EXISTS jplan_keys (
+            plan_id INTEGER NOT NULL REFERENCES jplans(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key_enc TEXT NOT NULL, w INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL, PRIMARY KEY (plan_id, user_id));
+        CREATE INDEX IF NOT EXISTS jplan_keys_user ON jplan_keys(user_id);
+        CREATE TABLE IF NOT EXISTS jplan_mine (
+            plan_id INTEGER NOT NULL REFERENCES jplans(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            enc TEXT NOT NULL, PRIMARY KEY (plan_id, user_id));
+        PRAGMA user_version = 79;
         SQL);
     }
 }

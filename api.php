@@ -101,6 +101,23 @@ function lps_my_fs(int $uid): array {
       OR fs.id IN (SELECT fachschaft_id FROM fachleitungen WHERE user_id = ?) ORDER BY fs.name'); $st->execute([$uid, $uid]); return $st->fetchAll();
 }
 /** mögliche Empfänger einer Freigabe (mit eingerichtetem Konto, ohne mich): eine Lehrkraft, eine Fachschaft oder alle */
+/** Jahresplan, wenn ich ihn sehen darf (eigener oder mit mir geteilt); darf_w = bearbeiten */
+function jp_access(array $u, int $id): ?array {
+    $st = db()->prepare('SELECT p.*, k.w AS kw, k.user_id AS ku FROM jplans p LEFT JOIN jplan_keys k ON k.plan_id = p.id AND k.user_id = ? WHERE p.id = ?'); $st->execute([$u['id'], $id]); $p = $st->fetch();
+    if (!$p || ((int)$p['owner_id'] !== (int)$u['id'] && !$p['ku'])) return null;
+    $p['darf_w'] = (int)$p['owner_id'] === (int)$u['id'] || (int)$p['kw'] === 1; return $p;
+}
+/** Kolleg:in nicht mehr dabei: Folgen Kurse von ihr dem Plan, bekommt sie den jetzigen Stand als eigenen Plan (gleicher Inhalt, ihr bisheriger Schlüssel) – sonst stünden ihre Kurse ohne Plan da */
+function jp_detach(PDO $pdo, array $p, array $k): void {
+    $uid = (int)$k['user_id']; $id = (int)$p['id'];
+    $n = $pdo->prepare('SELECT COUNT(*) FROM classes WHERE owner_id = ? AND plan_id = ?'); $n->execute([$uid, $id]);
+    if ((int)$n->fetchColumn()) {
+        $pdo->prepare('INSERT INTO jplans (owner_id, enc, key_owner, v, updated, updated_by) VALUES (?,?,?,1,?,?)')->execute([$uid, $p['enc'], $k['key_enc'], time(), $uid]); $neu = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE classes SET plan_id = ? WHERE owner_id = ? AND plan_id = ?')->execute([$neu, $uid, $id]);
+        $pdo->prepare('UPDATE jplan_mine SET plan_id = ? WHERE plan_id = ? AND user_id = ?')->execute([$neu, $id, $uid]);
+    } else $pdo->prepare('DELETE FROM jplan_mine WHERE plan_id = ? AND user_id = ?')->execute([$id, $uid]);
+    $pdo->prepare('DELETE FROM jplan_keys WHERE plan_id = ? AND user_id = ?')->execute([$id, $uid]);
+}
 function lps_members(string $scope, ?int $target, int $me): array {
     $base = 'SELECT id, kuerzel, name, pub_key FROM users WHERE is_demo = 0 AND must_setup = 0 AND pub_key IS NOT NULL AND off_at IS NULL AND id <> ?';
     if ($scope === 'lk') { $st = db()->prepare($base . ' AND id = ?'); $st->execute([$me, (int)$target]); }
@@ -1083,6 +1100,10 @@ case 'user_delete': { // endgültig: nur stillgelegte Konten (oder solche, die n
     @set_time_limit(180);
     if ($x['pub_key'] && (!db_snapshot($pdo, 'loeschen-konto') || !proj_backup_loeschen())) fail('Die Sicherung vor dem Löschen ist fehlgeschlagen – es wurde nichts gelöscht (Protokoll unter „Sicherungen“).', 500);
     $q = $pdo->prepare('SELECT id FROM classes WHERE owner_id = ?'); $q->execute([$id]); $cids = $q->fetchAll(PDO::FETCH_COLUMN);
+    $q = $pdo->prepare('SELECT p.id, (SELECT k.user_id FROM jplan_keys k WHERE k.plan_id = p.id ORDER BY k.w DESC, k.added, k.user_id LIMIT 1) AS neu FROM jplans p WHERE p.owner_id = ?'); $q->execute([$id]);
+    foreach ($q->fetchAll() as $r) if ($r['neu']) { // geteilte Jahrespläne gehen an eine Kolleg:in über (zuerst, wer mitbearbeitet) statt mit dem Konto zu verschwinden
+        $pdo->prepare('UPDATE jplans SET owner_id = ?, key_owner = (SELECT key_enc FROM jplan_keys WHERE plan_id = ? AND user_id = ?) WHERE id = ?')->execute([$r['neu'], $r['id'], $r['neu'], $r['id']]);
+        $pdo->prepare('DELETE FROM jplan_keys WHERE plan_id = ? AND user_id = ?')->execute([$r['id'], $r['neu']]); }
     $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]); proj_drop($cids); backup_log("Ein Konto endgültig gelöscht von {$me['kuerzel']}"); purge_vacuum(); out([]);
 }
 case 'fachschaft_save': {
@@ -2906,28 +2927,80 @@ case 'ut_kcfg': { // Kurs: Vorgaben für Lernzeiten (Dauer, Eigenarbeit, Teams, 
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $cf = lzcfg_in(is_array($in['cfg'] ?? null) ? $in['cfg'] : [], true);
     db()->prepare('UPDATE classes SET lz_cfg = ? WHERE id = ?')->execute([json_encode($cf), $c['id']]); out(['lz_cfg' => $cf]);
 }
-case 'jp_list': { // Jahrespläne der Lehrkraft (nur für sie verschlüsselt) mit den Kursen, die ihnen folgen
-    $u = teacher(); $pdo = db();
-    $st = $pdo->prepare('SELECT id, enc, updated FROM jplans WHERE owner_id = ? ORDER BY updated DESC'); $st->execute([$u['id']]); $P = $st->fetchAll();
-    $k = $pdo->prepare('SELECT id, name, plan_id FROM classes WHERE owner_id = ? AND plan_id IS NOT NULL'); $k->execute([$u['id']]); $K = [];
-    foreach ($k->fetchAll() as $r) $K[(int)$r['plan_id']][] = ['id' => (int)$r['id'], 'name' => $r['name']];
-    out(['plans' => array_map(fn($x) => ['id' => (int)$x['id'], 'enc' => $x['enc'], 'updated' => (int)$x['updated'], 'kurse' => $K[(int)$x['id']] ?? []], $P)]);
+/* ---------- Jahrespläne (v78, teilen seit v79): eigener Schlüssel je Plan; Kolleg:innen lesen oder bearbeiten mit ---------- */
+case 'jp_list': { // eigene und mit mir geteilte Pläne, mit meinen Kursen, die ihnen folgen; id = nur dieser
+    $u = teacher(); $pdo = db(); $one = (int)($in['id'] ?? 0); $me = (int)$u['id'];
+    $st = $pdo->prepare('SELECT p.id, p.owner_id, p.enc, p.v, p.key_owner, p.updated, p.updated_by, k.key_enc, k.w, k.seen, m.enc AS mine_enc, o.kuerzel AS owner, o.name AS owner_name, b.kuerzel AS by_kuerzel
+        FROM jplans p LEFT JOIN jplan_keys k ON k.plan_id = p.id AND k.user_id = :me LEFT JOIN jplan_mine m ON m.plan_id = p.id AND m.user_id = :me2
+        JOIN users o ON o.id = p.owner_id LEFT JOIN users b ON b.id = p.updated_by
+        WHERE (p.owner_id = :me3 OR k.user_id IS NOT NULL)' . ($one ? ' AND p.id = ' . $one : '') . ' ORDER BY p.updated DESC');
+    $st->execute(['me' => $me, 'me2' => $me, 'me3' => $me]); $P = $st->fetchAll();
+    $k = $pdo->prepare('SELECT id, name, fach, schuljahr, plan_id FROM classes WHERE owner_id = ? AND plan_id IS NOT NULL'); $k->execute([$me]); $K = [];
+    foreach ($k->fetchAll() as $r) $K[(int)$r['plan_id']][] = ['id' => (int)$r['id'], 'name' => $r['name'], 'fach' => $r['fach'], 'schuljahr' => $r['schuljahr']];
+    $q = $pdo->prepare('SELECT x.user_id AS id, x.w, u.kuerzel, u.name FROM jplan_keys x JOIN users u ON u.id = x.user_id WHERE x.plan_id = ? ORDER BY u.kuerzel');
+    out(['plans' => array_map(function ($x) use ($K, $q, $me) { $own = (int)$x['owner_id'] === $me; $q->execute([$x['id']]);
+        return ['id' => (int)$x['id'], 'enc' => $x['enc'], 'v' => (int)$x['v'], 'key' => $own ? $x['key_owner'] : $x['key_enc'], 'own' => $own, 'w' => $own || (int)$x['w'] === 1, 'neu' => !$own && !(int)$x['seen'],
+            'owner' => $x['owner'], 'owner_name' => $x['owner_name'], 'by' => $x['by_kuerzel'], 'by_me' => (int)$x['updated_by'] === $me || !$x['updated_by'], 'updated' => (int)$x['updated'], 'mine_enc' => $x['mine_enc'],
+            'kurse' => $K[(int)$x['id']] ?? [], 'mit' => array_map(fn($y) => ['id' => (int)$y['id'], 'w' => (int)$y['w'], 'kuerzel' => $y['kuerzel'], 'name' => $y['name']], $q->fetchAll())]; }, $P)]);
 }
-case 'jp_save': { // Jahresplan anlegen oder ändern (id = 0: neu; höchstens 60 je Lehrkraft)
-    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $enc = blob($in, 'enc', 400_000) ?: fail('Plan fehlt');
-    if ($id) { $st = $pdo->prepare('UPDATE jplans SET enc = ?, updated = ? WHERE id = ? AND owner_id = ?'); $st->execute([$enc, time(), $id, $u['id']]); if (!$st->rowCount()) fail('Jahresplan nicht gefunden', 404); out(['id' => $id]); }
-    $n = $pdo->prepare('SELECT COUNT(*) FROM jplans WHERE owner_id = ?'); $n->execute([$u['id']]); if ((int)$n->fetchColumn() >= 60) fail('Zu viele Jahrespläne – lösche zuerst einen, dem kein Kurs mehr folgt.');
-    $pdo->prepare('INSERT INTO jplans (owner_id, enc, updated) VALUES (?,?,?)')->execute([$u['id'], $enc, time()]); out(['id' => (int)$pdo->lastInsertId()]);
+case 'jp_ver': { // hat jemand den Plan geändert? (nur Fassung, wer, ob ich noch darf)
+    $u = teacher(); $p = jp_access($u, (int)($in['id'] ?? 0)); if (!$p) out(['v' => 0]);
+    $b = $p['updated_by'] ? user((int)$p['updated_by']) : null; out(['v' => (int)$p['v'], 'by' => $b['kuerzel'] ?? null, 'w' => $p['darf_w']]);
 }
-case 'jp_del': { // Jahresplan löschen – nur, wenn ihm kein Kurs mehr folgt
-    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0);
-    $n = $pdo->prepare('SELECT COUNT(*) FROM classes WHERE owner_id = ? AND plan_id = ?'); $n->execute([$u['id'], $id]); if ((int)$n->fetchColumn()) fail('Diesem Jahresplan folgen noch Kurse.');
-    $pdo->prepare('DELETE FROM jplans WHERE id = ? AND owner_id = ?')->execute([$id, $u['id']]); out([]);
+case 'jp_new': { // im Menü: wie viele Pläne sind neu mit mir geteilt
+    $u = teacher(); $st = db()->prepare('SELECT COUNT(*) FROM jplan_keys WHERE user_id = ? AND seen = 0'); $st->execute([$u['id']]); $n = (int)$st->fetchColumn();
+    $st = db()->prepare("SELECT COUNT(*) FROM lpshare_keys k JOIN lpshares s ON s.id = k.share_id WHERE k.user_id = ? AND k.state = 'neu' AND s.form <> 'app'"); $st->execute([$u['id']]); out(['plaene' => $n, 'pakete' => (int)$st->fetchColumn()]);
+}
+case 'jp_seen': { $u = teacher(); db()->prepare('UPDATE jplan_keys SET seen = 1 WHERE user_id = ? AND plan_id = ?')->execute([$u['id'], (int)($in['id'] ?? 0)]); out([]); }
+case 'jp_save': { // Jahresplan anlegen (id = 0; höchstens 60 je Lehrkraft) oder ändern – nur auf der Fassung, die der Browser kennt (v), sonst 409
+    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $enc = blob($in, 'enc', 400_000) ?: fail('Plan fehlt'); $key = blob($in, 'key', 4000) ?: null;
+    if ($id) { $p = jp_access($u, $id) ?: fail('Jahresplan nicht gefunden', 404); if (!$p['darf_w']) fail('Du darfst diesen Jahresplan nur lesen.', 403);
+        $own = (int)$p['owner_id'] === (int)$u['id']; if (!$p['key_owner'] && !($own && $key)) fail('Bitte die Seite neu laden (neue Fassung von probe).', 409);
+        $st = $pdo->prepare('UPDATE jplans SET enc = ?, key_owner = COALESCE(key_owner, ?), v = v + 1, updated = ?, updated_by = ? WHERE id = ? AND v = CAST(? AS INTEGER)'); $st->execute([$enc, $own ? $key : null, time(), $u['id'], $id, (int)($in['v'] ?? 0)]);
+        if (!$st->rowCount()) fail('Der Jahresplan wurde gerade von jemand anderem geändert.', 409); out(['id' => $id, 'v' => (int)$p['v'] + 1]); }
+    if (!$key) fail('Bitte die Seite neu laden (neue Fassung von probe).', 409);
+    $n = $pdo->prepare('SELECT COUNT(*) FROM jplans WHERE owner_id = ?'); $n->execute([$u['id']]); if ((int)$n->fetchColumn() >= 60) fail('Zu viele Jahrespläne – lösche zuerst einen, den du nicht mehr brauchst.');
+    $pdo->prepare('INSERT INTO jplans (owner_id, enc, key_owner, v, updated, updated_by) VALUES (?,?,?,1,?,?)')->execute([$u['id'], $enc, $key, time(), $u['id']]); out(['id' => (int)$pdo->lastInsertId(), 'v' => 1]);
+}
+case 'jp_share': { // Eigentümerin: wer liest, wer bearbeitet mit – immer die ganze Liste, mit neuem Planschlüssel (wer nicht mehr dabei ist, kann neue Fassungen nicht öffnen)
+    $u = teacher(); if ($u['is_demo']) fail('Im Demo-Konto kann nicht geteilt werden.'); $pdo = db(); $id = (int)($in['id'] ?? 0);
+    $enc = blob($in, 'enc', 400_000) ?: fail('Plan fehlt'); $key = blob($in, 'key', 4000) ?: fail('Schlüssel fehlt');
+    $ok = array_map(fn($x) => (int)$x['id'], lps_members('alle', null, (int)$u['id'])); $M = [];
+    foreach ((array)($in['members'] ?? []) as $m) if (is_array($m) && in_array((int)($m['user_id'] ?? 0), $ok, true) && is_string($m['key_enc'] ?? null) && $m['key_enc'] !== '' && strlen($m['key_enc']) < 4000) $M[(int)$m['user_id']] = [$m['key_enc'], empty($m['w']) ? 0 : 1];
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $st = $pdo->prepare('SELECT * FROM jplans WHERE id = ? AND owner_id = ?'); $st->execute([$id, $u['id']]); $p = $st->fetch(); if (!$p) { $pdo->exec('ROLLBACK'); fail('Jahresplan nicht gefunden', 404); }
+        if ((int)$p['v'] !== (int)($in['v'] ?? 0)) { $pdo->exec('ROLLBACK'); fail('Der Jahresplan wurde gerade von jemand anderem geändert.', 409); }
+        $st = $pdo->prepare('SELECT * FROM jplan_keys WHERE plan_id = ?'); $st->execute([$id]); $alt = []; foreach ($st->fetchAll() as $r) $alt[(int)$r['user_id']] = $r;
+        foreach ($alt as $uid => $r) if (!isset($M[$uid])) jp_detach($pdo, $p, $r); // vor dem neuen Schlüssel: wer mit einem Kurs folgt, behält eine eigene Kopie
+        $pdo->prepare('UPDATE jplans SET enc = ?, key_owner = ?, v = v + 1, updated = ?, updated_by = ? WHERE id = ?')->execute([$enc, $key, time(), $u['id'], $id]);
+        $pdo->prepare('DELETE FROM jplan_keys WHERE plan_id = ?')->execute([$id]);
+        $ins = $pdo->prepare('INSERT INTO jplan_keys (plan_id, user_id, key_enc, w, seen, added) VALUES (?,?,?,?,?,?)');
+        foreach ($M as $uid => [$ke, $w]) $ins->execute([$id, $uid, $ke, $w, (int)($alt[$uid]['seen'] ?? 0), (int)($alt[$uid]['added'] ?? time())]);
+        $pdo->exec('COMMIT');
+    } catch (PDOException $e) { try { $pdo->exec('ROLLBACK'); } catch (PDOException $x) { } throw $e; }
+    out(['v' => (int)$p['v'] + 1, 'n' => count($M)]);
+}
+case 'jp_mine': { // welches meiner Lernpakete gehört zu welcher geplanten Lernzeit (nur für mich verschlüsselt; auch wer nur liest)
+    $u = teacher(); $id = (int)($in['id'] ?? 0); if (!jp_access($u, $id)) fail('Jahresplan nicht gefunden', 404); $e = blob($in, 'enc', 100_000) ?: fail('leer');
+    db()->prepare('INSERT INTO jplan_mine (plan_id, user_id, enc) VALUES (?,?,?) ON CONFLICT(plan_id, user_id) DO UPDATE SET enc = excluded.enc')->execute([$id, $u['id'], $e]); out([]);
+}
+case 'jp_del': { // Eigentümerin: Plan löschen (nur ohne eigenen Kurs; Kolleg:innen, deren Kurse folgen, behalten eine Kopie) – sonst: aus meiner Liste nehmen
+    $u = teacher(); $pdo = db(); $id = (int)($in['id'] ?? 0); $p = jp_access($u, $id) ?: fail('Jahresplan nicht gefunden', 404); $own = (int)$p['owner_id'] === (int)$u['id'];
+    if ($own) { $n = $pdo->prepare('SELECT COUNT(*) FROM classes WHERE owner_id = ? AND plan_id = ?'); $n->execute([$u['id'], $id]); if ((int)$n->fetchColumn()) fail('Diesem Jahresplan folgen noch Kurse von dir.', 409); }
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $st = $pdo->prepare('SELECT * FROM jplan_keys WHERE plan_id = ?' . ($own ? '' : ' AND user_id = ' . (int)$u['id'])); $st->execute([$id]);
+        foreach ($st->fetchAll() as $r) jp_detach($pdo, $p, $r);
+        if ($own) $pdo->prepare('DELETE FROM jplans WHERE id = ?')->execute([$id]);
+        $pdo->exec('COMMIT');
+    } catch (PDOException $e) { try { $pdo->exec('ROLLBACK'); } catch (PDOException $x) { } throw $e; }
+    out([]);
 }
 case 'ut_plan': { // Kurs: folgt einem Jahresplan (plan_id; 0 = keinem) und/oder Zuordnung der Lernzeiten zu den Blöcken (plan_enc, nur für die Lehrkraft verschlüsselt)
     $u = teacher(); $c = own_class($u, (int)($in['id'] ?? 0)); $pdo = db();
     if (array_key_exists('plan_id', $in)) { $pid = (int)$in['plan_id'];
-        if ($pid) { $st = $pdo->prepare('SELECT 1 FROM jplans WHERE id = ? AND owner_id = ?'); $st->execute([$pid, $u['id']]); if (!$st->fetchColumn()) fail('Jahresplan nicht gefunden', 404); }
+        if ($pid) { if (!jp_access($u, $pid)) fail('Jahresplan nicht gefunden', 404); }
         $pdo->prepare('UPDATE classes SET plan_id = ? WHERE id = ?')->execute([$pid ?: null, $c['id']]); }
     if (array_key_exists('plan_enc', $in)) { $e = blob($in, 'plan_enc', 400_000); $pdo->prepare('UPDATE classes SET plan_enc = ? WHERE id = ?')->execute([$e !== null && $e !== '' ? $e : null, $c['id']]); }
     $c = own_class($u, (int)$c['id']); out(['plan_id' => (int)($c['plan_id'] ?? 0) ?: null, 'plan_enc' => $c['plan_enc'] ?? null]);

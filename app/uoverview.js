@@ -3,6 +3,7 @@
 // Live-Ansicht, Lösungen und die Chronologie mit Karten liegen im Kurs (Bereich „Lernzeiten“, kursStrip).
 // Der Server liefert nur Zahlen (fertig/dabei je Einheit), keine Namen. Der Jahresplan wird im Browser entschlüsselt (persönlicher Schlüssel).
 import { ic } from './icons.js';
+import { loadPlans } from './jplan.js';
 import * as LZ from './lernzeit.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -117,7 +118,7 @@ export function kursStrip(H, P) {
 const JPC = { plans: null, enc: new Map() };
 async function planStand(H, D) {
   const C = D.classes.filter(c => +c.plan_id); if (!C.length) return;
-  if (!JPC.plans || C.some(c => !JPC.plans.has(+c.plan_id))) { JPC.plans = new Map(); try { for (const x of (await H.api('jp_list')).plans || []) try { JPC.plans.set(+x.id, await H.K.open(H.S.priv, x.enc)); } catch (e) { } } catch (e) { return; } }
+  if (!JPC.plans || C.some(c => !JPC.plans.has(+c.plan_id))) { JPC.plans = new Map(); try { for (const x of await loadPlans(H)) if (!x.zu) JPC.plans.set(+x.id, x.d); } catch (e) { return; } }
   for (const c of C) { const pl = JPC.plans.get(+c.plan_id), x = D.byC.get(+c.id); if (!pl || !x || !Array.isArray(pl.blocks)) continue;
     let k = {}; if (c.plan_enc) { if (!JPC.enc.has(c.plan_enc)) try { JPC.enc.set(c.plan_enc, (await H.K.open(H.S.priv, c.plan_enc))?.u || {}); } catch (e) { JPC.enc.set(c.plan_enc, {}); } k = JPC.enc.get(c.plan_enc); }
     const B = new Set(pl.blocks.filter(b => !b.opt).map(b => b.id)), soll = pl.blocks.filter(b => !b.opt).reduce((s, b) => s + (+b.std || 0), 0);
@@ -183,7 +184,7 @@ async function refresh(H) { try { const D = await load(H); await planStand(H, D)
 /** in die Startseite des Moduls Unterricht einhängen (Platzhalter #uOv) */
 export async function ovMount(H) {
   const el = $('#uOv'); if (!el) return;
-  OV.sel = null; OV.top = null; OV.Pm = new Map(); OV.tick = 0;
+  OV.sel = null; OV.top = null; OV.Pm = new Map(); OV.tick = 0; JPC.plans = null;
   try { let D = await load(H); if (await demoHook(H, D)) D = await load(H); await planStand(H, D); OV.data = D; } catch (er) { el.innerHTML = `<p class="err">${H.esc(er.message)}</p>`; return; }
   draw(H);
   el.addEventListener('click', async ev => {
