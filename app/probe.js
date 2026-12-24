@@ -12,6 +12,7 @@ import { viewCoachingList, viewCoaching, viewBerater, coachingHint, tabsHtml } f
 import { viewSurveyList, viewSurvey } from './umfragen.js';
 import { viewTalks, talksHint } from './gespraeche.js';
 import { viewClass, classForm, loadClass } from './klassen.js';
+import * as PL from './pliste.js';
 import { viewUnterricht, viewUClass, menuWire } from './unterricht.js';
 import { dotHtml, glassesHtml, legendHtml, archivable, archiveExams, importExams } from './archiv.js';
 
@@ -285,7 +286,9 @@ function route() {
   if (h === '/coaching') { stopLive(); return viewCoachingList(helpers()); }
   if ((m = h.match(/^\/c\/(\d+)$/))) { stopLive(); return viewCoaching(helpers(), +m[1]); }
   if (h === '/berater' && (S.user.is_berater || S.user.is_demo)) { stopLive(); return viewBerater(helpers()); }
-  if ((m = h.match(/^\/k\/(\d+)$/))) { stopLive(); return viewClass(helpers(), +m[1]); }
+  if ((m = h.match(/^\/k\/(\d+)$/))) { stopLive();
+    if (S.user.prefs?.unterricht) { try { sessionStorage.setItem('probe-ktab', `${m[1]}|noten`); } catch (e) { } location.replace(`#/uk/${m[1]}`); return; } // mit Modul Unterricht gibt es nur eine Kursseite (Bereiche „Prüfungen“ und „Noten“)
+    return viewClass(helpers(), +m[1]); }
   if (h === '/sol') { stopLive(); return import('./sol.js').then(M => M.viewSol(helpers())); }
   if ((m = h.match(/^\/sol\/(\d+)$/))) { stopLive(); return import('./sol.js').then(M => M.viewPlan(helpers(), +m[1])); }
   if (h === '/klassen') { stopLive(); return import('./kmodul.js').then(M => M.viewKlassen(helpers())); }
@@ -306,8 +309,10 @@ function route() {
   }
   return viewDashboard();
 }
+/** Zurück aus einer Prüfung: in den Kurs, wenn man von dort kam, sonst in die Übersicht */
+const exBack = e => e?.class_id && S.exFrom === e.class_id ? `<a class="back" href="#/uk/${e.class_id}">‹ ${esc(e.klasse)}${e.fach ? ' ' + esc(e.fach) : ''}</a>` : '<a class="back" href="#/">‹ Meine Prüfungen</a>';
 /** Hilfen für die Ansichten in run.js und resp.js */
-function helpers() { return { S, api, K, examKey, drawWho, recGate: w => recGate(helpers(), w), cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
+function helpers() { return { S, api, K, examKey, drawWho, recGate: w => recGate(helpers(), w), cReqHint, route, dialog, toast, withBusy, esc, fmtDate, fmtPts, field, main, pickFile, parseNames, viewExam, cleanLocal, examForm, exNeu, duplicateExam, nachholExam, deleteExam, exBack, statusChip, view: x => x.draft ? openEditor(x, x.draft, true) : toast('⚠ Kein Inhalt gespeichert') }; }
 
 /* ---------- Einrichtung, Anmeldung, Schlüssel ---------- */
 function viewSetup() {
@@ -590,80 +595,42 @@ async function viewDashboard() {
   // ausgeblendete Kurse (Modul Kurse, z. B. Testklasse) nicht zeigen – außer solange eine ihrer Prüfungen läuft
   const HID = CL.filter(c => c.hidden && !inC.get(c.id).some(e => e.status === 'offen' || e.status === 'geschlossen')); CL = CL.filter(c => !HID.includes(c));
   const sortK = (a, b) => a.localeCompare(b, 'de', { numeric: true });
-  // Je Kurs eine waagerechte Reihe gleicher Kacheln wie ein Zeitstrahl: links die Vergangenheit, rechts heute, Kommendes und ＋ (die Reihe steht anfangs ganz rechts);
-  // darunter Monatsstriche und „heute“. Konto-Menü „Neueste links“ (prefs.zeit_links): umgekehrt, links die neueste und ＋, nach rechts in die Vergangenheit
-  // mit Monatsstrichen und „heute“ (gleichmäßige Abstände, nicht maßstabsgetreu). Der Zustand steckt in Farbkante und Schildchen.
-  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, today = iso(new Date());
-  const days = d => Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
-  const stOf = e => {
-    if (e.status === 'offen') return ['run', `läuft${e.teilnehmer ? ` · ${e.teilnehmer} dabei` : ''}`];
-    if (e.status === 'geschlossen') return ['run', 'angehalten'];
-    if (e.status === 'beendet') return ['todo', 'auswerten'];
-    if (e.status === 'veroeffentlicht') return ['pub', 'veröffentlicht'];
-    const d = days(e.datum), when = d === 0 ? 'heute' : d === 1 ? 'morgen' : d > 1 && d <= 14 ? `in ${d} Tagen` : '', w = when ? when + ' · ' : '';
-    return !e.has_draft ? ['warn', w + 'Inhalt fehlt'] : e.fertig ? ['ready', w + 'startklar'] : ['draft', w + 'Entwurf'];
-  };
+  // Oben „Jetzt dran“ über alle Kurse (läuft, auswerten, steht an), darunter je Kurs eine kompakte Zeile; aufgeklappt zeigt sie den Zeitstrahl (pliste.js)
+  const H = helpers(), days = PL.daysTo; S.exFrom = 0;
   // Reihenfolge der Kurse: läuft › auswerten › steht in 14 Tagen an › Rest (dann nach Name)
   const prio = list => Math.min(3, ...list.map(e => e.status === 'offen' || e.status === 'geschlossen' ? 0 : e.status === 'beendet' ? 1 : e.status === 'entwurf' && days(e.datum) >= 0 && days(e.datum) <= 14 ? 2 : 3));
-  const emenu = e => `<div class="ev-more e-more"><button type="button" class="btn sm ghost" data-emore="${e.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für „${esc(e.titel || 'Prüfung')}“" title="Aktionen">${ic('dots')}</button><div class="ev-menu" role="menu" hidden>${e.has_draft ? `<button type="button" role="menuitem" data-tdup="${e.id}" title="Dieselbe Prüfung für einen anderen Kurs oder Tag – gleiche Aufgaben und Lösungen (ohne Abgaben und Bewertungen)">${ic('copy')} Duplizieren</button>` : ''}${e.has_draft && !e.nach_of ? `<button type="button" role="menuitem" data-tnach="${e.id}" title="Neue, gleichwertige Aufgaben zu denselben Themen für alle, die gefehlt haben – gekoppelt an diese Prüfung">${ic('link')} Nachholprüfung bauen</button>` : ''}<button type="button" role="menuitem" class="danger" data-tdel="${e.id}">${ic('trash')} Löschen</button></div></div>`;
-  const archChip = e => !archivable(e) ? '' : e.archived_ok ? '<span class="chip">archiviert</span>' : e.archived ? '<span class="chip" title="Seit dem Archivieren geändert – beim nächsten Archivieren kommt die neue Fassung ins Archiv">seit Archiv geändert</span>' : '';
-  const tile = e => { const [st, lab] = stOf(e), info = e.status === 'entwurf' ? (e.has_draft ? `${e.aufgaben} Aufgaben · ${fmtPts(e.punkte)} P.` : '') : e.teilnehmer ? `${e.teilnehmer} Teilnehmer` : e.erwartet ? `${e.erwartet} erwartet` : '';
-    return `<a class="tile et et-${st}${e.nach_of ? ' tnach' : ''}" href="#/p/${e.id}"><span class="et-pill">${esc(lab)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span>
-      <span class="m">${esc(e.art)}${e.dauer ? ` · ${e.dauer} min` : ''}${e.nach_of ? ' · <b class="tnk">Nachholprüfung</b>' : ''}</span>${info ? `<span class="m">${info}</span>` : ''}
-      <span class="s">${archChip(e)}${e.resp ? glassesHtml(e.resp) + respChip(e.resp) : ''}<span class="sp"></span>${emenu(e)}</span></a>`; };
-  const MON = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-  const dm = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
-  const strip = (list, cid) => {
-    const ids = new Set(list.map(x => x.id)), kids = x => list.filter(y => y.nach_of === x.id);
-    const R = !S.user.prefs?.zeit_links, top = list.filter(x => !(x.nach_of && ids.has(x.nach_of))).sort((a, b) => (R ? -1 : 1) * (b.datum.localeCompare(a.datum) || b.id - a.id));
-    const C = []; let mon = null, tod = false, first = true; const col = (a, b, cls = '') => C.push(`<div class="es-t ${cls}">${a}</div><div class="es-l ${cls}">${b}</div>`);
-    const add = cid ? `<button type="button" class="tile et et-add" data-cx="${cid}" title="Neue Prüfung in diesem Kurs">${ic('plus')}<span> Prüfung</span></button>` : '';
-    if (!list.length) return `<div class="es-empty">${add}<p class="help">Noch keine Prüfung in diesem Kurs.</p></div>`;
-    if (cid && !R) col(add, '', 'es-add');
-    if (top.some(x => x.datum === today)) tod = true; // Prüfung heute: ihr Punkt trägt „heute“, kein eigener Strich
-    const todayCol = () => { col('<i class="es-now" aria-hidden="true"></i>', '<span class="es-nowl">heute</span>', 'es-today'); tod = true; };
-    for (const x of top) {
-      if (!tod && (R ? x.datum > today : x.datum < today)) todayCol();
-      const m = x.datum.slice(0, 7);
-      if (m !== mon) { const [y, mm] = m.split('-'); col('', `<span class="es-ml">${MON[+mm - 1]}${mm === '01' || first ? ' ' + y.slice(2) : ''}</span>`, 'es-mon'); mon = m; first = false; }
-      const k = kids(x), [st] = stOf(x);
-      col(k.length ? `<div class="tgrp">${tile(x)}${k.map(y => `<span class="tlink" title="gekoppelt: Nachholprüfung" aria-hidden="true">${ic('link')}</span>${tile(y)}`).join('')}</div>` : tile(x),
-        `<i class="es-dot et-${st}" aria-hidden="true"></i><span class="es-d${x.datum === today ? ' es-nowl' : ''}">${x.datum === today ? 'heute' : dm(x.datum)}</span>`);
-    }
-    if (!tod) todayCol();
-    if (cid && R) col(add, '', 'es-add');
-    return `<div class="es-wrap${R ? ' es-r' : ''}"><div class="es" aria-label="${R ? 'Prüfungen, älteste zuerst – rechts die neueste' : 'Prüfungen, neueste zuerst'}">${C.join('')}</div></div>`;
-  };
   const n = k => `${k} Prüfung${k === 1 ? '' : 'en'}`;
   // Sortierung oben: „Als Nächstes“ (läuft › auswerten › steht an › Rest) oder nach Kursen A→Z / Z→A – gemerkt in diesem Browser
   let SORT = 'dran'; try { SORT = localStorage.getItem('probe-esort') || 'dran'; } catch (e) { } if (!['dran', 'az', 'za'].includes(SORT)) SORT = 'dran';
   const byName = (a, b) => sortK(a.name || '', b.name || '') || sortK(a.fach || '', b.fach || ''), dir = SORT === 'za' ? -1 : 1;
-  const cls = CL.slice().sort((a, b) => SORT === 'dran' ? prio(inC.get(a.id)) - prio(inC.get(b.id)) || byName(a, b) : dir * byName(a, b)).map(c => `<section class="card klasse-card"><div class="klasse"><h2><a href="#/k/${c.id}">${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</a></h2><span class="help">${c.roster_n} Schüler:innen · ${n(inC.get(c.id).length)}</span><span class="sp"></span><a class="btn sm ghost" href="#/k/${c.id}">${ic('chart')} Noten</a></div>
-    ${strip(inC.get(c.id), c.id)}</section>`).join('');
+  const OPEN = S.exOpen = S.exOpen || new Set(), KU = !!S.user.prefs?.unterricht; // aufgeklappte Kurse bleiben es, solange man angemeldet ist
+  const line = (key, name, sub, list, strip, act) => `<details class="ex-k" data-exk="${esc(key)}"${OPEN.has(key) ? ' open' : ''}><summary><b>${esc(name)}</b><span class="help">${sub}</span>${PL.exDots(list)}<i class="ex-chev" aria-hidden="true">${ic('down')}</i></summary><div class="ex-kb">${strip}<div class="bar ex-kact">${act}</div></div></details>`;
+  const kn = c => c.name + (c.fach ? ' ' + c.fach : ''), sortC = CL.slice().sort((a, b) => SORT === 'dran' ? prio(inC.get(a.id)) - prio(inC.get(b.id)) || byName(a, b) : dir * byName(a, b));
+  const cls = sortC.map(c => { const X = inC.get(c.id); return line('c' + c.id, kn(c), PL.exSum(X), X, PL.exStrip(H, X, c.id), `<a class="btn sm ghost" href="#/k/${c.id}">${KU ? `${ic('users')} Kurs öffnen` : `${ic('chart')} Noten`}</a>`); }).join('');
   const lk = Object.keys(loose).sort((a, b) => SORT === 'dran' ? prio(loose[a]) - prio(loose[b]) || sortK(a, b) : (SORT === 'za' ? -1 : 1) * sortK(a, b));
-  const rest = lk.map((k, ki) => `<section class="card klasse-card"><div class="klasse"><h2>${esc(k.replace('\u0000', ' '))}</h2><span class="help">${n(loose[k].length)} · ohne Kurs</span><span class="sp"></span><button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button></div>${strip(loose[k])}</section>`).join('');
+  const rest = lk.map((k, ki) => line('l' + k, k.replace('\u0000', ' '), `${PL.exSum(loose[k])} · ohne Kurs`, loose[k], PL.exStrip(H, loose[k]), `<button class="btn sm" data-mk="${ki}" title="Kurs mit Klasse, Fach und der Namensliste der jüngsten Prüfung anlegen">${ic('plus')} Als Kurs anlegen</button>`)).join('');
+  const hidIds = new Set(HID.map(c => c.id)), nameOf = new Map(CL.map(c => [c.id, kn(c)])), DR = PL.dranList(L.filter(e => !hidIds.has(e.class_id))), DMAX = 6;
+  const dran = DR.length ? `<ul class="ex-dl">${DR.map(e => PL.dranRow(H, e, nameOf.get(e.class_id) || `${e.klasse} ${e.fach}`)).map((h, i) => i < DMAX || S.exAll ? h : '').join('')}</ul>${DR.length > DMAX && !S.exAll ? `<button type="button" class="btn sm ghost" id="exAll">${DR.length - DMAX} weitere zeigen</button>` : ''}` : '<p class="help">Gerade ist nichts zu tun: keine laufende Prüfung, nichts auszuwerten und in den nächsten vier Wochen nichts geplant.</p>';
   const nArch = L.filter(e => archivable(e) && !e.archived_ok).length;
-  main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>${CL.length + lk.length > 1 ? `<div class="e-sort" role="radiogroup" aria-label="Sortieren">${[['dran', `${ic('alarm')}<span>Als Nächstes</span>`, 'Was als Nächstes dran ist: laufende, auszuwertende und bald anstehende Prüfungen zuerst'], ['az', `<span>Kurse A→Z</span>`, 'Kurse aufsteigend sortieren'], ['za', `<span>Kurse Z→A</span>`, 'Kurse absteigend sortieren']].map(([k, l, t]) => `<button type="button" role="radio" aria-checked="${SORT === k}" data-esort="${k}" title="${t}">${l}</button>`).join('')}</div>` : ''}<span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
+  main.innerHTML = `${tabsHtml('p', S)}${cReqHint()}<div class="bar e-head"><h1>Meine Prüfungen</h1><select id="sj" aria-label="Schuljahr">${C.schuljahre.map(s => `<option${s === S.sj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span><button class="btn pri" id="neu">${ic('plus')} Neue Prüfung</button>
       <div class="ev-more"><button class="btn" id="eMore" aria-haspopup="menu" aria-expanded="false" aria-label="Weitere Aktionen: Prüfung einlesen, Schuljahr archivieren" title="Weitere Aktionen">${ic('dots')}</button><div class="ev-menu" id="eMenu" role="menu" hidden><button role="menuitem" id="einl" title="Prüfung aus einer Archiv-Datei wieder in probe öffnen">${ic('folder')} Prüfung einlesen</button>${L.some(archivable) ? `<button role="menuitem" id="arch" title="Alle beendeten Prüfungen dieses Schuljahres als Archiv">${ic('box')} Schuljahr archivieren${nArch ? ` (${nArch} offen)` : ''}</button>` : ''}</div></div></div>
-    ${CL.length || lk.length || HID.length ? `${cls}${rest}${HID.length ? `<p class="help e-hid">${ic('eyeoff')} ausgeblendet: ${HID.map(c => esc(c.name + (c.fach ? ' ' + c.fach : ''))).join(', ')} · <a href="#/klassen">in „Kurse“ einblenden</a></p>` : ''}`
+    ${CL.length || lk.length || HID.length ? `<section class="card ex-dran"><h2>Jetzt dran</h2>${dran}</section>
+      <div class="bar ex-kh"><h2>Alle Kurse</h2><span class="sp"></span>${CL.length + lk.length > 1 ? `<div class="e-sort" role="radiogroup" aria-label="Kurse sortieren">${[['dran', `${ic('alarm')}<span>Als Nächstes</span>`, 'Kurse mit laufenden, auszuwertenden und bald anstehenden Prüfungen zuerst'], ['az', '<span>Kurse A→Z</span>', 'Kurse aufsteigend sortieren'], ['za', '<span>Kurse Z→A</span>', 'Kurse absteigend sortieren']].map(([k, l, t]) => `<button type="button" role="radio" aria-checked="${SORT === k}" data-esort="${k}" title="${t}">${l}</button>`).join('')}</div>` : ''}</div>
+      <section class="card ex-kl">${cls}${rest}</section>${HID.length ? `<p class="help e-hid">${ic('eyeoff')} ausgeblendet: ${HID.map(c => esc(c.name + (c.fach ? ' ' + c.fach : ''))).join(', ')} · <a href="#/klassen">in „Kurse“ einblenden</a></p>` : ''}`
       : `<div class="empty"><img src="${themeIcon(curTheme())}" alt=""><h2>Noch kein Kurs und keine Prüfung in ${esc(S.sj)}</h2><p>Lege unter <a href="#/klassen">„Kurse“</a> zuerst deine Kurse an (Klasse, Fach und Namensliste) – ihre Prüfungen übernehmen die Namen, und unter „Noten“ siehst du alle Ergebnisse.</p></div>`}`;
   menuWire($('#eMore'), $('#eMenu'));
-  main.querySelectorAll('.es-wrap.es-r').forEach(w => { w.scrollLeft = w.scrollWidth; }); // „Neueste rechts“: anfangs ganz rechts (heute, Kommendes, ＋)
+  PL.stripEnd(main); // „Neueste rechts“: anfangs ganz rechts (heute, Kommendes, ＋)
+  main.querySelectorAll('[data-exk]').forEach(d => d.addEventListener('toggle', () => { if (d.open) OPEN.add(d.dataset.exk); else OPEN.delete(d.dataset.exk); if (d.open) PL.stripEnd(d); }));
+  $('#exAll') && ($('#exAll').onclick = () => { S.exAll = true; viewDashboard(); });
   $('#sj').onchange = e => { S.sj = e.target.value; viewDashboard(); };
   main.querySelectorAll('[data-esort]').forEach(b => b.onclick = () => { try { localStorage.setItem('probe-esort', b.dataset.esort); } catch (e) { } viewDashboard(); });
   $('#einl').onclick = () => importExams(helpers(), () => viewDashboard());
   $('#arch') && ($('#arch').onclick = async () => { if (await archiveExams(helpers(), L.filter(archivable), { label: `aus dem Schuljahr ${S.sj}` })) viewDashboard(); });
   $('#neu').onclick = () => examForm(null);
   $('#neuk') && ($('#neuk').onclick = () => { location.hash = '#/klassen'; });
-  const eClose = keep => main.querySelectorAll('.e-more .ev-menu:not([hidden])').forEach(m => { if (m !== keep) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } });
-  main.onkeydown = ev => { if (ev.key === 'Escape') { const m = main.querySelector('.e-more .ev-menu:not([hidden])'); if (m) { eClose(); m.previousElementSibling?.focus(); } } };
+  main.onkeydown = ev => { if (ev.key === 'Escape') { const m = main.querySelector('.e-more .ev-menu:not([hidden])'); if (m) { PL.exClose(main); m.previousElementSibling?.focus(); } } };
   main.onclick = async ev => {
-    const em = ev.target.closest('[data-emore]'); // „⋯“ einer Prüfung (liegt im Link der Kachel: nicht navigieren)
-    if (em) { ev.preventDefault(); ev.stopPropagation(); const m = em.nextElementSibling, o = m.hidden; eClose(m); m.hidden = !o; em.setAttribute('aria-expanded', String(o)); if (o) m.querySelector('[role=menuitem]')?.focus(); return; }
-    if (ev.target.closest('.e-more .ev-menu') && !ev.target.closest('[role=menuitem]')) { ev.preventDefault(); return; }
-    eClose(); 
-    const cx = ev.target.closest('[data-cx]');
-    if (cx) { try { const D = await loadClass(helpers(), +cx.dataset.cx); examForm(null, { ...D.c, roster: D.roster }); } catch (er) { toast('⚠ ' + esc(er.message)); } return; }
+    if (await PL.exClick(H, main, ev, { list: L, CL, neu: exNeu, redo: () => viewDashboard() })) return;
     const mk = ev.target.closest('[data-mk]');
     if (mk) { // Klasse aus vorhandenen Prüfungen: Namensliste der jüngsten Prüfung mit Liste übernehmen
       const G = loose[lk[+mk.dataset.mk]] || [], src = G.filter(e => e.roster_n).sort((a, b) => b.datum.localeCompare(a.datum))[0];
@@ -671,16 +638,10 @@ async function viewDashboard() {
       const fids = [...new Set(G.map(e => e.fach_id))];
       classForm(helpers(), null, { name: G[0]?.klasse || '', fach_id: fids.length === 1 ? fids[0] : '', fach: fids.length === 1 ? G[0].fach : '', roster, onSaved: () => viewDashboard() }); return;
     }
-    const du = ev.target.closest('[data-tdup]');
-    if (du) { ev.preventDefault(); ev.stopPropagation(); const e = L.find(x => x.id === +du.dataset.tdup); if (e) duplicateExam(e, CL); return; }
-    const nh = ev.target.closest('[data-tnach]');
-    if (nh) { ev.preventDefault(); ev.stopPropagation(); const e = L.find(x => x.id === +nh.dataset.tnach); if (e) nachholExam(e); return; }
-    const b = ev.target.closest('[data-tdel]'); if (!b) return;
-    ev.preventDefault(); ev.stopPropagation();
-    const e = L.find(x => x.id === +b.dataset.tdel);
-    if (e && await deleteExam(e)) viewDashboard();
   };
 }
+/** ＋ Prüfung in einem Kurs */
+async function exNeu(cid, preset = null) { try { const D = await loadClass(helpers(), cid); examForm(null, { ...D.c, roster: D.roster }, preset); } catch (er) { toast('⚠ ' + esc(er.message)); } }
 /** Prüfung duplizieren: neue Prüfung mit demselben Inhalt (Aufgaben, Lösungen, Punkte), Art, Dauer, Bewertung und Einlass-PIN –
     ohne Termin im Prüfungsplan, Codes, Abgaben, Bewertungen, Kommentare, Respizienz und Protokoll. War das Original fertig, ist die Kopie gleich bereit. */
 async function duplicateExam(e, CL) {
@@ -759,17 +720,17 @@ async function deleteExam(e) {
 }
 
 /* ---------- Prüfung anlegen und Rahmenbedingungen ---------- */
-async function examForm(e, cls = null) {
+async function examForm(e, cls = null, preset = null) { // preset (aus dem Jahresplan): { art, lb: [Blöcke], b, slot }
   const C = await catalog();
   // Klasse aus „Klassen“ wählen (angelegt wird sie nur dort); Fach und Notenpunkte (Oberstufenkurs) kommen aus ihr
   const sj = e?.schuljahr || S.sj, CLs = (await api('cl_list', { schuljahr: sj }).catch(() => ({ classes: [] }))).classes.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }) || (a.fach || '').localeCompare(b.fach || '', 'de'));
   if (!e && !CLs.length) { const { needClass } = await import('./kmodul.js'); needClass(helpers(), 'eine Prüfung'); return; }
   const F = [...C.faecher]; if (e?.fach_id && !F.some(f => +f.id === +e.fach_id)) F.push({ id: e.fach_id, name: e.fach });
   if (cls?.fach_id && !F.some(f => +f.id === +cls.fach_id)) F.push({ id: cls.fach_id, name: cls.fach });
-  const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: 'AKL', erwartet: 0, dauer: 20, pin_on: true, pp_on: false, skala: 'noten' };
+  const v = e || { class_id: cls?.id || CLs[0]?.id, klasse: cls?.name || '', fach_id: cls?.fach_id || F[0]?.id, datum: new Date().toISOString().slice(0, 10), art: ARTEN[preset?.art] ? preset.art : 'AKL', erwartet: 0, dauer: 20, pin_on: true, pp_on: false, skala: 'noten' };
   const d = dialog(e ? 'Rahmenbedingungen' : cls ? `Neue Prüfung · ${esc(cls.name)}` : 'Neue Prüfung', `
     ${cls ? `<p class="help">Die Namensliste der Klasse (${cls.roster?.length || 0} Schüler:innen) wird übernommen.</p>` : ''}
-    <div class="row">${field('Kurs', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Klassen legst du unter „Klassen“ an.')}
+    <div class="row">${field('Kurs', `<select id="kc">${e && !e.class_id ? `<option value="">${esc(e.klasse)} (ohne Klasse)</option>` : ''}${CLs.map(c => `<option value="${c.id}"${+c.id === +(v.class_id || 0) ? ' selected' : ''}>${esc(c.name)}${c.fach ? ' · ' + esc(c.fach) : ''}${c.oberstufe ? ' (Oberstufe)' : ''}</option>`).join('')}</select>`, e || cls ? '' : 'Neue Kurse legst du unter „Kurse“ an.')}
     <span id="faW">${field('Fach', `<select id="fa">${F.map(f => `<option value="${f.id}"${+f.id === +v.fach_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`, C.eigene ? 'Deine Fächer – weitere über deinen Namen oben rechts → Meine Fächer.' : 'Lege über deinen Namen oben rechts → Meine Fächer fest, welche Fächer du unterrichtest.')}</span></div>
     <div class="row">${field('Tag der Prüfung', `<input type="date" id="da" value="${esc(v.datum)}">`)}${field('Art', `<select id="ar">${Object.entries(ARTEN).map(([k, n]) => `<option value="${esc(k)}"${k === v.art ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}</div>
     <div class="row">${field('Bearbeitungszeit (Minuten)', `<input type="number" id="du" min="0" max="600" inputmode="numeric" value="${v.dauer || ''}" placeholder="20">`, 'Leer = ohne Countdown.')}
@@ -777,17 +738,23 @@ async function examForm(e, cls = null) {
     ${field('Bewertung', `<select id="sk"><option value="noten"${v.skala !== 'punkte' ? ' selected' : ''}>Noten 1–6</option><option value="punkte"${v.skala === 'punkte' ? ' selected' : ''}>Punkte 0–15 (Oberstufe)</option></select>`)}
     <label class="ck"><input type="checkbox" id="pin"${v.pin_on ? ' checked' : ''}>Einlass-PIN: Schüler geben zusätzlich zum QR-Code eine PIN ein, die nur am Beamer steht.</label>
     <label class="ck" id="ppW"><input type="checkbox" id="ppo"${v.pp_on ? ' checked' : ''}>Termin steht – in den Prüfungsplan der Klasse eintragen (Schüler:innen sehen dann Datum, Art und Fach).</label>
+    <div id="jpW"></div>
     <div class="err" id="err"></div><div class="btns"><button class="btn pri" id="go">${e ? 'Speichern' : 'Prüfung anlegen'}</button></div>`);
   const kc = $('#kc', d.el), clOf = () => CLs.find(c => c.id === +kc.value);
   const syncC = first => { const c = clOf(); $('#faW', d.el).hidden = !!c?.fach_id; if (c?.fach_id) $('#fa', d.el).value = String(c.fach_id); if (!e && !first) $('#sk', d.el).value = c?.oberstufe ? 'punkte' : 'noten'; };
   kc.onchange = () => syncC(false); syncC(true); if (!e && clOf()?.oberstufe) $('#sk', d.el).value = 'punkte';
+  // Folgt der Kurs einem Jahresplan: „Was wird geprüft?“ zum Ankreuzen (freiwillig; app/jplan.js)
+  let JF = null, jgen = 0; const syncPlan = async () => { const g = ++jgen, c = clOf(), el = $('#jpW', d.el); JF = null; el.innerHTML = ''; if (!c || !S.user.prefs?.unterricht) return;
+    try { const f = await (await import('./jplan.js')).examField(helpers(), c.id, e?.class_id === c.id ? e.id : 0, preset && c.id === cls?.id ? preset : null); if (g !== jgen || !el.isConnected) return; JF = f; el.innerHTML = f?.html || ''; } catch (er) { console.warn('Jahresplan (Prüfung):', er); } };
+  kc.addEventListener('change', syncPlan); syncPlan();
   const syncPP = () => { $('#ppW', d.el).hidden = !PP_ARTEN.includes($('#ar', d.el).value); }; $('#ar', d.el).addEventListener('change', syncPP); syncPP();
   $('#go', d.el).onclick = async () => {
     const c = clOf();
     const data = { id: e?.id, class_id: c?.id || 0, klasse: c ? c.name : (e?.klasse || ''), fach_id: c?.fach_id || +$('#fa', d.el).value, datum: $('#da', d.el).value, art: $('#ar', d.el).value, dauer: +$('#du', d.el).value || 0, erwartet: +$('#er', d.el).value || 0, skala: $('#sk', d.el).value, pin_on: $('#pin', d.el).checked, pp_on: $('#ppo', d.el).checked };
     if (!data.klasse) { $('#err', d.el).textContent = 'Bitte die Klasse eintragen.'; return; }
     try {
-      const r = await api('exam_save', data); d.close(); S.catalog = null;
+      const r = await api('exam_save', data); if (JF) try { await JF.save(e?.id || r.exam.id, d.el); } catch (er) { toast('⚠ Die Prüfung ist gespeichert, aber der Bezug zum Jahresplan nicht: ' + esc(er.message), 6000); }
+      d.close(); S.catalog = null;
       if (e) { toast('✓ gespeichert'); viewExam(e.id); }
       else {
         S.sj = r.exam.schuljahr; location.hash = '#/p/' + r.exam.id; toast('✓ Prüfung angelegt – jetzt die Inhalte bauen'); // erst die Übersicht der Prüfung; „Prüfungsinhalte bauen“ pulsiert
@@ -855,10 +822,10 @@ async function viewExam(id) {
     NAL.length ? ok(true, `Nachteilsausgleich: ${NAL.length} ${NAL.length === 1 ? 'Kind' : 'Kinder'} (siehe unten)`) : ''].join('');
   const metaLn = [esc(fmtDate(e.datum)), e.dauer ? `${e.dauer} min` : 'ohne Countdown', e.erwartet ? `${e.erwartet} Teilnehmer` : '', `Einlass-PIN ${e.pin_on ? 'an' : 'aus'}`, e.skala === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6', `Schuljahr ${esc(e.schuljahr)}`].filter(Boolean).join(' · ');
   const rOpen = !R.length;
-  main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
+  main.innerHTML = `${exBack(e)}
     <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}</h1>
     ${e.draft ? `<p class="ex-title">${esc(e.titel || 'ohne Titel')}</p>` : ''}
-    <p class="sub ex-meta">${metaLn} <button type="button" class="btn sm ghost" id="meta" title="Klasse, Fach, Datum, Art, Bearbeitungszeit, Einlass-PIN, Bewertung ändern">${ic('edit')} ändern</button></p><div id="nachInfo"></div>
+    <p class="sub ex-meta">${metaLn} <button type="button" class="btn sm ghost" id="meta" title="Klasse, Fach, Datum, Art, Bearbeitungszeit, Einlass-PIN, Bewertung ändern">${ic('edit')} ändern</button></p><div id="nachInfo"></div><p class="help" id="planInfo" hidden></p>
     <div id="fremdSlot"></div>
     <section class="card ex-start"><div class="bar ex-sbar"><span class="chip ${st[0]}">${st[1]}</span>${e.draft ? `<span class="help">${e.fertig ? 'übernommen' : 'zwischengespeichert'} ${new Date(e.updated * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}<span class="sp"></span>
       <button class="btn" id="sview"${e.fertig ? '' : ' disabled'} title="Die Prüfung in einem neuen Tab so ansehen, wie sie auf dem iPad der Schüler erscheint – nichts wird gespeichert">${ic('eye')} Schülersicht</button>
@@ -880,6 +847,8 @@ async function viewExam(id) {
   main.querySelector('[data-qrgo]')?.addEventListener('click', () => $('#qrgen')?.click());
   if (e.fertig) fremdCard(e); // fremde Domains (MDM) – Warnkarte oben
   $('#edit').onclick = () => openEditor(e, e.draft);
+  // Bezug zum Jahresplan: welche Lernbereiche die Prüfung abdeckt
+  if (e.class_id && S.user.prefs?.unterricht) import('./jplan.js').then(M => M.examInfo(helpers(), e.class_id, e.id)).then(x => { const el = $('#planInfo'); if (el && x?.t) { el.hidden = false; el.innerHTML = `${ic('book')} Prüft: ${esc(x.t)}`; } }).catch(() => { });
   // Kopplung Prüfung ↔ Nachholprüfung(en): gegenseitig verlinken
   api('exam_list', { schuljahr: e.schuljahr }).then(r => { const L = r.exams || [], el = $('#nachInfo'); if (!el) return;
     const lk = x => `<a href="#/p/${x.id}">${esc(x.klasse)} · ${esc(x.art)} vom ${esc(fmtDate(x.datum))}</a>`;
@@ -1005,6 +974,10 @@ async function saveDraft(e, d, fertig = false, EA = []) {
 async function kiCtxFor(e) {
   if (e.ki_enc) try { const o = await K.open(S.priv, e.ki_enc); if (o?.info && typeof o.info === 'object') return { info: o.info }; } catch (er) { }
   const ctx = { fresh: true }; if (!e.class_id) return ctx;
+  if (S.user.prefs?.unterricht) try { // Prüfung mit Bezug zum Jahresplan: Lernbereiche, Kompetenzen und die gehaltenen Lernzeiten dazu
+    const X = await (await import('./jplan.js')).examKi(helpers(), e.class_id, e.id);
+    if (X) { const { uids, ...k } = X; try { const v = await (await import('./unterricht.js')).examVerlauf(helpers(), e.class_id, uids); if (v?.items.length) ctx.verlauf = v; } catch (er) { console.warn('Prüfungsstoff:', er); } return { ...ctx, ...k, vonPlan: true }; }
+  } catch (er) { console.warn('Jahresplan (KI-Dialog):', er); }
   const pl = s => String(s || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
   const [ov, LL] = await Promise.all([api('ut_overview', { schuljahr: S.sj }), api('lp_list')]);
   const u = (ov.units || []).filter(x => +x.class_id === +e.class_id && x.status !== 'bereit' && +x.started).sort((a, b) => b.started - a.started)[0];
@@ -1040,7 +1013,7 @@ async function openEditor(e, doc, ro = false, { kiPreset = null } = {}) {
     const kiCtx = await ctxP;
     fr.contentWindow.probeEdit({
       // Startdialog auch, wenn bisher nur eine leere Prüfung gespeichert ist (z. B. Dialog abgebrochen)
-      doc: doc || undefined, opsPfadi, startDialog: kiPreset ? 'ki' : !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA, ...(kiPreset ? { kiPreset } : {}), ...(kiCtx ? { kiCtx } : {}),
+      doc: doc || undefined, opsPfadi, startDialog: kiPreset ? 'ki' : !doc || (!countTasks(doc).aufgaben && !String(doc.title || '').trim()), examApps: EA, ...(kiPreset ? { kiPreset } : {}), ...(kiCtx ? { kiCtx } : {}), ...(kiCtx?.verlauf ? { verlauf: kiCtx.verlauf } : {}),
       host: {
         // Eingaben des KI-Dialogs (Fach, Thema, Aufgabenstile, „Weitere Bemerkungen“ …) an der Prüfung merken – verschlüsselt, für eine spätere Nachholprüfung
         kiStarted: async x => { if (x?.art && x.art !== 'pruefung') return; try { await api('exam_ki', { id: e.id, ki_enc: await K.seal(S.keys.pub_key, { info: x.info || {}, at: Date.now() }) }); } catch (er) { } },

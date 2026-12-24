@@ -18,16 +18,16 @@ function steps(mods) {
     { go: '#/coaching', el: () => $('#main .tiles .tile') || $('#main .tiles'), t: 'Ein Coaching öffnen', x: 'Hier liegt ein <b>Beispiel-Coaching</b>. Darin siehst du deine Kinder, ihre Fragebögen und deine Gesprächsnotizen.' },
     { go: '#/coaching', el: '#neu', t: 'Neues Coaching', x: 'Ein neues Coaching startest du immer von einer Klasse oder Schülergruppe aus – die Namensliste kommt aus „Kurse“.' });
   if (mods.includes('p')) S.push(
-    { go: '#/', el: () => $('#topnav a[href="#/"]') || $("#topnav a"), t: 'Digitale Prüfungen', x: 'Unter <b>„Prüfungen“</b> planst du Prüfungen für deine Kurse – vom Erstellen über die Durchführung bis zur Auswertung mit Notenschlüssel.' },
-    { go: '#/', el: byText('#main a.tile', /Magnetismus/), t: 'Fertig zum Auswerten', x: 'Die <b>Kurzarbeit Magnetismus</b> (7d) ist schon geschrieben. Öffne sie danach: geschlossene Aufgaben sind automatisch bewertet, Freitexte und Fotos von Handschrift korrigierst du mit Erwartungshorizont und Stempeln.' },
-    { go: '#/', el: byText('#main a.tile', /Englisch|English/), t: 'Startklar', x: 'Die <b>Englisch-Prüfung 6a</b> ist vorbereitet. Starte sie und scanne den QR-Code mit einem zweiten iPad – so siehst du die Prüfung aus Schülersicht und live im Dashboard.' },
+    { go: '#/', el: () => $('#topnav a[href="#/"]') || $("#topnav a"), t: 'Digitale Prüfungen', x: 'Unter <b>„Prüfungen“</b> planst du Prüfungen für deine Kurse – vom Erstellen über die Durchführung bis zur Auswertung mit Notenschlüssel. Oben unter <b>„Jetzt dran“</b> steht, was als Nächstes zu tun ist; Prüfungen und Noten eines Kurses findest du auch im Kurs selbst.' },
+    { go: '#/', el: byText('#main .ex-dr, #main a.tile', /Magnetismus/), t: 'Fertig zum Auswerten', x: 'Die <b>Kurzarbeit Magnetismus</b> (7d) ist schon geschrieben. Öffne sie danach: geschlossene Aufgaben sind automatisch bewertet, Freitexte und Fotos von Handschrift korrigierst du mit Erwartungshorizont und Stempeln.' },
+    { go: '#/', el: byText('#main .ex-dr, #main a.tile', /Englisch|English/), t: 'Startklar', x: 'Die <b>Englisch-Prüfung 6a</b> ist vorbereitet. Starte sie und scanne den QR-Code mit einem zweiten iPad – so siehst du die Prüfung aus Schülersicht und live im Dashboard.' },
     { go: '#/', el: '#neu', t: 'Neue Prüfung', x: 'Neue Prüfungen baust du im Editor – von Hand oder mit KI-Hilfe aus einem Lernpfad.' });
   if (mods.includes('u')) S.push(
     { go: '#/unterricht', el: () => $('#topnav a[href="#/unterricht"]'), t: 'Unterricht mit Lernpaketen', x: 'Im <b>Unterricht</b> findest du links <b>Kurse</b>, <b>Jahrespläne</b>, <b>Lernpakete</b> und <b>Apps</b>. Ein Lernpaket ist ein Lernpfad oder eine Challenge, dazu der <b>Fahrplan</b> für den Einstieg – du schickst es an eine Klasse. Sie erscheinen auf den gekoppelten iPads von selbst.' },
     { go: '#/unterricht', el: uk7d, t: 'Ein Kurs im Unterricht', x: 'Jeder Kurs hat hier eine Zeile – zum Beispiel <b>7d Physik</b>. Im Kurs koppelst du die iPads und siehst live, wie weit jede:r ist.' },
     { go: () => uk7d()?.getAttribute('href'), el: '#uStart', t: 'Unterricht starten', x: '<b>„Unterricht starten“</b> schickt einen Lernpfad oder eine Challenge an alle – oder nur an einzelne.' },
-    { el: () => $('#uRun')?.firstElementChild || $('#uRun'), t: 'Live-Dashboard', x: 'Fortschritt, Tipps, Zeit und <b>„Fokus“</b> (wie oft der Lernpfad verlassen wurde) je Schüler:in. Mit dem <b>Auge</b> neben dem Namen schaust du einem Kind live über die Schulter.' },
-    { el: '#uTafel', t: 'Schüler koppeln', x: 'Mit dem <b>Tafel-QR-Code</b> koppeln sich die Kinder in der ersten Stunde selbst – du ordnest sie einmal einem Namen zu.' },
+    { tab: 'lernzeiten', el: () => $('#uRun')?.firstElementChild || $('#uRun'), t: 'Live-Dashboard', x: 'Fortschritt, Tipps, Zeit und <b>„Fokus“</b> (wie oft der Lernpfad verlassen wurde) je Schüler:in. Mit dem <b>Auge</b> neben dem Namen schaust du einem Kind live über die Schulter.' },
+    { tab: 'kinder', el: () => [...document.querySelectorAll('#uCplSec summary, #uTafel, [data-uqr]')].find(e => e.getClientRects().length), t: 'Schüler koppeln', x: 'Mit dem <b>Tafel-QR-Code</b> koppeln sich die Kinder in der ersten Stunde selbst – du ordnest sie einmal einem Namen zu.' },
     { el: '#playPill', t: 'So sehen es die Schüler', x: 'Hier öffnest du <b>pathfinder</b> als Schülerin Anna Alm – mit ihren Kursen und dem laufenden Lernpfad.' });
   if (mods.includes('s')) S.push(
     { go: '#/sol', el: () => $('#topnav a[href="#/sol"]'), t: 'SOL – Selbstorganisiertes Lernen', x: 'Im <b>SOL</b> hat jede Klasse einen gemeinsamen <b>Lernplan</b>: Alle Lehrkräfte der Klasse stellen dort ihre Aufträge ein – mit Fälligkeit und geschätzten Minuten. So sieht jede:r, wie viel die Kinder in einer Woche schon zu tun haben.' },
@@ -39,7 +39,7 @@ function steps(mods) {
 }
 
 const wait = (fn, ms = 2500) => new Promise(ok => { const t0 = Date.now(); const tick = () => { const e = fn(); if (e || Date.now() - t0 > ms) return ok(e || null); setTimeout(tick, 120); }; tick(); });
-const pick = el => typeof el === 'function' ? el() : el ? $(el) : null;
+const pick = el => { const e = typeof el === 'function' ? el() : el ? $(el) : null; return e?.getClientRects().length ? e : null; }; // nur Sichtbares zeigen
 
 let cleanup = null;
 export function startTour(mods = 'cpu') {
@@ -62,6 +62,7 @@ export function startTour(mods = 'cpu') {
     try {
       const go = typeof s.go === 'function' ? s.go() : s.go;
       if (go && location.hash !== go) { location.hash = go; await new Promise(ok => setTimeout(ok, 350)); }
+      if (s.tab) { $(`.kn-nav [data-ktab="${s.tab}"]`)?.click(); await new Promise(ok => setTimeout(ok, 150)); }
       cur = s.el ? await wait(() => pick(s.el)) : null;
       if (s.el && !cur && i < S.length - 1) { i++; busy = false; return show(); } // Element fehlt (z. B. Modul aus): überspringen
       cur?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });

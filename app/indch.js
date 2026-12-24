@@ -252,6 +252,7 @@ async function austeilen(X, S2, A, made, title) {
   let kopie = null; if (!made.own) try { kopie = await foerderKopie(X, doc, foerderTitel(e, X.fmtDate), e.fach); if (kopie) doc.srcLp = kopie; } catch (er) { console.warn('Kopie unter Lernpakete:', er); }
   const rel = releaseOf(S2), pub = e.status === 'veroeffentlicht', end = eod((rel || Date.now() / 1000) + 7 * 86400);
   const r = await X.api('ut_start', { id: e.class_id, title, form: 'challenge', doc_enc: await X.K.sealExamDoc(ck, doc), ...(pub && end > Date.now() / 1000 ? { end_at: end } : { prepare: 1 }) });
+  import('./jplan.js').then(M => M.planVerb(X, e.class_id, e.id, r.id)).catch(() => { }); // im Jahresplan steht die Verbesserung direkt hinter der Prüfung
   g.indch = { ...(g.indch || {}), title, unit: r.id, n, ...(pub ? { rel: rel || Math.floor(Date.now() / 1000) } : {}) };
   const gek = new Set((c.couplings || []).filter(k => k.paired && !+k.revoked).map(k => k.sid)); // wer pathfinder schon mit dem Kurs gekoppelt hat
   return { n, kopie: !!kopie, started: pub, end, ohnePlay: Object.keys(assign).filter(sid => !gek.has(sid)).length, leih: !!c.class?.leih };

@@ -3,7 +3,8 @@
 // (ein Lernpfad, in der Klasse gestartet; läuft über mehrere Stunden, bis die Lehrkraft sie beendet).
 // Verschlüsselung: Lernpfade für die Lehrkraft; gestartete Einheiten mit dem Klassenschlüssel, den die Schüler-Geräte nur aus dem
 // QR-Code kennen; Bearbeitungsstände der Schüler für die Lehrkraft. Der Server kennt keine Namen, nur feste Kennungen (sid).
-import { loadClass, rosterN } from './klassen.js';
+import { loadClass, rosterN, classForm, notenMount } from './klassen.js';
+import * as PLI from './pliste.js';
 import { qrMatrix, qrSvg } from './qr.js';
 import { Pdf, PAGE_W, PAGE_H, fit, wrap } from './pdf.js';
 import { unzip, zipBlob } from './zip.js';
@@ -746,11 +747,11 @@ let KIAPPS = []; // Apps für den KI-Dialog (Schritt 2), vor dem Öffnen des Edi
 const appHtmlFor = H => async id => { const C = await PA.loadApps(H), a = C.apps.find(x => x.id === id); return a ? (a.html || '') : ''; };
 /* ---------- ＋ in der Kursleiste (Übersicht): neues Lernpaket mit „Bisher in diesem Kurs“, danach startklar im Kurs ---------- */
 /** die letzten Lernzeiten eines Kurses als Stichpunkte für die KI – nur Inhalte der Lernpakete (Titel, Themengebiet, Stationen, Merksätze), nichts von den Kindern */
-async function courseVerlauf(H, P, n = 5) {
+async function courseVerlauf(H, P, n = 5, only = null) {
   const T = await import('../vendor/pathfinder/core/pftext.js'), key = await classKey(H, P);
   const CG = OVM.courseGroups(P.units, P.lz), G = [...(CG.lz ? [CG.lz] : []), ...CG.past].sort((a, b) => b.t - a.t);
   const lpc = u => u.form === 'lernpfad' || u.form === 'challenge', out = [];
-  for (const g of G.filter(g => g.units.some(lpc)).slice(0, n)) {
+  for (const g of G.filter(g => g.units.some(lpc) && (!only || g.units.some(u => only.has(u.id)))).slice(0, n)) {
     const parts = await Promise.all(g.units.filter(lpc).map(async u => { try { const d = await H.K.openExamDoc(key, (await H.api('ut_unit', { unit: u.id, op: 'doc' })).doc_enc);
       return { u, d, r: T.recapOf(d) }; } catch (e) { return { u, d: null, r: `„${plain(u.title) || 'ohne Titel'}“` }; } }));
     const gebiet = parts.map(x => String(x.d?.meta?.lbt || '').replace(/^[\d.]+\s+/, '')).find(Boolean) || '';
@@ -760,6 +761,11 @@ async function courseVerlauf(H, P, n = 5) {
     out.push({ id: g.key, d: dl, title: [...new Set(parts.map(x => plain(x.u.title) || 'ohne Titel'))].join(' + '), text: `${dl}${gebiet ? ` · Themengebiet „${gebiet}“` : ''}:\n${lines.join('\n')}`.slice(0, 1400) });
   }
   return out;
+}
+/** Prüfungsstoff: die gehaltenen Lernzeiten der geprüften Lernbereiche (Einheiten uids), für den KI-Dialog einer Prüfung – nur Inhalte, nichts von den Kindern */
+export async function examVerlauf(H, cid, uids) {
+  if (!uids?.length) return null; const P = await makeCourse(H, cid), L = await courseVerlauf(H, P, 14, new Set(uids));
+  return { kurs: `${P.c.name}${P.c.fach ? ' ' + P.c.fach : ''}`, items: [...L] };
 }
 /** ＋ Lernzeit (Zeitstrahl und Kursansicht, derselbe Dialog): neu mit KI, aus den Lernpaketen oder selbst – danach liegt sie startklar im Kurs */
 const LPOK = x => x.form !== 'app' && !x.meta?.ki && !x.meta?.leer; // Lernpakete, die sich in einen Kurs legen lassen (keine Entwürfe)
@@ -1251,19 +1257,18 @@ function statSum(P) {
 /** Persönliche QR-Codes und Tafel-QR-Code (im Abschnitt Kopplung; beim SOL-Lernplan oben) */
 const qrBtns = (P, open) => `${P.c.leih ? '' : `<button class="btn" id="uQr">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}<span class="u-tafelbtn"><button class="btn" id="uTafel">${ic('qr')} Tafel-QR-Code</button><button class="linkbtn" id="uWhat" aria-expanded="false">Was ist das?</button>
       <span class="u-tip" id="uTip" role="tooltip" hidden>Mit dem <b>Tafel-QR-Code</b> und der <b>PIN</b> kommen Schüler in die Klasse, die keinen persönlichen QR-Code bekommen haben – z. B. in der ersten Stunde, wenn noch keine Codes gedruckt sind. Sie scannen den Code an der Tafel, geben die PIN und ihren Namen ein und sind gekoppelt. Code und PIN gelten 15 Minuten. Die Namen ordnest du danach der Namensliste zu (gleiche Namen von selbst).</span></span>`;
-/* ---------- Seitenmenü des Kurses (23.12.2026): Überblick · Lernzeiten · Kinder; Prüfungen und Noten liegen im Modul Kurse ---------- */
+/* ---------- Seitenmenü des Kurses: Überblick · Lernzeiten · Prüfungen · Noten · Kinder (Prüfungen und Noten seit 24.12.2026 hier; ohne Modul Unterricht: app/klassen.js viewClass) ---------- */
 const KTAB = new Map(); // gewählter Bereich je Kurs (nur in dieser Sitzung)
-const KTABS = [['ueberblick', 'Überblick', 'chart'], ['lernzeiten', 'Lernzeiten', 'book'], ['kinder', 'Kinder', 'users']];
+const KTABS = [['ueberblick', 'Überblick', 'chart'], ['lernzeiten', 'Lernzeiten', 'book'], ['pruefungen', 'Prüfungen', 'checkbox'], ['noten', 'Noten', 'trophy'], ['kinder', 'Kinder', 'users']];
 /** Inhalt der Kursseite in ein Raster mit Seitenmenü legen – die Abschnitte bleiben dieselben Elemente, das Menü blendet nur ein und aus */
 function kursNav(H, P) {
   const { main, esc } = H;
   try { const [c, t] = (sessionStorage.getItem('probe-ktab') || '').split('|'); if (+c === P.cid && KTABS.some(x => x[0] === t)) { KTAB.set(P.cid, t); sessionStorage.removeItem('probe-ktab'); } } catch (e) { } // aus der Übersicht: gleich in den Bereich „Lernzeiten“
-  const tab = KTAB.get(P.cid) || 'ueberblick';
+  const TABS = KTABS.filter(x => x[0] !== 'pruefungen' || H.S.user.prefs?.pruefungen !== false), t0 = KTAB.get(P.cid), tab = TABS.some(x => x[0] === t0) ? t0 : 'ueberblick'; H.S.exFrom = P.cid;
   const box = document.createElement('div'), body = document.createElement('div'), nav = document.createElement('nav');
   box.className = 'kn'; body.className = 'kn-main'; body.dataset.ktab = tab; nav.className = 'kn-nav'; nav.setAttribute('aria-label', 'Bereiche des Kurses');
   while (main.firstChild) body.appendChild(main.firstChild);
-  nav.innerHTML = KTABS.map(([k, t, i]) => `<button type="button" data-ktab="${k}"${k === tab ? ' class="on" aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')
-    + `<a href="#/k/${P.cid}" title="Prüfungen und Noten dieses Kurses (Modul Kurse)">${ic('trophy')}<span>Prüfungen und Noten</span></a>`;
+  nav.innerHTML = TABS.map(([k, t, i]) => `<button type="button" data-ktab="${k}"${k === tab ? ' class="on" aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('');
   nav.onclick = ev => { const b = ev.target.closest('button[data-ktab]'); if (!b) return; const k = b.dataset.ktab; KTAB.set(P.cid, k); body.dataset.ktab = k;
     nav.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     if (k === 'kinder') { P.sec = P.sec || {}; P.sec.cpl = true; const f = $('#uCplSec'); if (f) f.open = true; }
@@ -1283,7 +1288,23 @@ function kursNav(H, P) {
     scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + scrollY - 90), behavior: 'smooth' }); card.classList.remove('ov-flash'); void card.offsetWidth; card.classList.add('ov-flash');
   });
   strip.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-ovsel]')) { ev.preventDefault(); ev.target.click(); } });
-  box.append(nav, body); main.appendChild(box); place(); nav.addEventListener('click', place);
+  box.append(nav, body); main.appendChild(box); place(); nav.addEventListener('click', place); kursEx(H, P, nav);
+}
+/** Bereiche „Prüfungen“ (Zeitstrahl) und „Noten“ der Kursseite */
+function kursEx(H, P, nav) {
+  const el = $('#kPr'), no = $('#kNo'), L = P.D.exams || [], end = () => PLI.stripEnd(el); if (!el || !no) return;
+  const n = L.filter(e => ['beendet', 'offen', 'geschlossen'].includes(e.status)).length, b = nav.querySelector('[data-ktab="pruefungen"]'); if (b && n) b.insertAdjacentHTML('beforeend', `<span class="chip warn" title="läuft oder ist auszuwerten">${n}</span>`);
+  el.innerHTML = `<section class="card"><div class="bar"><h2 style="margin:0">Prüfungen</h2><span class="help">${PLI.exSum(L)}</span><span class="sp"></span><button type="button" class="btn sm pri" data-cx="${P.cid}">${ic('plus')} Prüfung</button></div>${PLI.exStrip(H, L)}</section>`;
+  const again = async () => { P.D = await loadClass(H, P.cid); draw(H, P); };
+  el.onclick = ev => { PLI.exClick(H, el, ev, { list: L, neu: () => H.exNeu(P.cid), redo: () => again().catch(er => H.toast('⚠ ' + H.esc(er.message))) }).then(d => { if (d) ev.stopPropagation(); }); };
+  nav.addEventListener('click', end); end(); P.D.el = no; notenMount(H, P.D, no);
+}
+/** Kurs bearbeiten (Name, Fach, Namensliste, Nachteilsausgleich) bzw. löschen – im Menü „Mehr“ der Kursseite */
+async function kursEdit(H, P) { const D = await loadClass(H, P.cid); classForm(H, D, { onSaved: () => viewUClass(H, P.cid) }); }
+function kursDel(H, P) {
+  const { esc } = H, n = (P.D.exams || []).length; if (n) return H.toast(`Der Kurs enthält noch ${n} Prüfung${n === 1 ? '' : 'en'}. Lösche sie zuerst oder ordne sie einem anderen Kurs zu.`, 6000);
+  const d = H.dialog('Kurs löschen?', `<p><b>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</b> wird endgültig gelöscht: Namensliste, eigene Noten, alle Lernzeiten mit den Ständen der Kinder und die Kopplung der iPads.</p><p>Deine Lernpakete und Jahrespläne bleiben.</p><div class="err" id="err"></div><div class="btns"><span class="sp"></span><button class="btn" data-close>Abbrechen</button><button class="btn danger" id="kdGo">Endgültig löschen</button></div>`);
+  $('#kdGo', d.el).onclick = async () => { try { await H.api('cl_delete', { id: P.cid }); d.close(); H.toast('Kurs gelöscht'); location.hash = '#/unterricht'; } catch (er) { $('#err', d.el).textContent = er.message; } };
 }
 function draw(H, P) {
   if (P.ov) return P.ov(false); // große Ansicht in der Übersicht des Moduls Unterricht
@@ -1295,12 +1316,12 @@ function draw(H, P) {
     <h1>${esc(P.c.name)}${P.c.fach ? ' ' + esc(P.c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(P.c.schuljahr)} · ${rosterN(P.base)} Schüler:innen${P.base.length > rosterN(P.base) ? ` · ${P.base.length - rosterN(P.base)} Testschüler` : ''}${P.selfs.length ? ` · ${P.selfs.length} selbst eingetragen` : ''} · ${paired} ${P.c.leih ? 'angemeldet · <span class="chip" title="Anmeldung jede Stunde mit dem Tafel-QR-Code und Namen; auf den iPads bleibt nichts">🔄 Leih-iPads</span>' : 'gekoppelt'} <span class="c-lock">🔒 Namen und Stände nur für dich lesbar</span></p>`}
     ${SOL ? `<div class="bar u-bar2">${qrBtns(P, open)}</div>` : `<div class="bar u-bar1"><button class="btn pri" id="uStart" title="Neue Lernzeit: neu mit KI, aus deinen Lernpaketen oder selbst – in der Stunde startest du sie mit „▶ Starten“">${ic('plus')} Lernzeit</button><button class="btn" id="uPlay" title="pathfinder als Testschüler in einem neuen Tab öffnen – so, wie die Kinder den Kurs sehen">${ic('play')} pathfinder-Vorschau</button>${P.c.leih ? `<button class="btn" data-mtafel="1" title="Leih-iPads: Die Kinder melden sich jede Stunde mit diesem Code, der PIN und ihrem Namen an">${ic('qr')} Tafel-QR-Code</button>` : ''}
       <div class="ev-more u-more"><button class="btn" id="uMore" aria-haspopup="menu" aria-expanded="false">Mehr${SOL ? '' : ` <span class="chip warn u-wnew" title="Kinder haben gemeldet, mit wem es nicht klappt – unter „Separationen“"${TM.wishNew(P) ? '' : ' hidden'}>${TM.wishNew(P) || ''} neu</span>`} ${ic('down')}</button>
-      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden>${darfMitteilen(H) ? `<button role="menuitem" id="uMsg" title="Kurze Textmitteilung in den Briefkasten von pathfinder – an alle Kinder des Kurses oder an einzelne (vorerst nur für Lehrkräfte mit Admin-Benachrichtigungen)">${ic('mail')} Mitteilung in den Briefkasten …</button>` : ''}<button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button><hr><button role="menuitem" id="uKcfg" title="Vorgaben für neue Lernzeiten in diesem Kurs: Dauer, Eigenarbeit, Teams, Pflichtpause">${ic('sliders')} Vorgaben für Lernzeiten …</button><button role="menuitem" id="uSepM" title="Kinder, die auf keinen Fall zusammenarbeiten sollen – beim Auslosen der Teams">${ic('shield')} Separationen …${TM.wishNew(P) ? ` <span class="chip warn u-wnew">${TM.wishNew(P)} neu</span>` : ''}</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}</div></div>
+      <div class="ev-menu u-menu" id="uMenu" role="menu" hidden>${darfMitteilen(H) ? `<button role="menuitem" id="uMsg" title="Kurze Textmitteilung in den Briefkasten von pathfinder – an alle Kinder des Kurses oder an einzelne (vorerst nur für Lehrkräfte mit Admin-Benachrichtigungen)">${ic('mail')} Mitteilung in den Briefkasten …</button>` : ''}<button role="menuitem" id="uSol" title="SOL-Auftrag für den Lernplan der Klasse – geht an die Kinder dieses Kurses">${ic('plus')} SOL-Auftrag</button><button role="menuitem" id="uApps" title="Apps, die die Schüler dieses Kurses im pathfinder frei nutzen dürfen">${ic('apps')} Apps für diesen Kurs${(P.c.apps || []).length ? ` (${P.c.apps.length})` : ''}</button><button role="menuitem" id="uReq" title="Kopien zum Übernehmen und mit dir geteilte Projekte">${ic('inbox')} Anfragen und geteilte Projekte</button><hr><button role="menuitem" id="uKcfg" title="Vorgaben für neue Lernzeiten in diesem Kurs: Dauer, Eigenarbeit, Teams, Pflichtpause">${ic('sliders')} Vorgaben für Lernzeiten …</button><button role="menuitem" id="uSepM" title="Kinder, die auf keinen Fall zusammenarbeiten sollen – beim Auslosen der Teams">${ic('shield')} Separationen …${TM.wishNew(P) ? ` <span class="chip warn u-wnew">${TM.wishNew(P)} neu</span>` : ''}</button>${P.c.leih ? '' : `<hr><button role="menuitem" data-mtafel="1">${ic('qr')} Tafel-QR-Code</button><button role="menuitem" data-mqr="1">${ic('qr')} Persönliche QR-Codes drucken${open ? ` (${open} offen)` : ''}</button>`}<hr><button role="menuitem" id="uKed" title="Name, Fach, Namensliste und Nachteilsausgleich">${ic('edit')} Kurs bearbeiten …</button><button role="menuitem" class="danger" id="uKdel">${ic('trash')} Kurs löschen …</button></div></div>
       <span class="sp"></span><button class="btn u-reqtop" id="uReqTop" title="Kopien zum Übernehmen und mit dir geteilte Projekte"${shareN(P) ? '' : ' hidden'}>${ic('inbox')} Anfragen${shareBadge(P)}</button></div>`}
     ${T ? `<div class="u-tafel-on">▣ Tafel-Code aktiv – noch <b data-tleft>${Math.max(1, Math.ceil((T.until - Date.now()) / 60000))} min</b>${T.pin ? ` · PIN <b>${esc(T.pin)}</b>` : ''}<span class="sp"></span>${T.pin ? '<button class="btn sm" data-tshow="1">Anzeigen</button>' : ''}<button class="btn sm ghost danger" data-tend="1">Beenden</button></div>` : ''}
     ${P.selfs.length ? `<div class="u-selfs">✎ <b>${P.selfs.length}</b> ${P.selfs.length === 1 ? 'Person hat sich' : 'Personen haben sich'} über den Tafel-QR-Code selbst eingetragen${P.base.length ? ' und ' + (P.selfs.length === 1 ? 'ist' : 'sind') + ' noch keinem Namen der Klasse zugeordnet' : ''}.<span class="sp"></span><button class="btn sm pri" id="uMerge">⇄ Namen zuordnen</button></div>` : ''}
     ${P.c.leih ? '<style>#uQr, [data-uqr] { display: none !important; }</style><p class="help u-leihinfo">🔄 Leih-iPads: Die Kinder melden sich jede Stunde mit dem <b>Tafel-QR-Code</b>, der PIN und ihrem Namen an – persönliche QR-Codes gibt es hier nicht. Abgemeldet wird nach 15 Minuten ohne Eingabe, nach 100 Minuten, am Ende der Einheit oder mit „Fertig“.</p>' : ''}
-    <div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>${SOL ? '' : '<div id="uPlan"></div>'}
+    ${SOL ? '' : '<div id="kPr"></div><div id="kNo"></div>'}<div id="uLeih">${leihHtml(H, P)}</div><div id="uInbox">${inboxHtml(H, P)}</div>${SOL ? '' : '<div id="uPlan"></div>'}
     ${SOL ? '' : `<div id="uReady">${runHtml(H, P, 'ready')}</div><div id="uLz">${LZ.lzHtml(H, P)}</div><div id="uRun">${runHtml(H, P)}</div>
     ${P.units.length ? `<details class="card u-fold" data-usec="stat"${secOpen(P, 'stat') ? ' open' : ''}><summary><h2>Bearbeitungsstatistik</h2><span class="help" id="uStatSum">${statSum(P)}</span></summary><div id="uStat">${statHtml(H, P)}</div></details>` : ''}`}
     ${SOL ? '' : '<div id="uSolStat"></div>'}
@@ -1308,14 +1329,14 @@ function draw(H, P) {
       ${SOL ? '' : `<div class="bar u-cplbar">${qrBtns(P, open)}</div>`}
       ${P.c.leih ? '' : `<p class="help">Jede Schülerin, jeder Schüler scannt einmal den eigenen QR-Code – danach ist das iPad mit ${SOL ? 'dem Lernplan der Klasse' : 'diesem Kurs'} gekoppelt (Symbol „pathfinder“ auf dem Home-Bildschirm). Ein QR-Code gilt nur einmal; für ein neues oder zweites Gerät am Namen einen neuen erzeugen.</p>`}
       <div id="uCpl">${couplingHtml(H, P)}</div></details>`;
-  if (!SOL) { kursNav(H, P); JP.planMount(H, P, () => P.sec && 'plan' in P.sec ? P.sec.plan : true, { neu: o => newFromPlan(H, P, o), put: lp => prepInKurs(H, P, lp), open: (lp, slot) => openFromPlan(H, P, lp, slot), weg: () => { P.jp = null; reload(H, P).catch(() => { }); } }); } // Seitenmenü des Kurses; Jahresplan (freiwillig) im Überblick, dort aufgeklappt
+  if (!SOL) { kursNav(H, P); JP.planMount(H, P, () => P.sec && 'plan' in P.sec ? P.sec.plan : true, { neu: o => newFromPlan(H, P, o), put: lp => prepInKurs(H, P, lp), open: (lp, slot) => openFromPlan(H, P, lp, slot), weg: () => { P.jp = null; reload(H, P).catch(() => { }); }, exam: o => H.exNeu(P.cid, o) }); } // Seitenmenü des Kurses; Jahresplan (freiwillig) im Überblick, dort aufgeklappt
   if (!SOL) $('#uSol').onclick = () => import('./sol.js').then(M => M.taskFromKurs(H, P.cid));
   if ($('#uMsg')) $('#uMsg').onclick = () => msgDialog(H, P);
   if (!SOL) import('./sol.js').then(M => M.kursSolStat(H, P.cid, $('#uSolStat'))).catch(() => { });
   // KollaBoard-Knopf ausgeblendet (12.12.2026, Wunsch des Nutzers): soll später als probe-App mit gemeinsamem Kanal wiederkommen.
   // Bestehende Boards lassen sich weiter öffnen und beenden; boardDialog bleibt dafür im Code.
   if (!SOL && $('#uBoard')) $('#uBoard').onclick = () => boardDialog(H, P);
-  if (!SOL) { $('#uKcfg').onclick = () => TM.kcfgDialog(H, P); $('#uSepM').onclick = () => TM.sepDialog(H, P, () => { const n = TM.wishNew(P); document.querySelectorAll('.u-wnew').forEach(e => { e.hidden = !n; e.textContent = n ? `${n} neu` : ''; }); }); $('#uStart').onclick = () => lzNew(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uReq').onclick = () => sharesDialog(H, P); $('#uReqTop').onclick = () => sharesDialog(H, P); menuWire($('#uMore'), $('#uMenu')); }
+  if (!SOL) { $('#uKcfg').onclick = () => TM.kcfgDialog(H, P); $('#uSepM').onclick = () => TM.sepDialog(H, P, () => { const n = TM.wishNew(P); document.querySelectorAll('.u-wnew').forEach(e => { e.hidden = !n; e.textContent = n ? `${n} neu` : ''; }); }); $('#uStart').onclick = () => lzNew(H, P); $('#uApps').onclick = () => classApps(H, P); $('#uKed').onclick = () => kursEdit(H, P).catch(er => H.toast('⚠ ' + H.esc(er.message))); $('#uKdel').onclick = () => kursDel(H, P); $('#uReq').onclick = () => sharesDialog(H, P); $('#uReqTop').onclick = () => sharesDialog(H, P); menuWire($('#uMore'), $('#uMenu')); }
   $('#uQr') && ($('#uQr').onclick = () => qrDialog(H, P, P.base.filter(r => !P.dev.get(r.sid)?.paired).map(r => r.sid)));
   $('#uPlay') && ($('#uPlay').onclick = () => playPreview(H, P));
   $('#uTafel').onclick = () => tafelOn(P)?.pin ? showBoard(H, P) : openTafel(H, P);

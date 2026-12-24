@@ -611,6 +611,9 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .kn-nav svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); } .kn-nav > *:hover { background: var(--surface-2); }
 .kn-nav .on { background: var(--a1s); color: var(--a1); } .kn-nav .on svg { color: var(--a1); } .kn-nav > *:focus-visible { outline: 2px solid var(--a1); outline-offset: -2px; }
 .kn-nav a { margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; padding-top: 8px; color: var(--ink-2); }
+.kn-main:not([data-ktab="pruefungen"]) > #kPr, .kn-main:not([data-ktab="noten"]) > #kNo,
+.kn-main:is([data-ktab="pruefungen"], [data-ktab="noten"]) > :is(#uStrip, #uPlan, #uReady, #uLz, #uRun, [data-usec="stat"], #uSolStat, #uCplSec, #uInbox, #uLeih, .u-selfs, .u-leihinfo) { display: none; }
+.kn-main:is([data-ktab="pruefungen"], [data-ktab="noten"]) :is(#uStart, #uPlay) { display: none; } #kPr, #kNo { margin-top: 16px; }
 .kn-main[data-ktab="ueberblick"] > :is(#uStrip, #uRun, [data-usec="stat"], #uCplSec, #uSolStat, .u-selfs, .u-leihinfo),
 .kn-main[data-ktab="lernzeiten"] > :is(#uPlan, #uCplSec, #uInbox, #uLeih, .u-selfs, .u-leihinfo),
 .kn-main[data-ktab="kinder"] > :is(#uStrip, #uPlan, #uReady, #uLz, #uRun, [data-usec="stat"], #uSolStat) { display: none; }
@@ -659,7 +662,7 @@ details.card.u-fold:not([open]) { padding-top: 10px; padding-bottom: 10px; }
 .jp .jp-phs li { border-top-style: dashed; }
 .jp .jp-u li.jp-ph { display: grid; grid-template: 'i t s a' 'i d d d' / 30px minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; } .jp .jp-phc { grid-area: i; align-self: start; } .jp .jp-ph .jp-ut { grid-area: t; } .jp .jp-phst { grid-area: s; } .jp .jp-ph .jp-act { grid-area: a; }
 .jp .jp-phd { grid-area: d; display: grid; gap: 1px; padding: 2px 0 6px; max-width: 78ch; }
-@media (max-width: 620px) { .jp .jp-u li.jp-ph { grid-template: 'i t t' 'i d d' 'i s a' / 30px minmax(0, 1fr) auto; } .jp .jp-phst { white-space: nowrap; } .jp .jp-ph .jp-act .btn:first-child { width: auto; } }
+@media (max-width: 620px) { .jp .jp-u li.jp-ph { grid-template: 'i t t' 'i d d' 'i s a' / 30px minmax(0, 1fr) auto; } .jp .jp-phst { white-space: nowrap; } .jp .jp-ph .jp-act .btn:first-child { width: auto; } .jp .jp-pr .jp-phst { white-space: normal; } }
  .jp .jp-ph.jp-over { outline: 2px solid var(--a1); outline-offset: -1px; border-radius: 10px; }
 .jp .jp-phc { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-left: -6px; flex: none; } .jp .jp-phc circle { fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-dasharray: 2.4 1.6; opacity: .8; }
 .jp-src textarea, .dlg #jgA, .dlg #jgP { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
@@ -1538,3 +1541,22 @@ main:has(> .adm) { max-width: 1240px; }
 /* Kontrast: Grün und Rot als Schrift (mindestens 4,5:1 hell und dunkel) */
 .chip.good, .sub .c-lock { color: #1d6a43; } .sub .c-lock { vertical-align: middle; }
 @media screen and (prefers-color-scheme: dark) { .chip.good, .sub .c-lock { color: #7ed3a6; } .btn.danger, .err, .chip.bad { color: #ff9a8c; } .btn.adm-del { color: #fff; } }
+
+/* Modul Prüfungen: „Jetzt dran“ und kompakte Kurszeilen (24.12.2026) */
+.ex-dran h2 { margin: 0 0 6px; } .ex-dl { list-style: none; margin: 0; padding: 0; } .ex-dl li + li { border-top: 1px solid var(--line); }
+.ex-dr { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; } .ex-dr:hover b { color: var(--a1); }
+.ex-dt { flex: 1; min-width: 0; display: grid; gap: 1px; } .ex-dt b { overflow-wrap: anywhere; }
+.ex-dot { --etc: var(--ink-2); display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--etc); border: 0; padding: 0; } .ex-dots { display: inline-flex; gap: 5px; margin-left: auto; }
+.ex-dot.et-draft { --etc: #8a90a6; } .ex-dot:is(.et-warn, .et-todo) { --etc: var(--a2); } .ex-dot.et-ready { --etc: var(--a1); } .ex-dot.et-run { --etc: var(--bad); box-shadow: none; } .ex-dot.et-pub { --etc: var(--good); }
+.ex-kh { margin: 24px 0 10px; } .ex-kh h2 { margin: 0; } .ex-kl { padding: 4px 18px; } .ex-kl:empty { display: none; }
+.ex-k + .ex-k { border-top: 1px solid var(--line); } .ex-k > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 52px; padding: 6px 0; cursor: pointer; list-style: none; } .ex-k > summary::-webkit-details-marker { display: none; }
+.ex-k > summary b { font-size: 17px; } .ex-k > summary:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; border-radius: 8px; }
+.ex-chev { display: inline-grid; place-items: center; width: 28px; height: 28px; color: var(--ink-2); transition: transform .15s; } .ex-chev svg { width: 18px; height: 18px; } .ex-k[open] .ex-chev { transform: rotate(180deg); }
+.ex-kb { padding: 4px 0 14px; min-width: 0; } .ex-kact { margin: 8px 0 0 -14px; }
+@media (max-width: 560px) { .ex-dr .btn { padding: 0 10px; } .ex-k > summary .help { order: 3; flex-basis: 100%; } }
+/* Prüfungen im Jahresplan */
+.jp .jp-u li.jp-ex { background: var(--a1s); border-top: 0; border-radius: 10px; padding: 6px 8px 6px 0; } .jp .jp-ex + li { border-top: 0; } .jp .jp-ex .jp-grip { margin-left: 0; width: 30px; }
+.jp .jp-ex .jp-ut { display: grid; gap: 1px; } .jp .jp-ex .jp-ut a { color: var(--ink); text-decoration: none; } .jp .jp-ex .jp-ut a:hover { color: var(--a1); } .jp .jp-ut svg { width: 17px; height: 17px; vertical-align: -3px; color: var(--a1); } .jp .jp-ut .help { font-weight: 400; display: block; }
+.jp .jp-u .jp-ex select { max-width: 150px; }
+.jp .jp-pr .jp-phc { color: var(--a1); } .jp .jp-pr .jp-phc svg { width: 20px; height: 20px; }
+.jp-lbs input { accent-color: var(--a1); } .jp-lbs { max-height: min(34vh, 260px); overflow: auto; } .kn-nav button .chip { flex: none; }

@@ -90,7 +90,7 @@ function menus(H, el, find, done, away) {
 export async function viewList(H, el) {
   const { esc } = H, again = () => viewList(H, el); let L; try { L = await JP.loadPlans(H); } catch (er) { el.innerHTML = `<p class="err">${esc(er.message)}</p>`; return; }
   if (!el.isConnected) return;
-  const row = pl => { const h = std(pl), n = pl.d.blocks.reduce((s, b) => s + (b.items?.length || 0), 0), K = pl.kurse;
+  const row = pl => { const h = std(pl), n = pl.d.blocks.reduce((s, b) => s + (b.items || []).filter(x => !x.pr).length, 0), K = pl.kurse;
     if (pl.zu) return `<article class="card jp-row"><div class="jp-rk"><b>Nicht lesbar</b><span class="help">${pl.own ? 'Der Schlüssel passt nicht mehr zu deinem Konto.' : `Geteilt von ${esc(pl.owner)} – bitte sie oder ihn, den Plan noch einmal mit dir zu teilen (nach einem neuen Schlüsselpaar nötig).`}</span></div>${menuHtml({ ...pl, w: false })}</article>`;
     return `<article class="card jp-row" data-jgo="${pl.id}"><div class="jp-rk"><a class="ovs-name" href="#/unterricht/plaene/${pl.id}">${esc(pl.d.name || 'ohne Namen')} ›</a><span class="help">${esc([pl.d.fach, pl.d.jg ? `Jahrgangsstufe ${pl.d.jg}` : ''].filter(Boolean).join(' · '))}</span></div>
       <div class="jp-ri"><span>${pl.d.blocks.length} ${pl.d.blocks.length === 1 ? 'Block' : 'Blöcke'}${h ? ` · ${h} Std.` : ''}${n ? ` · ${n} geplante Lernzeiten` : ''}</span>

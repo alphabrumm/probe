@@ -2,6 +2,7 @@
 // Die Namensliste ist mit dem Schlüssel der Lehrkraft verschlüsselt (wie die Klassenliste einer Prüfung); jede:r bekommt
 // eine feste Kennung (sid), damit Noten auch nach Umbenennungen zusammenfinden. Prüfungen und Coachings übernehmen die Liste.
 // Noten: Jede Auswertung legt eine verschlüsselte Notenübersicht ab (exams.notes_enc); Durchschnitte rechnet der Browser.
+import * as PL from './pliste.js';
 import { classForm } from './kmodul.js';
 const $ = (s, r = document) => r.querySelector(s);
 const nkey = r => `${r.n}|${r.v}`.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -119,7 +120,7 @@ export { classForm };
 export async function viewClass(H, id, keep) {
   const { main, esc } = H;
   if (!keep) main.innerHTML = '<p class="help">entschlüsselt …</p>';
-  let D; try { D = keep || await loadClass(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a><p class="err">${esc(er.message)}</p>`; return; }
+  let D; try { D = keep || await loadClass(H, id); } catch (er) { main.innerHTML = `<a class="back" href="#/klassen">‹ Kurse</a><p class="err">${esc(er.message)}</p>`; return; }
   drawClass(H, D);
 }
 function gradeModel(D) {
@@ -143,8 +144,9 @@ function gradeModel(D) {
   const total = i => { const g = avgG(i), k = avgK(i); return g == null ? k : k == null ? g : (gw * g + k) / (gw + 1); };
   return { gw, cols, cell, extra, skalen, pkt, man, lost, arts, avgG, avgK, total, PP, imp, icell, order };
 }
-function drawClass(H, D) {
-  const { S, main, esc, api, toast, fmtDate } = H;
+/** Noten eines Kurses: Tabelle mit allen Leistungsnachweisen, in root gezeichnet (eigene Seite oder Bereich „Noten“ der Kursseite) */
+export function notenMount(H, D, root) {
+  const { S, esc, fmtDate } = H;
   const { c, roster, exams } = D, G = gradeModel(D), { gw, cols, cell, extra, skalen, pkt, man, arts } = G;
   const ihead = c => `<th class="k-ex k-imp"><button type="button" data-ic="${esc(c.id)}" title="${esc(`${c.t} vom ${fmtDate(c.d)} · ${c.w === 'g' ? 'großer' : 'kleiner'} Leistungsnachweis – antippen zum Bearbeiten`)}"${c.w === 'g' ? ' class="g"' : ''}>${esc(c.t.length > 12 ? c.t.slice(0, 11) + '…' : c.t)}<br><span>${esc(short(c.d))}</span></button></th>`;
   const ival = (c, m) => m ? `<b>${esc(m.n)}</b>` : '<span class="help">–</span>';
@@ -152,14 +154,11 @@ function drawClass(H, D) {
   const val = (e, x) => !e.notes ? (['beendet', 'veroeffentlicht'].includes(e.status) ? '<span class="help" title="Auswertung öffnen, dann erscheinen die Noten">?</span>' : '<span class="help">·</span>') : x ? `${x.nw ? `<span class="k-ueb" title="nicht gewertet – fiktive Leistung, zählt nicht">(${x.note})</span>` : e.art === UEB ? `<span class="k-ueb" title="Übungsprüfung – zählt nicht">(${x.note})</span>` : `<b>${x.note}</b>`}${x.tt ? '<sup title="Täuschungsversuch">T</sup>' : ''}${x.pending ? '<sup title="noch nicht alles bewertet">*</sup>' : ''}` : '<span class="help">–</span>';
   const mk = m => `<span class="k-mk${m.w === 'g' ? ' g' : m.w === '0' ? ' o' : ''}${m.src ? ' pp' : ''}" title="${esc(`${m.art} ${fmtDate(m.d)}${m.t ? ' – ' + m.t : ''}${m.w === 'g' ? ' (groß)' : m.w === '0' ? ' (zählt nicht)' : ''}${m.src ? ' · aus PlanPad' : ''}`)}">${esc(m.n)}</span>`;
   const pend = cols.filter(e => !e.notes && ['beendet', 'veroeffentlicht'].includes(e.status));
-  main.innerHTML = `<a class="back" href="#/klassen">‹ Klassen</a>${S.user.prefs?.unterricht && c.kind !== 'sol' ? ` <a class="back" href="#/uk/${c.id}" title="Lernzeiten, Jahresplan und Kinder dieses Kurses (Modul Unterricht)">Lernzeiten und Jahresplan ›</a>` : ''}
-    <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${rosterN(roster)} Schüler:innen${roster.length > rosterN(roster) ? ` (+ ${roster.length - rosterN(roster)} Test)` : ''} · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
-    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ Klasse bearbeiten</button><button class="btn ghost danger" id="kdel">🗑</button></div>
-    <section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
-      ${!roster.length ? '<p class="help">Noch keine Namen – über „Klasse bearbeiten“ eintragen oder die Klassenliste einlesen.</p>'
+  root.innerHTML = `<section class="card"><div class="bar"><h2 style="margin:0">Noten</h2>${roster.length ? '<button class="btn sm" id="kmk">＋ Noten eintragen</button><button class="btn sm" id="kimp" title="Ergebnisse eines Leistungsnachweises als CSV (Nachname, Vorname, Note)">⤒ Noten importieren</button>' : ''}${D.drop || S.user.prefs?.planpad ? `<button class="btn sm${D.drop ? ' pp-on' : ''}" id="kpp" title="Noten mit Notizen aus PlanPad übernehmen">${D.drop ? `⇄ PlanPad${D.pp?.items ? ` · ${D.pp.items.length}` : ''}` : '⇄ PlanPad verbinden'}</button>` : ''}<span class="sp"></span><span class="help">Ø groß : klein = ${gw} : 1</span></div>
+      ${!roster.length ? `<p class="help">Noch keine Namen – über ${D.el ? '„Mehr“ › ' : ''}„Kurs bearbeiten“ eintragen oder die Klassenliste einlesen.</p>`
         : `<div class="scroll-x"><table class="k-tab"><tr><th>Name</th>${G.order.map(o => o.e ? head(o.e) : ihead(o.c)).join('')}${arts.map(a => `<th class="k-man" title="${esc(a)} (eigene Noten)">${esc(MKURZ[a])}</th>`).join('')}<th class="k-avg">Ø groß</th><th class="k-avg">Ø klein</th><th class="k-avg">Gesamt</th></tr>
         ${roster.map((r, i) => `<tr><td class="k-who" data-i="${i}" title="Noten von ${esc(r.v)} ${esc(r.n)} ansehen und eintragen"><b>${esc(r.n)}</b>, ${esc(r.v)}${r.test ? ' <span class="chip u-test" title="Testschüler: zählt in keiner Statistik">🧪 Test</span>' : ''}${ntaChips(esc, r.nta)}</td>${G.order.map(o => o.e ? `<td>${val(o.e, cell[i][o.e.id])}</td>` : `<td>${ival(o.c, G.icell[i][o.c.id])}</td>`).join('')}${arts.map(a => `<td class="k-man" data-i="${i}">${man[i].filter(m => m.art === a && !m.c).map(mk).join(' ') || '<span class="help">·</span>'}</td>`).join('')}<td class="k-avg">${fmt(G.avgG(i))}</td><td class="k-avg">${fmt(G.avgK(i))}</td><td class="k-avg"><b>${fmt(G.total(i))}</b></td></tr>`).join('')}
-        <tr class="k-foot"><td>Klassen-Ø</td>${G.order.map(o => o.e ? `<td>${o.e.notes ? paren(o.e, fmt(mean(o.e.notes.rows.filter(x => !x.nw).map(x => x.note).filter(x => x != null)), 1)) : ''}</td>` : `<td>${fmt(mean(G.icell.map((r, i) => roster[i].test ? null : markVal(r[o.c.id]?.n, pkt)).filter(x => x != null)), 1)}</td>`).join('')}${arts.map(a => `<td>${fmt(mean(man.flatMap((L, i) => roster[i].test ? [] : L.filter(m => m.art === a && m.w !== '0').map(m => markVal(m.n, pkt))).filter(x => x != null)), 1)}</td>`).join('')}<td class="k-avg"></td><td class="k-avg"></td><td class="k-avg">${fmt(mean(roster.map((r, i) => r.test ? null : G.total(i)).filter(x => x != null)))}</td></tr></table></div>
+        <tr class="k-foot"><td>Kurs-Ø</td>${G.order.map(o => o.e ? `<td>${o.e.notes ? paren(o.e, fmt(mean(o.e.notes.rows.filter(x => !x.nw).map(x => x.note).filter(x => x != null)), 1)) : ''}</td>` : `<td>${fmt(mean(G.icell.map((r, i) => roster[i].test ? null : markVal(r[o.c.id]?.n, pkt)).filter(x => x != null)), 1)}</td>`).join('')}${arts.map(a => `<td>${fmt(mean(man.flatMap((L, i) => roster[i].test ? [] : L.filter(m => m.art === a && m.w !== '0').map(m => markVal(m.n, pkt))).filter(x => x != null)), 1)}</td>`).join('')}<td class="k-avg"></td><td class="k-avg"></td><td class="k-avg">${fmt(mean(roster.map((r, i) => r.test ? null : G.total(i)).filter(x => x != null)))}</td></tr></table></div>
         <p class="help">Auf einen Namen tippen: alle Noten dieser Person, eigene Noten eintragen oder ändern. ${pkt ? 'Notenpunkte 0–15. ' : skalen.size > 1 ? '⚠ Noten und Notenpunkte gemischt – Durchschnitte nur bedingt sinnvoll. ' : 'Tendenzen zählen ±0,25 (2- = 2,25). '}„–“ nicht teilgenommen · „·“ noch nicht ausgewertet · „?“ ausgewertet, aber die Noten fehlen noch: Auswertung einmal öffnen${pend.length ? ` (${pend.map(e => `<a href="#/p/${e.id}">${esc(KURZ[e.art] || e.art)} ${esc(short(e.datum))}</a>`).join(', ')})` : ''} · * noch nicht alles bewertet · (Note) Übungsprüfung, zählt nicht für den Durchschnitt · <span class="k-mk g">fett</span> groß, <span class="k-mk o">grau</span> zählt nicht${D.drop ? ', <span class="k-mk pp">blau</span> aus PlanPad' : ''}.</p>
         ${extra.length ? `<p class="help">⚠ Nicht in der Namensliste: ${extra.map(x => `${esc(x.row.v)} ${esc(x.row.n)} (${esc(KURZ[x.e.art] || x.e.art)} ${esc(short(x.e.datum))}: ${x.row.note})`).join(', ')} – Name in der Auswertung zuordnen oder in der Klasse ergänzen.</p>` : ''}
         ${D.pp?.items ? `<div class="pp-info${G.PP.odd ? ' odd' : ''}">
@@ -169,22 +168,32 @@ function drawClass(H, D) {
           ${G.PP.open.length ? '<p class="help">Noten ohne bestätigte Zuordnung zählen nicht.</p>' : ''}</div>` : ''}
         ${D.pp?.error ? '<p class="help">⚠ Der Stand aus PlanPad ließ sich nicht entschlüsseln.</p>' : ''}
         ${G.lost.length ? `<p class="help">⚠ ${G.lost.length} eigene Note${G.lost.length === 1 ? '' : 'n'} gehör${G.lost.length === 1 ? 't' : 'en'} zu Namen, die nicht mehr in der Liste stehen.</p>` : ''}`}
-    </section>
-    <h2>Prüfungen</h2>
-    ${exams.length ? `<div class="tiles">${exams.slice().reverse().map(e => `<a class="tile" href="#/p/${e.id}"><span class="k">${esc(e.fach)} · ${esc(e.art)}</span><span class="t">${esc(e.titel || 'ohne Titel')}</span><span class="m">${esc(fmtDate(e.datum))}</span><span class="s">${H.statusChip(e)}</span></a>`).join('')}</div>` : '<p class="help">Noch keine Prüfung in dieser Klasse.</p>'}`;
-  $('#kx').onclick = () => H.examForm(null, { ...c, roster });
-  $('#ked').onclick = () => classForm(H, D, { onSaved: () => viewClass(H, c.id) });
+    </section>`;
   if ($('#kmk')) $('#kmk').onclick = () => massDialog(H, D, G);
   if ($('#kimp')) $('#kimp').onclick = () => importDialog(H, D, G);
-  main.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => colDialog(H, D, G, D.marks.cols.find(c => c.id === b.dataset.ic)));
+  root.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => colDialog(H, D, G, D.marks.cols.find(c => c.id === b.dataset.ic)));
   if ($('#kpp')) $('#kpp').onclick = () => ppDialog(H, D);
   if ($('#kmap')) $('#kmap').onclick = () => mapDialog(H, D, G);
   if ($('#kppoff')) $('#kppoff').onclick = () => ppDialog(H, D);
-  main.querySelectorAll('.k-who, td.k-man').forEach(td => td.onclick = () => personDialog(H, D, +td.dataset.i));
+  root.querySelectorAll('.k-who, td.k-man').forEach(td => td.onclick = () => personDialog(H, D, +td.dataset.i));
+}
+/** neu zeichnen, wo die Noten gerade stehen */
+function drawClass(H, D) { if (D.el) { const el = D.el.isConnected ? D.el : document.getElementById('kNo'); if (el) { D.el = el; notenMount(H, D, el); } return; } pageClass(H, D); }
+/** eigene Seite (ohne Modul Unterricht): Noten und Prüfungen */
+function pageClass(H, D) {
+  const { S, main, esc, api, toast } = H, { c, roster, exams } = D; S.exFrom = 0;
+  main.innerHTML = `<a class="back" href="#/klassen">‹ Kurse</a>
+    <h1>${esc(c.name)}${c.fach ? ' ' + esc(c.fach) : ''}</h1><p class="sub">Schuljahr ${esc(c.schuljahr)} · ${rosterN(roster)} Schüler:innen${roster.length > rosterN(roster) ? ` (+ ${roster.length - rosterN(roster)} Test)` : ''} · ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'} <span class="c-lock">🔒 Namen und Noten nur für dich lesbar</span></p>
+    <div class="bar"><button class="btn pri" id="kx">＋ Neue Prüfung</button><span class="sp"></span><button class="btn" id="ked">✎ Kurs bearbeiten</button><button class="btn ghost danger" id="kdel" aria-label="Kurs löschen" title="Kurs löschen">🗑</button></div>
+    <section class="card" id="kPr"><h2>Prüfungen</h2>${PL.exStrip(H, exams)}</section><div id="kNo" style="margin-top:16px"></div>`;
+  notenMount(H, D, $('#kNo')); PL.stripEnd(main);
+  $('#kPr').onclick = ev => { PL.exClick(H, $('#kPr'), ev, { list: exams, neu: () => H.exNeu(c.id), redo: () => viewClass(H, c.id) }); };
+  $('#kx').onclick = () => H.examForm(null, { ...c, roster });
+  $('#ked').onclick = () => classForm(H, D, { onSaved: () => viewClass(H, c.id) });
   $('#kdel').onclick = async () => {
-    if (exams.length) return toast(`Die Klasse enthält noch ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'}. Lösche sie zuerst oder ordne sie einer anderen Klasse zu.`, 6000);
-    if (!confirm(`Klasse ${c.name} löschen? Die Namensliste und die eigenen Noten werden gelöscht.`)) return;
-    try { await api('cl_delete', { id: c.id }); toast('🗑 Klasse gelöscht'); location.hash = '#/klassen'; } catch (er) { toast('⚠ ' + esc(er.message)); }
+    if (exams.length) return toast(`Der Kurs enthält noch ${exams.length} Prüfung${exams.length === 1 ? '' : 'en'}. Lösche sie zuerst oder ordne sie einem anderen Kurs zu.`, 6000);
+    if (!confirm(`Kurs ${c.name} löschen? Die Namensliste und die eigenen Noten werden gelöscht.`)) return;
+    try { await api('cl_delete', { id: c.id }); toast('🗑 Kurs gelöscht'); location.hash = '#/klassen'; } catch (er) { toast('⚠ ' + esc(er.message)); }
   };
 }
 const artSel = (v = 'Abfrage') => `<select class="m-art">${MART.map(([a]) => `<option${a === v ? ' selected' : ''}>${a}</option>`).join('')}</select>`;

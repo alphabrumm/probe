@@ -6,6 +6,7 @@
 // Jede Änderung am Plan läuft über mut(): Hat inzwischen jemand anderes gespeichert (409), wird sie auf der neuen Fassung noch einmal ausgeführt.
 // Im Klartext nur: Kurs folgt Plan Nr. x, wer mit wem teilt. Nie etwas je Kind.
 import { ic } from './icons.js';
+import { exState, exTodo } from './pliste.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const KI = '<svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9L19 11.5l-5.4 1.8a3 3 0 0 0-1.9 1.9L10 20.5l-1.7-5.3a3 3 0 0 0-1.9-1.9L1 11.5l5.4-1.8a3 3 0 0 0 1.9-1.9z"/><path fill="currentColor" d="M19 1.5l.8 2.2a1.4 1.4 0 0 0 .8.8l2.2.8-2.2.8a1.4 1.4 0 0 0-.8.8l-.8 2.2-.8-2.2a1.4 1.4 0 0 0-.8-.8l-2.2-.8 2.2-.8a1.4 1.4 0 0 0 .8-.8z"/></svg>'; // KI-Sternchen wie in der KI-Korrektur (Knopf .btn.ki)
@@ -22,9 +23,22 @@ const stdTxt = n => `${n} Std.`;
 /* Planungsslot → Lernzeit: Für die Lehrkraft ist beides dasselbe Ding. Sobald im Kurs die konkrete Lernzeit entstanden ist, verschwindet der Slot;
    wird sie gelöscht oder in einen anderen Block gelegt, ist er wieder da. Gespeichert im Kurs (plan_enc): k.ph = { Slot: 'u<Einheit>' }.
    pl.mine = { Slot: Lernpaket } – aus welchem Slot ein Lernpaket erzeugt wurde: persönlich, je Plan, unabhängig vom Kurs (nächstes Jahr: „In den Kurs legen“). */
-const slotMap = P => { const K = P.jp?.k?.u || {}, PH = P.jp?.k?.ph || {}, U = new Set((P.units || []).map(u => 'u' + u.id)); // belegte Slots, deren Lernzeit es noch gibt: Slot → Block
-  const M = {}; for (const [ph, v] of Object.entries(PH)) if (typeof v === 'string' && U.has(v) && K[v.slice(1)]?.b) M[ph] = K[v.slice(1)].b; return M; };
-const slotSet = (P, ph, uid) => { const PH = P.jp.k.ph = P.jp.k.ph || {}; for (const k of Object.keys(PH)) if (PH[k] === 'u' + uid) delete PH[k]; PH[ph] = 'u' + uid; };
+const slotMap = P => { const K = P.jp?.k?.u || {}, KX = P.jp?.k?.ex || {}, PH = P.jp?.k?.ph || {}, U = new Set([...(P.units || []).map(u => 'u' + u.id), ...(P.D?.exams || []).map(e => 'e' + e.id)]), at = v => (v[0] === 'e' ? KX : K)[v.slice(1)]?.b; // belegte Slots, deren Lernzeit es noch gibt: Slot → Block
+  const M = {}; for (const [ph, v] of Object.entries(PH)) if (typeof v === 'string' && U.has(v) && at(v)) M[ph] = at(v); return M; };
+const slotSet = (P, ph, uid) => { const v = /^e/.test(uid) ? String(uid) : 'u' + uid, PH = P.jp.k.ph = P.jp.k.ph || {}; for (const k of Object.keys(PH)) if (PH[k] === v) delete PH[k]; PH[ph] = v; };
+/* Prüfungen im Plan. Geplant: Eintrag in blocks[].items mit pr = { art, lb: [Blöcke], w: Zeitraum } – Teil des Plans, also auch für Kolleg:innen sichtbar, mit denen er geteilt ist.
+   Echt: k.ex = { Prüfung: { b: Block, in dem sie steht, lb: [geprüfte Blöcke] } } – nur in diesem Kurs, nur mit dem persönlichen Schlüssel; Kolleg:innen sehen davon nichts.
+   Prüfungen zählen nicht in den Stundenrichtwert. k.u[Einheit].vb = Prüfung: Verbesserungs-Challenge, steht direkt hinter ihr. */
+const ART = { AKL: 'AKL (angekündigter kleiner Leistungsnachweis)' }, PART = ['AKL', 'Kurzarbeit', 'Schulaufgabe', 'Übungsprüfung'];
+const isPr = x => !!x?.pr, lzItems = b => (Array.isArray(b?.items) ? b.items : []).filter(x => !x.pr);
+/** Prüfungen des Kurses für den Plan: Nachholprüfungen gehören zu ihrer Originalprüfung */
+/** ohne das Modul Prüfungen (Einstellung der Lehrkraft) zeigt der Plan keine eigenen Prüfungen; vorgemerkte Plätze bleiben sichtbar, weil sie zum Plan gehören */
+const exOn = H => H.S.user?.prefs?.pruefungen !== false;
+const examsOf = P => { const L = P.D?.exams || [], I = new Set(L.map(e => e.id)); return L.filter(e => !(e.nach_of && I.has(e.nach_of))); };
+const exTime = e => new Date(e.datum + 'T12:00:00').getTime() / 1000;
+const bName = b => (b.nr ? b.nr + ' ' : '') + b.t;
+/** „prüft 1.1, 1.2“ – mit Nummer, wenn es eine gibt, sonst mit Titel */
+const lbTxt = (pl, L) => pl.d.blocks.filter(b => (L || []).includes(b.id)).map(b => b.nr || b.t).join(', ');
 /** merken, dass ein Lernpaket aus einem Slot dieses Plans entsteht (schon beim Entwurf „wartet auf die KI-Antwort“) */
 export async function planLink(H, P, lpId, slot) {
   try { if (!lpId || !slot || !P.c.plan_id) return; await planLoad(H, P); const pl = cur(P); if (!pl) return;
@@ -40,10 +54,11 @@ const zuKey = P => `probe-jp-zu-${P.cid || 'p' + P.c.plan_id}`;
 const zuGet = P => { try { return new Set(JSON.parse(localStorage.getItem(zuKey(P)) || '[]')); } catch (e) { return new Set(); } };
 const zuSet = (P, S) => { try { localStorage.setItem(zuKey(P), JSON.stringify([...S])); } catch (e) { } };
 
+const openK = async (H, enc) => { const d = await H.K.open(H.S.priv, enc), o = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); return { ...o(d), v: 1, u: o(d?.u), ph: o(d?.ph), ex: o(d?.ex) }; }; // unbekannte Felder bleiben erhalten
 export async function planLoad(H, P, force = false) {
   const jp = P.jp = P.jp || {}; if (jp.loaded && !force) return jp;
-  jp.k = { v: 1, u: {} };
-  if (P.c.plan_enc) try { const d = await H.K.open(H.S.priv, P.c.plan_enc); jp.k = { v: 1, u: (d && typeof d.u === 'object' && d.u) || {}, ph: (d && typeof d.ph === 'object' && d.ph) || {} }; } catch (e) { console.warn('Jahresplan (Kurs):', e); }
+  jp.k = { v: 1, u: {}, ph: {}, ex: {} };
+  if (P.c.plan_enc) try { jp.k = await openK(H, P.c.plan_enc); } catch (e) { console.warn('Jahresplan (Kurs):', e); }
   delete jp.err; try { jp.plans = await loadPlans(H); } catch (e) { jp.plans = []; jp.err = e.message; }
   await lpsLoad(H, P);
   jp.loaded = true; return jp;
@@ -93,6 +108,18 @@ function phRow(H, P, pl, x, W, NK) {
   return `<li class="jp-ph" data-ph="${esc(x.id)}"><span class="jp-phc" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.4" pathLength="32"/></svg></span><span class="jp-ut">${esc(x.t)}</span>${sub || (lp && !lp.ki) ? `<span class="help jp-phd">${sub ? `<span>${esc(sub)}</span>` : ''}${lp && !lp.ki ? `<span class="jp-phlp">${ic('box')} ${esc(lp.t)}</span>` : ''}</span>` : ''}<span class="help nowrap jp-phst">${lp && !lp.ki ? 'Lernpaket fertig' : 'geplant'} · ${+x.std || 0} Std.</span><span class="jp-act">${b}${W ? `<button type="button" class="btn sm ghost" data-jp="phdel" aria-label="Geplante Lernzeit entfernen" title="Aus dem Plan entfernen (gilt überall, wo der Plan genutzt wird; dein Lernpaket bleibt)">✕</button>` : ''}</span></li>`;
 }
 
+/** geplante Prüfung (Slot) */
+function prRow(H, pl, x, W, NK) {
+  const { esc } = H, t = lbTxt(pl, x.pr.lb);
+  return `<li class="jp-ph jp-pr" data-ph="${esc(x.id)}"><span class="jp-phc" aria-hidden="true">${ic('checkbox')}</span><span class="jp-ut">${esc(x.pr.art)}${x.t ? `: ${esc(x.t)}` : ''}</span>${t ? `<span class="help jp-phd"><span>prüft ${esc(t)}</span></span>` : ''}<span class="help nowrap jp-phst">geplant${x.pr.w ? ` · ${esc(x.pr.w)}` : ''}</span><span class="jp-act">${NK || !exOn(H) ? '' : `<button type="button" class="btn sm jp-lp" data-jp="prgo" title="Prüfung anlegen – die KI bekommt die Lernbereiche und deine gehaltenen Lernzeiten mit">${ic('plus')} Prüfung erstellen</button>`}${W ? `<button type="button" class="btn sm ghost" data-jp="predit" aria-label="Geplante Prüfung bearbeiten" title="Art, Thema, Zeitraum und Lernbereiche ändern">${ic('edit')}</button>` : ''}</span></li>`;
+}
+/** echte Prüfung des Kurses */
+function exRow(H, pl, e, o, opts, inside) {
+  const { esc } = H, [st, lab] = exState(e), t = inside ? lbTxt(pl, o.lb) : '';
+  return `<li data-u="e${e.id}" class="jp-ex"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut"><a href="#/p/${e.id}">${ic('checkbox')} ${esc(e.art)}: ${esc(e.titel || 'ohne Titel')}</a>${inside ? `<span class="help">${t ? `prüft ${esc(t)}` : 'noch keine Lernbereiche gewählt'} · <button type="button" class="linkbtn" data-jp="exlb" data-ex="${e.id}">ändern</button></span>` : ''}</span><span class="help nowrap">${esc(e.datum.slice(8, 10) + '.' + e.datum.slice(5, 7) + '.')}${st === 'todo' || st === 'pub' ? '' : ` · ${esc(lab)}`}</span>
+    <a class="btn sm${st === 'todo' || st === 'run' ? ' pri' : ''}" href="#/p/${e.id}">${exTodo(e)}</a><select data-ju="e${e.id}" aria-label="Lernbereich für die Prüfung „${esc(e.titel || '')}“">${opts}</select></li>`;
+}
+
 /** Abschnitt „Jahresplan“ der Kursseite (aus dem geladenen Stand; leer, solange nichts geladen ist) */
 export function planHtml(H, P, open = false) {
   const { esc } = H, jp = P.jp; if (!jp?.loaded || P.c.kind === 'sol') return '';
@@ -101,30 +128,34 @@ export function planHtml(H, P, open = false) {
     <div class="bar"><button class="btn" data-jp="new">${ic('plus')} Jahresplan anlegen …</button></div>${jp.err ? `<p class="err">${esc(jp.err)}</p>` : ''}`);
   const U = unitsOf(P), K = jp.k.u, B = pl.d.blocks, ids = new Set(B.map(b => b.id));
   const inB = b => U.filter(u => K[u.id]?.b === b.id), hrs = L => L.reduce((s, u) => s + (+K[u.id]?.std || 0), 0);
-  const free = U.filter(u => !ids.has(K[u.id]?.b));
+  const XE = NK || !exOn(H) ? [] : examsOf(P), KX = jp.k.ex, inX = b => XE.filter(e => KX[e.id]?.b === b.id), XI = new Map(XE.map(e => [e.id, e]));
+  const free = U.filter(u => !ids.has(K[u.id]?.b)), freeX = XE.filter(e => !ids.has(KX[e.id]?.b)).sort((a, b) => exTime(a) - exTime(b)), nFree = free.length + freeX.length;
   const opts = sel => `<option value="">– nicht einsortiert –</option>${B.map(b => `<option value="${esc(b.id)}"${sel === b.id ? ' selected' : ''}>${esc(((b.nr ? b.nr + ' ' : '') + b.t).slice(0, 60))}</option>`).join('')}`;
-  const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}</span><span class="help nowrap">${u.status === 'bereit' || u.status === 'geplant' ? 'startklar' : esc(fmtD(u.started))}</span>
+  const urow = (u, inside) => `<li data-u="${u.id}"><span class="jp-grip" data-jgrip aria-hidden="true" title="Ziehen: in einen anderen Block legen">⠿</span><span class="jp-ut">${esc(u.title || 'ohne Titel')}${inside && XI.has(+K[u.id]?.vb) ? `<span class="help">Verbesserung zur Prüfung „${esc(XI.get(+K[u.id].vb).titel || XI.get(+K[u.id].vb).art)}“</span>` : ''}</span><span class="help nowrap">${u.status === 'bereit' || u.status === 'geplant' ? 'startklar' : esc(fmtD(u.started))}</span>
     ${inside ? `<label class="jp-std"><input type="number" min="0" max="40" step="1" value="${+K[u.id]?.std || 0}" data-jstd="${u.id}" aria-label="Stunden für „${esc(u.title || '')}“"> Std.</label>` : ''}
     <select data-ju="${u.id}" aria-label="Lernbereich für „${esc(u.title || '')}“">${opts(inside ? K[u.id].b : '')}</select></li>`;
   let soll = 0, ist = 0; const ZU = zuGet(P);
   const SM = slotMap(P);
-  const rows = B.map((b, i) => { const L = inB(b), h = hrs(L), s = +b.std || 0, IT = (Array.isArray(b.items) ? b.items : []).filter(x => SM[x.id] !== b.id), hp = IT.reduce((q, x) => q + (+x.std || 0), 0), has = L.length + IT.length > 0, zu = ZU.has(b.id) && has; if (!b.opt) { soll += s; ist += h; }
+  // Lernzeiten und Prüfungen eines Blocks in zeitlicher Reihenfolge; die Verbesserung steht direkt hinter ihrer Prüfung
+  const mix = (L, EX, one) => [...L.map(u => ({ t: XI.has(+K[u.id]?.vb) && one.has(+K[u.id].vb) ? exTime(XI.get(+K[u.id].vb)) + 1 : (u.started || 0), h: () => urow(u, true) })), ...EX.map(e => ({ t: exTime(e), h: () => exRow(H, pl, e, KX[e.id], opts(KX[e.id].b), true) }))].sort((a, b) => a.t - b.t).map(x => x.h()).join('');
+  const open_ = b => (Array.isArray(b.items) ? b.items : []).filter(x => SM[x.id] !== b.id);
+  const rows = B.map((b, i) => { const L = inB(b), EX = inX(b), h = hrs(L), s = +b.std || 0, ITA = open_(b), IT = ITA.filter(x => !x.pr), IP = ITA.filter(isPr), hp = IT.reduce((q, x) => q + (+x.std || 0), 0), has = L.length + EX.length + ITA.length > 0, zu = ZU.has(b.id) && has; if (!b.opt) { soll += s; ist += h; }
     return `<div class="jp-b${b.opt ? ' opt' : ''}" data-b="${esc(b.id)}"><div class="jp-bh">${W ? `<span class="jp-grip" data-jbgrip role="button" tabindex="0" aria-label="„${esc(b.t)}“ verschieben: ziehen oder Pfeiltasten hoch und runter" title="Ziehen: Block nach oben oder unten verschieben (Tastatur: Pfeiltasten)">⠿</span>` : '<span class="jp-gut" aria-hidden="true"></span>'}<b${has ? ' data-jp="fold" class="jp-bt"' : ''}>${b.nr ? esc(b.nr) + ' ' : ''}${esc(b.t)}${has ? `&nbsp;<button type="button" class="jp-chev" data-jp="fold" aria-expanded="${!zu}" aria-label="${zu ? 'Lernzeiten zeigen' : 'Lernzeiten ausblenden'}" title="${zu ? 'Aufklappen' : 'Zuklappen'}">${zu ? '▸' : '▾'}</button>` : ''}</b>${b.opt ? `<span class="chip">${esc(b.g || 'optional')}</span>` : ''}${W ? `<span class="jp-act">
         <button type="button" class="btn sm ki" data-jp="gen" title="Den Lernbereich in Lernzeiten einteilen – nach dem Stundenrahmen, mit KI oder ohne. Die Lernzeiten sind zunächst leer.">${KI} Lernzeiten planen</button>
         <button type="button" class="btn sm ghost" data-jp="edit" aria-label="Block bearbeiten" title="Titel und Stunden ändern">${ic('edit')}</button></span>` : ''}</div>
       ${s && !NK ? `<div class="jp-bar" role="img" aria-label="${h} von ${s} Stunden"><i style="width:${Math.min(100, Math.round(h / s * 100))}%"${h > s ? ' class="over"' : ''}></i></div>` : ''}
-      <span class="help">${NK ? (s ? stdTxt(s) : 'ohne Stundenrahmen') : `${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}`}${IT.length ? ` · ${IT.length} geplant (${hp} Std.)` : ''}</span>
-      ${L.length && !zu ? `<ul class="jp-u">${L.map(u => urow(u, true)).join('')}</ul>` : ''}
-      ${IT.length && !zu ? `<ul class="jp-u jp-phs">${IT.map(x => phRow(H, P, pl, x, W, NK)).join('')}</ul>` : ''}</div>`; }).join('');
-  const cnt = b => inB(b).length + (Array.isArray(b.items) ? b.items.filter(x => SM[x.id] !== b.id).length : 0), anyU = B.some(cnt), allZu = anyU && B.every(b => !cnt(b) || ZU.has(b.id));
+      <span class="help">${NK ? (s ? stdTxt(s) : 'ohne Stundenrahmen') : `${L.length} ${L.length === 1 ? 'Lernzeit' : 'Lernzeiten'} · ${s ? `${h} von ${s} Std.` : stdTxt(h)}`}${IT.length ? ` · ${IT.length} geplant (${hp} Std.)` : ''}${EX.length + IP.length ? ` · ${EX.length + IP.length} ${EX.length + IP.length === 1 ? 'Prüfung' : 'Prüfungen'}` : ''}</span>
+      ${L.length + EX.length && !zu ? `<ul class="jp-u">${mix(L, EX, new Set(EX.map(e => e.id)))}</ul>` : ''}
+      ${ITA.length && !zu ? `<ul class="jp-u jp-phs">${ITA.map(x => x.pr ? prRow(H, pl, x, W, NK) : phRow(H, P, pl, x, W, NK)).join('')}</ul>` : ''}</div>`; }).join('');
+  const cnt = b => inB(b).length + inX(b).length + open_(b).length, anyU = B.some(cnt), allZu = anyU && B.every(b => !cnt(b) || ZU.has(b.id));
   const ko = new Map(); U.forEach(u => { if (ids.has(K[u.id]?.b) || K[u.id]?.ko) (K[u.id]?.ko || []).forEach(k => ko.set(k, (ko.get(k) || 0) + 1)); });
   const others = pl.kurse.filter(k => k.id !== P.cid);
-  return fold(`${esc(pl.d.name || '')}${soll ? ` · ${ist} von ${soll} Std.` : ''}${free.length ? ` · ${free.length} nicht einsortiert` : ''}`,
+  return fold(`${esc(pl.d.name || '')}${soll ? ` · ${ist} von ${soll} Std.` : ''}${nFree ? ` · ${nFree} nicht einsortiert` : ''}`,
     `${mitTxt(H, pl) && !NK ? `<p class="help jp-mit">${ic('users')} ${mitTxt(H, pl)}</p>` : ''}${others.length && !NK ? `<p class="help">Diesem Plan ${others.length === 1 ? 'folgt' : 'folgen'} auch ${esc(others.map(k => k.name).join(', '))} – Änderungen an Reihenfolge und Blöcken gelten für alle. Welche Lernzeit wo liegt, gilt nur hier.</p>` : ''}
     ${rows || '<p class="help">Noch keine Blöcke.</p>'}
-    ${free.length ? `<div class="jp-b free" data-b=""><div class="jp-bh"><span class="jp-gut" aria-hidden="true"></span><b>Noch nicht einsortiert</b></div><span class="help">Zieh eine Lernzeit am Griff ⠿ in ihren Lernbereich oder wähle ihn aus – auch nachträglich für schon gehaltene Lernzeiten.</span><ul class="jp-u">${free.map(u => urow(u, false)).join('')}</ul></div>` : NK ? '' : '<div class="jp-b free jp-zone" data-b=""><b>Hier ablegen: nicht einsortiert</b></div>'}
+    ${nFree ? `<div class="jp-b free" data-b=""><div class="jp-bh"><span class="jp-gut" aria-hidden="true"></span><b>Noch nicht einsortiert</b></div><span class="help">Zieh Lernzeiten und Prüfungen am Griff ⠿ in ihren Lernbereich oder wähle ihn aus – auch nachträglich.</span><ul class="jp-u">${free.map(u => urow(u, false)).join('')}${freeX.map(e => exRow(H, pl, e, {}, opts(''), false)).join('')}</ul></div>` : NK ? '' : '<div class="jp-b free jp-zone" data-b=""><b>Hier ablegen: nicht einsortiert</b></div>'}
     ${ko.size ? `<p class="help jp-ko"><b>Kompetenzen im Blick:</b> ${[...ko].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${n}×`).join(' · ')}</p>` : ''}
-    <div class="bar jp-foot">${W ? `<button class="btn sm" data-jp="add">${ic('plus')} Eigener Block</button>` : ''}${anyU ? `<button class="btn sm ghost" data-jp="foldall" data-zu="${allZu ? 0 : 1}">${allZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button>` : ''}<span class="sp"></span>${NK ? '' : `<a class="btn sm ghost" href="#/unterricht/plaene/${pl.id}" title="Plan allein ansehen, teilen oder kopieren">Plan öffnen</a><button class="btn sm ghost" data-jp="off" title="Der Kurs folgt dem Plan nicht mehr – Plan und Zuordnung bleiben erhalten">Vom Plan lösen</button>`}</div>`);
+    <div class="bar jp-foot">${W ? `<button class="btn sm" data-jp="add">${ic('plus')} Eigener Block</button>${exOn(H) ? `<button class="btn sm" data-jp="pradd" title="Eine Prüfung im Plan vormerken – erstellt wird sie später">${ic('plus')} Prüfung vormerken</button>` : ''}` : ''}${anyU ? `<button class="btn sm ghost" data-jp="foldall" data-zu="${allZu ? 0 : 1}">${allZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button>` : ''}<span class="sp"></span>${NK ? '' : `<a class="btn sm ghost" href="#/unterricht/plaene/${pl.id}" title="Plan allein ansehen, teilen oder kopieren">Plan öffnen</a><button class="btn sm ghost" data-jp="off" title="Der Kurs folgt dem Plan nicht mehr – Plan und Zuordnung bleiben erhalten">Vom Plan lösen</button>`}</div>`);
 }
 
 /** Abschnitt (neu) zeichnen und bedienbar machen – nach jedem Zeichnen der Kursseite aufrufen */
@@ -146,6 +177,10 @@ export function planMount(H, P, isOpen, X = {}) {
       return X.neu({ thema: it.t, extra: fadenText(pl, x, it, slotMap(P)), slot: { ph: it.id }, lb: x.lb || '', jg: +pl.d.jg || 0, min: (+it.std || 1) * 45 }); }
     if (a === 'phput' || a === 'phopen') { const ph = t.closest('[data-ph]')?.dataset.ph, lp = +pl.mine[ph]; if (!lp) return; t.disabled = true; return a === 'phput' ? X.put?.(lp) : X.open?.(lp, { ph }); }
     if (a === 'phdel') return run(() => { const ph = t.closest('[data-ph]')?.dataset.ph; return mut(H, pl, d => { const x = d.blocks.find(q => q.id === b); if (!x?.items?.some(q => q.id === ph)) return false; x.items = x.items.filter(q => q.id !== ph); }); });
+    if (a === 'pradd') return prDialog(H, pl, null, null, paint);
+    if (a === 'predit') { const x = pl.d.blocks.find(q => q.id === b); return prDialog(H, pl, x, x?.items?.find(q => q.id === t.closest('[data-ph]')?.dataset.ph), paint); }
+    if (a === 'prgo') { const x = pl.d.blocks.find(q => q.id === b), it = x?.items?.find(q => q.id === t.closest('[data-ph]')?.dataset.ph); if (it && X.exam) X.exam({ art: it.pr.art, lb: it.pr.lb || [], b, slot: it.id }); return; }
+    if (a === 'exlb') return lbDialog(H, P, pl, +t.dataset.ex, paint);
     if (a === 'add') return blockDialog(H, P, pl, null, paint);
     if (a === 'edit') return blockDialog(H, P, pl, pl.d.blocks.find(x => x.id === b), paint);
     if (a === 'off') return run(async () => { await H.api('ut_plan', { id: P.cid, plan_id: 0 }); pl.kurse = pl.kurse.filter(k => k.id !== P.cid); P.c.plan_id = null; H.toast('Der Kurs folgt keinem Jahresplan mehr – Plan und Zuordnung sind noch da.', 5000); });
@@ -184,9 +219,9 @@ export function planMount(H, P, isOpen, X = {}) {
       place(ev); mark(ev); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(scroll);
       return;
     }
-    const g = ev.target.closest('[data-jgrip]'), li = g?.closest('li[data-u]'), K = P.jp?.k?.u; if (!li || !K || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-    ev.preventDefault(); const id = li.dataset.u, r = li.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
-    const ghost = li.cloneNode(true); ghost.className = 'jp-ghost'; ghost.style.width = r.width + 'px'; ghost.querySelectorAll('select, label').forEach(x => x.remove()); document.body.appendChild(ghost);
+    const g = ev.target.closest('[data-jgrip]'), li = g?.closest('li[data-u]'), isX = /^e/.test(li?.dataset.u || ''), K = isX ? P.jp?.k?.ex : P.jp?.k?.u; if (!li || !K || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    ev.preventDefault(); const id = li.dataset.u.replace(/^e/, ''), r = li.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+    const ghost = li.cloneNode(true); ghost.className = 'jp-ghost'; ghost.style.width = r.width + 'px'; ghost.querySelectorAll('select, label, .btn, .linkbtn').forEach(x => x.remove()); document.body.appendChild(ghost);
     const root = $('#uPlan'); root?.classList.add('jp-drag'); li.classList.add('jp-from');
     let over = null, last = ev, y = ev.clientY, raf = 0;
     const place = e => { ghost.style.transform = `translate(${e.clientX - dx}px, ${e.clientY - dy}px)`; };
@@ -198,15 +233,18 @@ export function planMount(H, P, isOpen, X = {}) {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); cancelAnimationFrame(raf);
       const t = e.type === 'pointerup' ? (over?.isConnected ? over : target(e)) : null, b = t ? t.closest('.jp-b[data-b]')?.dataset.b ?? null : null, ph = t?.dataset.ph || null; ghost.remove(); over?.classList.remove('jp-over'); $('#uPlan')?.classList.remove('jp-drag'); li.classList.remove('jp-from');
       if (b == null || (!ph && (K[id]?.b || '') === b)) return;
+      const slotOk = ph && !!cur(P)?.d.blocks.find(q => q.id === b)?.items?.find(q => q.id === ph)?.pr === isX; // Prüfung nur auf eine geplante Prüfung, Lernzeit nur auf eine geplante Lernzeit
+      if (isX) return void await run(async () => { exPut(K, id, b); if (slotOk && b) slotSet(P, ph, 'e' + id); await saveK(H, P); });
       await run(async () => { const u = (P.units || []).find(x => String(x.id) === id), o = K[id] || {};
         if (b) K[id] = { ...o, b, std: o.std ?? (u ? stdGuess(u) : 1) }; else { delete o.b; if (Object.keys(o).length) K[id] = o; else delete K[id]; }
-        if (ph && b) slotSet(P, ph, id);
+        if (slotOk && b) slotSet(P, ph, id);
         await saveK(H, P); });
     };
     place(ev); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(scroll);
   };
   el.onchange = ev => {
     const s = ev.target.closest('[data-ju]'), n = ev.target.closest('[data-jstd]'), K = P.jp?.k?.u; if (!K) return;
+    if (s && /^e/.test(s.dataset.ju)) return run(async () => { exPut(P.jp.k.ex, s.dataset.ju.slice(1), s.value); await saveK(H, P); });
     if (s) return run(async () => { const id = s.dataset.ju, u = (P.units || []).find(x => String(x.id) === id), o = K[id] || {};
       if (s.value) K[id] = { ...o, b: s.value, std: o.std ?? (u ? stdGuess(u) : 1) }; else { delete o.b; if (Object.keys(o).length) K[id] = o; else delete K[id]; }
       await saveK(H, P); });
@@ -288,6 +326,71 @@ async function newDialog(H, P, done) {
   };
 }
 
+/** Prüfung in einen Block legen (leer = herausnehmen); der Block, in dem sie steht, gehört anfangs zum Prüfungsstoff */
+const exPut = (KX, id, b) => { if (!b) { delete KX[id]; return; } const o = KX[id] || {}; KX[id] = { ...o, b, lb: o.lb?.length ? o.lb : [b] }; };
+/** Lernbereiche zum Ankreuzen */
+const lbChecks = (H, pl, sel) => `<div class="jp-lbs">${pl.d.blocks.map(b => `<label class="jp-r"><input type="checkbox" data-plb="${H.esc(b.id)}"${sel.includes(b.id) ? ' checked' : ''}> <span>${H.esc(bName(b))}</span></label>`).join('')}</div>`;
+const lbRead = el => [...el.querySelectorAll('[data-plb]')].filter(x => x.checked).map(x => x.dataset.plb);
+/** geplante Prüfung anlegen oder ändern – gilt im Plan, also für alle, die ihm folgen */
+function prDialog(H, pl, b, it, done) {
+  const { dialog, esc, toast } = H, B = pl.d.blocks; if (!B.length) return toast('Lege zuerst einen Block an.');
+  const at = b?.id || B[0].id, d = dialog(it ? `${ic('edit')} Geplante Prüfung` : `${ic('plus')} Prüfung vormerken`, `
+    <div class="jp-f"><label class="f">Art<select id="jeA">${PART.map(a => `<option value="${a}"${(it?.pr.art || 'Kurzarbeit') === a ? ' selected' : ''}>${ART[a] || a}</option>`).join('')}</select></label>
+      <label class="f">Zeitraum <span class="help">(freiwillig)</span><input type="text" id="jeW" maxlength="30" value="${esc(it?.pr.w || '')}" placeholder="z. B. Ende Januar"></label></div>
+    <label class="f">Thema <span class="help">(freiwillig)</span><input type="text" id="jeT" maxlength="120" value="${esc(it?.t || '')}" placeholder="z. B. Energie und Leistung"></label>
+    <label class="f">Steht am Ende von<select id="jeB">${B.map(x => `<option value="${esc(x.id)}"${x.id === at ? ' selected' : ''}>${esc(bName(x).slice(0, 70))}</option>`).join('')}</select></label>
+    <fieldset class="jp-src"><legend>Was wird geprüft?</legend>${lbChecks(H, pl, it?.pr.lb || [at])}</fieldset>
+    <p class="help">Der Platz steht im Jahresplan${pl.mit?.length || !pl.own ? ' und ist auch für die Kolleg:innen sichtbar, mit denen er geteilt ist' : ''}. Die Prüfung selbst legst du später im Kurs an – die sieht nur du.</p>
+    <div class="err" id="err"></div><div class="btns">${it ? '<button class="btn ghost danger" id="jeDel">Entfernen</button>' : ''}<span class="sp"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="jeOk">Speichern</button></div>`);
+  const E = q => $(q, d.el); let own = !!it;
+  E('.jp-lbs').addEventListener('change', () => { own = true; });
+  E('#jeB').onchange = () => { if (!own) d.el.querySelectorAll('[data-plb]').forEach(x => { x.checked = x.dataset.plb === E('#jeB').value; }); };
+  const nid = it?.id || bid();
+  E('#jeOk').onclick = async () => { const to = E('#jeB').value, lb = lbRead(d.el), x = { ...(it || {}), id: nid, t: E('#jeT').value.trim(), std: 0, pr: { art: E('#jeA').value, lb: lb.length ? lb : [to], ...(E('#jeW').value.trim() ? { w: E('#jeW').value.trim() } : {}) } };
+    try { await mut(H, pl, dd => { const t = dd.blocks.find(q => q.id === to); if (!t) return false; const o = dd.blocks.find(q => q.items?.some(y => y.id === nid));
+        if (o === t) t.items = t.items.map(y => y.id === nid ? x : y); else { if (o) o.items = o.items.filter(y => y.id !== nid); t.items = [...(t.items || []), x]; } });
+      d.close(); done(); } catch (er) { E('#err').textContent = er.message; } };
+  if (E('#jeDel')) E('#jeDel').onclick = async () => { try { await mut(H, pl, dd => { const o = dd.blocks.find(q => q.items?.some(y => y.id === nid)); if (!o) return false; o.items = o.items.filter(y => y.id !== nid); }); d.close(); done(); } catch (er) { E('#err').textContent = er.message; } };
+}
+/** Prüfungsstoff einer echten Prüfung ändern (nur in diesem Kurs) */
+function lbDialog(H, P, pl, id, done) {
+  const o = P.jp.k.ex[id]; if (!o) return;
+  const d = H.dialog('Was wird geprüft?', `${lbChecks(H, pl, o.lb || [])}<div class="err" id="err"></div><div class="btns"><span class="sp"></span><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="jlOk">Speichern</button></div>`);
+  $('#jlOk', d.el).onclick = async () => { const alt = o.lb; o.lb = lbRead(d.el); try { await saveK(H, P); d.close(); done(); } catch (er) { o.lb = alt; $('#err', d.el).textContent = er.message; } };
+}
+/** Plan eines Kurses ohne Kursseite laden (Prüfung anlegen, KI-Dialog der Prüfung, Verbesserung); null = der Kurs folgt keinem Plan */
+async function planOf(H, cid) {
+  if (!cid) return null; const r = await H.api('ut_plan', { id: cid }); if (!r.plan_id) return null;
+  const P = { cid, c: { id: cid, plan_id: r.plan_id, plan_enc: r.plan_enc }, units: [], jp: { k: { v: 1, u: {}, ph: {}, ex: {} }, plans: await loadPlans(H, r.plan_id), loaded: true } };
+  if (r.plan_enc) P.jp.k = await openK(H, r.plan_enc); // nicht lesbar: Fehler nach oben – sonst würde beim Speichern die Zuordnung überschrieben
+  return cur(P) && !cur(P).zu ? P : null;
+}
+/** Feld „Was wird geprüft?“ im Dialog einer Prüfung: { html, read(el), save(examId, el) } – null ohne Jahresplan */
+export async function examField(H, cid, exId = 0, pre = null) {
+  const P = await planOf(H, cid); if (!P) return null; const pl = cur(P), o = P.jp.k.ex[exId] || null, sel = o?.lb || pre?.lb || [];
+  return { html: `<fieldset class="jp-src"><legend>Was wird geprüft? <span class="help">(aus dem Jahresplan, freiwillig)</span></legend>${lbChecks(H, pl, sel)}</fieldset>`,
+    save: async (id, el) => { const lb = lbRead(el), B = pl.d.blocks.map(x => x.id), KX = P.jp.k.ex; if (!o && !lb.length && !pre?.b) return;
+      const b = o?.b || pre?.b || lb.slice().sort((x, y) => B.indexOf(x) - B.indexOf(y)).pop(); // steht am Ende des letzten geprüften Lernbereichs
+      if (b && B.includes(b)) KX[id] = { ...(o || {}), b, lb }; else delete KX[id];
+      if (pre?.slot) slotSet(P, pre.slot, 'e' + id); await saveK(H, P); } };
+}
+/** Vorgaben aus dem Plan für den KI-Dialog einer Prüfung: Lernbereich, Thema, Kompetenzen und welche Einheiten des Kurses dazugehören */
+export async function examKi(H, cid, exId) {
+  const P = await planOf(H, cid), o = P?.jp.k.ex[exId]; if (!o?.lb?.length) return null;
+  const pl = cur(P), L = await lpl(), B = pl.d.blocks.filter(b => o.lb.includes(b.id)); if (!B.length) return null;
+  const all = pl.d.fach ? L.lernbereiche(pl.d.fach, +pl.d.jg) : [], lbOf = b => all.find(x => x.id === b.lb), slot = Object.entries(P.jp.k.ph).find(([, v]) => v === 'e' + exId)?.[0], it = slot && pl.d.blocks.flatMap(b => b.items || []).find(x => x.id === slot);
+  const zeile = b => { const l = lbOf(b); return `- ${bName(b)}${l?.ko?.length ? ': ' + l.ko.join('; ') : ''}`; }, one = B.length === 1 ? lbOf(B[0]) : null;
+  return { von: B.map(bName).join(' · '), thema: it?.t || B.map(b => b.t).join(', '), ...(+pl.d.jg ? { jg: +pl.d.jg } : {}), ...(one ? { lb: one.id, inh: one.k.slice() } : {}),
+    extra: `Geprüft ${B.length === 1 ? 'wird dieser Lernbereich' : 'werden diese Lernbereiche'} (Kompetenzerwartungen als Kurzfassung):\n${B.map(zeile).join('\n')}`,
+    uids: Object.entries(P.jp.k.u).filter(([, x]) => o.lb.includes(x.b) && !x.vb).map(([u]) => +u) };
+}
+/** kurze Zeile für die Prüfungsseite: „1.1 Mechanische Energie, 1.2 …“ */
+export async function examInfo(H, cid, exId) { const P = await planOf(H, cid), o = P?.jp.k.ex[exId]; return P ? { t: o ? cur(P).d.blocks.filter(b => (o.lb || []).includes(b.id)).map(bName).join(' · ') : '' } : null; }
+/** Verbesserungs-Challenge einer Prüfung hinter die Prüfung legen (zählt keine Stunden des Richtwerts) */
+export async function planVerb(H, cid, exId, unitId) {
+  try { const P = await planOf(H, cid), o = P?.jp.k.ex[exId]; if (!o?.b) return; P.jp.k.u[unitId] = { ...(P.jp.k.u[unitId] || {}), b: o.b, std: 0, vb: exId }; await saveK(H, P); } catch (er) { console.warn('Jahresplan (Verbesserung):', er); }
+}
+
 function blockDialog(H, P, pl, b, done) {
   const { dialog, esc, toast } = H, own = !b || !b.lb;
   const d = dialog(b ? `${ic('edit')} Block bearbeiten` : `${ic('plus')} Eigener Block`, `
@@ -308,7 +411,7 @@ function blockDialog(H, P, pl, b, done) {
 
 /** Text für den KI-Dialog einer einzelnen Lernzeit: der rote Faden des ganzen Lernbereichs, diese Lernzeit markiert */
 export function fadenText(pl, b, it, done = {}) {
-  const I = b.items || [], i = I.indexOf(it), line = (x, n) => `${n + 1}. ${x.t} (${+x.std || 1} Std.)${x.z ? ' – Ziel: ' + x.z : ''}${x.k ? ' – Kern: ' + x.k : ''}${x === it ? '  ← DIESE LERNZEIT' : done[x.id] === b.id ? '  (Lernzeit steht schon)' : ''}`;
+  const I = lzItems(b), i = I.indexOf(it), line = (x, n) => `${n + 1}. ${x.t} (${+x.std || 1} Std.)${x.z ? ' – Ziel: ' + x.z : ''}${x.k ? ' – Kern: ' + x.k : ''}${x === it ? '  ← DIESE LERNZEIT' : done[x.id] === b.id ? '  (Lernzeit steht schon)' : ''}`;
   return `Diese Lernzeit ist Nr. ${i + 1} von ${I.length} im Lernbereich „${(b.nr ? b.nr + ' ' : '') + b.t}“.${it.z ? '\nZiel dieser Lernzeit: ' + it.z : ''}${it.k ? '\nKern (Aufgabe oder Experiment): ' + it.k : ''}${it.a ? '\nAnschluss an die nächste Lernzeit: ' + it.a : ''}
 ROTER FADEN DES LERNBEREICHS (alle Lernzeiten, damit sie aufeinander aufbauen):
 ${I.map(line).join('\n')}
@@ -335,7 +438,7 @@ async function genDialog(H, P, pl, b, done) {
     <div class="jp-f"><label class="f">Stunden für diesen Lernbereich<input type="number" id="jgS" min="1" max="200" step="1" value="${+b.std || 8}"></label>
       <label class="f">Eine Lernzeit dauert<select id="jgL"><option value="2"${(+d0.lzStd || 2) === 2 ? ' selected' : ''}>2 Stunden (Doppelstunde)</option><option value="1"${+d0.lzStd === 1 ? ' selected' : ''}>1 Stunde</option></select></label></div>
     <p class="help" id="jgN"></p>
-    ${Array.isArray(b.items) && b.items.length ? `<p class="warnbox">Hier wurde schon geplant – die noch leeren geplanten Lernzeiten werden ersetzt. Lernzeiten, die es im Kurs schon gibt, bleiben.</p>` : ''}
+    ${lzItems(b).length ? `<p class="warnbox">Hier wurde schon geplant – die noch leeren geplanten Lernzeiten werden ersetzt. Lernzeiten, die es im Kurs schon gibt, bleiben.</p>` : ''}
     <fieldset class="jp-src"><legend>${KI} Mit KI einteilen</legend>
       <p class="help" style="margin-top:0">1. Text kopieren und in deine KI einfügen. 2. Antwort hier einfügen. Im Text stehen nur Fach, Jahrgang und Lehrplaninhalte – nichts über deine Kinder.</p>
       <textarea id="jgP" readonly rows="5" aria-label="Text für die KI"></textarea>
@@ -358,7 +461,7 @@ Titel | Stunden | Ziel (was die Kinder danach können, ein Satz) | Kern (zentral
   const read = () => { const X = parseLz(E('#jgA').value, len()), sum = X.reduce((q, x) => q + x.std, 0); E('#jgV').textContent = X.length ? `${X.length} ${X.length === 1 ? 'Lernzeit' : 'Lernzeiten'} erkannt, zusammen ${sum} Std.${sum !== std() ? ` (Rahmen: ${std()})` : ''}` : (E('#jgA').value.trim() ? 'Noch nichts erkannt – erwartet wird je Zeile: Titel | Stunden | Ziel | Kern | Anschluss' : ''); E('#jgOk').disabled = !X.length; return X; };
   E('#jgS').oninput = sync; E('#jgL').onchange = () => { sync(); read(); }; E('#jgA').oninput = read; sync();
   E('#jgC').onclick = async () => { try { await navigator.clipboard.writeText(E('#jgP').value); toast('✓ Text kopiert – jetzt in deine KI einfügen', 4000); } catch (e) { E('#jgP').select(); toast('Markiert – bitte mit „Kopieren“ übernehmen', 4000); } };
-  const save = async items => { try { const S0 = std(), L0 = len(); await mut(H, pl, dd => { const x = dd.blocks.find(q => q.id === b.id); if (!x) return false; x.items = items; if (!x.std) x.std = S0; dd.lzStd = L0; }); const Z = zuGet(P); if (Z.delete(b.id)) zuSet(P, Z); d.close(); toast(`✓ ${items.length} geplante Lernzeiten angelegt`, 4000); done(); } catch (er) { E('#err').textContent = er.message; } };
+  const save = async items => { try { const S0 = std(), L0 = len(); await mut(H, pl, dd => { const x = dd.blocks.find(q => q.id === b.id); if (!x) return false; x.items = [...items, ...(x.items || []).filter(isPr)]; if (!x.std) x.std = S0; dd.lzStd = L0; }); const Z = zuGet(P); if (Z.delete(b.id)) zuSet(P, Z); d.close(); toast(`✓ ${items.length} geplante Lernzeiten angelegt`, 4000); done(); } catch (er) { E('#err').textContent = er.message; } };
   E('#jgOk').onclick = () => { const X = read(); if (X.length) save(X); };
   E('#jgO').onclick = () => { const N = n(), k = lb?.k?.length ? lb.k : [], items = []; let rest = std();
     for (let i = 0; i < N; i++) { const h = Math.min(len(), rest); rest -= h; const t = k.length ? k[Math.min(k.length - 1, Math.floor(i * k.length / N))] : `Lernzeit ${i + 1}`;

@@ -75,7 +75,7 @@ export async function viewLive(e, helpers) {
   const pct = pr => !pr ? null : +pr.pm > 0 ? Math.round(100 * (+pr.p || 0) / +pr.pm) : +pr.n > 0 ? Math.round(100 * (+pr.a || 0) / +pr.n) : null;
   const progBar = p => { const v = pct(p.prog); if (v == null) return '<span class="help">–</span>';
     return `<div class="xp-prog" title="${p.prog.a} von ${p.prog.n} Aufgaben beantwortet · ${String(p.prog.p).replace('.', ',')} von ${String(p.prog.pm).replace('.', ',')} Punkten"><div class="xp-bar"><i style="width:${v}%" class="${v < 50 ? 'lo' : v < 85 ? 'mid' : 'hi'}"></i></div><span>${p.prog.a}/${p.prog.n} · ${v} %</span></div>`; };
-  main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
+  main.innerHTML = `${X.exBack(e)}
     <h1>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button> <button class="btn sm yel" id="sview" title="Als Testschüler mitschreiben oder die Schülersicht als Vorschau öffnen">${ic('play')} Schülersicht</button></p>
     ${e.dauer ? `<section class="card zeit" id="zeit"><div class="zt"><span class="help">Restzeit für alle</span><div class="big" id="zLeft">–</div><span class="help" id="zEnd"></span><span class="help" id="zRun" style="display:block"></span></div>
       <div class="stack"><div class="btns"><span class="help">Verlängern für alle:</span>${[1, 2, 5, 10, 15].map(m => `<button class="btn sm" data-plus="${m}">+${m} min</button>`).join('')}<span id="zSum"></span></div>
@@ -489,10 +489,10 @@ function drawEval() {
   const max = RS[0]?.R.max ?? key.tasks.reduce((s, t) => s + (g.drop.includes(t.id) ? 0 : t.pts), 0), pending = RS.reduce((s, x) => s + x.R.pending, 0);
   const unread = comments.filter(c => !+c.gelesen).length;
   const pub = e.status === 'veroeffentlicht';
-  main.innerHTML = `<a class="back" href="#/">‹ Meine Prüfungen</a>
+  main.innerHTML = `${X.exBack(e)}
     <h1><span id="adot">${dotHtml(e)}</span>${esc(e.klasse)} · ${esc(e.fach)} · ${esc(e.art)}${e.nach_of ? ' <span class="chip">Nachholprüfung</span>' : ''}${e.resp ? ' ' + glassesHtml(e.resp) : ''}</h1><p class="sub">${esc(e.titel)} · ${esc(X.fmtDate(e.datum))} · ${RS.length} Teilnehmer · ${fmtPts(max)} Punkte <button class="btn sm ghost" id="ansehen">👁 Prüfung ansehen</button></p>${paketRef()}
     <section class="card ev-head"><div class="bar" style="margin:0"><h2 style="margin:0">${pub ? `✓ Veröffentlicht bis ${new Date(e.expires * 1000).toLocaleDateString('de-DE')}` : 'Auswertung'}</h2><span class="sp"></span>
-      ${pending ? `<span class="chip warn">${pending} Freitext${pending === 1 ? '' : 'e'} noch offen</span>` : '<span class="chip good">alles bewertet</span>'}
+      ${pending ? `<button class="chip warn cmt-go" data-taskgo title="Zu den Aufgaben">${pending} Freitext${pending === 1 ? '' : 'e'} noch offen ›</button>` : '<span class="chip good">alles bewertet</span>'}
       ${g.adjPub && pub ? `<span class="chip bad" title="Nach der Freigabe geändert – die Ergebnisseiten zeigen noch die alte Wertung">⚠ Wertung geändert – bitte neu veröffentlichen</span>` : ''}
       ${comments.length ? `<button class="chip ${unread ? 'bad' : ''} cmt-go" data-cmtgo title="Zu den Rückfragen der Schüler">💬 ${unread ? `${unread} neue Rückfrage${unread === 1 ? '' : 'n'}` : `${comments.length} Rückfrage${comments.length === 1 ? '' : 'n'}`} ›</button>` : ''}</div>
       <div class="ev-main"><button class="btn pri" id="pub">${pub ? '↻ Neu veröffentlichen' : '✓ Bewertung abschließen und veröffentlichen'}</button><span class="ev-hint">${pub ? 'Schüler sehen Änderungen erst danach.' : 'Jeder Schüler bekommt eine eigene Ergebnisseite (14 Tage).'}</span><span class="sp"></span>
@@ -502,11 +502,11 @@ function drawEval() {
       <div class="ev-tools"><button class="ev-tool ki" id="kiGo"><b>${KI} KI-Korrektur</b><span>Freitexte vorbewerten lassen</span></button><button class="ev-tool" id="indCh"><b>${ic('trophy')} Individuelle Förderung</b><span>Eigene Challenge für jedes Kind</span></button></div>
       ${(k => k ? `<div class="ev-kisum">${k}</div>` : '')(kiSummary())}</section>
     ${comments.length ? `<section class="card cmts" id="cmts" style="margin-top:16px"><h2>Rückfragen der Schüler</h2>${comments.slice().sort((a, b) => (+a.gelesen - +b.gelesen) || b.created - a.created).map(c => `<div class="cmt${+c.gelesen ? '' : ' new'}"><b>${esc(c.who ? c.who.n + ', ' + c.who.v : c.name)}</b> · ${esc(c.title)} · <span class="help">${new Date(c.created * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</span><p>${esc(c.text)}</p><div class="btns">${c.who ? `<button class="btn sm pri" data-person="${c.who.id}" data-ptask="${esc(c.task || '')}">Zur Aufgabe ›</button>` : ''}${+c.gelesen ? '' : `<button class="btn sm" data-read="${c.id}">✓ gelesen</button>`}</div></div>`).join('')}</section>` : ''}
-    ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
-    <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
-    <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
+    <section class="card" id="evTasks" style="margin-top:16px"><h2>Aufgaben</h2><div class="scroll-x"><table class="t" id="tasks"></table></div></section>
     <section class="card" style="margin-top:16px"><div class="bar" style="margin:0 0 8px"><h2 style="margin:0">Ergebnisse</h2><span class="sp"></span><button class="btn sm" data-pickon title="In der Liste ankreuzen, wer in dieser Prüfung nicht gewertet wird">Diese Schüler nicht werten</button></div><div class="scroll-x"><table class="t" id="res"></table></div><div id="pickbar"></div><p class="help">Zeile antippen: Aufgaben einzeln ansehen, Punkte ändern, Rückmeldung schreiben – dort auch Namen der Klassenliste zuordnen oder doppelte Anmeldungen zusammenführen.</p><div id="miss"></div></section>
-    <section class="card" style="margin-top:16px"><h2>Aufgaben</h2><div class="scroll-x"><table class="t" id="tasks"></table></div></section>
+    <div class="grid2" style="margin-top:16px"><section class="card"><h2>Notenschlüssel</h2><div id="key"></div></section><section class="card"><h2>Verteilung</h2><div id="dist"></div></section></div>
+    <section class="card" style="margin-top:16px"><h2>Notiz für Lehrkraft und Respizienz</h2><textarea id="lnotiz" rows="3" placeholder="z. B. Aufgabe 4 war zu lang, Schüler A hatte Attest … – sehen nur du und die Fachleitung, die Schüler nie">${esc(g.lnotiz || '')}</textarea><p class="help">Steht auch im Prüfungsprotokoll. Wird verschlüsselt gespeichert.</p></section>
+    ${S2.resp ? `<section class="card" style="margin-top:16px"><h2>Respizienz</h2>${respHtml(S2.resp, S2.paket, S2.e)}</section>` : ''}
 `;
   drawKey(); drawTables();
   $('#lnotiz').oninput = ev => { const t = ev.target.value.trim(); if (t) S2.g.lnotiz = t; else delete S2.g.lnotiz; saveGrading(); };
@@ -557,6 +557,7 @@ function drawEval() {
     X.toast('⚠ Die CSV-Datei ist <b>nicht verschlüsselt</b> (Namen und Noten). Nur dort ablegen, wo es die Schule erlaubt, und danach aus „Downloads“ löschen. Verschlüsselt sichert „Archivieren“.', 8000);
   };
   main.onclick = async ev => {
+    if (ev.target.closest('[data-taskgo]')) { document.getElementById('evTasks')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (ev.target.closest('[data-pickon]')) { S2.pick = new Set(results().filter(x => x.w?.s === 'nicht').map(x => x.p.id)); S2.pickGrund = GRUENDE[0]; drawTables(); return; } // Auswahlmodus „nicht werten“
     if (ev.target.closest('[data-pickx]')) { S2.pick = null; drawTables(); return; }
     if (ev.target.closest('[data-pickgo]')) {
